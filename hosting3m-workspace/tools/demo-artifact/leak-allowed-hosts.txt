@@ -1,0 +1,20 @@
+# Hosts that may appear in the demo artifact (one per line, '#' starts a comment). Public documentation and license
+# links found in third-party bundle comments, the two CDNs the demo loads on purpose, and the reserved demo placeholder.
+# Anything else makes leak-check.sh fail: review the new host, then add it here in a reviewed commit.
+demo.invalid
+angular.dev
+cdn.jsdelivr.net
+cdnjs.cloudflare.com
+github.com
+hertzen.com
+html2canvas.hertzen.com
+opensource.org
+scripts.sil.org
+www.cs.cmu.edu
+www.fpdf.org
+www.myersdaily.org
+www.phpied.com
+www.w3.org
+www.yworks.com
+# XML namespace string used by a PDF library; it is never requested.
+jspdf.default.namespaceuri
