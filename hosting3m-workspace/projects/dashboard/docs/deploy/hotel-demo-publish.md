@@ -2,7 +2,7 @@
 
 > **Nothing in this change depends on the database or n8n.** No migration, no workflow, no gateway change, no environment variable. The demo is a static site with synthetic data and no backend. Placeholders used below: `<DEMO_HOST>` (the demo subdomain), `<DEMO_DOCROOT>` (its document root in the panel).
 
-Status: **file only, not applied.** The workflow, packaging scripts and rule files are in the repository. Nothing has been published, no panel was configured and no web server was touched. Every claim below is marked *verified* (read or run locally) or *not verified*.
+Status: **published** (2026-11-28, reported and checked by the owner; the subdomain is not named here). The workflow, packaging scripts and rule files are in the repository (PRs #1181 and #1183), the first successful run came with release PR #1184, and the demo is served from the panel by a manual pull of `deploy/demo`. Every claim below is marked *verified* (read, run or observed) or *not verified*.
 
 ## 1. How it works
 
@@ -32,13 +32,17 @@ Files: `hosting3m-workspace/tools/demo-artifact/` (`package-demo.sh`, `leak-chec
 
 ## 2. One-time setup by the owner (panel, by hand)
 
-1. Create the subdomain `<DEMO_HOST>` with its **own document root** (the app uses `<base href="/">` and absolute asset paths; it cannot live in a sub-folder).
-2. In the panel: **Git > Add remote repository**. Repository URL: this repository, with a **read-only deploy key** if the repository is private (a public repository needs no key). Never store a write credential.
-3. Branch: `deploy/demo`. **Deployment mode: Manual.** **Deployment path: `<DEMO_DOCROOT>`.** **Additional deployment actions: none.**
-4. Confirm that no webhook or automatic-deploy option is enabled.
-5. Do **not** reuse the production site's repository entry or docroot.
+1. Create the subdomain `<DEMO_HOST>` with its **own document root** `<DEMO_DOCROOT>` (the app uses `<base href="/">` and absolute asset paths; it cannot live in a sub-folder).
+2. In the panel: **Git > Add remote repository**. Repository URL: the **public HTTPS URL** of this repository. **No credentials are needed.**
+   - **Leave the HTTP username and password fields of the repository settings EMPTY.** Browsers may auto-fill them with the panel login; do not apply that. If the panel login was ever saved there, change that password.
+3. Branch: `deploy/demo`. **Deployment mode: Manual.** **Additional deployment actions: none.**
+4. Two different paths (this is the step that went wrong the first time):
+   - **Repository path** (where the panel keeps its clone): **outside** the document root.
+   - **Server path / deployment path** (where the files are published): **`<DEMO_DOCROOT>`**, the subdomain's own `httpdocs`. Do **not** leave the repository folder here: the site would stay empty (see Troubleshooting).
+5. Confirm that no automatic-deploy option is enabled. The repository's **webhook URL is a deploy trigger**: never paste it into a chat, a ticket or a file, and never share a screenshot that shows it.
+6. Do **not** reuse the production site's repository entry or docroot.
 
-Because the panel writes straight into the docroot (no root-owned copy script as for the site), the panel checkout includes the `.git` folder inside `<DEMO_DOCROOT>`: the rule files return 404 for dotfiles and `.git`, and section 4 checks it. *Not verified:* how this panel version handles the force-updated orphan branch (a non-fast-forward update). If it refuses or leaves stale files, empty the folder, re-create the repository entry and pull again.
+Because the panel writes straight into the docroot (no root-owned copy script as for the site), the checkout may leave git metadata next to the site: the rule files deny dotfiles and `.git`, and section 4 checks it. *Not verified:* how the panel handles a force-updated (non-fast-forward) orphan branch: the first deploy created the branch, so the next release run is the first real update. If it refuses or leaves stale files, empty the folder, re-create the repository entry and pull again. *Not verified:* whether the optional git-repository leftover folder is needed (the owner renamed it and a redeploy still worked).
 
 ## 3. Release
 
@@ -55,21 +59,21 @@ The web server in front of `<DEMO_HOST>` is **not verified** (Apache behind ngin
 ```sh
 curl -sI https://<DEMO_HOST>/                         # 200; x-robots-tag, content-security-policy, x-frame-options: DENY, cache-control: no-cache
 curl -sI https://<DEMO_HOST>/dashboard/reservas       # 200 (single-page-app fallback, not 404)
-curl -sI https://<DEMO_HOST>/main.js.map              # 404 (or the index page; never a map)
-curl -sI https://<DEMO_HOST>/.git/config              # 404
-curl -sI https://<DEMO_HOST>/.htaccess                # 404
+curl -sI https://<DEMO_HOST>/main.js.map              # today: 200 with content-type text/html (the fallback page), never a map (known follow-up: should be 404)
+curl -sI https://<DEMO_HOST>/.git/config              # 403 (404 is also fine; never 200)
+curl -sI https://<DEMO_HOST>/.htaccess                # 403 (404 is also fine; never 200)
 curl -sI https://<DEMO_HOST>/assets/                  # 403 or 404, never a listing
 curl -sI https://<DEMO_HOST>/assets/images/icon-192x192.png | grep -i cache-control   # public, max-age=86400
 curl -s  https://<DEMO_HOST>/BUILD_INFO               # source_commit and config=demo of the release you meant
-curl -s  https://<DEMO_HOST>/robots.txt               # Disallow: /
+curl -s  https://<DEMO_HOST>/robots.txt               # the artifact ships Disallow: /, but a CDN in front may serve its own robots.txt: do not rely on this file (see section 8)
 ```
 
-- **Everything above is as expected:** Apache reads the `.htaccess`; done.
+- **Everything above is as expected:** Apache reads the `.htaccess`; done. *Verified* on the published demo (section 5): the origin is Apache and the committed `.htaccess` applies.
 - **The deep link returns 404, or the headers are missing, or `/.htaccess` is served:** the `.htaccess` is not being applied (nginx only, or `AllowOverride` is off). Paste `nginx.conf.snippet` into the subdomain's *Additional nginx directives* in the panel and repeat the checks. Do not use both at once with conflicting headers.
 - In a browser: the login page loads, sign in with any user and password (the mock accepts anything; user `editor`/`viewer` change the role), `/dashboard/limpieza` and `/dashboard/mantenimiento` load after a hard reload, the console shows no Content-Security-Policy violation, and DevTools > Application shows no service worker and no cache for the origin.
 - To compare the docroot with the manifest (server shell): `cd <DEMO_DOCROOT> && sha256sum -c --quiet SHA256SUMS` (the panel's `.git` folder is not listed; it is expected to exist).
 
-## 5. What was verified locally (2026-11-28)
+## 5. What was verified (locally and on the published demo, 2026-11-28)
 
 *Verified* with a local static server that applies the headers parsed from the committed `.htaccess` and a headless Chromium:
 - A visitor with the old demo (real `sw.js` registered, cache `hotel-pwa-v2` with 4 entries) loads the new artifact: **1 main-frame navigation and 1 document request** over 8 s, no loop; afterwards 0 registrations and 0 caches. A second load: again 1 navigation, 1 document request.
@@ -77,7 +81,32 @@ curl -s  https://<DEMO_HOST>/robots.txt               # Disallow: /
 - No Content-Security-Policy violation and no exception in the console in any run.
 - The leak check passes on the packaged real demo build and fails on the raw build output (which still has the source maps) and on each negative fixture of the test.
 
-*Not verified:* Apache `.htaccess` syntax and module availability (no Apache was available), the nginx snippet (no nginx was available), Plesk behaviour, behaviour behind a CDN or proxy cache.
+*Not verified locally* (superseded for Apache by the published checks below): Apache syntax and modules, the nginx snippet (never exercised: the origin turned out to be Apache), behaviour behind a CDN.
+
+### Verified on the published demo (2026-11-28)
+
+**CI.** The first workflow run on `main` (release PR #1182) **failed at the build step** and published nothing: the `@env/environment` alias points to `environment.ts`, which is git-ignored (the hosting deploy generates it), so a clean checkout had no such file. PR #1183 seeds it from the committed placeholder `environment.demo.ts` (the demo build replaces it with that same file anyway). The second run (release PR #1184) passed in about 45 s and created the orphan branch `deploy/demo` (one commit authored by the Actions bot with its no-reply address, 25 files). *Lesson:* the local verification could not catch this because the developer's machine has `environment.ts`; the failure was reproduced afterwards in a clean git worktree without it. Any future build step that depends on a git-ignored file must be checked in a clean worktree.
+
+**Artifact as pulled from GitHub (verified):** checksums valid; `BUILD_INFO` `source_commit` equals `main`; 0 source maps; 0 `sourceMappingURL`; no dot-directories; no webhook-shaped path, no IPv4 address, no server host. The only keyword hit in `main.js` is the application's own generated placeholder guest email (`no-email-<timestamp>@<company domain>`, inside a template literal): harmless application code.
+
+**Published site, from outside (verified):** the origin is Apache and the committed `.htaccess` applies: `X-Robots-Tag: noindex, nofollow, noarchive`, `X-Frame-Options: DENY`, the CSP and `Cache-Control: no-cache` are present; `/.htaccess` and `/.git/config` answer 403; a deep route answers 200 (single-page-app fallback); `/BUILD_INFO` matches `main`; `sw.js` is the kill switch. The owner reports (manual check) that the demo works, a reload inside the app works, and the admin and editor users work.
+
+**Findings:**
+- The fallback answers 200 with `index.html` for **any** missing path: `/main.js.map` returns the HTML page (`text/html`), not a map. No maps exist in the artifact (verified). Follow-up: make missing paths that have a file extension answer 404.
+- A CDN with a "managed robots.txt" setting for the whole zone sits in front of the subdomain. It was observed serving its own `robots.txt` while the origin was still empty. Whether it merges with or replaces the artifact's `robots.txt` after the deploy is **not verified**. Anti-indexing therefore rests on the `X-Robots-Tag` header and the meta tag, not on `robots.txt`.
+- The CSP keeps `'unsafe-inline'` in `script-src` and `style-src` (needed by the current build); consider nonces later.
+
+**Not verified:** the panel's handling of a force-updated (non-fast-forward) orphan branch (the first deploy created the branch; the next release run is the first update); the kill switch against a browser holding an OLD service worker from this origin (none existed there; only the local simulation of section 5 above); Safari/iOS and a real phone; screen readers; the `.htaccess` behaviour under server upgrades; whether the optional git-repository leftover folder is needed.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| After the first deploy the site answers 403 with a generic page, and `/index.html`, `/main.js` and `/BUILD_INFO` answer 404; `<DEMO_DOCROOT>` is empty | The panel's **server path (deployment path)** was left at the repository folder, so the files went there instead of the document root | Set the server path to `<DEMO_DOCROOT>` and pull again (section 2, step 4). Keep the repository path outside the docroot. |
+| The release workflow fails at the build step with a missing module for the environment alias | `environment.ts` is git-ignored and absent in a clean checkout | Already handled by the workflow step that seeds it from the committed placeholder. For any new build step that needs a git-ignored file, reproduce the run in a clean git worktree before merging. |
+| A release run is green but the site still shows the old version | The panel pull was not done (manual mode) | Pull updates in the panel, then compare `/BUILD_INFO` with `main`. |
+| A secret scanner flags a pull request that touches `tests/deploy/test_deploy_demo.sh` | A negative fixture contained a literal token-shaped string | Fixtures that look like secrets are assembled at run time (`printf` of two halves). Any new fixture of that kind must follow the same pattern. |
+| Credentials fields of the repository settings are filled in | The browser auto-filled the panel login | Empty both fields (a public repository needs none); if they were ever applied, change that password. |
 
 ## 6. Rollback
 
@@ -96,6 +125,9 @@ The demo sends `X-Frame-Options: DENY` and `frame-ancestors 'none'`: no page can
 ## 8. Dependencies and follow-ups
 
 - **The demo depends on three third-party stylesheets loaded from public CDNs with floating versions** (`@tabler/core@latest`, `font-awesome 6.0.0`, `@tabler/icons-webfont@latest`, from `index.html`). The demo is a sales asset that can change appearance, or break, without any commit here. Pinning exact versions with integrity hashes (or serving them from the artifact) is **pending** and not done in this change. The CSP allows exactly these two CDN hosts and nothing else.
+- **Anti-indexing does not rest on `robots.txt`**: a CDN in front of the subdomain may serve its own; the header and the meta tag are the controls (verified present). Whether the artifact's `robots.txt` survives is not verified.
+- **Single-page-app fallback too wide:** any missing path answers 200 with the HTML page, including missing `.js`/`.map` files. Follow-up: return 404 for missing paths that have a file extension.
+- **CSP:** `'unsafe-inline'` remains in `script-src` and `style-src`; consider nonces later.
 - Dashboard unit tests in CI: not run by `ci.yml` nor by the new workflow, because five specs already fail. Fix them, then add the tests to CI.
 - `tests/deploy/test_deploy_demo.sh` is not yet called from `ci.yml` (that file is not changed here); the new workflow runs it before the build.
 - The demo build emits source maps that the packaging discards; setting `sourceMap` off for `demo` in `angular.json` would save build time (not changed here on purpose).

@@ -13,7 +13,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * Módulo 'Limpieza' en la interfaz 'next': tablero de prioridades de limpieza por habitación (cambio el mismo día, sucias con llegada hoy, otras sucias, salidas de hoy, listas y bloqueadas por mantenimiento) y acción 'Finalizar limpieza'. Solo disponible en la configuración 'demo'; en el demo la acción se aplica en memoria y se reinicia al recargar. Sin cambios para los usuarios actuales de producción.
 * Tablero de Mantenimiento de solo lectura en la interfaz `next` (solo build `demo`): fallas abiertas por prioridad y antigüedad, habitaciones «Bloqueada» o «Con falla pendiente». Sin cambios para los usuarios actuales de producción.
 
-* Publicación del demo como artefacto git: workflow `hotel-demo-artifact.yml` (solo en `main`), empaquetado sin source maps, revisión de fugas, service worker de limpieza, `robots.txt`/noindex y reglas de servidor (`.htaccess` y alternativa nginx). Runbook en `docs/deploy/hotel-demo-publish.md`. Nada se ha publicado todavía.
+* Publicación del demo como artefacto git: workflow `hotel-demo-artifact.yml` (solo en `main`), empaquetado sin source maps, revisión de fugas, service worker de limpieza, `robots.txt`/noindex y reglas de servidor (`.htaccess` y alternativa nginx). Runbook en `docs/deploy/hotel-demo-publish.md`.
+* El demo ya está publicado en su propio subdominio, mediante una descarga manual de la rama `deploy/demo` en el panel (modo manual). Corrección del CI: el workflow ahora crea `environment.ts` (ignorado por git) a partir del archivo de marcadores `environment.demo.ts`; la primera ejecución en `main` falló por esa causa y no publicó nada.
 
 ### Notas
 
