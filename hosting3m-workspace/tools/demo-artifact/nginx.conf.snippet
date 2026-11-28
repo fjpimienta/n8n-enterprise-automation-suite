@@ -1,0 +1,54 @@
+# Demo artifact: nginx alternative to .htaccess. Paste inside the `server { }` block of the demo subdomain
+# (Plesk: Apache & nginx Settings > Additional nginx directives). Not served: it lives in the repo only.
+# Use it only when the web server is nginx alone; with Apache behind nginx the .htaccess already applies.
+
+autoindex off;
+
+# Dotfiles and git metadata: never served.
+location ~ /\. { return 404; }
+
+add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "no-referrer" always;
+# DENY blocks every embedding. To embed the demo in a page you control, use SAMEORIGIN or drop this line and set
+# `frame-ancestors <origin>` in the CSP below.
+add_header X-Frame-Options "DENY" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+# Not hashed: html, js, css and the manifest always revalidate; images and fonts last one day.
+# NOTE: add_header inside a location REPLACES the headers inherited from the server block, so every location below repeats
+# the full header set. The server-level lines above are only a fallback.
+location ~* \.(html|js|css|webmanifest)$ {
+  add_header Cache-Control "no-cache" always;
+  add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "no-referrer" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+  try_files $uri =404;
+}
+
+location ~* \.(png|ico|woff2?|svg)$ {
+  add_header Cache-Control "public, max-age=86400" always;
+  add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "no-referrer" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+  try_files $uri =404;
+}
+
+# Single-page-app fallback.
+location / {
+  add_header Cache-Control "no-cache" always;
+  add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "no-referrer" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+  try_files $uri $uri/ /index.html;
+}
