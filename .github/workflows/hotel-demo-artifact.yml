@@ -68,6 +68,12 @@ jobs:
         working-directory: hosting3m-workspace
         run: npm ci
 
+      # environment.ts is git-ignored (the hosting deploy generates it), but the `@env` alias and fileReplacements need it to exist.
+      # Seed it from the committed placeholder file; the demo build replaces it with that same file anyway.
+      - name: Seed the environment file from the placeholder demo file
+        working-directory: hosting3m-workspace
+        run: cp projects/dashboard/src/environments/environment.demo.ts projects/dashboard/src/environments/environment.ts
+
       # Build only: the dashboard unit tests are not part of this job (ci.yml does not run them either).
       - name: Build the demo configuration
         working-directory: hosting3m-workspace
