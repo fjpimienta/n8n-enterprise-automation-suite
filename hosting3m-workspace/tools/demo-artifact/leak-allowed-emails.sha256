@@ -1,0 +1,7 @@
+# SHA-256 of the lowercased third-party author addresses that appear in vendor license comments inside the bundle.
+# Hashes only: the addresses are not stored in the repository. A new address fails leak-check.sh until reviewed.
+45d664987002b310af040fdbccd6f1400b0d5ba3c6ffdd8fca5c1bc4080fb7eb
+2ddff0cb99125ddc8e2a9da517019352a3dda53a2a3f44f4f5de7a0e34a16495
+b96671da6741eff5e43b462ee59d8439db3b77dd7f2407d278aa6e6b4af2428d
+e93e99ef45fb6f7c440c20801df7a3ea5cd3c5c113bcb9f11e795c1a8c4c9b38
+211b3a1bba701b617ab067b7a70407daa37922e3b67882ef7efc8fa0c5fa635f
