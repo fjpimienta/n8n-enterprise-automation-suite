@@ -7,7 +7,7 @@ Status: **published** (2026-11-28, reported and checked by the owner; the subdom
 ## 1. How it works
 
 ```
-push to main (paths: dashboard, shared libs, tools/demo-artifact, workspace manifests)
+push to main (paths: dashboard, shared libs, tools/demo-artifact, workspace manifests; markdown files and the dashboard docs/ and database/ folders are excluded so that a docs-only release does not re-run it: intended behaviour, not verified until a push to main)
   -> .github/workflows/hotel-demo-artifact.yml
        build job (contents: read):   tooling tests -> npm ci -> ng build dashboard --configuration demo -> package-demo.sh -> upload
        publish job (contents: write): verify SHA256SUMS -> orphan commit -> force-push to branch deploy/demo
@@ -42,13 +42,13 @@ Files: `hosting3m-workspace/tools/demo-artifact/` (`package-demo.sh`, `leak-chec
 5. Confirm that no automatic-deploy option is enabled. The repository's **webhook URL is a deploy trigger**: never paste it into a chat, a ticket or a file, and never share a screenshot that shows it.
 6. Do **not** reuse the production site's repository entry or docroot.
 
-Because the panel writes straight into the docroot (no root-owned copy script as for the site), the checkout may leave git metadata next to the site: the rule files deny dotfiles and `.git`, and section 4 checks it. *Not verified:* how the panel handles a force-updated (non-fast-forward) orphan branch: the first deploy created the branch, so the next release run is the first real update. If it refuses or leaves stale files, empty the folder, re-create the repository entry and pull again. *Not verified:* whether the optional git-repository leftover folder is needed (the owner renamed it and a redeploy still worked).
+Because the panel writes straight into the docroot (no root-owned copy script as for the site), the checkout may leave git metadata next to the site: the rule files deny dotfiles and `.git`, and section 4 checks it. *Verified* (owner, release PR #1186): the panel accepts a force-updated (non-fast-forward) orphan branch: "Pull now" fetched the new commit and "Deploy now" published it. If a future panel version refuses it or leaves stale files, empty the folder, re-create the repository entry and pull again. *Not verified:* whether the optional git-repository leftover folder is needed (the owner renamed it and a redeploy still worked).
 
 ## 3. Release
 
 1. Merge to `main`. Open the workflow run: both jobs green; the log prints `BUILD_INFO`. `git ls-remote origin deploy/demo` shows the new commit.
-2. Panel: **Git > Pull updates** for the demo repository.
-3. Run the checks of section 4.
+2. Panel, Git, the demo repository: click **Pull now** (brings the new commit into the panel's clone), then **Deploy now** (copies the files to `<DEMO_DOCROOT>`). In manual mode these are two separate buttons and both are needed, in this order.
+3. Compare `/BUILD_INFO` with `main`, then run the checks of section 4.
 
 If the leak check fails, the run stops before upload and `deploy/demo` keeps the previous release.
 
@@ -91,12 +91,14 @@ curl -s  https://<DEMO_HOST>/robots.txt               # the artifact ships Disal
 
 **Published site, from outside (verified):** the origin is Apache and the committed `.htaccess` applies: `X-Robots-Tag: noindex, nofollow, noarchive`, `X-Frame-Options: DENY`, the CSP and `Cache-Control: no-cache` are present; `/.htaccess` and `/.git/config` answer 403; a deep route answers 200 (single-page-app fallback); `/BUILD_INFO` matches `main`; `sw.js` is the kill switch. The owner reports (manual check) that the demo works, a reload inside the app works, and the admin and editor users work.
 
+**Release cycle (verified, owner, release PR #1186):** the release run overwrote `deploy/demo` with a new orphan commit (the hash changed); the panel accepted it ("Pull now" fetched it, "Deploy now" published it); the served `BUILD_INFO` matched `main` and the headers and status codes stayed as expected.
+
 **Findings:**
 - The fallback answers 200 with `index.html` for **any** missing path: `/main.js.map` returns the HTML page (`text/html`), not a map. No maps exist in the artifact (verified). Follow-up: make missing paths that have a file extension answer 404.
 - A CDN with a "managed robots.txt" setting for the whole zone sits in front of the subdomain. It was observed serving its own `robots.txt` while the origin was still empty. Whether it merges with or replaces the artifact's `robots.txt` after the deploy is **not verified**. Anti-indexing therefore rests on the `X-Robots-Tag` header and the meta tag, not on `robots.txt`.
 - The CSP keeps `'unsafe-inline'` in `script-src` and `style-src` (needed by the current build); consider nonces later.
 
-**Not verified:** the panel's handling of a force-updated (non-fast-forward) orphan branch (the first deploy created the branch; the next release run is the first update); the kill switch against a browser holding an OLD service worker from this origin (none existed there; only the local simulation of section 5 above); Safari/iOS and a real phone; screen readers; the `.htaccess` behaviour under server upgrades; whether the optional git-repository leftover folder is needed.
+**Not verified:** whether a deploy leaves files of a previous artifact in the document root (hashed chunk file names can change between builds): likely harmless but unchecked; suggested check: compare the document root listing with `SHA256SUMS`; the kill switch against a browser holding an OLD service worker from this origin (none existed there; only the local simulation of section 5 above); Safari/iOS and a real phone; screen readers; the `.htaccess` behaviour under server upgrades; whether the optional git-repository leftover folder is needed.
 
 ## Troubleshooting
 
@@ -104,7 +106,7 @@ curl -s  https://<DEMO_HOST>/robots.txt               # the artifact ships Disal
 |---|---|---|
 | After the first deploy the site answers 403 with a generic page, and `/index.html`, `/main.js` and `/BUILD_INFO` answer 404; `<DEMO_DOCROOT>` is empty | The panel's **server path (deployment path)** was left at the repository folder, so the files went there instead of the document root | Set the server path to `<DEMO_DOCROOT>` and pull again (section 2, step 4). Keep the repository path outside the docroot. |
 | The release workflow fails at the build step with a missing module for the environment alias | `environment.ts` is git-ignored and absent in a clean checkout | Already handled by the workflow step that seeds it from the committed placeholder. For any new build step that needs a git-ignored file, reproduce the run in a clean git worktree before merging. |
-| A release run is green but the site still shows the old version | The panel pull was not done (manual mode) | Pull updates in the panel, then compare `/BUILD_INFO` with `main`. |
+| A release run is green but the site still shows the old version | Pull and/or deploy not done (two separate buttons in manual mode) | Click **Pull now**, then **Deploy now**, then compare `/BUILD_INFO` with `main`. |
 | A secret scanner flags a pull request that touches `tests/deploy/test_deploy_demo.sh` | A negative fixture contained a literal token-shaped string | Fixtures that look like secrets are assembled at run time (`printf` of two halves). Any new fixture of that kind must follow the same pattern. |
 | Credentials fields of the repository settings are filled in | The browser auto-filled the panel login | Empty both fields (a public repository needs none); if they were ever applied, change that password. |
 
@@ -129,6 +131,7 @@ The demo sends `X-Frame-Options: DENY` and `frame-ancestors 'none'`: no page can
 - **Single-page-app fallback too wide:** any missing path answers 200 with the HTML page, including missing `.js`/`.map` files. Follow-up: return 404 for missing paths that have a file extension.
 - **CSP:** `'unsafe-inline'` remains in `script-src` and `style-src`; consider nonces later.
 - Dashboard unit tests in CI: not run by `ci.yml` nor by the new workflow, because five specs already fail. Fix them, then add the tests to CI.
-- `tests/deploy/test_deploy_demo.sh` is not yet called from `ci.yml` (that file is not changed here); the new workflow runs it before the build.
+- `tests/deploy/test_deploy_demo.sh` is run by the "Shell checks" job of `ci.yml` (it needs no build: about 2 s), and shellcheck covers it plus `package-demo.sh` and `leak-check.sh` (verified locally, shellcheck 0.11.0, exit 0; the CI run itself is not verified until the PR runs). The demo workflow also runs the test before the build.
+- **Trigger filter (not verified until a push to `main`):** the workflow's `paths` list uses negation patterns so that documentation does not trigger it (see `docs/changes/2026-11-28_hotel-demo-ci-hardening.md`). If a documentation-only release ever re-runs the workflow, or a source change does not, fix the filter.
 - The demo build emits source maps that the packaging discards; setting `sourceMap` off for `demo` in `angular.json` would save build time (not changed here on purpose).
 - The existing bundle contains the string `no-email-<timestamp>@<corporate domain>` (a generated placeholder). The leak check allows that shape without naming the domain.
