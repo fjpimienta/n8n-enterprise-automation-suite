@@ -8,9 +8,9 @@ Batch 1 (H002) is applied in production: `id_company` is `NOT NULL` on five hote
 
 ## 2. What changed
 
-Status of every item: **file only, not applied** (nothing applied in LOCAL, DEV or PRODUCTION; the files were exercised only in throwaway local containers).
+Status of every item **at preparation time**: file only, not applied (the files were exercised only in throwaway local containers). **Applied in production by the owner on 2026-11-29: see section 9, which supersedes this line.**
 
-The files belong to two sets that are meant to be **two separate pull requests**: **Set A (workflow: the JSON and its runbook)** and **Set B (database: the H003 files, the README rows and the H003 runbook)**. **Set B was merged into `develop` as #1192** (squash; `develop` was at `77d7c665` at that moment). **Set A is not merged**: it lives on the local branch `chore/id-company-batch2-workflow` and merges into `develop` only on the day of the sequence, just before `T-30`, after being updated with `develop` (see the order rule in section 3). The H003 runbook points to the workflow runbook, which lives in Set A: until Set A merges, that link has no target.
+The files belong to two sets that are meant to be **two separate pull requests**: **Set A (workflow: the JSON and its runbook)** and **Set B (database: the H003 files, the README rows and the H003 runbook)**. **Set B was merged into `develop` as #1192** (squash; `develop` was at `77d7c665` at that moment). **Set A was merged into `develop` as #1194** (`develop` at `1c21faf9`), so the link from the H003 runbook to the workflow runbook now has a target (see the order rule in section 3).
 
 ### Set A: workflow change (`workflows/08-public-booking-engine/v4/`)
 - `v4_public_booking_engine.json` (modified): **one line changed**: in the node `Upsert Guest & Book` the conflict target `ON CONFLICT (email)` became `ON CONFLICT (id_company, email)`. No other node, parameter or connection changed (checked: 1 insertion, 1 deletion; the file still parses). The md5 of that node's query text changes from the value the owner reported live to `e855db5f45873023613762d9955ff2e5`. The other three nodes the owner compared (`Check Availability SQL`, `Get Specific Room SQL`, `Validate Email Format`) have the same md5 in the repo as the values reported live: no difference.
@@ -92,3 +92,32 @@ List only (not edited): the root `CLAUDE.md` says the guest e-mail uniqueness is
 - No UI, mock, service worker, manifest, money, IVA/ISH or CFDI file changed (`git status` shows only the files listed in section 2). A production-build parity run was not needed and was not run (no application source changed).
 - The workflow statement stays parameterised (bound values, no interpolation); the new SQL scripts contain no external input. The company of the web bookings still comes from the workflow's own configuration node, not from the visitor.
 - Production safety: nothing destructive against any live system; every script has a dry run, a rehearsal that ends in `ROLLBACK`, a backup step in the runbook and a rollback.
+
+## 9. Applied (by the owner, 2026-11-29)
+
+Everything in this section is **owner-reported**: this session did not see production, and the public files carry placeholders only (no real container, database, user, image, host, workflow id or company ids). The details with real names and values are in the owner's private notes. All times are local, America/Mexico_City, 2026-11-29. `<TEST_COMPANY_A>` is the hotel test tenant, `<QA_COMPANY>` is the new labelled QA tenant of the workflow runbook (the seed guest's tenant).
+
+- **Step 1, the workflow, published at 09:53.** The live workflow `v4/Public Booking Engine (B2C)` now uses `ON CONFLICT (id_company, email) DO UPDATE SET email = hotel_guests.email`. The md5 of the `Upsert Guest & Book` query in the file **downloaded after the import** is `e855db5f45873023613762d9955ff2e5`. The previous version (md5 `bcf4a9e5e21ec0c0dfe41842c97852ed`) is kept as the rollback file in the owner's private backups. The workflow id is not recorded in this public file.
+- **Step 2, H003, applied at 10:03:35** through the sequence of the runbook (section 8). The pre-H003 dump is kept on the server until batch 2 closes. Global unique constraints dropped: `hotel_rooms_room_number_key`, `hotel_guests_email_unique`, `hotel_guests_doc_id_key`. Per-company unique constraints kept: `(id_company, room_number)`, `(id_company, email)`, `(id_company, doc_id)`. The `DEFAULT` of `id_company` on the 7 tables was **not touched** (H004 is a separate, later change). The post-checks passed. Not recorded: the exact `T0`-to-apply interval, the state-check and fingerprint output lines, and whether the clock rows `T-60` to `T-5` were run exactly as written.
+- **Real-node test on the inactive copy, phase 2 (after both steps),** with the copy's `Site Config` set to `<TEST_COMPANY_A>` and the seed guest in `<QA_COMPANY>`; all rows are in those two test tenants:
+
+  | Case | Result |
+  |---|---|
+  | C1 | New guest and booking created: OK |
+  | C2 | Same e-mail reuses the guest, the name is not overwritten, two bookings |
+  | C3 | Commas stored exactly |
+  | C4 | Quotes intact; phone stored as NULL |
+  | C5 | SQL-looking text stored literally |
+  | C6 | Upper-case e-mail creates a distinct guest (comparison is case-sensitive) |
+  | C7 | Invalid e-mail returns 400; no row written |
+  | C8 | Numeric phone and guests stored as text |
+  | C9/C10 | The same e-mail as the seed guest of `<QA_COMPANY>` now creates a separate guest in `<TEST_COMPANY_A>`; the seed guest is unchanged |
+
+  Leak checks: **zero test rows outside the two test tenants**, and none in the main company or in any other real company. Not recorded: phase 1 (before step 2) results of the same test; the case table's phase-1 column is not reported.
+- **Day of watching, first checks:** the database log after H003 shows only the pre-existing n8n error on `ON CONFLICT` in an n8n internal table (3120 occurrences in the previous 24 hours, the same 30-second pattern; unrelated to this change). No n8n error executions after 10:03. The only real writes since H003 are in `<TEST_COMPANY_A>` (test).
+
+**Still open (not verified):** the **first real lead through the live engine**, and **the repeat of these checks the next day**. Until those are done, batch 2 is not closed.
+
+**Known follow-ups, unchanged:** H004 (removing the `DEFAULT`, separate and later), retiring the legacy CRUD engines, and batch 3.
+
+**Stale statements elsewhere, left as they are:** the header comment of `H003_drop_global_guest_room_uniques.sql` ("not applied anywhere") was deliberately not edited, to keep the SQL file and its hash unchanged; it is outdated. Sections 2 to 8 above describe the state at preparation time (file only, not applied); this section 9 supersedes them.
