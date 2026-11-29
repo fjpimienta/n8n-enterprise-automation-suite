@@ -43,9 +43,12 @@ jobs:
           shellcheck deploy.sh tests/deploy/test_deploy.sh
           hosting3m-workspace/projects/hosting3m-site/docs/deploy/deploy-site.sh
           hosting3m-workspace/projects/hosting3m-site/scripts/package-artifact.sh
-          tests/deploy/test_deploy_site.sh
+          tests/deploy/test_deploy_site.sh tests/deploy/test_deploy_demo.sh
+          hosting3m-workspace/tools/demo-artifact/package-demo.sh
+          hosting3m-workspace/tools/demo-artifact/leak-check.sh
       - run: bash tests/deploy/test_deploy.sh
       - run: bash tests/deploy/test_deploy_site.sh
+      - run: bash tests/deploy/test_deploy_demo.sh
 
   v5-crud-tests:
     name: v5 CRUD tests
