@@ -1,7 +1,7 @@
 # Runbook H002: `id_company` constraints on the hotel tables, batch 1 (production database)
 
-> ⛔ **PROPOSAL, NOT APPLIED. THE OWNER APPROVES EACH STEP BEFORE IT IS RUN.**
-> This change touches **only the database structure**, and only additively: it adds constraints and indexes next to the existing ones and makes `id_company` `NOT NULL` where it was nullable. It drops nothing, removes no default, rewrites no row, and **needs no change in any n8n workflow, stored function, gateway or frontend file**. Merging the pull request deploys nothing (the `proposals` folder is not part of any build); there is no deploy order between layers and nothing depends on a release. Placeholders: `<DB_CONTAINER>`, `<DB_NAME>`, `<DB_USER>`, `<BACKUP_DIR>`, `<THROWAWAY_CONTAINER>`, `<LOOPBACK>`, `<FREE_PORT>`. Fill them in the shell, never in a file in the repository.
+> ✅ **APPLIED IN PRODUCTION on 2026-11-28 by the owner, following this runbook (batch 1). The day of watching (section 6, steps 7 and 8) is pending.** Anything run again (a re-run, a rollback, the same procedure on a copy) still needs the owner's approval of each step.
+> This change touches **only the database structure**, and only additively: it adds constraints and indexes next to the existing ones and makes `id_company` `NOT NULL` where it was nullable. It drops nothing, removes no default, rewrites no row, and **needs no change in any n8n workflow, stored function, gateway or frontend file**. Merging the pull request deploys nothing (the `proposals` folder is not part of any build); there is no deploy order between layers and nothing depends on a release. Placeholders: `<DB_CONTAINER>`, `<DB_IMAGE>`, `<DB_NAME>`, `<DB_USER>`, `<BACKUP_DIR>`, `<FILE>`, `<THROWAWAY_CONTAINER>`, `<THROWAWAY_PASSWORD>`, `<LOOPBACK>`, `<FREE_PORT>`. Fill them in the shell, never in a file in the repository.
 
 ## 1. Purpose and scope
 
@@ -28,29 +28,31 @@ Batch 1 of the hardening of the tenant column of the hotel tables (rooms, guests
 ## 3. Backup of the whole database (mandatory; take it right before applying)
 1. `docker exec <DB_CONTAINER> pg_dump -U <DB_USER> -Fc <DB_NAME> > <BACKUP_DIR>/<DB_NAME>_preH002_$(date +%F_%H%M).dump` (a path outside the repository; the dump holds real data).
 2. Check it is not empty and is readable: `ls -lh` on the file and `docker exec -i <DB_CONTAINER> pg_restore --list < <BACKUP_DIR>/<FILE>.dump | head`.
-3. **Restore it once in a throwaway container before the first apply**, to prove it is restorable. The container has its own name, is published on the loopback address only, has **no volumes** (a memory filesystem holds the data directory), uses the **same PostgreSQL image tag as production** (read it first, read-only: `docker exec <DB_CONTAINER> psql -X -U <DB_USER> -d <DB_NAME> -Atc 'select version()'`), and is removed when it stops (`--rm`). The database role of the container is the production role, so the dump's owners exist:
+3. **Restore it once in a throwaway container before the first apply**, to prove it is restorable. The container has its own name, is published on the loopback address only, has **no volumes** (a memory filesystem holds the data directory), is removed when it stops (`--rm`), and runs the **exact image of the production container**, which you read (read-only) with `docker inspect --format '{{.Config.Image}}' <DB_CONTAINER>` and use as `<DB_IMAGE>`. The production image may carry extensions that the stock image lacks, and a generic `postgres:<tag>` can make the restore fail. The database role of the container is the production role, so the dump's owners exist:
 
 ```bash
-docker run -d --name <THROWAWAY_CONTAINER> --rm -p <LOOPBACK>:<FREE_PORT>:5432 --tmpfs /var/lib/postgresql/data -e POSTGRES_USER=<DB_USER> -e POSTGRES_PASSWORD=<THROWAWAY_PASSWORD> -e POSTGRES_DB=<DB_NAME> postgres:<PG_IMAGE_TAG>
+docker run -d --name <THROWAWAY_CONTAINER> --rm -p <LOOPBACK>:<FREE_PORT>:5432 --tmpfs /var/lib/postgresql/data -e POSTGRES_USER=<DB_USER> -e POSTGRES_PASSWORD=<THROWAWAY_PASSWORD> -e POSTGRES_DB=<DB_NAME> <DB_IMAGE>
 until docker exec <THROWAWAY_CONTAINER> pg_isready -h 127.0.0.1 -U <DB_USER> -d <DB_NAME>; do sleep 1; done
-docker exec -i <THROWAWAY_CONTAINER> pg_restore -U <DB_USER> -d <DB_NAME> < <BACKUP_DIR>/<FILE>.dump
+docker exec -i <THROWAWAY_CONTAINER> pg_restore --no-privileges -U <DB_USER> -d <DB_NAME> < <BACKUP_DIR>/<FILE>.dump; echo "pg_restore exit=$?"
 docker exec <THROWAWAY_CONTAINER> psql -X -U <DB_USER> -d <DB_NAME> -Atc "select count(*) from hotel_rooms"
 ```
 
-   The readiness check uses TCP (`-h 127.0.0.1`) because the image first starts a temporary server that listens only on the local socket, and a check over the socket could pass too early. `<THROWAWAY_PASSWORD>` is any throwaway value for this loopback-only container (never a real password). The restore needs no `--no-owner`. If `pg_restore` prints `role "..." does not exist` for a role that exists only in production (for example the read-only backup role, in `GRANT` lines), those messages are harmless in this copy (they only concern grants); add `--no-privileges` to the `pg_restore` command to silence them. Compare a few row counts with production, and **remove the container afterwards** (`docker stop <THROWAWAY_CONTAINER>`): it holds real data. Never touch any other container.
-4. **Run sections 5.2 to 5.6 against the restored copy first** (state check, dry run, rehearsal, and, because it is a copy, the apply, the state check and the rollback). Do not run `H002_tests.sql` on it, and **never set the sandbox setting `h002.sandbox` on any session of this procedure**: the tests refuse to run without it, by design (it is an allowlist), and it exists only for disposable sandboxes.
+   The readiness check uses TCP (`-h 127.0.0.1`) because the image first starts a temporary server that listens only on the local socket, and a check over the socket could pass too early. `--no-privileges` is there because the dump carries grants to a role that exists only in production (for example the read-only backup role) and restoring them into the copy fails with `role "..." does not exist`; the copy does not need those grants. **The restore must print `pg_restore exit=0`**: if it does not, stop and fix the throwaway container (never production) before going on. The restore needs no `--no-owner`. `<THROWAWAY_PASSWORD>` is any throwaway value for this loopback-only container (never a real password). Compare a few row counts with production, and **remove the container afterwards** (`docker stop <THROWAWAY_CONTAINER>`): it holds real data. Never touch any other container.
+4. **Run sections 5.2 to 5.6 against the restored copy first** (state check, dry run, rehearsal, and, because it is a copy, the apply and the state check), **then section 6 (the post-checks) on the same copy, after the apply on the copy**, because they exercise the real table definitions (for example the length of a column). Then run the rollback on the copy (section 8), and the rollback a second time (it must report nothing to roll back). **A failure of section 6 on the copy is a runbook fix, not a production problem**: fix the runbook and repeat the whole procedure on a fresh copy. Do not run `H002_tests.sql` on it, and **never set the sandbox setting `h002.sandbox` on any session of this procedure**: the tests refuse to run without it, by design (it is an allowlist), and it exists only for disposable sandboxes.
 5. Never restore a dump over the production database as part of this procedure (see section 9).
 
 ## 4. Passing the options
 The scripts take no secrets. The mode is a psql variable, read from the command line:
 
 ```bash
+CONT=<DB_CONTAINER>   # production. For the steps on the restored copy set CONT=<THROWAWAY_CONTAINER> instead
 run_h002() {   # usage: run_h002 <sql-file> [psql options such as -v rehearse=true or -v apply=true]
   f="$1"; shift
-  docker exec -i <DB_CONTAINER> psql -X -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 "$@" -f - < "$f"
+  echo ">>> TARGET=$CONT"
+  docker exec -i "$CONT" psql -X -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 "$@" -f - < "$f"
 }
 ```
-The default is a dry run. `-v rehearse=true` runs the whole path and ends in `ROLLBACK`. `-v apply=true` commits. The two cannot be combined (the script aborts).
+Every call prints `>>> TARGET=...`, the container it is about to hit, so you can always see whether it is the copy or production: set `CONT` to the copy for the steps on the copy and to production only for the real run (the same commands run on both). The default is a dry run. `-v rehearse=true` runs the whole path and ends in `ROLLBACK`. `-v apply=true` commits. The two cannot be combined (the script aborts).
 
 ## 5. Order (each step needs the owner's go-ahead)
 1. **Backup and restore test** (section 3).
@@ -67,11 +69,12 @@ The script is idempotent: running the apply again after it succeeded prints `H00
 
 > Nothing in this section may leave a write in the live database. Every check is either read-only or runs inside **one `BEGIN ... ROLLBACK` block that is never committed**. There is no cleanup `DELETE`, because nothing is written. **Never replace the `ROLLBACK` with `COMMIT`.**
 
-1. **Before the post-checks**, write down the row counts and the row fingerprint (read-only, one md5 over every row of the eight hotel tables):
+1. **Before the post-checks** (with `CONT` set as in section 4: the copy first, production for the real run), write down the row counts and the row fingerprint (read-only, one md5 over every row of the eight hotel tables):
 
 ```bash
-counts_h002() {   # read-only
-  docker exec -i <DB_CONTAINER> psql -X -U <DB_USER> -d <DB_NAME> -At -v ON_ERROR_STOP=1 <<'SQL'
+counts_h002() {   # read-only; takes its target from $CONT like run_h002
+  echo ">>> TARGET=$CONT"
+  docker exec -i "$CONT" psql -X -U <DB_USER> -d <DB_NAME> -At -v ON_ERROR_STOP=1 <<'SQL'
 SELECT 'assets=' || (SELECT count(*) FROM hotel_assets) || ' bookings=' || (SELECT count(*) FROM hotel_bookings) || ' capital=' || (SELECT count(*) FROM hotel_capital_injections)
   || ' expenses=' || (SELECT count(*) FROM hotel_expenses) || ' guests=' || (SELECT count(*) FROM hotel_guests) || ' tickets=' || (SELECT count(*) FROM hotel_maintenance_tickets)
   || ' inspections=' || (SELECT count(*) FROM hotel_room_inspections) || ' rooms=' || (SELECT count(*) FROM hotel_rooms)
@@ -85,20 +88,21 @@ SQL
 counts_h002
 ```
 
-2. **Database checks, rolled back.** They show that a `NULL` company is now refused and that an insert that omits the company still works (the default is still there). **That second insert would land in the default tenant, which is the hotel itself: that is exactly why the whole block ends in `ROLLBACK`.** The row gets an explicit negative id, so no sequence value is consumed and the table is left exactly as it was. **Paste and run this block as ONE block through standard input, exactly as shown, never line by line** (a line-by-line session could be dropped half way): if the connection drops before the `ROLLBACK`, the server rolls the open transaction back by itself, and nothing is kept:
+2. **Database checks, rolled back.** They show that a `NULL` company is now refused and that an insert that omits the company still works (the default is still there). **That second insert would land in the default tenant, which is the hotel itself: that is exactly why the whole block ends in `ROLLBACK`.** The row gets an explicit negative id, so no sequence value is consumed and the table is left exactly as it was. The `room_number` column is short (`varchar(10)`), which is why the test values are short (`H2PC-A`, `H2PC-B`): a longer value fails with `value too long` before the check even starts. **Paste and run this block as ONE block through standard input, exactly as shown, never line by line** (a line-by-line session could be dropped half way): if the connection drops before the `ROLLBACK`, the server rolls the open transaction back by itself, and nothing is kept:
 
 ```bash
-docker exec -i <DB_CONTAINER> psql -X -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 <<'SQL'
+echo ">>> TARGET=$CONT"
+docker exec -i "$CONT" psql -X -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 <<'SQL'
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 DO $$ BEGIN
   BEGIN
-    INSERT INTO hotel_rooms (id, room_number, type, price_night, id_company) VALUES (-999999, 'H002-POSTCHECK-A', 'X', 1, NULL);
+    INSERT INTO hotel_rooms (id, room_number, type, price_night, id_company) VALUES (-999999, 'H2PC-A', 'X', 1, NULL);
     RAISE EXCEPTION 'FAIL: a NULL id_company was accepted';
   EXCEPTION WHEN not_null_violation THEN RAISE NOTICE 'OK: a NULL id_company is refused';
   END;
 END $$;
-INSERT INTO hotel_rooms (id, room_number, type, price_night) VALUES (-999999, 'H002-POSTCHECK-B', 'X', 1) RETURNING id, room_number, id_company;
+INSERT INTO hotel_rooms (id, room_number, type, price_night) VALUES (-999999, 'H2PC-B', 'X', 1) RETURNING id, room_number, id_company;
 ROLLBACK;
 SQL
 ```
@@ -106,7 +110,8 @@ SQL
 3. **Prove that nothing stayed.** From a second session, this must print `0`:
 
 ```bash
-docker exec -i <DB_CONTAINER> psql -X -U <DB_USER> -d <DB_NAME> -At -c "SELECT count(*) FROM hotel_rooms WHERE room_number LIKE 'H002-POSTCHECK%'"
+echo ">>> TARGET=$CONT"
+docker exec -i "$CONT" psql -X -U <DB_USER> -d <DB_NAME> -At -c "SELECT count(*) FROM hotel_rooms WHERE room_number LIKE 'H2PC-%'"
 ```
 
 4. **After the post-checks**, run `counts_h002` again. **The owner confirms that the row counts and the fingerprint equal the ones written down in step 1.** If they differ in any way, stop and report; do not clean up by hand.
