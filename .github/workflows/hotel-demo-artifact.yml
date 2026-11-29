@@ -13,10 +13,23 @@ on:
     branches:
       - main
     paths:
+      # Documentation never changes the artifact: markdown files, the dashboard docs/ and database/ folders. Everything else under
+      # these projects can. Negations come right after their positive pattern (last matching pattern wins; both a root-level and a
+      # nested form are listed for markdown files so that no assumption about how `**/` matches zero directories is needed).
       - hosting3m-workspace/projects/dashboard/**
+      - '!hosting3m-workspace/projects/dashboard/*.md'
+      - '!hosting3m-workspace/projects/dashboard/**/*.md'
+      - '!hosting3m-workspace/projects/dashboard/docs/**'
+      - '!hosting3m-workspace/projects/dashboard/database/**'
       - hosting3m-workspace/projects/core-auth/**
+      - '!hosting3m-workspace/projects/core-auth/*.md'
+      - '!hosting3m-workspace/projects/core-auth/**/*.md'
       - hosting3m-workspace/projects/ui-chat/**
+      - '!hosting3m-workspace/projects/ui-chat/*.md'
+      - '!hosting3m-workspace/projects/ui-chat/**/*.md'
       - hosting3m-workspace/projects/ui-pdf-export/**
+      - '!hosting3m-workspace/projects/ui-pdf-export/*.md'
+      - '!hosting3m-workspace/projects/ui-pdf-export/**/*.md'
       - hosting3m-workspace/tools/demo-artifact/**
       - hosting3m-workspace/package.json
       - hosting3m-workspace/package-lock.json

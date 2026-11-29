@@ -7,7 +7,7 @@ Status: **published** (2026-11-28, reported and checked by the owner; the subdom
 ## 1. How it works
 
 ```
-push to main (paths: dashboard, shared libs, tools/demo-artifact, workspace manifests)
+push to main (paths: dashboard, shared libs, tools/demo-artifact, workspace manifests; markdown files and the dashboard docs/ and database/ folders are excluded so that a docs-only release does not re-run it: intended behaviour, not verified until a push to main)
   -> .github/workflows/hotel-demo-artifact.yml
        build job (contents: read):   tooling tests -> npm ci -> ng build dashboard --configuration demo -> package-demo.sh -> upload
        publish job (contents: write): verify SHA256SUMS -> orphan commit -> force-push to branch deploy/demo
@@ -131,6 +131,7 @@ The demo sends `X-Frame-Options: DENY` and `frame-ancestors 'none'`: no page can
 - **Single-page-app fallback too wide:** any missing path answers 200 with the HTML page, including missing `.js`/`.map` files. Follow-up: return 404 for missing paths that have a file extension.
 - **CSP:** `'unsafe-inline'` remains in `script-src` and `style-src`; consider nonces later.
 - Dashboard unit tests in CI: not run by `ci.yml` nor by the new workflow, because five specs already fail. Fix them, then add the tests to CI.
-- `tests/deploy/test_deploy_demo.sh` is not yet called from `ci.yml` (that file is not changed here); the new workflow runs it before the build.
+- `tests/deploy/test_deploy_demo.sh` is run by the "Shell checks" job of `ci.yml` (it needs no build: about 2 s), and shellcheck covers it plus `package-demo.sh` and `leak-check.sh` (verified locally, shellcheck 0.11.0, exit 0; the CI run itself is not verified until the PR runs). The demo workflow also runs the test before the build.
+- **Trigger filter (not verified until a push to `main`):** the workflow's `paths` list uses negation patterns so that documentation does not trigger it (see `docs/changes/2026-11-28_hotel-demo-ci-hardening.md`). If a documentation-only release ever re-runs the workflow, or a source change does not, fix the filter.
 - The demo build emits source maps that the packaging discards; setting `sourceMap` off for `demo` in `angular.json` would save build time (not changed here on purpose).
 - The existing bundle contains the string `no-email-<timestamp>@<corporate domain>` (a generated placeholder). The leak check allows that shape without naming the domain.

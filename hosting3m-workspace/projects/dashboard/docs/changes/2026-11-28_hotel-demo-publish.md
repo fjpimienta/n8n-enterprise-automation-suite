@@ -64,10 +64,10 @@ Cases from the standard list: quotes, empty, `null`/`undefined` text, commas, le
 - *(Superseded for Apache, see section 9.)* Still **not verified:** the nginx snippet (the origin is Apache, so it was never exercised). The panel's handling of a force-updated orphan branch was later verified (section 9).
 - The demo depends on third-party stylesheets loaded from public CDNs with floating versions: its appearance can change without a commit. Pinning versions with integrity hashes is pending.
 - Dashboard unit tests are not in CI (five known failing specs): fix them, then add the tests to CI.
-- `tests/deploy/test_deploy_demo.sh` is not called from `ci.yml` (not changed here); only the new workflow runs it.
+- `tests/deploy/test_deploy_demo.sh` is not called from `ci.yml` (not changed here); only the new workflow runs it. *(Superseded: see `2026-11-28_hotel-demo-ci-hardening.md`.)*
 - The `demo` build still generates source maps that the packaging discards; turning them off in `angular.json` is a later, separate change.
 - *(Superseded: the workflow has run on GitHub; the first run failed, the second passed, see section 9.)*
-- Shell scripts were syntax-checked with `bash -n`; `shellcheck` was not run (not installed; inferred from `which`).
+- Shell scripts were syntax-checked with `bash -n`; `shellcheck` was not run (not installed; inferred from `which`). *(Superseded: it was run later and is now part of CI; see `2026-11-28_hotel-demo-ci-hardening.md`.)*
 - A security-related observation made while inspecting the build output is tracked privately.
 - Follow-ups: pin the CDN assets; add dashboard tests to CI after fixing the specs; wire the new test into `ci.yml`.
 

@@ -45,6 +45,7 @@ assert_contains "htaccess caches images and fonts for one day" "$htaccess" 'Head
 assert_not_contains "htaccess never uses immutable" "$htaccess" "immutable"
 assert_contains "nginx snippet disables autoindex" "$nginx" "autoindex off;"
 assert_contains "nginx snippet blocks dotfiles" "$nginx" 'location ~ /\. { return 404; }'
+# shellcheck disable=SC2016 # single quotes are intentional: the literal nginx text contains $uri, which must not expand
 assert_contains "nginx snippet has the SPA fallback" "$nginx" 'try_files $uri $uri/ /index.html;'
 assert_contains "nginx snippet denies framing" "$nginx" 'add_header X-Frame-Options "DENY" always;'
 assert_not_contains "nginx snippet never uses immutable" "$nginx" "immutable"
@@ -67,6 +68,7 @@ assert_contains "kill switch unregisters itself" "$kill_switch" "registration.un
 make_clean() { # make_clean <dir>
   mkdir -p "$1/assets"
   printf '<!doctype html><html><head><meta charset="utf-8"></head><body><app-root></app-root></body></html>\n' > "$1/index.html"
+  # shellcheck disable=SC2016 # single quotes are intentional: the JavaScript fixture contains ${...}, which must not expand
   printf 'const api="https://demo.invalid/crud";const d=`no-email-${Date.now()}@corp.example.test`;\n' > "$1/main.js"
   printf 'a{color:red}\n' > "$1/styles.css"
 }
@@ -128,6 +130,7 @@ assert_exit "allowed placeholders and CDN hosts pass" 0 "$status"
 # The generated no-email value passes whatever domain follows it (the domain is not stored in the repository).
 d="$temp_dir/leak-noemail"
 make_clean "$d"
+# shellcheck disable=SC2016 # single quotes are intentional: the JavaScript fixture contains ${...}, which must not expand
 printf 'x=`no-email-${Date.now()}@another.example.test`;\n' >> "$d/main.js"
 run bash "$leak_script" "$d"
 assert_exit "the generated no-email address passes" 0 "$status"
@@ -137,6 +140,7 @@ fake_commit="0123456789abcdef0123456789abcdef01234567"
 built="$temp_dir/built"
 mkdir -p "$built/assets/images"
 printf '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>t</title>\n</head>\n<body><app-root></app-root></body>\n</html>\n' > "$built/index.html"
+# shellcheck disable=SC2016 # single quotes are intentional: the JavaScript fixture contains backticks, which must not run
 printf 'console.log(1);\nconst s=`a{} /*# sourceMappingURL=x.component.css.map */`;\n//# sourceMappingURL=main.js.map\n' > "$built/main.js"
 printf '{"version":3,"sources":["secret/source.ts"]}\n' > "$built/main.js.map"
 printf 'a{color:red}\n/*# sourceMappingURL=styles.css.map */\n' > "$built/styles.css"
