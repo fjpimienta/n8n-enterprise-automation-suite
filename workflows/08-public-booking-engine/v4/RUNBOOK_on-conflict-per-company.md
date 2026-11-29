@@ -44,7 +44,43 @@ A parameterised query is only tested by running the node with real data (root `C
 3. In the copy, open `Site Config` and set `id_company` to **`<TEST_COMPANY_A>`**, the hotel test tenant that has rooms. **The engine ALWAYS runs as `<TEST_COMPANY_A>` in every case; never change it, never use the main company.** Paste the new `Upsert Guest & Book` query from this repository's file into the copy's node.
 4. `<TEST_ROOM_TYPE>` must be a room type with free rooms in `<TEST_COMPANY_A>` for the dates used.
 
-**The seed (case C9 needs an e-mail that already exists in ANOTHER company).** The owner creates it **once**, with one labelled `INSERT` of one guest into a QA tenant `<QA_COMPANY>` (a tenant with no rooms is fine; **never the main company**). It is a **committed write in a QA tenant**: it is labelled and **never deleted**. **Test the seed statement on the restored copy first** (`CONT` set to the copy): the real column list may need one more column; if so, a failure there is a runbook fix, not a production problem. Check first, read-only, that the e-mail does not already exist (`SELECT id, id_company FROM hotel_guests WHERE email = 'b2-c9@example.invalid';` must return no row). Running the seed twice fails with a unique violation, which is the correct answer.
+**The seed (case C9 needs an e-mail that already exists in ANOTHER company).** C9/C10 need a guest that belongs to a company other than `<TEST_COMPANY_A>`. For that, **one new tenant is created for this purpose and nobody else's tenant is used**: the QA tenant does **not exist yet**, and every existing tenant other than `<TEST_COMPANY_A>` belongs to a real client, so none of them may hold test data. The new tenant is labelled `[TEST] QA Seed`, is created inactive, has no rooms and no users, and its id is `<QA_COMPANY>` for the rest of this runbook. Both statements below are **committed writes, labelled, never deleted**, run **once** by the owner.
+
+**Order (all four steps are mandatory, in this order):**
+- **(a)** run the guard, the tenant statement and the seed guest statement **on the restored copy first** (`CONT` set to the copy, section 3 of `H003_RUNBOOK.md`). The id the copy returns is only for the copy; production returns its own id.
+- **(b)** on the copy, run the read-only trigger check (block 3). **If it returns any row, STOP and ask**: a trigger on `companys` could create extra rows in production, and nothing is run there until the owner has read it. Also read the column defaults of `companys` (`\d companys`) and confirm that no default fills anything other than the columns shown.
+- **(c)** only then, in production: run the guard (block 1) and, only if the count is `0`, the tenant statement (block 2). Write down the returned `id_company`: that is `<QA_COMPANY>`.
+- **(d)** run the seed guest statement (block 4) with that `<QA_COMPANY>`.
+
+**Block 1: the read-only guard (run first, on every target).** The count must be `0` before the tenant is created and `1` afterwards. **If it is already `1`, do NOT insert again: reuse its id** (the second query shows it). If it is more than `1`, stop and ask. The tenant statement has no protection of its own against a second run (that `company_name` is unique is **not verified** in production), so this guard is what prevents a duplicate tenant.
+
+```bash
+echo ">>> TARGET=$CONT"
+docker exec -i "$CONT" psql -X -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 <<'SQL'
+SELECT count(*) FROM companys WHERE company_name = '[TEST] QA Seed';
+SELECT id_company, company_name, relation_type, is_active FROM companys WHERE company_name = '[TEST] QA Seed';
+SQL
+```
+
+**Block 2: create the QA tenant (only if the guard returned `0`).** The returned id is `<QA_COMPANY>`. Run the guard again afterwards: it must now return `1`.
+
+```bash
+echo ">>> TARGET=$CONT"
+docker exec -i "$CONT" psql -X -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 <<'SQL'
+INSERT INTO companys (company_name, relation_type, is_active) VALUES ('[TEST] QA Seed', 'Pruebas', false) RETURNING id_company;
+SQL
+```
+
+**Block 3: read-only check for triggers on `companys` (run on the copy before production).** Internal constraint triggers are excluded; any returned row means STOP AND ASK.
+
+```bash
+echo ">>> TARGET=$CONT"
+docker exec -i "$CONT" psql -X -U <DB_USER> -d <DB_NAME> -v ON_ERROR_STOP=1 <<'SQL'
+SELECT tgname, tgenabled, pg_get_triggerdef(oid) FROM pg_trigger WHERE tgrelid = 'companys'::regclass AND NOT tgisinternal;
+SQL
+```
+
+**Block 4: the seed guest, with the id returned by block 2.** Check first, read-only, that the e-mail does not already exist (`SELECT id, id_company FROM hotel_guests WHERE email = 'b2-c9@example.invalid';` must return no row). Running the seed twice fails with a unique violation, which is the correct answer. A failure of the column list on the copy is a runbook fix, not a production problem.
 
 ```bash
 echo ">>> TARGET=$CONT"
@@ -53,7 +89,7 @@ INSERT INTO hotel_guests (full_name, email, id_company) VALUES ('[TEST-B2] Seed 
 SQL
 ```
 
-**Which writes go where:** every write of the engine in this test goes to **`<TEST_COMPANY_A>`** (bookings and guests); the only other write is the seed above, in **`<QA_COMPANY>`**. **Nothing is written in the main company. No row is ever deleted from production**: the synthetic rows stay and are recognisable by their labels (below); if they must be hidden later, that is done by a reviewed soft step in the test tenant, never by a delete. Read-only check that nothing leaked to the main company: no booking with the label exists for it (`SELECT count(*) FROM hotel_bookings WHERE id_company = <MAIN_COMPANY> AND notes LIKE 'Web Lead: [TEST-B2]%';` must be `0`).
+**Which writes go where:** every write of the engine in this test goes to **`<TEST_COMPANY_A>`** (bookings and guests); the only other writes are the creation of the new QA tenant and the seed guest above, in **`<QA_COMPANY>`**. **Nothing is written in the main company. No row is ever deleted from production**: the synthetic rows stay and are recognisable by their labels (below); if they must be hidden later, that is done by a reviewed soft step in the test tenant, never by a delete. Read-only check that nothing leaked to the main company: no booking with the label exists for it (`SELECT count(*) FROM hotel_bookings WHERE id_company = <MAIN_COMPANY> AND notes LIKE 'Web Lead: [TEST-B2]%';` must be `0`).
 
 **Labels:** every guest name starts with `[TEST-B2]`; every e-mail is `b2-<case>@example.invalid`; the `guests` field starts with `[TEST-B2]` so the booking note is `Web Lead: [TEST-B2] ...`. Read-only check after each case:
 
