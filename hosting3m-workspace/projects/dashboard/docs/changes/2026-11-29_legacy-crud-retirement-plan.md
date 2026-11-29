@@ -62,7 +62,7 @@ Tenant context: every legacy caller found either hardcodes a company or sends no
 
 ## 6. Separate open issue (not part of this plan)
 
-News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause is **not verified** and must be investigated separately; it must not be mixed with the retirement steps above.
+News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause is **not verified** and must be investigated separately; it must not be mixed with the retirement steps above. **Update:** a probable cause was found on 2026-11-29; see section 9 (the finding also affects Step 2 of this plan).
 
 ## 7. Files, rollback, gaps
 
@@ -76,8 +76,26 @@ News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause
 
 - **P5 / Step 1 were already in place and verified:** the live fence expression has no `employee_credentials` exception. A request to that path is blocked at the edge (403), and a control path that the fence allows reaches n8n (404).
 - **CRUD 1.0, CRUD-Delete and the legacy contact webhook "Contact Hosting3m" were not live:** their `active` flag was stale (no active version, no registered webhooks). **Method:** in n8n 2.x use `activeVersionId` and the `webhook_entity` table, not the `active` column.
-- **Live legacy endpoints on 2026-11-29:** v3/CRUD, v4/CRUD and the "Mayo Contact" webhook. v3/Build Query and v4/Build Query are sub-workflows (sole callers: v3/CRUD and v4/CRUD respectively). v4/news runs on a schedule but does not use any CRUD engine.
+- **Live legacy endpoints on 2026-11-29:** v3/CRUD, v4/CRUD and the "Mayo Contact" webhook. v3/Build Query and v4/Build Query are sub-workflows (sole callers: v3/CRUD and v4/CRUD respectively). **Correction (see section 9):** v4/news is a live caller of the v4 CRUD route for `news_articles` (its Insert and Check Article Exists nodes); it only looked independent because its schedule path is broken and never reaches them. An earlier version of this record said the opposite; that was wrong.
 - **Origin of the `news_articles` traffic identified:** v4/OmniChannel (scheduled daily around midday UTC from Nov 23 to Nov 25, every scheduled run ended in error, plus two manual runs on Nov 25; inactive since). n8n calls its own public hostname, so internal callers do pass through the edge. **Origin of the 10 `v3/users` requests: still not confirmed** (before the n8n execution retention). This corrects the "not identified" wording of section 3 for the news traffic only.
-- **Step 2** now has no live callers to move; the dedicated news workflow belongs to the separate news-ingestion issue (section 6).
+- **Step 2 is NOT empty (corrected, see section 9):** the Insert call of v4/news must be moved to a dedicated news workflow (own credential, parameterised SQL, `ON CONFLICT (url)`) before v4/CRUD can be unpublished. An earlier version of this record said Step 2 had no live callers to move; that was wrong.
 - **Step 3 progress:** v3/CRUD was unpublished on 2026-11-29 (owner-run; verified: no active version, no webhooks, v5 and v6 engines unchanged). Week of watching until 2026-12-06 (n8n error executions, edge Security Events, contact and news data). v3/Build Query stays published until the week closes. Rollback: republish v3/CRUD.
 - Not recorded: the exact time of the unpublish; whether anything posts to "Mayo Contact" (zero executions since the n8n retention starts, not verified beyond that).
+
+## 9. News ingestion finding (owner-reported, 2026-11-29)
+
+**Facts.** The workflow `v4/news` is published. Schedule path: a trigger at 6 AM and 2 PM local time (12:00 and 20:00 UTC) → Set User → Genera Token → Image Generated → Url Generated (eight public RSS feeds) → RSS Read → SplitInBatches (batch size 20) → Filter News (topic filter) → Config Data → Insert → back to SplitInBatches. Webhook path: Webhook Noticias → Verify Token → If → Check Article Exists → Validate Article Check → respond. The Insert and Check Article Exists nodes call the v4 CRUD route for `news_articles` through the public n8n hostname (the edge fence allows paths ending in `/news_articles`).
+
+**Probable root cause.** SplitInBatches is node version 3 (n8n 2.29.0) but is wired with the old semantics: only output 0 ("done") is connected, to Filter News; output 1 ("loop") is connected to nothing. Filter News therefore never runs, and every scheduled run ends with status success after RSS Read and SplitInBatches. Other workflows wire the node correctly (one uses output 1; the v1 news workflow uses node version 1). **When the wiring broke is not verified** (an n8n upgrade changing the node version is a possibility, not verified).
+
+**Evidence.** In the last six scheduled runs the stored executions contain Url Generated, Image Generated, RSS Read and SplitInBatches but never Filter News, Config Data or Insert, and no article links of any source. The feeds are reachable from the server and from the n8n container with identical results: six of the eight return items; two return none (one site answers 200 with a page that has no feed items; one search feed is valid but empty).
+
+**Consequences.**
+- The zero executions of v4/CRUD in the last week are explained by this bug, **not** by v4/news being independent of v4/CRUD.
+- v4/CRUD cannot be unpublished before the Insert call of v4/news is moved, so Step 2 stays in the plan: the dedicated news workflow is still required.
+- The schedule path has no duplicate check (Check Article Exists exists only on the webhook path). How v4/CRUD handles a repeated URL is **not verified**.
+- Rewiring v4/news now would reactivate ingestion through a legacy engine, so it was **not** done.
+
+**Decision (owner).** Document today; build the dedicated news workflow when the owner is back; do not rewire v4/news.
+
+**Pending / not verified:** the dedicated workflow; the repeated-URL behaviour of v4/CRUD; why one feed site returns no items; when the wiring broke.
