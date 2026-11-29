@@ -9,3 +9,8 @@ Files in this folder are **proposals**. Nothing here is applied by any workflow,
 | `H001_rollback.sql` | Soft deactivation of the test tenant (no DROP, no DELETE) | Same |
 | `H001_state_check.sql` | Read-only state and fingerprint check | Same |
 | `H001_RUNBOOK.md` | Procedure for the production database (isolated test company, data only) | Pending approval of each step |
+| `H002_id_company_constraints.sql` | Batch 1 of the `id_company` hardening of the hotel tables, additive only: `NOT NULL`, indexes, foreign keys (RESTRICT) and per-company unique constraints next to the global ones | File only, not applied. Dry run, rehearsal, apply, tests, rollback and state check passed in a throwaway PostgreSQL 15.4 container. |
+| `H002_tests.sql` | Tests for H002 (disposable database only, ends in ROLLBACK) | Same |
+| `H002_rollback.sql` | Drops exactly what H002 created and restores nullability; never touches a row | Same |
+| `H002_state_check.sql` | Read-only: which of the four parts are applied | Same |
+| `H002_RUNBOOK.md` | Procedure for the production database | Pending approval of each step |
