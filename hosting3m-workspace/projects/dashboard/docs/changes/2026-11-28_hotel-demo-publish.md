@@ -33,7 +33,7 @@ Status of every item when written: **file only, not applied**. *(Superseded, see
 
 Decided by the owner (Gate 1 approval, 2026-11-28): option B (tooling plus documentation); keep both the `.htaccess` and the nginx snippet and let the post-publish checks decide; do not change `angular.json` (neutralise source maps while packaging); no manual trigger for the workflow, rollback is a rebuild from a `main` commit; the workflow builds only (no dashboard tests); the kill switch must never navigate or reload; images/fonts one day, not immutable; dotfiles blocked in both rule files; `X-Frame-Options: DENY` kept; the public CDN assets are not pinned yet.
 
-Open questions: which web server fronts the demo subdomain *(now verified: Apache, section 9)*; whether the panel accepts a force-updated orphan branch: **still not verified**; the first deploy created the branch, so the next release run (which overwrites `deploy/demo` with a new orphan commit) will be the first real test.
+Open questions: which web server fronts the demo subdomain *(now verified: Apache, section 9)*; whether the panel accepts a force-updated orphan branch *(now verified by the owner with release PR #1186: it does, section 9)*.
 
 ## 4. How to test (local; the demo configuration only)
 
@@ -61,7 +61,7 @@ Cases from the standard list: quotes, empty, `null`/`undefined` text, commas, le
 
 ## 6. Known gaps and risks
 
-- *(Superseded for Apache, see section 9.)* Still **not verified:** the nginx snippet (the origin is Apache, so it was never exercised) and the panel's handling of a force-updated (non-fast-forward) orphan branch (first exercised by the next release run).
+- *(Superseded for Apache, see section 9.)* Still **not verified:** the nginx snippet (the origin is Apache, so it was never exercised). The panel's handling of a force-updated orphan branch was later verified (section 9).
 - The demo depends on third-party stylesheets loaded from public CDNs with floating versions: its appearance can change without a commit. Pinning versions with integrity hashes is pending.
 - Dashboard unit tests are not in CI (five known failing specs): fix them, then add the tests to CI.
 - `tests/deploy/test_deploy_demo.sh` is not called from `ci.yml` (not changed here); only the new workflow runs it.
@@ -100,6 +100,7 @@ PRs: #1181 (tooling), #1182 (release to `main`; its workflow run failed), #1183 
 - **Artifact as pulled from GitHub:** checksums valid; `BUILD_INFO` `source_commit` equals `main`; 0 source maps; 0 `sourceMappingURL`; no dot-directories; no webhook-shaped path, no IPv4 address, no server host. The only keyword hit in `main.js` is the application's own generated placeholder guest email (inside a template literal): harmless application code.
 - **Panel (Git, remote repository, public HTTPS URL, no credentials, manual mode, no additional deploy actions, branch `deploy/demo`):** the repository path must be outside the document root, and the panel's server (deployment) path must be the subdomain's own `httpdocs`. The first deploy used the repository folder instead: the document root stayed empty and the site answered 403 with a generic page while `/index.html`, `/main.js` and `/BUILD_INFO` answered 404. The browser had auto-filled the repository's HTTP credential fields with the owner's login; for a public repository both stay empty (and that password is to be changed if it was ever applied). The repository's webhook URL is a deploy trigger and must never be pasted or shown in screenshots.
 - **After the correct deploy, from outside:** the origin is Apache and the committed `.htaccess` applies: `X-Robots-Tag: noindex, nofollow, noarchive`, `X-Frame-Options: DENY`, the CSP and `Cache-Control: no-cache`; dotfile paths (`.htaccess`, `.git/config`) answer 403; a deep route answers 200 (fallback); `BUILD_INFO` matches `main`; `sw.js` is the kill switch.
+- **Release cycle (owner, release PR #1186):** the release run overwrote `deploy/demo` with a new orphan commit (the hash changed) and the panel accepted it: "Pull now" fetched the new orphan commit and "Deploy now" published it. The served `BUILD_INFO` then matched `main` (the `source_commit` of the #1186 merge) and the headers and status codes stayed as expected. In this panel's manual mode the two buttons are separate and must be used in order: "Pull now" (into the panel's clone), then "Deploy now" (to the document root); a pull alone leaves the site on the old version.
 - **Owner's manual check:** the demo works, a reload inside the app works, and the admin and editor users work.
 
 ### Findings (follow-ups)
@@ -110,7 +111,7 @@ PRs: #1181 (tooling), #1182 (release to `main`; its workflow run failed), #1183 
 - Still pending from before: pin the public CDN stylesheets with integrity hashes; call `test_deploy_demo.sh` from `ci.yml`; dashboard tests in CI after fixing the five failing specs.
 
 ### Not verified
-The panel's handling of a force-updated (non-fast-forward) orphan branch: the first deploy created the branch; the next release run is the first update. The kill switch against a browser holding an OLD service worker from this origin (none existed there; only the local simulation of section 4); Safari/iOS and a real phone; screen readers; the `.htaccess` behaviour under server upgrades; whether the optional git-repository leftover folder is needed (the owner renamed it and a redeploy still worked); the nginx snippet; the CDN's `robots.txt` behaviour after the deploy.
+Whether a deploy leaves files of a previous artifact in the document root (hashed chunk file names can change between builds): likely harmless but unchecked; suggested check: compare the document root listing with `SHA256SUMS`. The kill switch against a browser holding an OLD service worker from this origin (none existed there; only the local simulation of section 4); Safari/iOS and a real phone; screen readers; the `.htaccess` behaviour under server upgrades; whether the optional git-repository leftover folder is needed (the owner renamed it and a redeploy still worked); the nginx snippet; the CDN's `robots.txt` behaviour after the deploy.
 
 ### Mismatch added
 - Root `CLAUDE.md` says that panel-Git sites deploy automatically from `main` in automatic mode and describes only two frontend deployment models; the demo is a third (public repository, manual pull of an artifact branch directly into the document root). List only; not edited here.
