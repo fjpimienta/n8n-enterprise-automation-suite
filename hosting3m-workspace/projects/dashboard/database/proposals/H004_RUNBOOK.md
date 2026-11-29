@@ -1,5 +1,7 @@
 # Runbook H004: drop the `DEFAULT 1` of `id_company` on the seven hotel tables (batch 2, step 3)
 
+> ✅ **Applied on 2026-11-29 (owner-reported); see the change record `docs/changes/2026-11-29_id-company-h004-prep.md`.** The SQL files are unchanged. The banner below is the original text, written before the apply; it is kept as history.
+
 > ⛔ **PROPOSAL, NOT APPLIED. NOTHING IN THIS RUNBOOK IS RUN BEFORE BATCH 2 IS CLOSED (THE NEXT-DAY CHECKS OF STEPS 1 AND 2 PASSED), THE PREREQUISITE CHECKLIST OF SECTION 2 IS COMPLETE AND SIGNED OFF BY THE OWNER, AND THE OWNER APPROVES EACH STEP BEFORE IT IS RUN.**
 > This runbook changes **only the database** (one `ALTER TABLE ... DROP DEFAULT` per table). **No frontend and no n8n workflow depends on this change**: the dashboard and the hotel site reach the hotel tables through `v5/CRUD`, which writes the company from the verified token, and through the public booking engine, which sends `id_company` explicitly. Nothing in this folder is deployed by a build, so merging the files to `main` changes no running system; the apply is a manual step of the owner. Placeholders only: `<DB_CONTAINER>`, `<DB_USER>`, `<DB_NAME>`, `<BACKUP_DIR>`, `<THROWAWAY_CONTAINER>`, `<LOOPBACK>`, `<FREE_PORT>`, `<THROWAWAY_PASSWORD>`, `<DB_IMAGE>`, `<FILE>`, `<N8N_DB_NAME>`, `<MAIN_COMPANY>`, `<TEST_COMPANY_A>`, `<T0>`. Never write a real host, container, database, user, workflow id, company id or credential in a file of the repository.
 
@@ -263,3 +265,9 @@ Also note that the public form is not enabled yet: the absence of web bookings i
 - The legacy CRUD engines are fenced at the edge (owner-reported). After H004 an insert through them on a hotel model that omits `id_company` fails instead of landing in company 1.
 - `H002_state_check.sql` and `H003_state_check.sql` only report the number of defaults and do not use it to decide their state, so they keep working after H004 (they will print `defaults=0/7`).
 - `H002_rollback.sql` and `H003_rollback.sql` do not restore the default; use `H004_rollback.sql` for that. The order of the rollbacks is H004, then H003, then H002.
+
+## 13. Lessons from the first run
+
+- In scripts sent as `ssh ... 'bash -s'`, never use `docker exec -i` without a stdin redirect: it reads the rest of the script and swallows it (the first run stopped midway for this reason). Use `-c` without `-i`.
+- In n8n 2.x the `active` column of `workflow_entity` is unreliable. A workflow is live only if it has an active version and registered webhooks: check `activeVersionId` and the `webhook_entity` table. Query 1 of section 2 should print that flag too.
+- Compare the live row count with the backup before the apply: a real writer can add rows between the backup and the apply, so take a final backup right before the apply.
