@@ -62,6 +62,19 @@ Identified (owner-reported results of read-only queries, 2026-11-28; this sessio
 - The proposals README row of `H003_RUNBOOK.md` and the batch 2 record describe H004 as "separate and later": consistent with this record.
 - Documents that mention the default as a safety net, if any, were not found by keyword search; a full read of every schema document was **not done**.
 
+## Applied (by the owner, 2026-11-29)
+
+Owner-reported; this session did not touch any live system.
+
+- **Applied** at 21:53 UTC (15:53 local, a Sunday). The apply printed `H004 COMMITTED`; the state check reported `applied` with defaults 0/7 and NOT NULL 7/7; the row fingerprint printed by the script was unchanged.
+- **Before the apply:** a fresh full backup, and the whole of runbook sections 6 and 7 on a restored copy of that backup on the exact production image (image ids equal), including the rollback and a second rollback. All of it was clean, with identical row fingerprints before the apply, after it and after the rollback. On production, the state check, dry run and rehearsal were clean right before the apply. A final backup was taken minutes before the apply.
+- **Prerequisites P1 to P7 were met.** The live writers that insert into the seven tables are the public booking engine (sends the company explicitly), the v5 CRUD engine (always injects the tenant column from the verified token, fail-closed, discarding any client value) and the function `create_prereservation` (both INSERTs send the company). No triggers, rules or views are involved; the legacy engines are fenced at the edge; no writer outside n8n exists (owner confirmed).
+- **Owner decision (recorded as such):** two process preconditions of runbook section 2 (batch 2 closed; a weekday morning) were waived by the owner because he is the only user. The interim batch 2 checks at about 11 hours were clean. The day of watching is replaced by the code verification of the writers plus the post-checks.
+- **Post-checks:** the seven tables refuse an insert without `id_company`; an insert with an explicit company works; nothing was left behind; counts and fingerprint equal the pre-apply baseline. **First look (about 5 minutes after the apply):** no null-company error in the database log, no other database error apart from the known n8n insights noise, no n8n error execution, rows per company equal to the baseline.
+- **Still pending:** the watching of section 9 (the owner is unavailable on 2026-11-30; he runs the same three checks, measured since the apply, when he returns) and the batch 2 closure.
+- **Rollback** remains the H004 rollback script. Order: H004, H003, H002.
+- Not recorded: the exact duration of the apply, and the tenant-level row counts (kept privately).
+
 ## Policy check (visual MVP and project rules)
 
 - No UI, mock, service worker, manifest, money, IVA/ISH or CFDI file changed (`git status` shows only files under `database/proposals/` and `docs/changes/`).

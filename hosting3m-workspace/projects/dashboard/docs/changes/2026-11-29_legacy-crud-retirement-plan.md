@@ -7,7 +7,7 @@ Date: 2026-11-29. Branch: `docs/legacy-crud-retirement-plan`. Documentation only
 Goal: record the plan and the evidence to retire the older generic CRUD engines (CRUD 1.0, CRUD-Delete, v2, v3/CRUD, v4/CRUD) safely, so that every live caller either has moved to a maintained path or is shown to be gone. A security review of these engines was carried out and is tracked privately; this record contains no findings.
 
 Decisions (owner, 2026-11-29):
-- **P5:** the `employee_credentials` exception is removed first from the edge rule "Fence legacy CRUD engines" (owner-run, reversible).
+- **P5:** the `employee_credentials` exception is removed first from the edge rule "Fence legacy CRUD engines" (owner-run, reversible). **Already in place and verified on 2026-11-29; see section 8.**
 - **P6:** the shared token-validation sub-workflow `v3/SW ValidaToken` is **never retired** (the v5 and v6 engines call it).
 - News ingestion moves to a **dedicated workflow** with its own database credential and `ON CONFLICT (url)`, like the public `v6/news` workflow.
 - The legacy contact webhooks can be retired **without migrating data**; the `customers` table stays.
@@ -71,3 +71,13 @@ News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause
 - Objects in the live system but not in the repository: the live `Mayo Contact` workflow, CRUD-Delete and its helpers, the model-registry rows (identified from owner-reported results; not re-checked here).
 - Mismatches with ARCHITECTURE.md, CLAUDE.md and schema docs: not checked beyond keyword reads; a full read was **not done**.
 - Policy check: documentation only; no UI, service worker, manifest, money, tax or invoicing file changed; no SQL.
+
+## 8. Corrections and execution log (owner-reported, 2026-11-29, later the same day)
+
+- **P5 / Step 1 were already in place and verified:** the live fence expression has no `employee_credentials` exception. A request to that path is blocked at the edge (403), and a control path that the fence allows reaches n8n (404).
+- **CRUD 1.0, CRUD-Delete and the legacy contact webhook "Contact Hosting3m" were not live:** their `active` flag was stale (no active version, no registered webhooks). **Method:** in n8n 2.x use `activeVersionId` and the `webhook_entity` table, not the `active` column.
+- **Live legacy endpoints on 2026-11-29:** v3/CRUD, v4/CRUD and the "Mayo Contact" webhook. v3/Build Query and v4/Build Query are sub-workflows (sole callers: v3/CRUD and v4/CRUD respectively). v4/news runs on a schedule but does not use any CRUD engine.
+- **Origin of the `news_articles` traffic identified:** v4/OmniChannel (scheduled daily around midday UTC from Nov 23 to Nov 25, every scheduled run ended in error, plus two manual runs on Nov 25; inactive since). n8n calls its own public hostname, so internal callers do pass through the edge. **Origin of the 10 `v3/users` requests: still not confirmed** (before the n8n execution retention). This corrects the "not identified" wording of section 3 for the news traffic only.
+- **Step 2** now has no live callers to move; the dedicated news workflow belongs to the separate news-ingestion issue (section 6).
+- **Step 3 progress:** v3/CRUD was unpublished on 2026-11-29 (owner-run; verified: no active version, no webhooks, v5 and v6 engines unchanged). Week of watching until 2026-12-06 (n8n error executions, edge Security Events, contact and news data). v3/Build Query stays published until the week closes. Rollback: republish v3/CRUD.
+- Not recorded: the exact time of the unpublish; whether anything posts to "Mayo Contact" (zero executions since the n8n retention starts, not verified beyond that).
