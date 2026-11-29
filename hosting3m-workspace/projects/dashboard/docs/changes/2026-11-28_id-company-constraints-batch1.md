@@ -1,14 +1,14 @@
 # Change record: `id_company` constraints on the hotel tables, batch 1 (proposal H002)
 
-Date: 2026-11-28. Branch: `chore/dashboard-id-company-constraints` (local; not committed, not pushed, no PR). Base: the latest `develop` at the start of the session.
+Date: 2026-11-28. Branch: `chore/dashboard-id-company-constraints`. The proposal was merged into `develop` through pull request #1190 (squash commit `fba9a326`) and applied in production by the owner on 2026-11-28 (section 9). Base of the original work: the latest `develop` at the start of the session.
 
 ## 1. Goal and context
 
-Batch 1 of a plan to harden the tenant column (`id_company`) of the hotel tables. This batch is **additive only**: no existing valid write is affected, but writes that send a `NULL` or a non-existent `id_company` start failing, which is the purpose (the owner's live data and 14-day error baseline say no writer does either today). It was prepared as hand-applied proposal files in `projects/dashboard/database/proposals/`, in the same style as H001. **Nothing was applied to any live system, and no live system was contacted**: the only database used was a throwaway local PostgreSQL 15.4 container (loopback only, no volumes, removed afterwards). The facts about the live database come from read-only preflight checks that the owner ran and reported (2026-11-28); they were not re-verified by this session.
+Batch 1 of a plan to harden the tenant column (`id_company`) of the hotel tables. This batch is **additive only**: no existing valid write is affected, but writes that send a `NULL` or a non-existent `id_company` start failing, which is the purpose (the owner's live data and 14-day error baseline say no writer does either today). It was prepared as hand-applied proposal files in `projects/dashboard/database/proposals/`, in the same style as H001. **In this session nothing was applied to any live system, and no live system was contacted**: the only database used was a throwaway local PostgreSQL 15.4 container (loopback only, no volumes, removed afterwards). *(Update: the owner applied the batch in production afterwards, see section 9.)* The facts about the live database come from read-only preflight checks that the owner ran and reported (2026-11-28); they were not re-verified by this session.
 
 ## 2. What changed
 
-Status of every item: **file only, not applied** (nothing is applied in LOCAL, DEV or PRODUCTION; the files were exercised only in the throwaway container).
+Status of every item when written: **file only, not applied**; the files were exercised only in the throwaway container. *(Superseded: applied in production by the owner on 2026-11-28, see section 9; the SQL files were not changed by that.)*
 
 ### Files in the repository (all under `hosting3m-workspace/projects/dashboard/database/proposals/`)
 - `H002_id_company_constraints.sql` (new): the batch, in four parts: (a) `SET NOT NULL` on `id_company` for five tables; (b) a plain index on `id_company` where missing (five tables); (c) a foreign key to the companies table, `ON UPDATE RESTRICT ON DELETE RESTRICT`, added `NOT VALID` and then validated, on the seven tables that lack one; (d) per-company unique constraints next to the existing global ones: `(id_company, room_number)` on rooms, `(id_company, email)` and `(id_company, doc_id)` on guests. Dry run by default, `rehearse=true` runs the full path and ends in `ROLLBACK`, `apply=true` commits; one transaction with `lock_timeout` 5 s and `statement_timeout` 30 s; fixed lock order taken before any precondition is read; preconditions re-checked inside the transaction and fail-closed (no `NULL`, no orphan, no per-company duplicate, expected existing objects present with the expected definitions, any object it would create absent or exactly as expected); idempotent; a data fingerprint taken after the locks and compared before the end.
@@ -19,7 +19,7 @@ Status of every item: **file only, not applied** (nothing is applied in LOCAL, D
 - `README.md` (existing file of the folder, 5 lines added): the five new files in its table.
 
 ### Database
-- **Migrations / tables / columns / functions / triggers: none applied.** The proposal, if later applied, adds: 5 `NOT NULL` flags, 5 indexes, 7 foreign keys and 3 unique constraints (20 object changes). It does **not** drop any object, remove any default, or modify any row.
+- **Migrations / tables / columns / functions / triggers: applied in production by the owner on 2026-11-28 (section 9).** The batch adds: 5 `NOT NULL` flags, 5 indexes, 7 foreign keys and 3 unique constraints (20 object changes). It does **not** drop any object, remove any default, or modify any row.
 - Left untouched on purpose: the `DEFAULT` of `id_company`; the three global unique constraints; the existing foreign key and index of the maintenance tickets table; `hotel_reviews`; every stored function; composite foreign keys (a later batch).
 
 ### n8n workflows, MCP tools, gateway, frontend, infra/config
@@ -52,7 +52,7 @@ Cases from the standard list that are **not applicable** to this change: quotes/
 
 ## 6. Known gaps and risks
 
-- The proposal has not been applied anywhere real; behaviour under production traffic is not verified (only a simulated concurrent lock was tried).
+- *(Superseded, see section 9: the batch has been applied by the owner.)* Behaviour under production traffic over a full day is not verified yet (the day of watching is pending); only a simulated concurrent lock was tried by this session.
 - The runbook was executed as written (the helper function, the backup commands, the throwaway-container commands and the post-check blocks all taken from the runbook text, the `.sql` files sent over standard input) in a fresh throwaway PostgreSQL 15.4 container, against a prepared sandbox and against a restored dump of it. The restore needed no `--no-owner`; with a role that exists only in the source (a read-only role with grants), `pg_restore` prints `role ... does not exist` messages for the grants, harmless in the copy, and `--no-privileges` silences them (both variants were run). The only substitution was filling the placeholders of the runbook with the sandbox container, user and database names; the runbook contains no remote-access wrapper. It was **not** executed on any server, and the post-checks that need the application (using the dashboard, a test booking, reading the workflow error log) were not run: not verified.
 - Batch 1 does not stop a row of one company from pointing to a room or guest of another company: the foreign keys check only that the company exists. Composite foreign keys are a later batch and need a decision about the existing cross-company reference first.
 - Pending later work: the workflow change and the removal of the global constraints and of the default (batch 2), the items of batch 3, and the decisions listed in section 3. Each needs its own change and runbook.
@@ -73,6 +73,29 @@ Known: the hotel tables themselves, their constraints and indexes, and a databas
 
 ## Policy check (visual MVP and project rules)
 
-- No application, UI, mock, service worker or manifest file changed (`git status` shows only new files and the one README in the `proposals` folder); money, IVA, ISH and CFDI logic untouched. A production-build parity run was not needed and was not run (no source under `src/` changed).
+- No application, UI, mock, service worker or manifest file changed (in the original session `git status` showed only new files and the one README in the `proposals` folder); money, IVA, ISH and CFDI logic untouched. A production-build parity run was not needed and was not run (no source under `src/` changed).
 - SQL is proposal-only and runs only by hand after approval; it contains no value from a request or from a model (fixed names, no interpolation of external input); the dynamic names are built with identifier quoting. Not tested with the real n8n node (no workflow involved).
 - Tenant and user identity: not handled by these files.
+
+## 9. Applied (by the owner, 2026-11-28)
+
+Everything in this section is **owner-reported**: this session did not see production, and the public files carry placeholders only (no real container, database, user, image or company names). The details with real names are in the owner's private notes.
+
+- **Merged into `develop` through pull request #1190 (squash commit `fba9a326`)** and **applied in production on 2026-11-28 by the owner, following the runbook** (backup, restore test, state check, dry run, rehearsal, apply, state check, post-checks). The four SQL files were not changed by the application.
+- **Dry run on a restored copy first, then production:** the rehearsal, the apply and the state check in production matched the dry run on the restored copy exactly: 20 object changes; state applied (not-null 5/5, indexes 5/5, foreign keys 7/7 with none not valid, per-company unique 3/3); global unique constraints 3/3; tickets foreign key 1/1; defaults 7/7.
+- **Row fingerprint** of the eight hotel tables: identical before the apply, after the apply and after the post-checks. The post-checks ended in `ROLLBACK`; the second session saw 0 rows.
+- **The restored copy matched production row counts.** The full cycle (dry run, rehearsal, apply, post-checks, rollback, second rollback) was run on the restored copy first.
+- **Error baseline** of the hotel writers: zero in the last 24 hours at apply time (the runbook asks for the 14-day view as well; the 24-hour figure is what was reported).
+
+**Runbook corrections made after the application, to match what was actually run** (documentation only):
+1. The post-check room numbers are short (`H2PC-A`, `H2PC-B`): the real column is `varchar(10)`, so the earlier values failed with `value too long`.
+2. The throwaway container runs the exact image of the production container (read with `docker inspect`), not a generic image tag: the production image may carry extensions that the stock image lacks.
+3. `pg_restore` uses `--no-privileges` (grants to a role that exists only in production) and the runbook says the restore must print exit 0.
+4. Section 6 must also be run on the restored copy first, after the apply on the copy; a failure there is a runbook fix, not a production problem.
+5. `run_h002` and `counts_h002` take their target from `$CONT` and print `>>> TARGET=...` on every call, so the same commands run on the copy and on production.
+6. The status line of the runbook and the proposals README now say it was applied.
+
+**Not verified:** the **day of watching** (the two messages `null value in column "id_company"` and `violates foreign key constraint` in the error log of the hotel writers over a full day, including a check-in and a check-out period): the result is not known yet. Application-level checks (using the dashboard, a test booking through the public form) were not reported: not verified. The header comments of the four SQL files still say "not applied anywhere" because the files were deliberately left unchanged (hash-checked) after the application.
+
+**Still pending (later batches, each its own change with its own runbook):** batch 2 (the workflow change to `ON CONFLICT (id_company, email)`, then dropping the global unique constraints, then removing the `DEFAULT` separately with a day of watching between); the decisions of batch 3 listed in section 3; applying the same allowlist guard to `H001_tests.sql`.
+
