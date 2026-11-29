@@ -19,3 +19,8 @@ Files in this folder are **proposals**. Nothing here is applied by any workflow,
 | `H003_rollback.sql` | Recreates the three global constraints only if no duplicate exists; never deletes or merges a row | Passed in throwaway containers; not run in production |
 | `H003_state_check.sql` | Read-only: whether the three global constraints exist | Written for H003 |
 | `H003_RUNBOOK.md` | Procedure for H003 and the sequence of steps 1 and 2 as one unit, with a clock | Sequence executed on 2026-11-29 (owner-reported); see section 9 of `docs/changes/2026-11-29_id-company-batch2-prep.md` |
+| `H004_drop_id_company_defaults.sql` | Batch 2, step 3: drops ONLY the `DEFAULT 1` of `id_company` on the seven hotel tables that still have it (an insert without `id_company` then fails with `23502` instead of landing in company 1). Hard preconditions: H002 and H003 applied | File only, not applied. Not before batch 2 is closed and the prerequisite checklist of `H004_RUNBOOK.md` is signed. Dry run, rehearsal, apply, tests, rollback and state check passed in throwaway PostgreSQL 15.4 containers. |
+| `H004_tests.sql` | Tests for H004 (disposable database only, ends in ROLLBACK; allowlist setting `h004.sandbox`) | Passed in throwaway containers; never run in production (by design) |
+| `H004_rollback.sql` | Restores `DEFAULT 1` on the seven columns; never touches a row | Passed in throwaway containers; not run in production |
+| `H004_state_check.sql` | Read-only: how many of the seven defaults exist, and the H002/H003 prerequisites | Written for H004 |
+| `H004_RUNBOOK.md` | Procedure for H004: prerequisite checklist, restored-copy rehearsal on the exact production image, clock, post-checks, day of watching | Pending approval of each step |
