@@ -14,3 +14,8 @@ Files in this folder are **proposals**. Nothing here is applied by any workflow,
 | `H002_rollback.sql` | Drops exactly what H002 created and restores nullability; never touches a row | Run on the restored copy and in throwaway containers; not run in production |
 | `H002_state_check.sql` | Read-only: which of the four parts are applied | Used in production before and after the apply |
 | `H002_RUNBOOK.md` | Procedure for the production database | Followed by the owner on 2026-11-28; corrected afterwards to match what was actually run |
+| `H003_drop_global_guest_room_uniques.sql` | Batch 2, step 2: drops ONLY the three global unique constraints (`room_number`, `email`, `doc_id`) that H002 left next to the per-company ones | File only, not applied. Not before the workflow change of step 1 is live and verified, and not before the day of watching of H002 ends. Dry run, rehearsal, apply, tests, rollback and state check passed in throwaway PostgreSQL 15.4 containers. |
+| `H003_tests.sql` | Tests for H003 (disposable database only, ends in ROLLBACK; allowlist setting `h003.sandbox`) | Passed in throwaway containers; never run in production (by design) |
+| `H003_rollback.sql` | Recreates the three global constraints only if no duplicate exists; never deletes or merges a row | Passed in throwaway containers; not run in production |
+| `H003_state_check.sql` | Read-only: whether the three global constraints exist | Written for H003 |
+| `H003_RUNBOOK.md` | Procedure for H003 and the sequence of steps 1 and 2 as one unit, with a clock | Pending approval of each step |
