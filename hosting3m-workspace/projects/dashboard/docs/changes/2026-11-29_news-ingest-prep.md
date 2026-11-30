@@ -64,6 +64,20 @@ Unpublish `v6/news-ingest` (never delete it), then `H006_rollback.sql` (dry run,
 - No statement in the dashboard `ARCHITECTURE.md` or `CLAUDE.md` describes news ingestion; none is contradicted. The agro schema document mentions `news_articles` only as a model with `is_active`.
 - A full read of every schema document was **not done**.
 
+## Applied (by the owner, 2026-11-29)
+
+Owner-reported; this session did not touch any live system.
+
+- Pull request merged: the dedicated workflow `v6/news-ingest`, the H006 role scripts, the runbook and this record.
+- **H006 applied in production:** dry run, rehearsal and apply; the state check reported `applied`; the role password was set by hand and lives only in the n8n credential. A backup of `news_articles` was taken before (kept outside the repository).
+- **The workflow was imported and published by the owner** in the n8n editor.
+- **Deliberate deviations from the runbook:** no restored-copy rehearsal on the exact production image (H006 changes no data; the production dry run and rehearsal were transactional), and the first manual run was executed directly on the production credential instead of a copy database.
+- **First manual run:** inserted 10 rows with real article dates, source `RSS Feed`, a non-empty image and titles without HTML. The workflow was then unpublished, checked and published again.
+- Scheduled runs: 06:00 and 14:00 America/Mexico_City; failures notify through the Global Error Handler.
+- **Not yet verified:** the scheduled runs; the per-feed counts of the run summary (`feeds_ok`, `items_per_feed`, `outcome`); the comparison of the downloaded workflow with the repository JSON (comparison snippet of the root `CLAUDE.md`); rows per day in the table.
+- Not recorded: the exact times of each step.
+- Pending: one clean week, then the retirement steps of `2026-11-29_legacy-crud-retirement-plan.md` (section 10).
+
 ## Policy check (visual MVP and project rules)
 
 - No UI, mock, service worker, manifest, money, IVA/ISH or CFDI file changed (`git status` shows only the files listed above).

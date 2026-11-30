@@ -81,12 +81,16 @@ News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause
 - **Step 2 is NOT empty (corrected, see section 9):** the Insert call of v4/news must be moved to a dedicated news workflow (own credential, parameterised SQL, `ON CONFLICT (url)`) before v4/CRUD can be unpublished. An earlier version of this record said Step 2 had no live callers to move; that was wrong.
 - **Step 3 progress:** v3/CRUD was unpublished on 2026-11-29 (owner-run; verified: no active version, no webhooks, v5 and v6 engines unchanged). Week of watching until 2026-12-06 (n8n error executions, edge Security Events, contact and news data). v3/Build Query stays published until the week closes. Rollback: republish v3/CRUD.
 - Not recorded: the exact time of the unpublish; whether anything posts to "Mayo Contact" (zero executions since the n8n retention starts, not verified beyond that).
+- **Dedicated news ingestion applied (owner-run, later the same day):** the database role of `H006_*` was applied in production (dry run, rehearsal and apply; state check `applied`), the workflow `v6/news-ingest` was imported and published, and its first manual run (directly on the production credential) inserted 10 rows with real article dates and titles without markup. Details and deviations: `2026-11-29_news-ingest-prep.md` (section "Applied") and `workflows/03-rag-news-intelligence/v6/NEWS_INGEST_RUNBOOK.md`.
+- The legacy `v4/news` was **not** touched (still published, still not producing rows).
 
 ## 9. News ingestion finding (owner-reported, 2026-11-29)
 
 **Facts.** The workflow `v4/news` is published. Schedule path: a trigger at 6 AM and 2 PM local time (12:00 and 20:00 UTC) → Set User → Genera Token → Image Generated → Url Generated (eight public RSS feeds) → RSS Read → SplitInBatches (batch size 20) → Filter News (topic filter) → Config Data → Insert → back to SplitInBatches. Webhook path: Webhook Noticias → Verify Token → If → Check Article Exists → Validate Article Check → respond. The Insert and Check Article Exists nodes call the v4 CRUD route for `news_articles` through the public n8n hostname (the edge fence allows paths ending in `/news_articles`).
 
 **Probable root cause.** SplitInBatches is node version 3 (n8n 2.29.0) but is wired with the old semantics: only output 0 ("done") is connected, to Filter News; output 1 ("loop") is connected to nothing. Filter News therefore never runs, and every scheduled run ends with status success after RSS Read and SplitInBatches. Other workflows wire the node correctly (one uses output 1; the v1 news workflow uses node version 1). **When the wiring broke is not verified** (an n8n upgrade changing the node version is a possibility, not verified).
+
+**Second defect, found later the same day (verified on n8n 2.29.0 in a throwaway container).** The `RSS Read` node (version 1) reads only the **first** input item, so the legacy flow could only ever read **one** feed, even when its loop was wired correctly. This may also explain feeds that looked empty: the others were never requested.
 
 **Evidence.** In the last six scheduled runs the stored executions contain Url Generated, Image Generated, RSS Read and SplitInBatches but never Filter News, Config Data or Insert, and no article links of any source. The feeds are reachable from the server and from the n8n container with identical results: six of the eight return items; two return none (one site answers 200 with a page that has no feed items; one search feed is valid but empty).
 
@@ -98,4 +102,11 @@ News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause
 
 **Decision (owner).** Document today; build the dedicated news workflow when the owner is back; do not rewire v4/news.
 
-**Pending / not verified:** the dedicated workflow; the repeated-URL behaviour of v4/CRUD; why one feed site returns no items; when the wiring broke.
+**Pending / not verified:** the repeated-URL behaviour of v4/CRUD; when the wiring broke; whether the feeds that looked empty return items when each is requested (the per-feed counts of the new workflow will show it). The dedicated workflow now exists (section 10).
+
+## 10. Dedicated news workflow: links and the effect on Step 2
+
+- Change record: `2026-11-29_news-ingest-prep.md` (including its section "Applied"). Runbook: `workflows/03-rag-news-intelligence/v6/NEWS_INGEST_RUNBOOK.md`. Database files: `database/proposals/H006_*`.
+- **Step 2 now depends on one clean week of the new workflow** (owner-reported start: the first scheduled runs of 2026-11-30; not yet verified). A clean week means: no error execution of the new workflow, a run summary on every scheduled run, new rows each day, and no error from the Global Error Handler for it.
+- After that week, in this order, each step deactivating and never deleting, with its own watching: unpublish `v4/news`, then `v4/CRUD` and `v4/Build Query` (as in Step 3). Rollback of each step: publish the workflow again.
+- Not verified yet: the scheduled runs, the per-feed counts of the run summary, and the comparison of the downloaded workflow with the repository JSON.
