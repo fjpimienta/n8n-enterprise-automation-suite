@@ -1,6 +1,6 @@
 # Runbook: dedicated news ingestion workflow `v6/news-ingest` (replaces the news writes of `v4/news`)
 
-> ⛔ **NOT APPLIED. DO NOT MERGE TO `main` UNTIL PARTS 1 AND 2 ARE COMPLETE** (database and n8n, verified with their fingerprints and counts). `main` is deployed automatically from the hosting panel; this change adds no frontend code, so no screen depends on it, but the rule stays: the database role (part 1) and the n8n workflow (part 2) come first, and nothing here is run without the owner's go-ahead for each step.
+> ✅ **Applied 2026-11-29 (owner-run).** The database role was applied in production, the workflow was imported and published, and its first manual run inserted rows; the scheduled runs (06:00 and 14:00 America/Mexico_City) are the first thing to verify. See section "Applied" of `hosting3m-workspace/projects/dashboard/docs/changes/2026-11-29_news-ingest-prep.md`. **Nothing in `main` depends on this change:** it adds no frontend code, so no screen waits for it, and merging the files to `main` changes no running system. The rule stays for any future change of this workflow: the database role and the n8n workflow come first, `main` last, and nothing is run without the owner's go-ahead for each step.
 > This change **adds** one workflow and one database role. It does **not** touch `v4/news`, `v4/CRUD`, `v3/CRUD`, the OmniChannel workflows, the public `v6/news` read workflow or the edge rule. The legacy `v4/news` stays as it is (published and not producing rows); it is never re-wired and never re-published as part of this runbook.
 > Placeholders only: `<DB_CONTAINER>`, `<DB_USER>`, `<DB_NAME>`, `<NEWS_ROLE>`, `<BACKUP_DIR>`, `<THROWAWAY_CONTAINER>`, `<DOWNLOADED_JSON>`, `<ERROR_HANDLER_WORKFLOW>`. Never write a real host, container, database, role password, workflow id or credential in a file of the repository.
 
@@ -100,3 +100,11 @@ Run from `hosting3m-workspace/projects/dashboard/database/proposals/`. Every com
 - **Sequence gaps:** a conflicting insert consumes a value of the `id` sequence, so ids have gaps. This is normal.
 - Only the first 10 candidates of each run (newest first) are kept.
 - The Postgres node of n8n 2.29.0 accepted both an array with one element and the plain string for `queryReplacement` in the throwaway test; the array form is kept as decided.
+
+## 8. Lessons from the first application (2026-11-29)
+
+Two deliberate deviations from this runbook were taken by the owner:
+- **No restored-copy rehearsal of the role scripts on the exact production image** (section 3, step 2). The scripts change no data, and the production dry run and rehearsal are transactional, so the risk was judged low.
+- **The first manual run of the workflow was executed directly on the production credential**, not on a copy of the database (section 4, step 2). It inserted a small batch of real rows (real article dates, source `RSS Feed`, a non-empty image, titles without markup).
+
+**Why the copy-database stage is still the recommended default:** the first run of a new workflow is the only moment when a mistake in the filter, the cleaning or the statement is cheap to undo. On a copy it costs nothing; on production it writes rows that stay (the table has no delete path for this role by design, and the same URL is never updated). A rehearsal on the exact image also proves the privileges against the real server build. Skip either stage only when the owner accepts that, as recorded here.
