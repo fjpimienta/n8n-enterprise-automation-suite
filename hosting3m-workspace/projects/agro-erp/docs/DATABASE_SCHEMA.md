@@ -1085,7 +1085,7 @@ its absence fails at runtime, not at deploy time (see CLAUDE.md, Contrato Meta-C
   (changed only inside a transaction with `app.platform_seed = on`, i.e. the two seed files), never deleted, `is_test` derived and fixed
   once the company has issuer RFCs or sales. `UNIQUE (id_company, rfc)`; `UNIQUE (rfc) WHERE is_active AND NOT is_test`.
 * `agri_sale_invoices`: one row per sale voucher (uuid, issuer/buyer RFC and name, folio, `issued_at` (CFDI `Fecha`, local time), integer-cent
-  subtotal/discount/total, `taxes` jsonb, payment form/method `PUE`, product key, unit `KGM`, `quantity`/`unit_price` `numeric(18,6)`,
+  subtotal/discount/total, `taxes` jsonb, payment form, payment method `PUE` or `PPD` (`ck_agri_sale_invoices_method`; PPD accepted since migration 117), product key, unit `KGM`, `quantity`/`unit_price` `numeric(18,6)`,
   `ticket_ref`/`ticket_warning`, optional plantation/lot with composite keys, `source_sha256`, `original_path`, `sat_status`, `is_test`,
   `status` ACTIVE/VOID with reason, actor and time). Partial unique indexes: `(id_company, uuid) WHERE status = 'ACTIVE'` and `(uuid) WHERE NOT is_test AND status = 'ACTIVE'` (a voided voucher can be
   loaded again by the same company; another real company cannot load a UUID held ACTIVE or VOID). Append-only guard

@@ -5,6 +5,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Palm sales: deferred-payment (PPD) vouchers are accepted (migration 117)
+
+* Business decision of the owner: a sale voucher counts as a sale from its invoice date even when it is paid later (credit). `sp_agri_register_sale` now accepts `MetodoPago` `PUE` or `PPD` and stores the real method (it wrote the literal `PUE` before); any other value, or none, still answers `INVALID_VOUCHER` with reason `PAYMENT_METHOD`. The table CHECK `ck_agri_sale_invoices_method` is relaxed to `PUE` / `PPD`. Type `I`, `MXN`, units, concepts, amounts, tenant isolation, SAT status, issuer RFC checks, idempotency per company and the audit row are unchanged. The answer `summary` gets one additive key, `payment_method`. The balance, the summary view and the lists never looked at the method, so a PPD sale is counted from its voucher date like a PUE one.
+* Database: migration 117 with drift guard (md5 of the 112 text), dry run by default, one transaction, state check, tests (86 assertions) and mutation check. Rollback restores the 112 text and the PUE-only CHECK and REFUSES, changing nothing, while any PPD sale exists (sales are never deleted or rewritten). Older tests that asserted that PPD is refused (`104_tests.sql` T6) now use an invalid method, and `112_tests.sql` / `112_state_check.sql` accept the 117 procedure text, so they stay green before and after 117.
+* n8n (sub-workflow `v6/palm sale from xml`, node `Armar Respuesta` only): the `PAYMENT_METHOD` text says that only PUE or PPD invoices are accepted, and the success reply of a PPD sale adds the fixed line "Pago diferido (PPD): queda pendiente de cobro." (no model involved). No frontend change; `cfdi-service` already returns `metodoPago` as it comes.
+* ⛔ Deployment order: database (117) applied and verified in production first, then the sub-workflow import, both before any release to `main`. See `database/migrations/117_RUNBOOK.md`.
+
 ### Palm sales: several concepts per voucher and tonnes (migration 112)
 
 * Database only (migration 112; n8n and frontend follow in separate pull requests). A palm sale voucher may now carry 1 to 10 concepts (for example one per weighing ticket) and the unit may be kilograms (`KGM`) or tonnes (`TNE`); all concepts of a voucher share one product key and one unit. One voucher is still one sale: quantity is the sum of the kilograms (tonnes are converted with exact arithmetic), the amount is the voucher total, and the price per kilogram shown is the subtotal divided by the kilograms. Voiding stays per voucher.
