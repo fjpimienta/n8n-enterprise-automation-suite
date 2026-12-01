@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TenantService } from 'core-auth';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExpenseBalance, ExpenseBalanceQuery } from '@core/models/agri-expense.model';
 import type { SaleBalance, SaleBalanceQuery } from '@core/models/agri-sale.model';
 import { rangeForPreset } from '@shared/expenses-ui/expenses-period.util';
@@ -10,6 +10,14 @@ import { AgriApiService } from '../../../services/agri-api.service';
 import { todayCdmx } from '../../../utils/agri.util';
 import { PlantationContextService } from '../../../services/plantation-context.service';
 import { PalmDashboardComponent } from './palm-dashboard.component';
+
+// The period of the dashboard comes from the real clock (todayCdmx), so the clock is frozen: these specs must not depend on the month they run in.
+// Same approach as grace-auth.interceptor.production.spec.ts: only Date is faked, timers and promises stay real.
+const FIXED_NOW_MS = Date.UTC(2026, 10, 15, 18, 0, 0); // 2026-11-15 12:00 in Mexico City
+const FIXED_TODAY = '2026-11-15';
+const CURRENT_MONTH = rangeForPreset('MONTH', FIXED_TODAY); // 2026-11-01 .. 2026-11-30: the dates the fixtures below use
+beforeEach(() => { vi.useFakeTimers({ now: FIXED_NOW_MS, toFake: ['Date'] }); });
+afterEach(() => { vi.useRealTimers(); });
 
 const bal = (total: number, o: Partial<ExpenseBalance> = {}): ExpenseBalance => ({
   grain: 'DAY', dateFrom: '2026-11-01', dateTo: '2026-11-30', totalAmount: total, expenseCount: total ? 2 : 0, generalAmount: total ? 100 : 0,
@@ -124,7 +132,7 @@ describe('palm dashboard expense overview', () => {
   });
 
   it('a failing previous period only hides the delta', async () => {
-    const t = setup({ balance: q => (q.dateTo === '2026-11-30' || q.dateFrom.startsWith('2026-11') ? Promise.resolve(bal(1500)) : Promise.reject(new Error('x'))) });
+    const t = setup({ balance: q => (q.dateFrom === CURRENT_MONTH.from && q.dateTo === CURRENT_MONTH.to ? Promise.resolve(bal(1500)) : Promise.reject(new Error('x'))) });
     await t.settle();
     expect(t.text()).toContain('$1,500.00');
     // (the balance card of the income block has its own badge; only the expense total card is meant here)
