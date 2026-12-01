@@ -1,0 +1,172 @@
+{
+  "name": "v3/SW Genera Token",
+  "nodes": [
+    {
+      "id": "47178b76-c318-438b-8dc0-71a5e95d26a6",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        736,
+        352
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 3,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "51275301-bea2-454d-b495-3f942bbdb9e6",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.token && !$json.error && !$json.errorMessage }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.3
+    },
+    {
+      "id": "f75cf702-3760-4c64-8998-17155d4deb82",
+      "name": "Send Token",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        960,
+        256
+      ],
+      "parameters": {
+        "mode": "raw",
+        "options": {},
+        "jsonOutput": "={\n  \"status\": \"success\",\n  \"token\": \"{{ $json.token }}\",\n  \"data\": {\n    \"id_company\": {{ $json.id_company }},\n    \"role\": \"{{ $json.role }}\"\n  },\n  \"message\": \"Autenticación exitosa\"\n}"
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "ccf107f3-7122-48a0-9024-55b7e3aed6fe",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        288,
+        352
+      ],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "82b7f457-ab3a-44fc-b6bf-811b820da064",
+      "name": "Genera Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "onError": "continueRegularOutput",
+      "position": [
+        512,
+        352
+      ],
+      "parameters": {
+        "url": "http://jwt-service:4000/generate-token",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "sendHeaders": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=user",
+              "value": "={{ $json.user}}"
+            },
+            {
+              "name": "internal_secret",
+              "value": "={{$env[\"INTERNAL_SECRET\"]}}"
+            },
+            {
+              "name": "pass",
+              "value": "={{ $json.pass }}"
+            }
+          ]
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "=Content-Type",
+              "value": "=application/json"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "b1e81088-8231-44b1-ae27-b93c968202fc",
+      "name": "Stop and Error",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        960,
+        464
+      ],
+      "parameters": {
+        "mode": "raw",
+        "options": {},
+        "jsonOutput": "={\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Credenciales inválidas\"\n}"
+      },
+      "typeVersion": 3.4
+    }
+  ],
+  "settings": {
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "REPLACE_ME",
+    "timeSavedMode": "fixed",
+    "availableInMCP": false,
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Genera Token": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Genera Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false
+}

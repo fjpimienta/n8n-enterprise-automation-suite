@@ -2,111 +2,166 @@
   "name": "v3/SW ValidaToken",
   "nodes": [
     {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "51275301-bea2-454d-b495-3f942bbdb9e6",
-              "leftValue": "={{ $json.valid }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
+      "id": "a14b808d-4e14-4164-a9e4-1911a4adecd2",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
       "position": [
-        992,
-        80
+        928,
+        -80
       ],
-      "id": "597a8c7a-8690-4b63-b38b-537515020574",
-      "name": "If"
+      "parameters": {},
+      "typeVersion": 1
     },
     {
+      "id": "9937a0ac-4a2a-4d0c-833b-971abcdbf0aa",
+      "name": "Bypass para Reseñas?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1152,
+        -80
+      ],
       "parameters": {
-        "method": "POST",
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 3,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "bypass-condition-1",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json.model_name }}",
+              "rightValue": "hotel_reviews"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.3
+    },
+    {
+      "id": "70e174c9-e21e-4734-a2a5-fe1cd4e7efc6",
+      "name": "Gafete PUBLIC",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1376,
+        -176
+      ],
+      "parameters": {
+        "mode": "raw",
+        "options": {},
+        "jsonOutput": "={\n  \"status\": \"success\",\n  \"data\": {\n    \"id_company\": 1,\n    \"user\": {\n      \"role\": \"PUBLIC\",\n      \"user\": \"web_guest\"\n    }\n  },\n  \"message\": \"Authorized by Public Bypass\"\n}"
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "13ff276d-a653-4841-8f93-51b6c29a2ae8",
+      "name": "Verify Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "onError": "continueRegularOutput",
+      "position": [
+        1376,
+        16
+      ],
+      "parameters": {
         "url": "http://jwt-service:4000/verify-token",
+        "method": "POST",
+        "options": {},
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "={{ $json.headers.authorization || $json.authorization}}"
+              "value": "={{ $json.headers?.authorization || $json.authorization }}"
             },
             {
               "name": "internal_secret",
               "value": "={{$env[\"INTERNAL_SECRET\"]}}"
             }
           ]
-        },
-        "options": {}
+        }
       },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.3,
-      "position": [
-        768,
-        80
-      ],
-      "id": "c5a1a217-4e79-496f-bd68-bc09b2658947",
-      "name": "Verify Token",
-      "onError": "continueRegularOutput"
+      "typeVersion": 4.3
     },
     {
-      "parameters": {},
-      "type": "n8n-nodes-base.executeWorkflowTrigger",
-      "typeVersion": 1,
+      "id": "ec59c899-bf65-4ff2-ad62-4270bdb3ce07",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
       "position": [
-        544,
-        80
+        1600,
+        16
       ],
-      "id": "91866411-3c21-4d5c-9922-85c725a1af2e",
-      "name": "Execute Workflow Trigger"
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 3,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "51275301-bea2-454d-b495-3f942bbdb9e6",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.3
     },
     {
+      "id": "2c47f53e-88ac-4a9d-91db-b545d5225cfd",
+      "name": "Send Token",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1824,
+        -80
+      ],
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "={\n  \"status\": \"success\",\n  \"data\": {\n    \"id_company\": {{ $json.id_company }},\n    \"user\": {\n      \"role\": \"{{ $json.role }}\",\n      \"user\": \"{{ $json.user }}\"\n    }\n  },\n  \"message\": \"Authorized\"\n}",
-        "options": {}
+        "options": {},
+        "jsonOutput": "={\n  \"status\": \"success\",\n  \"data\": {\n    \"id_company\": {{ $json.id_company }},\n    \"user\": {\n      \"role\": \"{{ $json.role }}\",\n      \"user\": \"{{ $json.user }}\"\n    }\n  },\n  \"message\": \"Authorized\"\n}"
       },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1216,
-        -16
-      ],
-      "id": "68d11acd-51cb-4d2a-9ea5-536b5a2a0e12",
-      "name": "Send Token"
+      "typeVersion": 3.4
     },
     {
+      "id": "2810e076-8de9-4290-a4b7-54c72f752bc7",
+      "name": "Stop and Error",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1824,
+        112
+      ],
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "={\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Token inválido o expirado\"\n}",
-        "options": {}
+        "options": {},
+        "jsonOutput": "={\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Token inválido o expirado\"\n}"
       },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1216,
-        176
-      ],
-      "id": "7f0336c7-b037-4a3b-8207-f4a005e63234",
-      "name": "Stop and Error"
+      "typeVersion": 3.4
     }
   ],
-  "pinData": {},
+  "settings": {
+    "binaryMode": "separate",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "REPLACE_ME",
+    "timeSavedMode": "fixed",
+    "availableInMCP": false,
+    "executionOrder": "v1"
+  },
   "connections": {
     "If": {
       "main": [
@@ -137,8 +192,15 @@
         ]
       ]
     },
-    "Execute Workflow Trigger": {
+    "Bypass para Reseñas?": {
       "main": [
+        [
+          {
+            "node": "Gafete PUBLIC",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Verify Token",
@@ -148,50 +210,17 @@
         ]
       ]
     },
-    "Send Token": {
+    "Execute Workflow Trigger": {
       "main": [
-        []
+        [
+          {
+            "node": "Bypass para Reseñas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
-  "active": true,
-  "settings": {
-    "executionOrder": "v1",
-    "timeSavedMode": "fixed",
-    "callerPolicy": "workflowsFromSameOwner",
-    "availableInMCP": false,
-    "errorWorkflow": "9SrVXdATmlrZemJT"
-  },
-  "versionId": "c5063b17-eef5-4c4c-a7a2-f958e93f30f6",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "75957d34f9f0189415b8c82ca3ce42d8f0b464efd869382da2158435b39f044d"
-  },
-  "id": "RSz6L3aXj3NfumwG",
-  "tags": [
-    {
-      "updatedAt": "2025-12-20T19:25:50.503Z",
-      "createdAt": "2025-12-20T19:25:50.503Z",
-      "id": "wJ0vNQ7idcCu9BGu",
-      "name": "JWT"
-    },
-    {
-      "updatedAt": "2025-12-20T19:25:45.288Z",
-      "createdAt": "2025-12-20T19:25:45.288Z",
-      "id": "TEcAAV8ImkhhzPtv",
-      "name": "Token"
-    },
-    {
-      "updatedAt": "2025-12-20T19:25:38.936Z",
-      "createdAt": "2025-12-20T19:24:03.065Z",
-      "id": "kej8yFK0WMHHioIl",
-      "name": "Security"
-    },
-    {
-      "updatedAt": "2025-12-20T19:25:08.685Z",
-      "createdAt": "2025-12-20T19:25:08.685Z",
-      "id": "ljhw24TcxNVpCPyc",
-      "name": "Webhook"
-    }
-  ]
+  "active": false
 }
