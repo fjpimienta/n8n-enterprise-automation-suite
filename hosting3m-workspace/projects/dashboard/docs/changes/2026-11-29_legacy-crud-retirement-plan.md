@@ -1,6 +1,6 @@
 # Change record: plan and evidence for retiring the legacy CRUD engines (CRUD 1.0, v2/v3, v4)
 
-Date: 2026-11-29. Branch: `docs/legacy-crud-retirement-plan`. Documentation only: no workflow, SQL, edge-rule or n8n change was made in this session.
+Date: 2026-11-29. Branch: `docs/legacy-crud-retirement-plan`. Documentation only: no workflow, SQL, edge-rule or n8n change was made in this session. **Updated 2026-11-30:** section 11 records the early close of the v3 CRUD watch, the unpublish of the v3 Build Query engine and the status of every step.
 
 ## 1. Goal, scope and decisions already taken
 
@@ -11,7 +11,7 @@ Decisions (owner, 2026-11-29):
 - **P6:** the shared token-validation sub-workflow `v3/SW ValidaToken` is **never retired** (the v5 and v6 engines call it).
 - News ingestion moves to a **dedicated workflow** with its own database credential and `ON CONFLICT (url)`, like the public `v6/news` workflow.
 - The legacy contact webhooks can be retired **without migrating data**; the `customers` table stays.
-- Engines are **deactivated, never deleted**, in this order: CRUD-Delete, v2/v3, v4, CRUD 1.0, with a clean week of watching between steps.
+- Engines are **deactivated, never deleted**, in this order: CRUD-Delete, v2/v3, v4, CRUD 1.0, with a clean week of watching between steps. (Exception recorded on 2026-11-30: the watch week of the v3 CRUD engine was closed early by owner decision; see section 11.)
 
 Out of scope here: the v5/v6 engines, the public site workflows (`v6/contact`, `v6/news`, `v6/plans`, already independent of the legacy engines), and the open issue in section 6.
 
@@ -49,7 +49,7 @@ Legend: **Owner** = done by the owner in n8n, Plesk or the edge dashboard; **Cla
 | 5 | Remove the model auto-registration chain from v6 | Claude Code prepares a **separate** change with its tests; Owner deploys under the n8n runbook | Re-import the backup of the previous version | agro-erp smoke tests pass; model registry unchanged after a call to an unknown table |
 | 6 | Repository hygiene: banners on the legacy READMEs and exports ("retired, inactive, fenced"), fix the example calls in the legacy docs, change record | Claude Code | Revert the pull request | Documents match the live state; no export is deleted |
 
-What to watch during every step: n8n error executions of the affected callers, edge Security Events, and the contact and news data. Before step 2, the owner provides sanitised exports of the live `Mayo Contact`, `v4/news` and (if active) `v4/OmniChannel` workflows, and the live model-registry rows for the affected models, so the repository can be aligned with what runs.
+What to watch during every step: n8n error executions of the affected callers, edge Security Events, and the contact and news data. Before step 2, the owner provides sanitised exports of the live `Mayo Contact`, `v4/news` and (if active) `v4/OmniChannel` workflows, and the live model-registry rows for the affected models, so the repository can be aligned with what runs. The status of each step, with dates, is in section 11.
 
 Tenant context: every legacy caller found either hardcodes a company or sends none. For `news_articles` and `customers` the tenant model is **not verified**; if it stays ambiguous when step 2 is designed, the design stops and asks.
 
@@ -79,7 +79,7 @@ News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause
 - **Live legacy endpoints on 2026-11-29:** v3/CRUD, v4/CRUD and the "Mayo Contact" webhook. v3/Build Query and v4/Build Query are sub-workflows (sole callers: v3/CRUD and v4/CRUD respectively). **Correction (see section 9):** v4/news is a live caller of the v4 CRUD route for `news_articles` (its Insert and Check Article Exists nodes); it only looked independent because its schedule path is broken and never reaches them. An earlier version of this record said the opposite; that was wrong.
 - **Origin of the `news_articles` traffic identified:** v4/OmniChannel (scheduled daily around midday UTC from Nov 23 to Nov 25, every scheduled run ended in error, plus two manual runs on Nov 25; inactive since). n8n calls its own public hostname, so internal callers do pass through the edge. **Origin of the 10 `v3/users` requests: still not confirmed** (before the n8n execution retention). This corrects the "not identified" wording of section 3 for the news traffic only.
 - **Step 2 is NOT empty (corrected, see section 9):** the Insert call of v4/news must be moved to a dedicated news workflow (own credential, parameterised SQL, `ON CONFLICT (url)`) before v4/CRUD can be unpublished. An earlier version of this record said Step 2 had no live callers to move; that was wrong.
-- **Step 3 progress:** v3/CRUD was unpublished on 2026-11-29 (owner-run; verified: no active version, no webhooks, v5 and v6 engines unchanged). Week of watching until 2026-12-06 (n8n error executions, edge Security Events, contact and news data). v3/Build Query stays published until the week closes. Rollback: republish v3/CRUD.
+- **Step 3 progress:** v3/CRUD was unpublished on 2026-11-29 (owner-run; verified: no active version, no webhooks, v5 and v6 engines unchanged). Week of watching until 2026-12-06 (n8n error executions, edge Security Events, contact and news data). v3/Build Query stays published until the week closes. Rollback: republish v3/CRUD. **Update 2026-11-30: the watch week was closed early and v3/Build Query was unpublished the same day; see section 11.**
 - Not recorded: the exact time of the unpublish; whether anything posts to "Mayo Contact" (zero executions since the n8n retention starts, not verified beyond that).
 - **Dedicated news ingestion applied (owner-run, later the same day):** the database role of `H006_*` was applied in production (dry run, rehearsal and apply; state check `applied`), the workflow `v6/news-ingest` was imported and published, and its first manual run (directly on the production credential) inserted 10 rows with real article dates and titles without markup. Details and deviations: `2026-11-29_news-ingest-prep.md` (section "Applied") and `workflows/03-rag-news-intelligence/v6/NEWS_INGEST_RUNBOOK.md`.
 - The legacy `v4/news` was **not** touched (still published, still not producing rows).
@@ -108,5 +108,27 @@ News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause
 
 - Change record: `2026-11-29_news-ingest-prep.md` (including its section "Applied"). Runbook: `workflows/03-rag-news-intelligence/v6/NEWS_INGEST_RUNBOOK.md`. Database files: `database/proposals/H006_*`.
 - **Step 2 now depends on one clean week of the new workflow** (owner-reported start: the first scheduled runs of 2026-11-30; not yet verified). A clean week means: no error execution of the new workflow, a run summary on every scheduled run, new rows each day, and no error from the Global Error Handler for it.
-- After that week, in this order, each step deactivating and never deleting, with its own watching: unpublish `v4/news`, then `v4/CRUD` and `v4/Build Query` (as in Step 3). Rollback of each step: publish the workflow again.
+- After that week, in this order, each step deactivating and never deleting, with its own watching: unpublish `v4/news`, then `v4/CRUD` and `v4/Build Query` (as in Step 3). Rollback of each step: publish the workflow again. The earliest date for the first of these steps is 2026-12-07 (owner-reported start of the clean week: 2026-11-30); see section 11 for the status.
 - Not verified yet: the scheduled runs, the per-feed counts of the run summary, and the comparison of the downloaded workflow with the repository JSON.
+
+## 11. Execution log of 2026-11-30 and status of the steps (owner-reported)
+
+- **The watch week of the v3 CRUD engine was closed early (owner decision, 2026-11-30): it is not used.** Evidence: since it was unpublished (2026-11-29) no execution of the OmniChannel workflows or of any other v3 workflow ran, apart from the three v3 authentication workflows, and there were no n8n error executions. **Caveat kept:** a call to an unpublished engine is blocked at the edge by the "Fence legacy CRUD engines" rule and leaves no trace in n8n, so only the edge security events could show a caller; **they have not been reviewed yet**. Reversible: publish the engine again.
+- **The v3 Build Query engine was unpublished on 2026-11-30** (never deleted; rollback: publish it again). **Verified that no live workflow calls it:** the only live workflow that references a Build Query engine is the v4 CRUD engine, which calls the v4 Build Query. Verified by active version (not by the `active` flag): the v3 CRUD and v3 Build Query engines have none; the v4 CRUD, v4 Build Query, v4 news and the new v6 news ingestion workflows are still live.
+- **The three v3 authentication workflows stay live on purpose** (dashboard login and token validation); they are not part of this retirement (decision P6).
+
+| Step | Status | Date |
+|---|---|---|
+| 1. Remove the `employee_credentials` exception | **Done**, verified | 2026-11-29 |
+| 2. Move the system callers (dedicated news ingestion) | **Done** (workflow and database role applied); its **clean week is in progress** | applied 2026-11-29; clean week started 2026-11-30 |
+| 3. CRUD 1.0, CRUD-Delete | **Nothing to do**: not live | verified 2026-11-29 |
+| 3. v3 CRUD | **Done**: unpublished; watch closed early | unpublished 2026-11-29; closed 2026-11-30 |
+| 3. v3 Build Query | **Done**: unpublished, no live caller | 2026-11-30 |
+| 3. v4 news | **Scheduled**, only after one clean week of the new news workflow | not before 2026-12-07 |
+| 3. v4 CRUD and v4 Build Query | **Scheduled**, after v4 news, each with its own watching, verified by active version, never deleted | after v4 news |
+| 3. "Mayo Contact" (legacy contact webhook on the v4 engine) | **Pending decision** | open |
+| 4. Tighten the edge fence | **Pending**: after all engines are inactive and a clean week of security events | after step 3 |
+| 5. Remove the model auto-registration from v6 | **Pending**: separate change, after the legacy engines are retired | open |
+| 6. Repository hygiene | **Pending**: banners, corrected examples; this record is updated as steps close | open |
+
+Next steps, from 2026-12-07 and only after one clean week of the new v6 news ingestion workflow: unpublish v4 news, then v4 CRUD and v4 Build Query, verifying by active version and never deleting; then tighten the edge fence (step 4). The edge security events of the whole period are reviewed before step 4.
