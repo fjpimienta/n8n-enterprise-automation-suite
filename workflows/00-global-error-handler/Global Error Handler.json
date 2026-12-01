@@ -2,165 +2,155 @@
   "name": "Global Error Handler",
   "nodes": [
     {
-      "parameters": {},
+      "id": "e3c25ee5-a2be-47a8-8be9-36ba1e71020f",
+      "name": "Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
-      "typeVersion": 1,
       "position": [
-        -400,
-        64
+        -208,
+        576
       ],
-      "id": "f3541b51-6cfd-42c3-9960-aba2825cb16b",
-      "name": "Error Trigger"
+      "parameters": {},
+      "typeVersion": 1
     },
     {
-      "parameters": {
-        "keepOnlySet": true,
-        "values": {
-          "string": [
-            {
-              "name": "workflow_name",
-              "value": "={{ $json.workflow.name }}"
-            },
-            {
-              "name": "execution_id",
-              "value": "={{ $json.execution.id }}"
-            },
-            {
-              "name": "failed_node",
-              "value": "={{ $json.execution.lastNodeExecuted }}"
-            },
-            {
-              "name": "error_message",
-              "value": "={{ $json.execution.error.message }}"
-            },
-            {
-              "name": "error_stack",
-              "value": "={{ $json.execution.error.stack }}"
-            },
-            {
-              "name": "execution_url",
-              "value": "={{ $json.execution.url }}"
-            },
-            {
-              "name": "timestamp",
-              "value": "={{ new Date().toISOString() }}"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 2,
+      "id": "3691d023-3739-4c97-b5f4-e307e10238c4",
+      "name": "Classify Error",
+      "type": "n8n-nodes-base.code",
       "position": [
-        -176,
-        64
+        32,
+        576
       ],
-      "id": "f6282dba-45c0-4f32-ad81-314ed2cee92e",
-      "name": "Formatear Datos"
+      "parameters": {
+        "jsCode": "const WINDOW_MS = 15 * 60 * 1000;\nconst t = $input.first().json;\nconst ex = t.execution || {};\nconst err = ex.error || {};\nconst wfName = (t.workflow && t.workflow.name) || 'unknown';\nconst failedNode = ex.lastNodeExecuted || null;\nconst message = String(err.message || 'no message');\nconst asText = (v) => (v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v));\nconst haystack = [err.message, err.description, err.cause, err.stack].map(asText).filter(Boolean).join(' | ');\n\nlet type = 'OTHER';\nif (/no credits remaining|insufficient_quota|credit_balance_exhausted|exceeded your current quota/i.test(haystack)) {\n  type = 'OPENAI_NO_CREDITS';\n} else if (/did not finish, possible out-of-memory/i.test(message)) {\n  type = 'MEMORY_CRASH';\n} else if (/(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND)[^|]*:5432|Connection terminated|terminating connection|database system is (starting up|shutting down|in recovery)|too many clients|timeout exceeded when trying to connect/i.test(haystack)) {\n  type = 'DB_CONNECTION';\n} else if (/Rate limit reached/i.test(message)) {\n  type = 'OPENAI_RATE_LIMIT';\n} else if (/P0001|raise_exception/i.test(haystack)) {\n  type = 'SQL_FUNCTION_REJECTION';\n} else if (/Authorization failed|please check your credentials|Incorrect API key|invalid[_ ]api[_ ]key|authentication (failed|error)|Acceso denegado/i.test(haystack)) {\n  type = 'AUTH_FAILURE';\n}\n\nconst severityByType = {\n  OPENAI_NO_CREDITS: 'CRITICAL',\n  MEMORY_CRASH: 'CRITICAL',\n  DB_CONNECTION: 'CRITICAL',\n  OPENAI_RATE_LIMIT: 'WARNING',\n  AUTH_FAILURE: 'WARNING',\n  OTHER: 'WARNING',\n  SQL_FUNCTION_REJECTION: 'INFO',\n};\nconst severity = severityByType[type];\nlet notify = type !== 'SQL_FUNCTION_REJECTION';\n\n// Throttle: at most one email per (type, workflow) every 15 minutes.\nconst sd = $getWorkflowStaticData('global');\nsd.last = sd.last || {};\nconst now = Date.now();\nfor (const k of Object.keys(sd.last)) {\n  if (now - sd.last[k].t > 24 * 60 * 60 * 1000) delete sd.last[k];\n}\nconst key = type + '|' + wfName;\nlet suppressed = 0;\nif (notify) {\n  const prev = sd.last[key];\n  if (prev && now - prev.t < WINDOW_MS) {\n    prev.suppressed = (prev.suppressed || 0) + 1;\n    notify = false;\n  } else {\n    suppressed = prev ? prev.suppressed || 0 : 0;\n    sd.last[key] = { t: now, suppressed: 0 };\n  }\n}\n\nconst detail = [message, err.description ? asText(err.description) : '']\n  .filter(Boolean).join(' - ').replace(/\\s+/g, ' ').slice(0, 300);\nconst actions = {\n  OPENAI_NO_CREDITS: 'Add credits: https://platform.openai.com/settings/organization/billing/',\n  MEMORY_CRASH: 'n8n restarted and in-flight executions were lost. The last node is where the process died, not necessarily the cause.',\n  DB_CONNECTION: 'Check the n8n-enterprise-db container and its connections.',\n  OPENAI_RATE_LIMIT: 'Genuine rate limit (no credit-exhaustion text found).',\n  AUTH_FAILURE: 'A credential was rejected (401/403). Renew or re-enter the credential used by the last node, then re-run. Repeats are throttled to one email per 15 minutes.',\n  OTHER: 'Unclassified error. Open the execution for details.',\n  SQL_FUNCTION_REJECTION: 'Expected business-rule rejection (logged only).',\n};\nconst when = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });\nconst body = [\n  'Type: ' + type + ' (' + severity + ')',\n  'Workflow: ' + wfName,\n  'Last node reached: ' + (failedNode || 'n/a'),\n  'Execution: ' + (ex.id != null ? ex.id : 'n/a'),\n  'Link: ' + (ex.url || 'n/a'),\n  'Time (America/Mexico_City): ' + when,\n  'Tenant: not available in the error payload',\n  'Suppressed repeats since last email: ' + suppressed,\n  '',\n  'Message: ' + detail,\n  '',\n  'Action: ' + actions[type],\n].join('\\n');\n\nreturn [{ json: {\n  workflow_name: wfName,\n  execution_id: String(ex.id != null ? ex.id : ''),\n  failed_node: failedNode,\n  error_type: type,\n  severity,\n  notify,\n  error_message: '[' + type + '] ' + message,\n  email_subject: '[hosting3m][' + severity + '] ' + type + ' - ' + wfName + ' (exec ' + (ex.id != null ? ex.id : 'n/a') + ')',\n  email_body: body,\n} }];"
+      },
+      "typeVersion": 2
     },
     {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.NTFY_ALERT_URL }}",
-        "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "topic",
-              "value": "n8n_error"
-            },
-            {
-              "name": "message",
-              "value": "=Falló: {{ $json.workflow_name }}\nNodo: {{ $json.failed_node }}\nLink: {{ $json.execution_url }}"
-            },
-            {
-              "name": "priority",
-              "value": "high"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [
-        48,
-        -32
-      ],
-      "id": "f142fdff-0dbc-43b2-a3a8-6b5f674a44d2",
-      "name": "Alerta (Webhook/HTTP)",
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "INSERT INTO n8n_error_logs (workflow_name, execution_id, failed_node, error_message)\nVALUES (\n  LEFT(COALESCE(NULLIF($1::text, ''), '(desconocido)'), 255),\n  LEFT(COALESCE(NULLIF($2::text, ''), '(sin id)'), 100),\n  LEFT(NULLIF($3::text, ''), 255),\n  COALESCE(NULLIF($4::text, ''), '(sin mensaje)')\n);",
-        "options": {
-          "queryReplacement": "={{ [ $json.workflow_name, $json.execution_id, $json.failed_node, $json.error_message ].map(v => v === null || v === undefined ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v))) }}"
-        }
-      },
+      "id": "23c4ac8f-da43-4c76-b8cb-3b0259edfefe",
+      "name": "Save Error Log",
       "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
+      "onError": "continueRegularOutput",
       "position": [
-        48,
-        160
+        272,
+        448
       ],
-      "id": "6c97ed4e-b484-44da-bd62-0781bddb2cb2",
-      "name": "Execute a SQL query",
+      "parameters": {
+        "query": "INSERT INTO n8n_error_logs (workflow_name, execution_id, failed_node, error_message, created_at) VALUES ($1, $2, $3, $4, now())",
+        "options": {
+          "queryReplacement": "={{ [ $json.workflow_name, $json.execution_id, $json.failed_node, $json.error_message ] }}"
+        },
+        "operation": "executeQuery"
+      },
       "credentials": {
         "postgres": {
-          "id": "BQrod4uGVzM1nvLw",
+          "id": "REPLACE_ME",
           "name": "Postgres account"
         }
-      }
+      },
+      "typeVersion": 2.5
+    },
+    {
+      "id": "28404398-82dc-465d-a52e-7187fe31d677",
+      "name": "Should Notify?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        272,
+        688
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.notify }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "7f2233fb-62fb-40e6-accb-dc20c2fb7e6f",
+      "name": "Send Admin Email",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [
+        512,
+        672
+      ],
+      "parameters": {
+        "text": "={{ $json.email_body }}",
+        "options": {},
+        "subject": "={{ $json.email_subject }}",
+        "toEmail": "REPLACE_ME@example.invalid",
+        "fromEmail": "REPLACE_ME@example.invalid",
+        "emailFormat": "text"
+      },
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_ME",
+          "name": "SMTP account (admin alerts)"
+        }
+      },
+      "typeVersion": 2.1
     }
   ],
-  "pinData": {},
+  "settings": {
+    "binaryMode": "separate",
+    "executionOrder": "v1"
+  },
   "connections": {
     "Error Trigger": {
       "main": [
         [
           {
-            "node": "Formatear Datos",
+            "node": "Classify Error",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Formatear Datos": {
+    "Classify Error": {
       "main": [
         [
           {
-            "node": "Alerta (Webhook/HTTP)",
+            "node": "Save Error Log",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Execute a SQL query",
+            "node": "Should Notify?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Execute a SQL query": {
+    "Should Notify?": {
       "main": [
-        []
+        [
+          {
+            "node": "Send Admin Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
-  "active": true,
-  "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate"
-  },
-  "versionId": "b22496b8-c5af-4d76-bf6d-3feb1ca76f49",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "75957d34f9f0189415b8c82ca3ce42d8f0b464efd869382da2158435b39f044d"
-  },
-  "nodeGroups": [],
-  "id": "9SrVXdATmlrZemJT",
-  "tags": []
+  "active": false
 }
