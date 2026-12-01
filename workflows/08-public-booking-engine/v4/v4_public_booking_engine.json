@@ -2,465 +2,419 @@
   "name": "v4/Public Booking Engine (B2C)",
   "nodes": [
     {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "public/availability",
-        "responseMode": "responseNode",
-        "options": {
-          "allowedOrigins": "*"
-        }
-      },
-      "id": "0370f92a-76b6-4534-80fc-9c33a3ffdf14",
+      "id": "877a3f14-1463-448b-8e75-9600766e5159",
       "name": "Webhook Availability",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 1,
       "position": [
-        0,
-        0
+        2368,
+        64
       ],
-      "webhookId": "1ce1fe4e-0c12-44cc-9e08-02d7c41b8182"
+      "parameters": {
+        "path": "public/availability",
+        "options": {
+          "allowedOrigins": "*"
+        },
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "typeVersion": 1
     },
     {
+      "id": "3aa901b7-72f2-4786-aa24-d1af34e76869",
+      "name": "Site Config",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        2592,
+        320
+      ],
       "parameters": {
+        "options": {},
         "assignments": {
           "assignments": [
             {
               "id": "7609966a-34d7-5e73-b8f0-dfd8dc9c1ec9",
               "name": "id_company",
-              "value": 1,
-              "type": "number"
+              "type": "number",
+              "value": 1
             }
           ]
         },
-        "includeOtherFields": true,
-        "options": {}
+        "includeOtherFields": true
       },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        224,
-        256
-      ],
-      "id": "e464cc5d-9c50-5bb4-9e85-60543068d54e",
-      "name": "Site Config"
+      "typeVersion": 3.4
     },
     {
+      "id": "98d2a06d-9760-4c30-818f-05b1c42d5c57",
+      "name": "Is Lead Request?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        2816,
+        320
+      ],
       "parameters": {
+        "options": {},
         "conditions": {
           "options": {
-            "caseSensitive": true,
+            "version": 3,
             "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
+            "caseSensitive": true,
+            "typeValidation": "strict"
           },
+          "combinator": "and",
           "conditions": [
             {
               "id": "2f8e8043-fe9f-5893-b278-03d09607438a",
-              "leftValue": "={{ $('Webhook Capture Lead').isExecuted }}",
-              "rightValue": "",
               "operator": {
                 "type": "boolean",
                 "operation": "true",
                 "singleValue": true
-              }
+              },
+              "leftValue": "={{ $('Webhook Capture Lead').isExecuted }}",
+              "rightValue": ""
             }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
+          ]
+        }
       },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        448,
-        256
-      ],
-      "id": "ee01ee72-0546-5c7b-8308-f2e2a094f3f0",
-      "name": "Is Lead Request?"
+      "typeVersion": 2.3
     },
     {
+      "id": "be5f1b24-78e4-43bf-b474-b6b6fa8a711b",
+      "name": "Check Availability SQL",
+      "type": "n8n-nodes-base.postgres",
+      "position": [
+        3040,
+        64
+      ],
       "parameters": {
-        "operation": "executeQuery",
         "query": "SELECT type, COUNT(id) AS available_count, MAX(price_night) AS price FROM hotel_rooms WHERE id_company = $3::int AND id NOT IN (SELECT room_id FROM hotel_bookings WHERE id_company = $3::int AND status IN ('confirmed', 'checked_in') AND check_in::date < $2::date AND check_out::date > $1::date) AND status != 'maintenance' GROUP BY type;",
         "options": {
           "queryReplacement": "={{ [ $json.body.checkin, $json.body.checkout, $('Site Config').item.json.id_company ].map(v => v === null || v === undefined ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v))) }}"
-        }
+        },
+        "operation": "executeQuery"
       },
-      "id": "a3200e73-3394-421e-aeb2-138030591b99",
-      "name": "Check Availability SQL",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        672,
-        0
-      ],
       "credentials": {
         "postgres": {
-          "id": "BQrod4uGVzM1nvLw",
+          "id": "REPLACE_ME",
           "name": "Postgres account"
         }
-      }
+      },
+      "typeVersion": 2.6
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"success\",\n  \"data\": {{ JSON.stringify($input.all().map(item => item.json)) }}\n}",
-        "options": {
-          "responseCode": 200
-        }
-      },
-      "id": "eed091a1-b6ea-4058-8312-066e6054acde",
+      "id": "520c1ef9-deb4-479d-bbd0-02916bbc106e",
       "name": "Respond Availability",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
       "position": [
-        896,
-        0
-      ]
+        3264,
+        64
+      ],
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        },
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"success\",\n  \"data\": {{ JSON.stringify($input.all().map(item => item.json)) }}\n}"
+      },
+      "typeVersion": 1.4
     },
     {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "public/lead",
-        "responseMode": "responseNode",
-        "options": {
-          "allowedOrigins": "*"
-        }
-      },
-      "id": "47800a5c-15cd-437b-b951-1f81b771c310",
+      "id": "093adf25-d865-47cd-b30f-d90455e25b35",
       "name": "Webhook Capture Lead",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 1,
       "position": [
-        0,
-        512
+        2368,
+        576
       ],
-      "webhookId": "c1838c16-a10c-459c-b211-476a3ce6daea"
+      "parameters": {
+        "path": "public/lead",
+        "options": {
+          "allowedOrigins": "*"
+        },
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "typeVersion": 1
     },
     {
+      "id": "40f86b9e-36cf-44ca-8afa-803b15ebd9b7",
+      "name": "Validate Email Format",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        3040,
+        576
+      ],
       "parameters": {
         "jsCode": "const email = $input.first().json.body.email || '';\n// Regex estricto para validar formato de correo\nconst isValid = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/.test(email);\n\nreturn [{ json: { ...$input.first().json, is_email_valid: isValid } }];"
       },
-      "id": "6380a2e3-d299-4b09-aa41-c47e4d131266",
-      "name": "Validate Email Format",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        672,
-        512
-      ]
+      "typeVersion": 2
     },
     {
+      "id": "d96a7a1f-3c01-4d8d-915e-8f4604f181fd",
+      "name": "Is Email Valid?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        3264,
+        576
+      ],
       "parameters": {
+        "options": {},
         "conditions": {
           "options": {
-            "caseSensitive": true,
+            "version": 3,
             "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
+            "caseSensitive": true,
+            "typeValidation": "strict"
           },
+          "combinator": "and",
           "conditions": [
             {
               "id": "c1",
-              "leftValue": "={{ $json.is_email_valid }}",
-              "rightValue": "",
               "operator": {
                 "type": "boolean",
                 "operation": "true",
                 "singleValue": true
-              }
+              },
+              "leftValue": "={{ $json.is_email_valid }}",
+              "rightValue": ""
             }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "c84c506d-6431-4061-aad0-81b8a0a0b4f8",
-      "name": "Is Email Valid?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        896,
-        512
-      ]
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"El formato del correo electrónico es inválido.\"\n}",
-        "options": {
-          "responseCode": 400
+          ]
         }
       },
-      "id": "00e62ffe-1890-42ac-a477-eee458216a3f",
-      "name": "Respond Bad Request",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
-      "position": [
-        1120,
-        608
-      ]
+      "typeVersion": 2.3
     },
     {
+      "id": "af2900b2-4548-46da-a815-7f80ba21016b",
+      "name": "Respond Bad Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        3488,
+        672
+      ],
       "parameters": {
-        "operation": "executeQuery",
+        "options": {
+          "responseCode": 400
+        },
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"El formato del correo electrónico es inválido.\"\n}"
+      },
+      "typeVersion": 1.4
+    },
+    {
+      "id": "b368f7e4-74a0-41d8-8afb-c80453106c7c",
+      "name": "Get Specific Room SQL",
+      "type": "n8n-nodes-base.postgres",
+      "position": [
+        3488,
+        480
+      ],
+      "parameters": {
         "query": "SELECT id FROM hotel_rooms WHERE id_company = $4::int AND type = $3::text AND id NOT IN (SELECT room_id FROM hotel_bookings WHERE id_company = $4::int AND status IN ('confirmed', 'checked_in') AND check_in::date < $2::date AND check_out::date > $1::date) AND status != 'maintenance' LIMIT 1;",
         "options": {
           "queryReplacement": "={{ [ $json.body.checkin, $json.body.checkout, $json.body.room_type, $('Site Config').item.json.id_company ].map(v => v === null || v === undefined ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v))) }}"
-        }
+        },
+        "operation": "executeQuery"
       },
-      "id": "af30e026-4862-4931-a10e-a51458d89fab",
-      "name": "Get Specific Room SQL",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        1120,
-        416
-      ],
-      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
-          "id": "BQrod4uGVzM1nvLw",
+          "id": "REPLACE_ME",
           "name": "Postgres account"
         }
-      }
+      },
+      "typeVersion": 2.6,
+      "alwaysOutputData": true
     },
     {
+      "id": "9137ca19-e900-4dfe-a726-3450cb6eed7a",
+      "name": "Is Room Free?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        3712,
+        480
+      ],
       "parameters": {
+        "options": {},
         "conditions": {
           "options": {
-            "caseSensitive": true,
+            "version": 3,
             "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
+            "caseSensitive": true,
+            "typeValidation": "strict"
           },
+          "combinator": "and",
           "conditions": [
             {
               "id": "check-room",
-              "leftValue": "={{ $json.id }}",
-              "rightValue": "",
               "operator": {
                 "type": "number",
                 "operation": "exists",
                 "singleValue": true
-              }
+              },
+              "leftValue": "={{ $json.id }}",
+              "rightValue": ""
             }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "128a3381-ac27-4a0a-9175-e17cfbcb70ba",
-      "name": "Is Room Free?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        1344,
-        416
-      ]
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"No hay disponibilidad para el tipo de habitación seleccionado en estas fechas.\"\n}",
-        "options": {
-          "responseCode": 409
+          ]
         }
       },
-      "id": "f42d4108-3085-4d87-ab28-07c7db011f6a",
-      "name": "Respond Sold Out",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
-      "position": [
-        1568,
-        512
-      ]
+      "typeVersion": 2.3
     },
     {
+      "id": "c3602e1e-f5b3-46b8-b1c7-717b1e131de5",
+      "name": "Respond Sold Out",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        3936,
+        576
+      ],
       "parameters": {
-        "operation": "executeQuery",
+        "options": {
+          "responseCode": 409
+        },
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"No hay disponibilidad para el tipo de habitación seleccionado en estas fechas.\"\n}"
+      },
+      "typeVersion": 1.4
+    },
+    {
+      "id": "8597708c-f540-4e2f-afdb-53978b72903b",
+      "name": "Upsert Guest & Book",
+      "type": "n8n-nodes-base.postgres",
+      "position": [
+        3936,
+        384
+      ],
+      "parameters": {
         "query": "WITH new_guest AS ( INSERT INTO hotel_guests (full_name, phone, email, id_company) VALUES ($1::text, NULLIF($2::text, ''), $3::text, $8::int) ON CONFLICT (id_company, email) DO UPDATE SET email = hotel_guests.email RETURNING id ) INSERT INTO hotel_bookings (room_id, guest_id, check_in, check_out, status, payment_status, id_company, notes) VALUES ($4::int, (SELECT id FROM new_guest), $5::date, $6::date, 'pending', 'pending', $8::int, 'Web Lead: ' || COALESCE($7::text, '')) RETURNING *;",
         "options": {
           "queryReplacement": "={{ [ $('Webhook Capture Lead').item.json.body.name, $('Webhook Capture Lead').item.json.body.phone, $('Webhook Capture Lead').item.json.body.email, $json.id, $('Webhook Capture Lead').item.json.body.checkin, $('Webhook Capture Lead').item.json.body.checkout, $('Webhook Capture Lead').item.json.body.guests, $('Site Config').item.json.id_company ].map(v => v === null || v === undefined ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v))) }}"
-        }
+        },
+        "operation": "executeQuery"
       },
-      "id": "7a207575-5a5b-4efd-840c-9d58a1f2de62",
-      "name": "Upsert Guest & Book",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.6,
-      "position": [
-        1568,
-        320
-      ],
       "credentials": {
         "postgres": {
-          "id": "BQrod4uGVzM1nvLw",
+          "id": "REPLACE_ME",
           "name": "Postgres account"
         }
-      }
+      },
+      "typeVersion": 2.6
     },
     {
-      "parameters": {
-        "fromEmail": "reservas@hosting3m.com",
-        "toEmail": "={{ $('Webhook Capture Lead').first().json.body.email }}",
-        "subject": "🏨 Pre-reserva recibida - Hotel San José Catazajá",
-        "html": "=<div style=\"font-family: sans-serif; color: #333;\">\n  <h2>¡Hola {{ $('Webhook Capture Lead').first().json.body.name }}!</h2>\n  <p>Hemos recibido tu solicitud de reserva en el <strong>Hotel San José</strong> del <strong>{{ $('Webhook Capture Lead').first().json.body.checkin }}</strong> al <strong>{{ $('Webhook Capture Lead').first().json.body.checkout }}</strong>.</p>\n  <div style=\"background-color: #f2f6f4; padding: 15px; border-radius: 8px; border: 1px solid #e1ede5;\">\n    <h3 style=\"color: #4a7c59; margin-top: 0;\">Para confirmar tu reserva:</h3>\n    <p>Realiza tu depósito o transferencia a los siguientes datos:</p>\n    <ul>\n      <li><strong>Banco:</strong> BBVA</li>\n      <li><strong>Titular:</strong> Diana Perez Pimienta</li>\n      <li><strong>CLABE:</strong> 012180015615151108</li>\n      <li><strong>Cuenta:</strong> 1561515110</li>\n    </ul>\n  </div>\n  <p>Una vez realizado el pago, responde a este correo con tu comprobante adjunto para asegurar tu habitación.</p>\n  <p>¡Te esperamos!</p>\n</div>",
-        "options": {}
-      },
-      "id": "b7c25048-2dcd-4a5b-af89-8a89336a51ca",
+      "id": "f9ede9ea-96dc-42dd-949c-48771f167236",
       "name": "Send Email",
       "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
+      "onError": "continueRegularOutput",
       "position": [
-        1792,
-        320
+        4160,
+        384
       ],
-      "webhookId": "9ac3f95c-7ebf-4d2a-9765-e78b533ae3f7",
+      "parameters": {
+        "html": "=<div style=\"font-family: sans-serif; color: #333;\">\n  <h2>¡Hola {{ $('Webhook Capture Lead').first().json.body.name }}!</h2>\n  <p>Hemos recibido tu solicitud de reserva en el <strong>Hotel San José</strong> del <strong>{{ $('Webhook Capture Lead').first().json.body.checkin }}</strong> al <strong>{{ $('Webhook Capture Lead').first().json.body.checkout }}</strong>.</p>\n  <div style=\"background-color: #f2f6f4; padding: 15px; border-radius: 8px; border: 1px solid #e1ede5;\">\n    <h3 style=\"color: #4a7c59; margin-top: 0;\">Para confirmar tu reserva:</h3>\n    <p>Realiza tu depósito o transferencia a los siguientes datos:</p>\n    <ul>\n      <li><strong>Banco:</strong> BBVA</li>\n      <li><strong>Titular:</strong> Diana Perez Pimienta</li>\n      <li><strong>CLABE:</strong> <BANK_ACCOUNT_CLABE></li>\n      <li><strong>Cuenta:</strong> <BANK_ACCOUNT_NUMBER></li>\n    </ul>\n  </div>\n  <p>Una vez realizado el pago, responde a este correo con tu comprobante adjunto para asegurar tu habitación.</p>\n  <p>¡Te esperamos!</p>\n</div>",
+        "options": {},
+        "subject": "🏨 Pre-reserva recibida - Hotel San José Catazajá",
+        "toEmail": "={{ $('Webhook Capture Lead').first().json.body.email }}",
+        "fromEmail": "REPLACE_ME@example.invalid"
+      },
       "credentials": {
         "smtp": {
-          "id": "k7AtXNG9Gp9Jjzyg",
+          "id": "REPLACE_ME",
           "name": "SMTP account"
         }
       },
-      "onError": "continueRegularOutput"
+      "typeVersion": 2.1
     },
     {
+      "id": "e3360806-f3d2-48f8-b061-bfd85adb4551",
+      "name": "Did Email Fail?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        4384,
+        384
+      ],
       "parameters": {
+        "options": {},
         "conditions": {
           "options": {
-            "caseSensitive": true,
+            "version": 3,
             "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
+            "caseSensitive": true,
+            "typeValidation": "strict"
           },
+          "combinator": "and",
           "conditions": [
             {
               "id": "check-error",
-              "leftValue": "={{ $json.error }}",
-              "rightValue": "",
               "operator": {
                 "type": "exists",
                 "singleValue": true
-              }
+              },
+              "leftValue": "={{ $json.error }}",
+              "rightValue": ""
             }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "8e305689-feb5-411f-8a52-94ae1e0ac509",
-      "name": "Did Email Fail?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        2016,
-        320
-      ]
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"El servidor de correo rechazó la dirección. Es probable que no exista.\"\n}",
-        "options": {
-          "responseCode": 422
+          ]
         }
       },
-      "id": "9292b2e8-f874-46fb-9d28-dc77b791d0a1",
+      "typeVersion": 2.3
+    },
+    {
+      "id": "d15450fd-f969-4b91-ac93-53479a14c0a7",
       "name": "Respond Email Bounce",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
       "position": [
-        2240,
-        224
-      ]
+        4608,
+        288
+      ],
+      "parameters": {
+        "options": {
+          "responseCode": 422
+        },
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"El servidor de correo rechazó la dirección. Es probable que no exista.\"\n}"
+      },
+      "typeVersion": 1.4
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"success\",\n  \"message\": \"Lead capturado y correo enviado exitosamente.\",\n  \"booking_id\": {{ $('Upsert Guest & Book').first().json.id }}\n}",
-        "options": {
-          "responseCode": 200
-        }
-      },
-      "id": "516f0469-95a0-41c9-93b5-2f40fe744c53",
+      "id": "abd22fb8-3999-4b91-9e23-ace665d66e20",
       "name": "Respond Success",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.4,
       "position": [
-        2240,
-        416
-      ]
+        4608,
+        480
+      ],
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        },
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"success\",\n  \"message\": \"Lead capturado y correo enviado exitosamente.\",\n  \"booking_id\": {{ $('Upsert Guest & Book').first().json.id }}\n}"
+      },
+      "typeVersion": 1.4
     }
   ],
-  "pinData": {},
+  "settings": {
+    "binaryMode": "separate",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "REPLACE_ME",
+    "timeSavedMode": "fixed",
+    "availableInMCP": false,
+    "executionOrder": "v1",
+    "timeSavedPerExecution": 3
+  },
   "connections": {
-    "Webhook Availability": {
+    "Send Email": {
       "main": [
         [
           {
-            "node": "Site Config",
+            "node": "Did Email Fail?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Check Availability SQL": {
+    "Site Config": {
       "main": [
         [
           {
-            "node": "Respond Availability",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Webhook Capture Lead": {
-      "main": [
-        [
-          {
-            "node": "Site Config",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Validate Email Format": {
-      "main": [
-        [
-          {
-            "node": "Is Email Valid?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is Email Valid?": {
-      "main": [
-        [
-          {
-            "node": "Get Specific Room SQL",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Respond Bad Request",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Specific Room SQL": {
-      "main": [
-        [
-          {
-            "node": "Is Room Free?",
+            "node": "Is Lead Request?",
             "type": "main",
             "index": 0
           }
@@ -485,28 +439,6 @@
         ]
       ]
     },
-    "Upsert Guest & Book": {
-      "main": [
-        [
-          {
-            "node": "Send Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send Email": {
-      "main": [
-        [
-          {
-            "node": "Did Email Fail?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Did Email Fail?": {
       "main": [
         [
@@ -525,11 +457,18 @@
         ]
       ]
     },
-    "Site Config": {
+    "Is Email Valid?": {
       "main": [
         [
           {
-            "node": "Is Lead Request?",
+            "node": "Get Specific Room SQL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Bad Request",
             "type": "main",
             "index": 0
           }
@@ -553,24 +492,73 @@
           }
         ]
       ]
+    },
+    "Upsert Guest & Book": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Availability": {
+      "main": [
+        [
+          {
+            "node": "Site Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Capture Lead": {
+      "main": [
+        [
+          {
+            "node": "Site Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Specific Room SQL": {
+      "main": [
+        [
+          {
+            "node": "Is Room Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Email Format": {
+      "main": [
+        [
+          {
+            "node": "Is Email Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Availability SQL": {
+      "main": [
+        [
+          {
+            "node": "Respond Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": true,
-  "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": false,
-    "timeSavedMode": "fixed",
-    "errorWorkflow": "9SrVXdATmlrZemJT",
-    "callerPolicy": "workflowsFromSameOwner",
-    "timeSavedPerExecution": 3
-  },
-  "versionId": "62109c27-c7b8-471c-afbc-f6a00686e832",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "75957d34f9f0189415b8c82ca3ce42d8f0b464efd869382da2158435b39f044d"
-  },
-  "nodeGroups": [],
-  "id": "FImcPayB8gqFlxwq",
-  "tags": []
+  "active": false
 }

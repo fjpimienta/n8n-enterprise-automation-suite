@@ -330,3 +330,12 @@ cambio). Script de huellas: `node_fingerprints.py` con soporte de `queryReplacem
    identificado por su nombre; su retiro se decide con el dueño.
 5. **Rollback:** importar desde el editor el export del paso 1, publicar y verificar que la huella vuelve a
    coincidir con la de "antes".
+
+## Sanitized export (English note)
+
+`v4_public_booking_engine.json` is a **sanitized export of the LIVE active version** (exported by the owner on 2026-12-01); it is a reference for comparison and is **not imported or published from the repository**. Removed: the workflow `id`, version ids, every `webhookId`, `meta.instanceId` and `pinData`; credential references are `{"id": "REPLACE_ME", ...}`, `settings.errorWorkflow` is `REPLACE_ME` and `active` is `false`. No secret is embedded.
+
+**Intentional differences with the live version (the only ones), both in the node `Send Email`:** `fromEmail` is `REPLACE_ME@example.invalid`, and in `html` the two bank account numbers of the payment instructions of the confirmation e-mail (a long account number and a shorter one) are replaced by the placeholders `<BANK_ACCOUNT_CLABE>` and `<BANK_ACCOUNT_NUMBER>`; nothing else in `html` changed. The payment details live in the HTML of the live workflow; moving them to a configuration node or a variable is a separate change of a live workflow, not part of this export.
+
+**Current design, recorded unchanged:** both webhooks (`Webhook Availability` and `Webhook Capture Lead`) accept any origin (`allowedOrigins` is a wildcard).
+

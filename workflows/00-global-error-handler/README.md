@@ -1,4 +1,39 @@
-# Global Error Handler (`9SrVXdATmlrZemJT`)
+# Global Error Handler
+
+`Global Error Handler.json` and `Global Error Handler v2.json` are **sanitized exports of the LIVE active versions** (exported by the owner on 2026-12-01). They replace the older raw copy of the repository, which was the previous design (see "Previous version" below). They are references for comparison: **they are not imported or published from the repository** (see the n8n 2.x procedure of the root `CLAUDE.md`).
+
+## What the live version does
+
+An error workflow (`settings.errorWorkflow` of other workflows). On every failed execution:
+
+`Error Trigger` -> `Classify Error` (a Code node that classifies the error, decides whether to notify, suppresses some errors and builds the subject and the text of the e-mail) -> in parallel:
+1. `Save Error Log`: inserts the error into `n8n_error_logs` with a parameterised query.
+2. `Should Notify?` -> `Send Admin Email`: a plain-text e-mail through the SMTP credential, only when `notify` is true.
+
+There is no alert to a public topic any more. The error text goes to the database log and, when the classifier decides to notify, to the administrator's e-mail.
+
+## Both files are live; which one is the error workflow is NOT verified
+
+Both workflows are live. **`Global Error Handler v2` is identical to `Global Error Handler` except for `settings.availableInMCP`** (nodes, parameters and connections are the same). **Which one of the two is set as `settings.errorWorkflow` in the other workflows is NOT verified** (that setting is a workflow id, replaced by `REPLACE_ME` in the exports of the other workflows).
+
+## How the exports were sanitized
+
+Removed: the workflow `id`, every version id, the `webhookId`, `meta.instanceId` and `pinData`. Replaced: credential references by `{"id": "REPLACE_ME", "name": "<descriptive name>"}`, and `active` is `false`. The SMTP credential was named after an e-mail address; it is renamed **`SMTP account (admin alerts)`** in the export (credentials are not compared). **No secret is embedded** in either file.
+
+**Intentional differences with the live version** (the only ones; the comparison of the root `CLAUDE.md` by node `parameters` and `connections` reports exactly these):
+
+| Workflow | Node | Parameter | In the export |
+|---|---|---|---|
+| `Global Error Handler` | `Send Admin Email` | `toEmail` | `REPLACE_ME@example.invalid` |
+| `Global Error Handler` | `Send Admin Email` | `fromEmail` | `REPLACE_ME@example.invalid` |
+| `Global Error Handler v2` | `Send Admin Email` | `toEmail` | `REPLACE_ME@example.invalid` |
+| `Global Error Handler v2` | `Send Admin Email` | `fromEmail` | `REPLACE_ME@example.invalid` |
+
+Not verified: the exact content of the notification e-mail and the rules of `Classify Error` (read the node in the export).
+
+## Previous version (alert to ntfy), kept for history
+
+The text below describes the design that this repository used to export (an alert node plus an SQL node). It is **not** what runs today.
 
 Error workflow (`settings.errorWorkflow`) of `v5/CRUD`, `v6/CRUD` and other workflows. On every failed
 execution it formats the error and then runs two branches, **alert first** (with `executionOrder: v1`
