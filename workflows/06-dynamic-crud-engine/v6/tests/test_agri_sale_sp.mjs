@@ -128,7 +128,7 @@ console.log('migration 107 model rows agree with the gateway entries');
   ok(/allowed_roles_insert[\s\S]*'NONE', 'ADMIN', 'NONE', 'NONE'/.test(sql107) && !/'ADMIN,OWNER'/.test(sql107), 'migration 107 grants the call to ADMIN only');
 }
 
-console.log('change control: only the two new entries and the public-exception operation of the If node differ from the base');
+console.log('change control: only the two new entries, the parent-scope block and the public-exception operation of the If node differ from the base');
 {
   const entries = (src) => [...src.matchAll(/^ {12}'(sp_[a-z0-9_]+)': \{/gm)].map((m) => m[1]);
   let baseText = null; let baseRef = null;
@@ -168,8 +168,16 @@ console.log('change control: only the two new entries and the public-exception o
     const removed = entries(bj).filter((e) => !entries(cj).includes(e));
     ok(removed.length === 0, 'no existing spConfigByModel entry was removed', removed.join());
     ok(added.length === 0 || added.join() === 'sp_agri_sales_balance,sp_agri_void_sale', 'the only entries added are sp_agri_void_sale and sp_agri_sales_balance', added.join());
-    const stripped = cj.replace(/ {12}\/\/ Palm sales \(migration 107\)[\s\S]*?(?= {12}\/\/ Panel livestock intake)/, '');
-    ok(cj === bj || stripped === bj, 'Build Query: removing the two new entries gives back the base code byte for byte');
+    // The parent-scope block (child models scoped through their parent tenant) is the only other accepted change of
+    // Build Query. parent_scope_edits.json pins its exact insertions: every one must be present exactly once in this
+    // export (the base may or may not contain them already), and removing them must give back the base code.
+    const scopeEdits = JSON.parse(fs.readFileSync(path.join(here, 'parent_scope_edits.json'), 'utf8'));
+    const hasScope = (s) => scopeEdits.every((e) => s.split(e.after).length === 2);
+    const undoScope = (s) => (hasScope(s) ? scopeEdits.reduce((c, e) => c.split(e.after).join(e.before), s) : s);
+    ok(hasScope(cj), 'Build Query: the parent-scope block is present exactly as pinned in parent_scope_edits.json');
+    const cjBase = undoScope(cj); const bjBase = undoScope(bj);
+    const stripped = cjBase.replace(/ {12}\/\/ Palm sales \(migration 107\)[\s\S]*?(?= {12}\/\/ Panel livestock intake)/, '');
+    ok(cjBase === bjBase || stripped === bjBase, 'Build Query: removing the two new entries and the parent-scope block gives back the base code byte for byte');
   }
 }
 

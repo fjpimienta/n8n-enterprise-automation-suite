@@ -1,0 +1,34 @@
+[
+  {
+    "before": "// 🛡️ SECURITY (v1.18.1): `companys` is the tenant table itself (id_company is its PK). On insert the id is",
+    "after": "// 🛡️ SECURITY: child models without a tenant column are scoped through their parent row(s). The tenant is the\n// x-tenant-id header (already checked against the membership upstream); identifiers come only from this constant.\nconst PARENT_SCOPE = {\n    cattle_health_logs: [{ fk: 'livestock_id', parent: 'cattle_livestock', key: 'id', tenantCol: 'tenant_id' }],\n    cattle_weight_logs: [{ fk: 'livestock_id', parent: 'cattle_livestock', key: 'id', tenantCol: 'tenant_id' }],\n    cattle_task_evidence: [{ fk: 'livestock_id', parent: 'cattle_livestock', key: 'id', tenantCol: 'tenant_id' }],\n    cattle_movement_event_animals: [\n        { fk: 'event_id', parent: 'cattle_movement_events', key: 'id', tenantCol: 'id_company' },\n        { fk: 'cattle_livestock_id', parent: 'cattle_livestock', key: 'id', tenantCol: 'tenant_id' }\n    ],\n    cattle_movement_event_health_certs: [{ fk: 'event_id', parent: 'cattle_movement_events', key: 'id', tenantCol: 'id_company' }]\n};\nconst parentScope = Object.prototype.hasOwnProperty.call(PARENT_SCOPE, table) ? PARENT_SCOPE[table] : null;\n// Fail-closed: a scoped model never runs without a positive integer tenant.\nif (parentScope && !/^[1-9][0-9]{0,8}$/.test(String(tenantIdHeader ?? ''))) {\n    throw new Error('x-tenant-id requerido para este modelo.');\n}\nconst parentFks = parentScope ? parentScope.map(p => p.fk) : [];\n// One EXISTS per parent (all must hold). fkRef(p) is the SQL expression of the foreign key to test; the tenant is a bound parameter.\nconst parentExists = (tenantParam, fkRef) => parentScope.map((p, i) =>\n    `EXISTS (SELECT 1 FROM ${p.parent} sp${i} WHERE sp${i}.${p.key} = ${fkRef(p)} AND sp${i}.${p.tenantCol} = $${tenantParam}::int)`);\n// 🛡️ SECURITY (v1.18.1): `companys` is the tenant table itself (id_company is its PK). On insert the id is"
+  },
+  {
+    "before": "        } else if (updateParts.length > 0) {\n            if (tenantCol) {",
+    "after": "        } else if (parentScope) {\n            // 🛡️ SECURITY: child model scoped through its parents. Every parent FK must come in the body and belong to the\n            // trusted tenant (INSERT ... SELECT ... WHERE EXISTS); the upsert never rewrites an FK and only touches a row\n            // whose existing parents belong to that tenant. 0 returned rows is answered as error:true (requireRow).\n            const tenantParam = paramIndex++;\n            values.push(tenantIdHeader);\n            const parentChecks = parentExists(tenantParam, p => {\n                const at = insertFields.indexOf(p.fk);\n                if (at === -1) throw new Error(`${p.fk} requerido para guardar en este modelo.`);\n                return `$${at + 1}`;\n            });\n            const scopedUpdateParts = insertFields\n                .filter(f => f !== 'url' && f !== 'created_at' && !pkList.includes(f) && !tenantCols.includes(f) && !parentFks.includes(f))\n                .map(f => `${f} = EXCLUDED.${f}`);\n            const insertSelect = `INSERT INTO ${table} (${insertFields.join(', ')}) SELECT ${placeholders.join(', ')} WHERE ${parentChecks.join(' AND ')}`;\n            requireRow = true;\n            query = scopedUpdateParts.length > 0\n                ? `${insertSelect} ON CONFLICT (${primaryKeyStr}) DO UPDATE SET ${scopedUpdateParts.join(', ')} WHERE ${parentExists(tenantParam, p => `${table}.${p.fk}`).join(' AND ')} RETURNING *;`\n                : `${insertSelect} ON CONFLICT (${primaryKeyStr}) DO NOTHING RETURNING *;`;\n        } else if (updateParts.length > 0) {\n            if (tenantCol) {"
+  },
+  {
+    "before": "        const updateParts = [];\n",
+    "after": "        const updateParts = [];\n        const fkParams = {}; // parent FK columns being updated -> their parameter index\n"
+  },
+  {
+    "before": "                updateParts.push(`${key} = $${paramIndex++}`);",
+    "after": "                if (parentFks.includes(key)) fkParams[key] = paramIndex;\n                updateParts.push(`${key} = $${paramIndex++}`);"
+  },
+  {
+    "before": "        // 🛡️ SECURITY PATCH: Multi-tenant isolation on UPDATE (fail-closed), same rule as GETONE/DELETE.",
+    "after": "        // 🛡️ SECURITY: child model scoped through its parents. The row must belong to the trusted tenant through every\n        // parent, and a parent FK in the body must point to a parent of that tenant (a row is never moved to another tenant).\n        if (parentScope) {\n            const tenantParam = paramIndex++;\n            values.push(tenantIdHeader);\n            whereParts.push(...parentExists(tenantParam, p => `${table}.${p.fk}`));\n            parentScope.forEach((p, i) => {\n                if (fkParams[p.fk] !== undefined) {\n                    whereParts.push(`EXISTS (SELECT 1 FROM ${p.parent} np${i} WHERE np${i}.${p.key} = $${fkParams[p.fk]} AND np${i}.${p.tenantCol} = $${tenantParam}::int)`);\n                }\n            });\n        }\n\n        // 🛡️ SECURITY PATCH: Multi-tenant isolation on UPDATE (fail-closed), same rule as GETONE/DELETE."
+  },
+  {
+    "before": "        // 🛡️ FIX: Resolver la Ambigüedad de la columna is_active en el default_filter",
+    "after": "        // 🛡️ SECURITY: child model scoped through its parents (rows without a parent of the tenant are not returned).\n        if (parentScope) {\n            const tenantParam = paramIndex++;\n            values.push(tenantIdHeader);\n            whereParts.push(...parentExists(tenantParam, p => `${table}.${p.fk}`));\n        }\n\n        // 🛡️ FIX: Resolver la Ambigüedad de la columna is_active en el default_filter"
+  },
+  {
+    "before": "        // Excepción: 'users' resuelve tenant vía tabla pivote (user_companies), no aplica aquí.",
+    "after": "        // 🛡️ SECURITY: child model scoped through its parents.\n        if (parentScope) {\n            values.push(tenantIdHeader);\n            whereParts.push(...parentExists(values.length, p => `${table}.${p.fk}`));\n        }\n\n        // Excepción: 'users' resuelve tenant vía tabla pivote (user_companies), no aplica aquí."
+  },
+  {
+    "before": "        const getoneSelect = table === 'users' ? usersSafeSelect() : buildSelectFields();",
+    "after": "        // 🛡️ SECURITY: child model scoped through its parents.\n        if (parentScope) {\n            values.push(tenantIdHeader);\n            whereParts.push(...parentExists(values.length, p => `${table}.${p.fk}`));\n        }\n\n        const getoneSelect = table === 'users' ? usersSafeSelect() : buildSelectFields();"
+  }
+]

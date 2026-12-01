@@ -119,6 +119,15 @@ Other rules in the same node:
 * **Fail-closed spots in the code:** a tenant-scoped upsert (`insert` with updatable fields), an `update` of a model with a tenant column, and a `call_sp` that requires the tenant throw without the header.
   `getone`, `delete` and `getall` on a model with a tenant column add the tenant filter only when the header is
   present, but the membership step earlier already denies a request without a valid header.
+* **Child models scoped through their parent:** models without a tenant column of their own (`cattle_health_logs`,
+  `cattle_weight_logs`, `cattle_task_evidence`, `cattle_movement_event_animals` and `cattle_movement_event_health_certs`)
+  are scoped through their parent row(s) with the constant `PARENT_SCOPE` of `Build Query`: one parameterized `EXISTS`
+  per parent, with the tenant as a bound parameter. They require a positive integer `x-tenant-id` before any SQL is built.
+  Reads, `getone`, `update` and `delete` only see rows whose parents belong to the tenant; `insert` checks that each
+  parent foreign key of the body belongs to it (`INSERT ... SELECT ... WHERE EXISTS`, and 0 rows is answered as
+  `error:true`); the upsert never rewrites a foreign key and only touches a row whose existing parents belong to the
+  tenant; an `update` that carries a foreign key checks the new parent too. Rows without a parent are not returned.
+  Models that are not in the constant produce the same SQL as before.
 * **Actor:** `user_email` comes from the verified token (`user` claim, falling back to `email`). For `call_sp`,
   the procedure's actor field is overwritten with it; if it is missing, the node throws.
 * **Roles:** the role is the membership role for the requested company, not a role frozen in the token. It must be
@@ -205,6 +214,7 @@ Node.js; there is no `package.json` in this folder. From the repository root:
 ```bash
 node workflows/06-dynamic-crud-engine/v6/tests/test_v6_panel_sp.mjs
 node workflows/06-dynamic-crud-engine/v6/tests/test_agri_sale_sp.mjs
+node workflows/06-dynamic-crud-engine/v6/tests/test_v6_parent_scope.mjs
 ```
 
 | Test | Covers |
@@ -212,7 +222,9 @@ node workflows/06-dynamic-crud-engine/v6/tests/test_agri_sale_sp.mjs
 | [`test_v6_panel_sp.mjs`](./tests/test_v6_panel_sp.mjs) | `sp_register_livestock_panel` (migration 102): 19 values, tenant first as a number, token actor overwrites a client value, missing header or email throws, an older entry still builds. |
 | [`test_agri_sale_sp.mjs`](./tests/test_agri_sale_sp.mjs) | `sp_agri_void_sale` and `sp_agri_sales_balance` (migration 107): argument order against the signatures parsed from migration 104, tenant and actor handling, hostile values stay bound parameters, unknown models throw, the two model rows of migration 107 match, and the export is compared with a base git ref. |
 
-`test_agri_sale_sp.mjs` reads migrations 104 and 107 and calls `git` for its comparison; optional environment
+| [`test_v6_parent_scope.mjs`](./tests/test_v6_parent_scope.mjs) | The five child models scoped through their parent: one `EXISTS` per parent with a bound tenant, missing or invalid header throws, two-parent model, hostile values stay out of the SQL, unmapped models unchanged, weight insert with role `IOT`, no move to a parent of another tenant on `update` or upsert. When the PGlite of `v5/tests` is installed (`npm ci` there), it also runs the generated SQL on a real Postgres with two synthetic tenants; otherwise that part prints `SKIP`. |
+
+`test_agri_sale_sp.mjs` reads migrations 104 and 107 and calls `git` for its comparison; its change control accepts the exact block pinned in [`parent_scope_edits.json`](./tests/parent_scope_edits.json) (and nothing else) for `Build Query`; optional environment
 overrides are `V6_CRUD_JSON`, `SQL_104` and `SQL_107`. The v5 tests are described in [`../v5/README.md`](../v5/README.md).
 
 ## Related runbooks
