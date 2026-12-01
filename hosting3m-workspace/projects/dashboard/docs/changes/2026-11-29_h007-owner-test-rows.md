@@ -60,6 +60,20 @@ The two rows, the live column definitions of `hotel_bookings` and `hotel_guests`
 - No statement in `ARCHITECTURE.md` or the dashboard `CLAUDE.md` describes this cleanup; none is contradicted.
 - A full read of every schema document was **not done**.
 
+## Applied (by the owner, 2026-11-30)
+
+Owner-reported; this session did not touch any live system.
+
+- **Applied** in production: dry run, rehearsal, apply; the state check reported `applied`. The two owner test rows (one booking and the guest it references) of the real hotel tenant were deleted, the booking first. The tenant counts of both tables went down by exactly one each; every other number was equal to the previous baseline.
+- **Post-check (read-only):** no `id_company` null errors in the database log and no n8n error executions since the apply. The only database error in the window was the first dry run, which aborted on purpose and changed nothing.
+- **Lessons and deviations from the runbook:**
+  1. No restored-copy rehearsal on the exact production image: only two test rows were deleted, and the guards were a full backup, a private export, and a transactional dry run and rehearsal. The rollback was tested only on synthetic tables.
+  2. The first dry run aborted on purpose because the guest notes value had a trailing space; the guard compares the exact string. Read the exact values (length and hex) before passing them as variables.
+  3. The scripts ran inside the database container, with the private JSON files copied into it and their paths passed with `docker exec -e`, because the database container publishes no port.
+- **Files kept** (outside the repository): the full pre-apply backup and the private export of the two rows, until the owner decides and never before a full vigilance cycle.
+- **Now verified by the successful run:** the live column names the script reads, and the absence of foreign keys, triggers and rules that would have made it abort. **Still not verified:** the real rollback was never exercised (only on synthetic tables), and the exact production image for a rehearsal.
+- Pending: the vigilance of the following days and the new baseline for H005 (the counts after this cleanup).
+
 ## Policy check (visual MVP and project rules)
 
 - No UI, mock, service worker, manifest, money, IVA/ISH or CFDI file changed (`git status` shows only files under `database/proposals/` and `docs/changes/`).
