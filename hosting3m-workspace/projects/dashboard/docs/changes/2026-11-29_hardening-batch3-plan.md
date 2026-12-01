@@ -4,7 +4,7 @@ Date: 2026-11-29. Branch: `docs/batch3-hardening-plan` (local; not committed, no
 
 ## 1. Goal and context
 
-H002 to H004 are applied in production; H005 (composite same-company foreign keys) is prepared and will run later; H006 (news role) is applied and H007 (cleanup of two owner test rows) is a proposal. This record orders the remaining hardening items ("batch 3") from a read-only analysis of the repository plus read-only checks the owner ran in production on 2026-11-29 (owner-reported; this session touched no live system). It is a plan: each item that changes the database follows the H00x method (dry run, rehearsal, backup, rollback, its own runbook) and each workflow change is imported and published by the owner in the n8n editor.
+H002 to H004 are applied in production; H005 (composite same-company foreign keys) was applied on 2026-11-30 in the evening (owner-reported; the watching day is pending, not closed); H006 (news role) and H007 (cleanup of two owner test rows) are applied. This record orders the remaining hardening items ("batch 3") from a read-only analysis of the repository plus read-only checks the owner ran in production on 2026-11-29 (owner-reported; this session touched no live system). It is a plan: each item that changes the database follows the H00x method (dry run, rehearsal, backup, rollback, its own runbook) and each workflow change is imported and published by the owner in the n8n editor.
 
 **The owner is unavailable on 2026-11-30, so no workflow change in a live engine is scheduled before his return.**
 
@@ -27,7 +27,7 @@ H002 to H004 are applied in production; H005 (composite same-company foreign key
 
 1. **1A, the log-only check in v5, on the owner's return.** No database change, no behaviour change, and it measures how often header and token disagree before anything is enforced.
 2. **Export the missing workflows to the repository** (item 8), redacted, compared by fingerprint as in the n8n procedure of the root `CLAUDE.md`. Files only; it opens the way for items 5 and 9.
-3. **H005** (prepared): its own day of watching; items 2 and 5 need it.
+3. **H005** (applied 2026-11-30 in the evening; watching day pending): its own day of watching; items 2 and 5 need it, so they wait until that day has finished clean.
 4. **The composite foreign key for `hotel_expenses.room_id`** (item 2), after H005, as a small H00x with its own runbook (created validated, as the owner's check shows no violating row; the check is repeated at the clock's `T-30`).
 5. **1B, the `409`**, only after 1A has produced data and the shared clients are known to send a matching header.
 6. **`user_companies`** (item 6), on its own day (the live cattle ERP uses the table), never bundled with a hotel change.
