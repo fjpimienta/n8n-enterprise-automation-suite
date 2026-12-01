@@ -1,6 +1,6 @@
 # Change record: batch 3 plan of the multi-tenant hardening of the hotel ERP
 
-Date: 2026-11-29. Branch: `docs/batch3-hardening-plan` (local; not committed, not pushed, no PR). Documentation only: no workflow, SQL, edge-rule or n8n change was made, and nothing was applied anywhere.
+Date: 2026-11-29 (corrected 2026-12-01). Branch: `docs/batch3-hardening-plan` (local; not committed, not pushed, no PR). Documentation only: no workflow, SQL, edge-rule or n8n change was made, and nothing was applied anywhere.
 
 ## 1. Goal and context
 
@@ -8,12 +8,14 @@ H002 to H004 are applied in production; H005 (composite same-company foreign key
 
 **The owner is unavailable on 2026-11-30, so no workflow change in a live engine is scheduled before his return.**
 
+**Status (2026-12-01):** the alignment of the operation used by the public exception of the v6 CRUD workflow was merged (PR #1220) as a workflow fix. It is not one of the items below.
+
 ## 2. Summary
 
 | # | Item | Status after the owner's checks | Risk if left as is | Type of change | Depends on |
 |---|---|---|---|---|---|
-| 1A | `X-Tenant-ID` check in the v5 engine, **log only** | Open. The header is sent by the shared HTTP interceptor on every call, but v5 takes the company from the verified token and ignores the header for the hotel tables, so a mismatch passes silently | Silent failure (a user in one company writes into the token's company); tenant leakage no, the token decides. Likelihood medium | Workflow (v5), owner import and publish | Nothing |
-| 1B | The same check answering `409` | Open | Same as 1A | Workflow (v5) | The data of 1A |
+| 1A | `X-Tenant-ID` check in the v5 engine, **log only** | **Not implemented as a node (premise corrected 2026-12-01).** No v5 client sends `X-Tenant-ID`, so the tenant-from-header concern does not apply to the hotel engine (v5); v5 takes the company from the verified token | None for v5 | None | Nothing |
+| 1B | The same check answering `409` | **Moot for v5**, for the same reason as 1A | None for v5 | None | Nothing |
 | 2 | `hotel_expenses.room_id` isolation | **Ready**: 0 rows without a room and 0 rows pointing to a room of another company, so the composite foreign key can be created validated | A cost could point to a room of another company (reference only). Likelihood low | Database (H00x) | **H005** (needs its `UNIQUE (id, id_company)` on rooms) |
 | 3 | `hotel_maintenance_tickets` company foreign key, `NO ACTION` vs `RESTRICT` | **Closed, no change**: all foreign keys are `NO ACTION` and not deferrable, so both behave the same | None | None | None |
 | 4 | `hotel_reviews` | 0 rows (nothing to lose). The public site shows a thank-you without saving: a **product decision is pending, no urgency** | Silent loss of reviews (the site says thanks, nothing is stored). No tenant risk (public, no company column) | Decision first; then a dedicated public workflow, optionally a column | Product decision |
@@ -23,18 +25,27 @@ H002 to H004 are applied in production; H005 (composite same-company foreign key
 | 8 | Bring the missing workflows into the repository, redacted (`v5/Clean Prereservas`, the live `Model Allowed?` node) | Open | Traceability only (what runs is not versioned) | Files only | Nothing |
 | 9 | Remove the model auto-registration from v6 | Open | An `ADMIN` membership can register new models; the surface is wider than needed. Likelihood low | Workflow (v6, live cattle ERP), separate change | **Legacy engines retired** |
 
+**Remaining batch 3 items** (unchanged in substance; all after H005 closes):
+
+- Composite foreign key on `hotel_expenses.room_id` (item 2).
+- `user_companies` foreign keys: `CASCADE` to `RESTRICT` (item 6).
+- `create_prereservation` (item 5).
+- `hotel_reviews` (item 4).
+- Dormant hotel MCP workflows (item 7).
+- Remove the model auto-registration from v6 (item 9).
+
 ## 3. Recommended order and reasons
 
-1. **1A, the log-only check in v5, on the owner's return.** No database change, no behaviour change, and it measures how often header and token disagree before anything is enforced.
+1. **1A, the log-only check in v5: not implemented** (see the corrected premise in the table above); nothing to schedule.
 2. **Export the missing workflows to the repository** (item 8), redacted, compared by fingerprint as in the n8n procedure of the root `CLAUDE.md`. Files only; it opens the way for items 5 and 9.
 3. **H005** (applied 2026-11-30 in the evening; watching day pending): its own day of watching; items 2 and 5 need it, so they wait until that day has finished clean.
 4. **The composite foreign key for `hotel_expenses.room_id`** (item 2), after H005, as a small H00x with its own runbook (created validated, as the owner's check shows no violating row; the check is repeated at the clock's `T-30`).
-5. **1B, the `409`**, only after 1A has produced data and the shared clients are known to send a matching header.
+5. **1B, the `409`**: moot for v5, nothing to schedule.
 6. **`user_companies`** (item 6), on its own day (the live cattle ERP uses the table), never bundled with a hotel change.
 7. **`create_prereservation`** (item 5) and **removing the v6 model auto-registration** (item 9), **after the legacy engines are retired** (the retirement plan, `2026-11-29_legacy-crud-retirement-plan.md`), so two engine changes never overlap and a failure has one possible cause.
 8. **Without urgency:** the reviews decision (item 4) and the fixes of the dormant hotel MCP workflows (item 7; mandatory only if one is ever reactivated).
 
-**Can be bundled:** workflow-only or document-only items (1A, 8 and, when scheduled, 7) can share one n8n session; the foreign key of item 2 can share the structure of an H00x only with other constraint changes of the same day of watching.
+**Can be bundled:** workflow-only or document-only items (8 and, when scheduled, 7) can share one n8n session; the foreign key of item 2 can share the structure of an H00x only with other constraint changes of the same day of watching.
 **Must stay separate:** `user_companies` (item 6), `create_prereservation` (item 5) and the v6 change (item 9), each with its own runbook, backup, dry run, rehearsal and rollback.
 **Must wait for the retirement of the legacy engines:** items 5 and 9.
 **Rule for everything that touches data:** a fresh backup, a dry run, a rehearsal that ends in `ROLLBACK`, a rollback script and a restored-copy rehearsal on the exact production image come first; nothing is run without the owner's go-ahead for each step.
@@ -82,7 +93,6 @@ SELECT count(*) AS hotel_mcp_webhooks FROM public.webhook_entity WHERE "webhookP
 ## 6. Not verified
 
 - The live definitions of the hotel tables and of `user_companies` (the repository has none); the results above are the owner's read-only checks of 2026-11-29 and were not re-run in this session.
-- How often the `X-Tenant-ID` header and the token's company disagree in real traffic (item 1A measures it).
 - Whether any client depends on the v6 model auto-registration (item 9), and the name of the audit table that would show it.
 - The body of `create_prereservation`, the inactive v5 WhatsApp agent and `v5/Clean Prereservas` (none is in the repository).
 - That the foreign key of item 2 can be created validated at the day of the change (the count is repeated at the clock's `T-30`).
