@@ -154,7 +154,9 @@ BEGIN
     IF pg_temp.reason(ca, a, v || jsonb_build_object('conceptos', c || c)) <> 'CONCEPT_COUNT' THEN RAISE EXCEPTION 'FAIL T4 two concepts'; END IF;
     IF pg_temp.reason(ca, a, v || jsonb_build_object('conceptos', '[]'::jsonb)) <> 'CONCEPT_COUNT' THEN RAISE EXCEPTION 'FAIL T4b no concept'; END IF;
     IF pg_temp.reason(ca, a, v || '{"moneda":"USD"}') <> 'CURRENCY' THEN RAISE EXCEPTION 'FAIL T5 USD'; END IF;
-    IF pg_temp.reason(ca, a, v || '{"metodoPago":"PPD"}') <> 'PAYMENT_METHOD' THEN RAISE EXCEPTION 'FAIL T6 PPD'; END IF;
+    -- T6: a payment method that is not accepted is refused. Written without PPD on purpose: 117 accepts PPD, so this assertion holds before and after 117.
+    IF pg_temp.reason(ca, a, v || '{"metodoPago":"XXX"}') <> 'PAYMENT_METHOD' THEN RAISE EXCEPTION 'FAIL T6 invalid payment method'; END IF;
+    IF pg_temp.reason(ca, a, v - 'metodoPago') <> 'PAYMENT_METHOD' THEN RAISE EXCEPTION 'FAIL T6b missing payment method'; END IF;
     IF pg_temp.reason(ca, a, v || '{"tipoComprobante":"E"}') <> 'TIPO' THEN RAISE EXCEPTION 'FAIL T7 type E'; END IF;
     IF pg_temp.reason(ca, a, v - 'tipoComprobante') <> 'TIPO' THEN RAISE EXCEPTION 'FAIL T7b missing type'; END IF;
     IF pg_temp.reason(ca, a, v || '{"totalCents":1000001}') <> 'AMOUNTS_MISMATCH' THEN RAISE EXCEPTION 'FAIL T8 total off by one cent'; END IF;
@@ -169,7 +171,7 @@ BEGIN
     IF pg_temp.reason(ca, a, v || '{"fechaEmision":"2026-13-45"}') <> 'BAD_PAYLOAD' THEN RAISE EXCEPTION 'FAIL T4h bad date'; END IF;
     IF pg_temp.reason(ca, a, '[]'::jsonb) <> 'BAD_PAYLOAD' OR pg_temp.reason(ca, a, NULL) <> 'BAD_PAYLOAD' THEN RAISE EXCEPTION 'FAIL T4i payload'; END IF;
     IF pg_temp.reason(ca, a, v || '{"uuid":"not-a-uuid"}') <> 'UUID' THEN RAISE EXCEPTION 'FAIL T4j uuid'; END IF;
-    RAISE NOTICE 'OK T4-T8 concepts, USD, PPD, type E, total off by 1 cent, unit, quantity, buyer, payload';
+    RAISE NOTICE 'OK T4-T8 concepts, USD, invalid payment method, type E, total off by 1 cent, unit, quantity, buyer, payload';
 
     -- Concept amount consistency (single concept): 7900.000000 x 3.940000 = 31126.00 -> 3112600 cents.
     v := pg_temp.voucher('B1000000-0000-4000-8000-000000000001', 'AAA010101AAA');
