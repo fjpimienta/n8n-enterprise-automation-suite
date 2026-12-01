@@ -128,7 +128,7 @@ console.log('migration 107 model rows agree with the gateway entries');
   ok(/allowed_roles_insert[\s\S]*'NONE', 'ADMIN', 'NONE', 'NONE'/.test(sql107) && !/'ADMIN,OWNER'/.test(sql107), 'migration 107 grants the call to ADMIN only');
 }
 
-console.log('change control: only the two new entries differ from the base');
+console.log('change control: only the two new entries and the public-exception operation of the If node differ from the base');
 {
   const entries = (src) => [...src.matchAll(/^ {12}'(sp_[a-z0-9_]+)': \{/gm)].map((m) => m[1]);
   let baseText = null; let baseRef = null;
@@ -144,7 +144,22 @@ console.log('change control: only the two new entries differ from the base');
     console.log('  SKIP no git base reference available (origin/develop); the pinned checks above still ran');
   } else {
     const base = JSON.parse(baseText);
-    const strip = (w) => ({ ...w, nodes: w.nodes.filter((n) => n.name !== 'Build Query') });
+    // The only other change accepted: the operation condition of the `If` node (public `companys` exception) uses the
+    // same effective operation as Security Validation. The condition is found by its id; its leftValue must be exactly
+    // the old or the new expression in the base and exactly the new one here, and everything else must be identical.
+    const OLD_IF_OPERATION = '={{ $json.operation }}';
+    const NEW_IF_OPERATION = "={{ ['getall', 'list', 'select'].includes(String($('WebhookCRUD').first().json.body?.action || $('WebhookCRUD').first().json.body?.operation || '').toLowerCase()) ? 'getall' : '' }}";
+    const IF_OPERATION_CONDITION_ID = '09616ea5-1d1c-4e89-a59b-5e711a3b20b8';
+    const ifCondition = (w) => w.nodes.find((n) => n.name === 'If').parameters.conditions.conditions.filter((c) => c.id === IF_OPERATION_CONDITION_ID);
+    ok(ifCondition(wf).length === 1 && ifCondition(wf)[0].leftValue === NEW_IF_OPERATION, 'If: the operation condition uses the same effective operation as Security Validation (action first, then operation; getall, list and select count as getall)');
+    ok(ifCondition(base).length === 1 && [OLD_IF_OPERATION, NEW_IF_OPERATION].includes(ifCondition(base)[0].leftValue), `If: the base operation condition is the previous expression or the current one (${baseRef})`);
+    ok(ifCondition(wf)[0].rightValue === 'getall', 'If: the operation condition still compares with getall');
+    const strip = (w) => {
+      const copy = JSON.parse(JSON.stringify({ ...w, nodes: w.nodes.filter((n) => n.name !== 'Build Query') }));
+      const cond = copy.nodes.find((n) => n.name === 'If').parameters.conditions.conditions.find((c) => c.id === IF_OPERATION_CONDITION_ID);
+      if (cond) cond.leftValue = '<IF_OPERATION>';
+      return copy;
+    };
     ok(JSON.stringify(strip(base)) === JSON.stringify(strip(wf)), `every other node, the connections and the workflow settings are identical to ${baseRef}`);
     const bn = base.nodes.find((n) => n.name === 'Build Query'); const cn = wf.nodes.find((n) => n.name === 'Build Query');
     const { jsCode: bj, ...bRest } = bn.parameters; const { jsCode: cj, ...cRest } = cn.parameters;
