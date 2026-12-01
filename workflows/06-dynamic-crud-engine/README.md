@@ -19,3 +19,5 @@ Removed: the workflow `id`, every version id, the `webhookId`, `meta.instanceId`
 ## `v6-crud.json`: sanitizing pending
 
 The sanitized export of `v6/CRUD` is **deliberately not part of this change**. The offline change-control test `v6/tests/test_agri_sale_sp.mjs` (run by CI) compares the whole workflow file, except its `Build Query` node, with the version of the base branch by exact text equality. A sanitized file (no `id`, no `webhookId`, placeholder credentials) would differ from the base and fail that check. The sanitizing will be done in a **separate pull request, together with the agro-erp owner**, adjusting that test so that it ignores the sanitized fields on both sides.
+
+**Public `companys` exception.** The `If` node of `v6-crud.json` uses the same effective operation as `Security Validation` (`action` first, then `operation`; `getall`, `list` and `select` count as `getall`). The change-control block of `test_agri_sale_sp.mjs` accepts exactly this one `If` condition change and keeps every other comparison strict. Details: [`v6/README.md`](./v6/README.md).

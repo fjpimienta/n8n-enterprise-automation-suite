@@ -411,7 +411,7 @@
             },
             {
               "id": "09616ea5-1d1c-4e89-a59b-5e711a3b20b8",
-              "leftValue": "={{ $json.operation }}",
+              "leftValue": "={{ ['getall', 'list', 'select'].includes(String($('WebhookCRUD').first().json.body?.action || $('WebhookCRUD').first().json.body?.operation || '').toLowerCase()) ? 'getall' : '' }}",
               "rightValue": "getall",
               "operator": {
                 "type": "string",
