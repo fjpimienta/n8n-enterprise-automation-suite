@@ -6,7 +6,7 @@
 // It is not n8n: it proves that the exported JSON, wired as written, produces the right reply and database rows. It never touches production.
 // Manual use only (needs docker + a throwaway database); the offline test (test_palm_sale_route.mjs) is the one that runs in CI.
 //
-// Prerequisites (all synthetic): database E2E_DB with 104 applied; company E2E_PALM (palm, flagged is_test, fake issuer RFC = AAA010101AAA),
+// Prerequisites (all synthetic): database E2E_DB with 104 and 117 applied (117: PUE and PPD vouchers register); company E2E_PALM (palm, flagged is_test, fake issuer RFC = AAA010101AAA),
 //   E2E_CATTLE (a non-palm company), users admin.e2e@example.invalid (ADMIN of both) and editor.e2e@example.invalid (EDITOR of the palm company).
 // Usage:  E2E_DB=rehearsal_x [E2E_CONTAINER=n8n-enterprise-db] [E2E_PALM=10] [E2E_CATTLE=11] node e2e_palm_sale_local.mjs
 import { createHash } from 'node:crypto';
@@ -150,7 +150,11 @@ ok(/no es de palma/.test(r.output) && tenantRows(U(4)) === '0', 'non-palm compan
 r = await chatRoute({ body: file(voucher({ uuid: U(5), emisor: 'ZZZ999999ZZZ' })) });
 ok(/RFC emisor de la factura no corresponde/.test(r.output) && tenantRows(U(5)) === '0', 'issuer RFC not in the company list', r.output);
 r = await chatRoute({ body: file(voucher({ uuid: U(6), metodo: 'PPD' })) });
-ok(/solo se acepta pago en una sola exhibición/.test(r.output), 'PPD voucher: reason shown', r.output);
+ok(/Venta registrada/.test(r.output) && /Pago diferido \(PPD\): queda pendiente de cobro\./.test(r.output) && tenantRows(U(6)) === '1', 'PPD voucher: registered, with the deferred-payment note', r.output);
+r = await chatRoute({ body: file(voucher({ uuid: U(6), metodo: 'PPD' })) });
+ok(/ya estaba registrada/.test(r.output) && tenantRows(U(6)) === '1', 'PPD voucher again: already registered, no new row', r.output);
+r = await chatRoute({ body: file(voucher({ uuid: U(20), metodo: 'PBP' })) });
+ok(/solo se aceptan facturas con método de pago PUE o PPD/.test(r.output) && tenantRows(U(20)) === '0', 'another payment method: refused with the PUE / PPD text, nothing written', r.output);
 r = await chatRoute({ body: file(voucher({ uuid: U(7), moneda: 'USD' })) });
 ok(/Solo registro facturas CFDI 4.0 de ingreso en pesos/.test(r.output), 'USD voucher: parser error text', r.output);
 r = await chatRoute({ body: file('<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><cfdi:Comprobante/>') });

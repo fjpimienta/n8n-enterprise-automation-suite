@@ -215,6 +215,12 @@ const OKR = (extra = {}, summary = {}) => ({ status: 'OK', sale_id: '11111111-11
   const w = reply({ sp: OKR({ warnings: ['ticket_missing_or_unrecognized', 'ticket_already_used', 'previous_sale_voided'] }) });
   ok(w.includes('Avisos:') && w.includes('• No encontré el número de ticket') && w.includes('• El ticket 4521 ya está') && w.includes('• Esta factura había sido anulada antes'), 'warnings as a short list in the same message', w);
   ok(reply({ sp: OKR({}, { sat_status: 'SKIPPED_TEST' }) }).includes('Empresa de pruebas: el SAT no se verificó.'), 'test company note');
+  // PPD (deferred payment): the stored method comes back in the summary; the note is fixed text and only appears for PPD
+  const ppd = reply({ sp: OKR({}, { payment_method: 'PPD' }) });
+  ok(ppd.includes('Pago diferido (PPD): queda pendiente de cobro.') && ppd.startsWith('✅ Venta registrada.') && ppd.includes('Total: $31,126.00 MXN') && !ppd.includes('Avisos'), 'PPD sale: the success reply carries the fixed deferred-payment note', ppd);
+  ok(!reply({ sp: OKR({}, { payment_method: 'PUE' }) }).includes('Pago diferido') && !reply({ sp: OKR() }).includes('Pago diferido'), 'PUE sale, or an answer without the method: no deferred-payment note');
+  ok(!reply({ sp: OKR({}, { payment_method: 'ppd' }) }).includes('Pago diferido') && !reply({ sp: OKR({}, { payment_method: 'PPD<b>' }) }).includes('Pago diferido'), 'the note is only for the exact value PPD (nothing else is interpreted or echoed)');
+  ok(ppd.split('\n').filter((l) => l.includes('Pago diferido')).length === 1, 'the note appears once');
   ok(!reply({ sp: OKR({}, { ticket_ref: null }) }).includes('Ticket:'), 'no ticket line without a ticket');
   const hostile = reply({ sp: OKR({}, { buyer_name: 'A<script>[x](y)`z`\u0007B', folio: '1\n2' }) });
   ok(!/<|>|`|\[|\]|\u0007/.test(hostile), 'voucher text is sanitized (no markup characters, no control characters)', hostile);
@@ -235,7 +241,7 @@ const OKR = (extra = {}, summary = {}) => ({ status: 'OK', sale_id: '11111111-11
 
   const reasons = [...new Set([...fnBody.matchAll(/v_reason := '([A-Z_]+)'/g)].map((m) => m[1]))];
   const GENERIC = ['UUID', 'ISSUER_RFC_FORMAT', 'BUYER_RFC_FORMAT', 'BUYER_NAME', 'PRODUCT_KEY', 'HASH', 'PATH', 'BAD_PAYLOAD'];
-  const EXPLICIT = { TIPO: /tipo I/, CURRENCY: /MXN/, PAYMENT_METHOD: /PUE/, CONCEPT_COUNT: /un concepto/, UNIT: /KGM/, QUANTITY: /cantidad o el precio/, CONCEPT_AMOUNT: /importe del concepto/,
+  const EXPLICIT = { TIPO: /tipo I/, CURRENCY: /MXN/, PAYMENT_METHOD: /PUE o PPD/, CONCEPT_COUNT: /un concepto/, UNIT: /KGM/, QUANTITY: /cantidad o el precio/, CONCEPT_AMOUNT: /importe del concepto/,
     AMOUNTS: /importes no son válidos/, AMOUNTS_MISMATCH: /no cuadran/, AMOUNTS_MISMATCH_CONCEPT: /cantidad × precio unitario/, DATE_FUTURE: /futura/, DATE_TOO_OLD: /365 días/,
     BUYER_IS_ISSUER: /comprador no puede ser el emisor/, PAYMENT_FORM: /forma de pago/ };
   const unknown = reasons.filter((r) => !GENERIC.includes(r) && !(r in EXPLICIT) && r !== 'SAT_NOT_VALID');
