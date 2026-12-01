@@ -60,6 +60,19 @@ Identified (owner-reported results of read-only queries, earlier today and on 20
 - No statement in `ARCHITECTURE.md` or the dashboard `CLAUDE.md` describes parent-child integrity between companies, so none is contradicted. The batch 1 record and the H002 runbook say that the foreign keys do not stop a row from pointing to a parent of another company: H005 is the change they refer to.
 - A full read of every schema document was **not done**.
 
+## Applied (by the owner, 2026-11-30, in the evening)
+
+Owner-reported; this session did not touch any live system.
+
+- **Applied** in production in one transaction, with the allowance of exactly one known cross-company booking: **five** `UNIQUE (id, id_company)` and **eight** composite foreign keys added, **seven validated** and the bookings-to-rooms one **`NOT VALID` on purpose and never validated** (one historical cross-company booking exists and is never edited or deleted). The row fingerprint of the seven tables was unchanged by the apply; the state check reported `applied`.
+- **Evening window = a deviation from the runbook's weekday-morning rule, accepted explicitly by the owner** (reason: more hotel activity expected the next day). Mitigations used: the full method (a backup, a restored-copy rehearsal on the exact production image id, the readiness block twice, the production dry run and rehearsal, the post-apply checks in a second session), the owner present, and the rollback script ready. See section 13 of the runbook for when such a deviation is acceptable.
+- **Writers reviewed before the apply (P3):** the room-selection queries of the live public booking engine filter by the company of its own configuration node, and the only live writer of these columns is the already reviewed guest-and-booking upsert node.
+- **Post-apply checks passed:** the eight relationships refused a parent of another company with the expected constraint names, same-company parents were accepted, no row stayed behind (checked from a second session), the historical booking was still present, unchanged and still the only cross-company one, no database log line carried the new constraint names, no n8n execution failed since the apply, and a real write through the dashboard succeeded right after the apply.
+- **Status: applied, watching day pending (not closed).** The watching day (2026-12-01, real activity) is open. The public booking engine path for non-direct bookings has **not yet been exercised by a real booking** since the apply.
+- **Rollback** stays available: `H005_rollback.sql` drops only the thirteen objects of H005 (dry run first); order of rollbacks: H005, H004, H003, H002.
+- **Next, in the batch 3 plan:** the composite foreign key for `hotel_expenses.room_id` after the H005 watching day, the log-only `X-Tenant-ID` check, and `user_companies` cascade to restrict separately.
+- Not recorded: the exact duration of the apply and the per-company counts (kept privately).
+
 ## Policy check (visual MVP and project rules)
 
 - No UI, mock, service worker, manifest, money, IVA/ISH or CFDI file changed (`git status` shows only files under `database/proposals/` and `docs/changes/`).
