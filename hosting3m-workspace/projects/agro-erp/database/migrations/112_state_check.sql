@@ -57,6 +57,7 @@ DECLARE
     e        text := current_setting('t112.expect');
     c_sp104  constant text := '425229fb6036884d5c5dcd7527d7c674';
     c_sp112  constant text := '83a5d0a7bad97dcfe1372aa4db961d49';
+    c_sp117  constant text := 'a811a12aa939591a1f65336e6991c4d2';   -- 117 replaces the procedure again (PPD); 112 stays applied underneath it
     c_list   constant text := 'id,id_company,uuid,cfdi_folio,issued_at,sale_date,buyer_name,buyer_rfc,quantity,unit_code,unit_price,subtotal_amount,discount_amount,total_amount,payment_form,payment_method,ticket_ref,ticket_warning,plantation_id,plantation_code,plantation_name,lot_id,lot_code,lot_name,sat_status,is_test,status,void_reason,voided_by_email,voided_at,registered_by_email,created_at';
     c_ui     constant text := 'id,id_company,folio,sale_date,buyer_name,quantity,unit_code,unit_price,total_amount,payment_method,ticket_ref,ticket_warning,plantation_id,plantation_code,plantation_name,lot_id,lot_code,lot_name,status,void_reason,voided_at,is_test,created_at';
     v_sp     text;
@@ -104,7 +105,7 @@ BEGIN
             RAISE EXCEPTION 'FAIL: the detail guard does not have the owner / ACL / attributes of fn_trg_agri_sale_invoices_guard';
         END IF;
         IF e = 'applied' THEN
-            IF v_sp <> c_sp112 THEN RAISE EXCEPTION 'FAIL: sp_agri_register_sale is not the 112 text (md5 %)', v_sp; END IF;
+            IF v_sp NOT IN (c_sp112, c_sp117) THEN RAISE EXCEPTION 'FAIL: sp_agri_register_sale is neither the 112 text nor the later 117 text (md5 %)', v_sp; END IF;
             IF v_def LIKE '%disabled%' THEN RAISE EXCEPTION 'FAIL: the procedure carries the word used by the 104 rollback stub'; END IF;
         ELSE
             IF v_sp <> c_sp104 THEN RAISE EXCEPTION 'FAIL: the rollback did not restore the 104 text (md5 %)', v_sp; END IF;
