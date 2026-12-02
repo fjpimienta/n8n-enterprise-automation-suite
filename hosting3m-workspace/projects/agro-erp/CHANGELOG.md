@@ -5,6 +5,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Gateway: two unscoped models are disabled (migration 118)
+
+* Database only (migration 118, proposed; not applied yet): the `crud_models` rows of `cattle_tenants` (deprecated catalog) and `pending_user_query` get `allowed_ops '{}'` and the four `allowed_roles_*` set to `NONE`. The two models are disabled; their rows stay registered; no client calls them through the gateway. The tables, the WhatsApp agent workflow (which uses direct SQL) and every other `crud_models` row are untouched.
+* `118_disable_unscoped_models.sql`: dry run by default, rehearsal and apply modes, one transaction with lock and statement timeouts, preconditions checked inside the transaction (one row per model with its table, no triggers on `crud_models`, partial state aborts), a backup table `crud_models_backup_20261201_118` and an md5 check of every other row. `118_rollback.sql` restores the two rows from that backup; `118_state_check.sql` reports `before`, `applied` or `rolled_back` with aggregates only.
+* ⛔ Deployment order: database (118) applied and verified first, with the gateway verification of `118_RUNBOOK.md`, before any release to `main`. No frontend or n8n workflow change.
+* Documentation: the roles of `cattle_tenants` in `docs/ARCHITECTURE.md` and `docs/DATABASE_SCHEMA.md` now state the disabled model (the previous text described the state before migration 010 and 118).
+
 ### Palm sales: deferred-payment (PPD) vouchers are accepted (migration 117)
 
 * Business decision of the owner: a sale voucher counts as a sale from its invoice date even when it is paid later (credit). `sp_agri_register_sale` now accepts `MetodoPago` `PUE` or `PPD` and stores the real method (it wrote the literal `PUE` before); any other value, or none, still answers `INVALID_VOUCHER` with reason `PAYMENT_METHOD`. The table CHECK `ck_agri_sale_invoices_method` is relaxed to `PUE` / `PPD`. Type `I`, `MXN`, units, concepts, amounts, tenant isolation, SAT status, issuer RFC checks, idempotency per company and the audit row are unchanged. The answer `summary` gets one additive key, `payment_method`. The balance, the summary view and the lists never looked at the method, so a PPD sale is counted from its voucher date like a PUE one.

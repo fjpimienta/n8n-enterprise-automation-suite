@@ -334,7 +334,7 @@ A continuación se detalla el comportamiento del motor para los modelos vigentes
 
 ### 📂 Modelos Secundarios:
 
-* **`cattle_tenants` (ID: 36):** Controla las organizaciones ganaderas, uniones o instancias gubernamentales. *Lectura:* `ADMIN, EDITOR`. *Escritura/Borrado:* `ADMIN` exclusivo.
+* **`cattle_tenants` (ID: 36):** Catálogo de organizaciones ganaderas, uniones o instancias gubernamentales (DEPRECADO, migración 010). **Deshabilitado desde la migración 118** (`allowed_ops '{}'`, todos los roles `NONE`): el modelo queda deshabilitado, su fila sigue registrada y ningún cliente lo llama por el gateway. Antes de la 118: lectura `ADMIN, EDITOR`; insert/update/delete `NONE` (migración 010).
 * **`cattle_task_evidence` (ID: 40):** Permite el almacenamiento de URLs de auditoría física (fotografías/videos de campo) vinculándolas al ciclo operativo del animal. CRUD completo, lectura abierta a `CUSTOMER`.
 
 ### 🏛️ Modelos del Registro Normativo (migraciones 018, 021 — 11 modelos)
@@ -355,7 +355,7 @@ sección "Movement & Compliance-Document Subsystem" más abajo para el estado ac
 | `upp_compliance_status` | `vw_upp_compliance_status` | SELECT, GETONE, GETALL | — |
 | `psg_compliance_status` | `vw_psg_compliance_status` | SELECT, GETONE, GETALL | — |
 | `producer_pii` | `sp_upsert_producer_pii` | INSERT | ADMIN, OWNER |
-| `cattle_tenants` | tabla (DEPRECADO) | SELECT, GETONE, GETALL | NONE (bajado en migración 010) |
+| `cattle_tenants` | tabla (DEPRECADO) | ninguna (`'{}'`, deshabilitado en la migración 118) | NONE en los cuatro roles (antes de la 118: lectura `ADMIN, EDITOR` y escritura `NONE`, migración 010) |
 
 **Nota sobre `cattle_livestock` (ID 37):** su `allowed_fields` se amplió en la migración 018
 para incluir `production_unit_id` (16 → 17 campos). No hubo bug previo de exclusión de
