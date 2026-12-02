@@ -192,13 +192,14 @@ tabla, no por tener un SP propio que documentar.*
 * `id` (UUID, PK)
 * `tax_id` (VARCHAR), `name` (VARCHAR)
 * `org_type` (ENUM: GANADERO, UNION, GOBIERNO)
-* Reserved for `ADMIN`-only writes; `SELECT` open to `ADMIN, EDITOR`.
+* Reserved for `ADMIN`-only writes; `SELECT` open to `ADMIN, EDITOR`. *(Before migration 118; see the note below.)*
 * ⚠️ **DEPRECATED (migration 010, 2026-07-27).** *(añadido en v1.9.0)* Single row, generic RFC
   (`XAXX010101000`), zero foreign keys referencing it in the entire schema. Not dropped
   (production-safety guardrail): retained read-only. Meta-CRUD model downgraded to
   `{SELECT,GETONE,GETALL}`, `allowed_roles_insert/update/delete = NONE`. `org_type` was
   migrated to `companys.org_type` (CHECK: GANADERO/UNION/GOBIERNO, nullable for
   non-livestock tenants).
+* **Gateway model disabled (migration 118):** the model is disabled (`allowed_ops '{}'`, the four `allowed_roles_*` set to `NONE`); its row stays registered and no client calls it through the gateway. The table is untouched. A copy of the previous row is kept in `crud_models_backup_20261201_118`; `118_rollback.sql` restores it.
 
 ### `historico_movimientos` (Movement Audit Log)
 * `id` (UUID, PK)
