@@ -97,7 +97,7 @@ for t in "${terms[@]}"; do term_args+=(-e "$t"); done
 for f in "${files[@]}"; do
   while IFS= read -r m; do
     [[ -n "$m" ]] && report identity-term "$f" "$m"
-  done < <(grep -oiF "${term_args[@]}" -- "$f" 2>/dev/null | tr 'A-Z' 'a-z' | sort -u || true)
+  done < <(grep -oiF "${term_args[@]}" -- "$f" 2>/dev/null | tr '[:upper:]' '[:lower:]' | sort -u || true)
 done
 while IFS= read -r -d '' f; do
   rel="${f#"$dir"/}"
