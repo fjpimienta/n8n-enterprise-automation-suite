@@ -5,6 +5,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Gateway: the users model is read-only (migration 119)
+
+* Database only (migration 119, proposed; not applied yet): the `users` row of `crud_models` gets `allowed_ops` `SELECT`, `GETALL`, `GETONE`, the insert, update and delete roles set to `NONE`, and `allowed_fields` reduced to `id`, `names`, `lastname`, `email`, `phone`, `tenant_id`, `created_at`. The users model is read-only through the gateway; account management uses the `sp_access_*` procedures. The table and every other `crud_models` row are untouched.
+* `119_users_model_read_only.sql`: dry run by default, rehearsal and apply modes, one transaction with lock and statement timeouts, preconditions checked inside the transaction (one row with its table, no triggers on `crud_models`, the column types, the exact expected pre-state, drift aborts), a backup table `crud_models_backup_20261202_119` and an md5 check of every other row. `119_rollback.sql` restores the row from that backup; `119_state_check.sql` reports `before`, `applied` or `rolled_back` with aggregates only.
+* ⛔ Deployment order: database (119) applied and verified first, with the gateway verification of `119_RUNBOOK.md`, before any release to `main`. No frontend or n8n workflow change.
+
 ### Gateway: two unscoped models are disabled (migration 118)
 
 * Database only (migration 118, proposed; not applied yet): the `crud_models` rows of `cattle_tenants` (deprecated catalog) and `pending_user_query` get `allowed_ops '{}'` and the four `allowed_roles_*` set to `NONE`. The two models are disabled; their rows stay registered; no client calls them through the gateway. The tables, the WhatsApp agent workflow (which uses direct SQL) and every other `crud_models` row are untouched.

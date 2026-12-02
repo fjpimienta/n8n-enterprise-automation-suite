@@ -58,6 +58,7 @@
 * **RDBMS:** PostgreSQL
 * **Security:** Tenant isolation via `tenant_id` (`companys.id_company`).
 * **Primary Keys:** UUID v4 default for high-concurrency environments.
+* **Gateway `users` model (migration 119):** the users model is read-only through the gateway (`allowed_ops` `SELECT`, `GETALL`, `GETONE`; `allowed_fields` `id`, `names`, `lastname`, `email`, `phone`, `tenant_id`, `created_at`); account management uses the `sp_access_*` procedures. The row stays registered; a copy of the previous row is kept in `crud_models_backup_20261202_119`.
 
 ## 🏗️ Cattle Management Subsystem
 

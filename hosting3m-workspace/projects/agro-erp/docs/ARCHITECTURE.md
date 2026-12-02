@@ -890,6 +890,9 @@ Only `spConfigByModel` changes: `sp_agri_set_default_plantation`, `sp_agri_bulk_
 always from the verified JWT). Build Query fingerprint with this change on top of `main` (`3a6fa5c`):
 `0aedcb746972f5a767b2d4c73ef898f4`; it changes when the v1.18.1 upsert hotfix lands on top of it.
 
+### `users` model: read-only through the gateway (migration 119)
+* The `users` model is read-only through the gateway (`allowed_ops` = `SELECT`, `GETALL`, `GETONE`; insert, update and delete roles `NONE`); account management uses the `sp_access_*` procedures (migration 073, Regla 17). `allowed_fields` keeps `tenant_id` (it scopes the company listing in `Build Query`) and no longer lists `password`, `role` or `is_active`. Database only; the row stays registered and `119_rollback.sql` restores it from `crud_models_backup_20261202_119`.
+
 ### Tenant-scoped insert upsert (`v6/CRUD`, v1.18.1)
 * The `insert` upsert never writes tenant columns, and for models with a tenant column its `DO UPDATE`
   carries `WHERE <table>.<tenant> = EXCLUDED.<tenant>` (EXCLUDED always holds the header tenant). An `id`
