@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { BookingService } from '@features/booking/services/booking.service';
 import { ReportService } from '@features/finance/services/report.service';
 import { PdfExportConfig, PdfExportService } from 'ui-pdf-export';
+import { BRAND } from '../../../../brand/brand';
 
 @Component({
   selector: 'app-daily-report-modal',
@@ -375,8 +376,8 @@ export class DailyReportModalComponent implements OnInit {
     const pdfConfig: PdfExportConfig = {
       fileName: `Corte_Caja_${period.replace(/ /g, '_')}`,
       title: `CORTE DE CAJA UNIFICADO - ${period.toUpperCase()}`,
-      companyName: 'Hotel San José',
-      companyAddress: 'Av. Juarez s/n, Centro, Catazajá, Chiapas',
+      companyName: BRAND.hotelName,
+      companyAddress: BRAND.address,
       clientName: 'Reporte Financiero',
       clientSubtitle: `Filtros Inc: Hab:${this.incomeRoomFilter()} / Est:${this.incomeStatusFilter()} / Método:${this.incomePaymentFilter()} | Filtros Gasto: Cat:${this.expenseCategoryFilter()} / Pago:${this.expensePaymentFilter()}`,
       items: reportItems, showTaxes: false, showTotals: false, showValidity: false,

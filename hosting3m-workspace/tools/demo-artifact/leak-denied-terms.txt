@@ -1,0 +1,8 @@
+# Identity terms of the real hotel that must never appear in the demo artifact, in any text file or in any file or folder name.
+# One term per line, plain text (not a pattern), matched case-insensitively. Spaces, hyphens and dots are treated like underscores in file names.
+# These are public names of the application's own first customer, not secrets; the demo shows a fictional hotel instead.
+# Terms are prefixes on purpose, so accented and unaccented spellings and escaped forms in minified code are all caught.
+san jos
+sanjose
+catazaj
+logo_hotel_san_jose

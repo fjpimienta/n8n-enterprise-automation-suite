@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { BRAND } from '../../../../brand/brand';
 
 @Component({
   selector: 'app-header',
@@ -9,6 +10,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HeaderComponent {
+  protected readonly brand = BRAND;
   isAdmin = input.required<boolean>();
   currentTheme = input.required<'light' | 'dark'>();
 

@@ -5,6 +5,8 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { HotelService } from '@features/dashboard/services/hotel.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { PdfExportService } from 'ui-pdf-export';
+import { BRAND } from '../../../../brand/brand';
+import { PAYMENT_FOOTER } from '../../../../brand/payment-footer';
 
 @Component({
   selector: 'app-reservation-manager',
@@ -232,8 +234,8 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     const pdfConfig: any = {
       fileName: `${filePrefix}_${clientName.replace(/\s+/g, '_')}_Folio_${foliosStr}`,
       title: documentTitle,
-      companyName: 'Hotel San José',
-      companyAddress: 'Av. Juarez s/n, Centro, Catazajá, Chiapas',
+      companyName: BRAND.hotelName,
+      companyAddress: BRAND.address,
       clientName: clientName,
       clientSubtitle: `Folio(s) de Reserva: ${foliosStr}`,
       items: reportItems,
@@ -243,11 +245,8 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
       ishRate: requiresInvoice ? 0.02 : 0,
       showTaxes: requiresInvoice,
 
-      footerTitle: 'Forma de Pago',
-      footerText: [
-        'Transferencia a nombre de: Diana Perez Pimienta | RFC: PEPD690214I76',
-        'Banco BBVA | CLABE: 012180015615151108 | No. Cuenta: 1561515110',
-      ]
+      footerTitle: PAYMENT_FOOTER.title,
+      footerText: [...PAYMENT_FOOTER.lines]
     };
 
     this.pdfService.generate(pdfConfig);

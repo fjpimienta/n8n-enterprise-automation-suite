@@ -108,6 +108,67 @@ leak_case ipv4 main.js 'h="192.0.2.10"' ipv4
 leak_case email main.js 'c="someone@example-leak.test"' email
 leak_case email-plain main.js 'c="guest.name@corp.example.test"' email
 
+# Identity terms of the real hotel (file contents and file names) and identifiers by SHAPE. Every fixture value below is fictional;
+# the terms come from the denylist file itself, so no identity text is repeated in this test.
+denied_file="$tool_dir/leak-denied-terms.txt"
+first_term="$(grep -vE '^\s*(#|$)' "$denied_file" | head -1)"
+name_term="$(grep -vE '^\s*(#|$)' "$denied_file" | tail -1)"
+[[ -n "$first_term" && -n "$name_term" ]] || fail "the identity denylist has no terms"
+leak_case identity-term main.js "const t=\"Welcome to the ${first_term^^} hotel\"" identity-term
+d="$temp_dir/leak-identity-svg"
+make_clean "$d"
+printf '<svg xmlns="http://www.w3.org/2000/svg"><title>%s</title></svg>\n' "$first_term" > "$d/assets/mark.svg"
+run bash "$leak_script" "$d"
+assert_exit "an identity term inside an svg fails" 1 "$status"
+assert_contains "svg identity rule" "$err" "[identity-term]"
+d="$temp_dir/leak-identity-file"
+make_clean "$d"
+: > "$d/assets/${name_term}.png"
+run bash "$leak_script" "$d"
+assert_exit "an identity term in a file name fails" 1 "$status"
+assert_contains "file name identity rule" "$err" "[identity-filename]"
+d="$temp_dir/leak-identity-folder"
+make_clean "$d"
+mkdir -p "$d/${first_term// /-}-files"
+: > "$d/${first_term// /-}-files/readme.txt"
+run bash "$leak_script" "$d"
+assert_exit "an identity term in a folder name fails" 1 "$status"
+rfc_fixture="$(printf 'const r="%s%s%s"' 'ABCD' '010101' 'XYZ')"
+leak_case rfc-shape main.js "$rfc_fixture" rfc-shape
+rfc3_fixture="$(printf 'const r="%s%s%s"' 'ABC' '991231' '9A9')"
+leak_case rfc-shape-three-letters main.js "$rfc3_fixture" rfc-shape
+clabe_fixture="$(printf 'const c="Ref %s%s"' '123456789' '012345678')"
+leak_case clabe-shape main.js "$clabe_fixture" clabe-shape
+account_fixture="$(printf 'const n="Ref %s"' '9876543210')"
+leak_case account-shape main.js "$account_fixture" account-shape
+leak_case account-shape-sixteen main.js "const n='x 1234567890123456'" account-shape
+leak_case bank-label main.js 'const t="CLABE: 12345678"' bank-label
+leak_case bank-label-account main.js 'const t="No. Cuenta - 1234567890"' bank-label
+# The matching value is never printed, only the file, the line and the length.
+run bash "$leak_script" "$temp_dir/leak-clabe-shape"
+assert_not_contains "a shape finding does not print the number" "$err" "123456789012345678"
+run bash "$leak_script" "$temp_dir/leak-rfc-shape"
+assert_not_contains "a shape finding does not print the identifier" "$err" "ABCD010101XYZ"
+# Numbers that are not account-like stay allowed: code literals after an operator or a bracket, listed vendor constants, short numbers, decimals, hex words.
+d="$temp_dir/leak-numbers-allowed"
+make_clean "$d"
+# shellcheck disable=SC2016 # the JavaScript fixture is literal text
+printf 'x={ALICEBLUE:4042850303,b:[1234567890123],c:f(1234567890),d:12345678901234567890n};y=a?1234567890:0;return 4278190080;z=" 4294967295 ";p="0000000000 65535 f ";q="1.234567890123456";r="0x1234567890abcdef";s=" 123456789 ";\n' >> "$d/main.js"
+run bash "$leak_script" "$d"
+assert_exit "code literals, listed vendor constants and short numbers pass" 0 "$status"
+# A tax-id-like word that is not a valid date does not match.
+d="$temp_dir/leak-rfc-negative"
+make_clean "$d"
+printf 'const k="ABCD999999XYZ";const w="ABCDEFGH010101XYZ";\n' >> "$d/main.js"
+run bash "$leak_script" "$d"
+assert_exit "a word without a valid date and a longer word pass" 0 "$status"
+# Without the denylist the check refuses to run.
+d="$temp_dir/tool-copy"
+mkdir -p "$d"
+cp "$tool_dir"/leak-check.sh "$tool_dir"/leak-allowed-hosts.txt "$tool_dir"/leak-allowed-emails.sha256 "$tool_dir"/leak-allowed-numbers.txt "$d"/
+run bash "$d/leak-check.sh" "$clean"
+assert_exit "a missing denylist refuses to run" 2 "$status"
+
 d="$temp_dir/leak-map"
 make_clean "$d"
 printf '{}\n' > "$d/main.js.map"
@@ -193,6 +254,14 @@ run bash "$package_script" "$leaky" "$temp_dir/a6" "$fake_commit" feat/test
 assert_exit "a leak in the build fails the packaging" 1 "$status"
 assert_contains "the packaging reports the leak" "$err" "LEAK"
 assert_no_file "no BUILD_INFO is written for a leaking build" "$temp_dir/a6/BUILD_INFO"
+
+identity="$temp_dir/built-identity"
+cp -R "$built" "$identity"
+printf 'const t="%s";\n' "$first_term" >> "$identity/main.js"
+run bash "$package_script" "$identity" "$temp_dir/a8" "$fake_commit" feat/test
+assert_exit "an identity term in the build fails the packaging" 1 "$status"
+assert_contains "the packaging reports the identity term" "$err" "[identity-term]"
+assert_no_file "no BUILD_INFO is written for a build with an identity term" "$temp_dir/a8/BUILD_INFO"
 
 nometa="$temp_dir/built-nometa"
 cp -R "$built" "$nometa"

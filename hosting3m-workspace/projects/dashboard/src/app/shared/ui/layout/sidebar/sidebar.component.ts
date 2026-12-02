@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from 'core-auth';
 import { ThemeService } from '@core/services/theme.service';
+import { BRAND } from '../../../../brand/brand';
 
 interface NavItem {
   label: string;
@@ -25,6 +26,7 @@ interface NavSection {
   styleUrls: ['./sidebar.component.scss']
 })
 export class SidebarComponent {
+  protected readonly brand = BRAND;
   private authService = inject(AuthService);
   private router = inject(Router);
   public themeService = inject(ThemeService);
