@@ -1,4 +1,5 @@
 import type { HIconName } from '../../shared/ui/h-icon/h-icon.component';
+import { BRAND } from '../../brand/brand';
 
 export interface NavLink { label: string; route: string; icon: HIconName; adminOnly: boolean }
 export interface NavGroup { title: string; links: NavLink[] }
@@ -40,5 +41,5 @@ const TITLES: Record<string, string> = {
 
 export function pageTitle(url: string): string {
   const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/dashboard';
-  return TITLES[path] ?? 'Hotel San José';
+  return TITLES[path] ?? BRAND.hotelName;
 }

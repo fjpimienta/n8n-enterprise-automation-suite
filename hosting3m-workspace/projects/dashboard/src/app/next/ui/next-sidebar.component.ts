@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
 import { NavGroup } from '../logic/nav';
+import { BRAND } from '../../brand/brand';
 
 @Component({
   selector: 'app-next-sidebar',
@@ -9,7 +10,7 @@ import { NavGroup } from '../logic/nav';
   imports: [RouterLink, RouterLinkActive, HIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="h-sidebar__brand"><app-h-icon name="building" [size]="26" /> <span>Hotel San José</span></div>
+    <div class="h-sidebar__brand"><app-h-icon name="building" [size]="26" /> <span>{{ brand.hotelName }}</span></div>
     <nav class="h-sidebar__nav" aria-label="Menú principal">
       @for (g of groups(); track g.title) {
         <div class="h-sidebar__group">{{ g.title }}</div>
@@ -29,6 +30,7 @@ import { NavGroup } from '../logic/nav';
     </div>`
 })
 export class NextSidebarComponent {
+  protected readonly brand = BRAND;
   readonly groups = input.required<NavGroup[]>();
   readonly dark = input<boolean>(false);
   readonly navigated = output<void>();
