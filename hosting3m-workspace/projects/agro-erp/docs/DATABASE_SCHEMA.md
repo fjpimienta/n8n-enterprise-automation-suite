@@ -1588,6 +1588,22 @@ for the same draft, category, description and date before calling invoice
 registration. Confirmation marks the draft consumed after a `recorded` or `duplicate`
 result; expired, consumed and unpreviewed drafts are refused.
 
+**Migration 120 (palm only; proposed, not applied yet).** The table gets a nullable
+`previewed_params jsonb` (`category`, `description`, `expense_date`, `plantation`, `lot`;
+text or JSON null, normalised with `fn_agri_chat_txt` like the hash). The 092 guard
+function now also lets `previewed_params` change together with `previewed_hash`,
+`previewed_at` and `consumed_at`; every other column is still immutable (`P0095`),
+`consumed_at` cannot change once set, rows are never deletable. The palm
+`sp_agri_expense_invoice_preview` stores `previewed_params` with the hash when the
+register dry run answers `preview` (any other status writes nothing). The palm
+`sp_agri_expense_invoice_confirm` (same 8-argument signature) keeps its checks and
+then requires a preview of the last 15 minutes with non-null `previewed_hash` and
+`previewed_params` that hash to `previewed_hash`: with all five arguments NULL / blank it
+registers the stored params; with any argument supplied the hash of the arguments
+must equal `previewed_hash` (as in 111) and those arguments are used. Drafts previewed
+before 120 (NULL params) answer `preview_required` until previewed again. The cattle
+functions of 092 never read or write `previewed_params`.
+
 ### Automatic receiver RFC registration on confirmation (migration 093)
 
 This migration changes no table, column, trigger or other function. It replaces
