@@ -101,7 +101,13 @@ function lineItems(container, tag, kind, requireImporte) {
     const label = `${kind}[${i}]`;
     const tipoFactor = attr(node, 'TipoFactor');
     const exento = tipoFactor === 'Exento';
-    if (kind === 'Traslado' ? !['Tasa', 'Cuota', 'Exento'].includes(tipoFactor) : tipoFactor !== 'Tasa') {
+    // Comprobante-level Retencion only carries Impuesto and Importe (SAT schema): TipoFactor, TasaOCuota and Base
+    // are optional there. When TipoFactor is present on a Retencion it must still be 'Tasa'.
+    const isRetencion = kind === 'Retencion';
+    const tipoFactorOk = isRetencion
+      ? tipoFactor === undefined || tipoFactor === 'Tasa'
+      : ['Tasa', 'Cuota', 'Exento'].includes(tipoFactor);
+    if (!tipoFactorOk) {
       fail('INVALID_STRUCTURE', `${label} has an unsupported TipoFactor`);
     }
     const impuesto = attr(node, 'Impuesto');
@@ -110,12 +116,13 @@ function lineItems(container, tag, kind, requireImporte) {
     if (exento && importe !== undefined) fail('INVALID_AMOUNT', `${label} is Exento and must not carry Importe`);
     if (!exento && requireImporte && importe === undefined) fail('INVALID_AMOUNT', `${label} has no Importe`);
     const tasa = attr(node, 'TasaOCuota');
-    if (!exento && typeof tasa !== 'string') fail('INVALID_STRUCTURE', `${label} has no TasaOCuota`);
+    if (!exento && !isRetencion && typeof tasa !== 'string') fail('INVALID_STRUCTURE', `${label} has no TasaOCuota`);
+    const base = attr(node, 'Base');
     return {
       impuesto,
-      tipoFactor,
-      tasaOCuota: exento ? null : tasa,
-      baseCents: toCents(attr(node, 'Base'), `${label}.Base`),
+      tipoFactor: tipoFactor ?? null,
+      tasaOCuota: exento || typeof tasa !== 'string' ? null : tasa,
+      baseCents: isRetencion && base === undefined ? null : toCents(base, `${label}.Base`),
       importeCents: exento ? null : toCents(importe, `${label}.Importe`),
     };
   });

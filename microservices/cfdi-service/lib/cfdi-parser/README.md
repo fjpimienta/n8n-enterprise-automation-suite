@@ -11,7 +11,9 @@ const res = parseCfdi(xmlText); // { ok: true, data } | { ok: false, code, messa
 `data`: `uuid` (uppercase), `serie`, `folio`, `fechaEmision`, `fechaTimbrado`, `emisor`, `receptor`,
 `moneda`, `subtotalCents`, `descuentoCents`, `totalCents`, `traslados[]`, `retenciones[]`,
 `conceptos[]`, `sourceSha256`. Types are in `src/index.d.ts`. Money is integer cents parsed from
-strings (never floats); tax amounts are read as given, never computed. `Addenda`, `Certificado`
+strings (never floats); comprobante-level `retenciones[]` only require `Impuesto` and `Importe` (per the SAT
+schema), so their `tipoFactor`, `tasaOCuota` and `baseCents` are `null` when the voucher omits them; `traslados[]`
+keep every field required; tax amounts are read as given, never computed. `Addenda`, `Certificado`
 and every `Sello*` attribute are never copied to the output.
 
 ## `sale` profile (additive)
