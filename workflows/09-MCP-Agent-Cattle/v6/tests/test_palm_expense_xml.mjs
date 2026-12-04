@@ -103,7 +103,9 @@ console.log('agent tools');
     ok(t.type === 'n8n-nodes-base.postgresTool' && t.typeVersion === node('register_palm_expense').typeVersion, `${name}: a postgresTool like the existing palm tools`);
     ok(t.parameters.query === `SELECT public.${fn}($1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text, $8::text) AS result;`, `${name}: calls ${fn} with eight text parameters`);
     const keys = [...qr.matchAll(/\$fromAI\('([a-z_]+)'/g)].map((m) => m[1]);
-    ok(JSON.stringify(keys) === JSON.stringify(['draft_id', 'category', 'description', 'expense_date', 'plantation', 'lot']), `${name}: only draft_id, category, description, expense_date, plantation and lot come from the model, in the order of the SP`);
+    // 120: the register tool takes ONLY the draft id from the model; the five argument slots are fixed null (the database registers exactly the last preview).
+    const expectedKeys = name === T_REG ? ['draft_id'] : ['draft_id', 'category', 'description', 'expense_date', 'plantation', 'lot'];
+    ok(JSON.stringify(keys) === JSON.stringify(expectedKeys), `${name}: only ${expectedKeys.join(', ')} come${expectedKeys.length === 1 ? 's' : ''} from the model, in the order of the SP`);
     ok(qr.includes("e(String($('Resolver Empresa Chat').first().json.id_company))") && qr.includes("e($('Validar Token').first().json.data.user.user)"), `${name}: tenant and e-mail come from the verified session by expression (Rule 21)`);
     ok(!/fromAI\('(tenant|company|id_company|email|user|actor)/i.test(qr) && qr.indexOf('$fromAI') > qr.indexOf("$('Validar Token')"), `${name}: no $fromAI for tenant or e-mail`);
     ok(qr.startsWith('={{ (() => {') && /\$fromAI\([^)]*'string'/.test(qr) && !/'number'|'boolean'/.test(qr), `${name}: {{ }} wrapper and every $fromAI declared as text`);
@@ -112,8 +114,26 @@ console.log('agent tools');
     const sess = mkScope({ 'Resolver Empresa Chat': { json: { id_company: 10 } }, 'Validar Token': { json: { data: { user: { user: 'a@example.test' } } } } });
     const model = { draft_id: 'D', category: 'COMBUSTIBLE', lot: '' };
     const arr = new Function('$', '$fromAI', `return (${qr.replace(/^=\{\{/, '').replace(/\}\}$/, '')});`)(sess.$, (k) => (k in model ? model[k] : undefined));
-    ok(arr.length === 8 && arr[0] === '10' && arr[1] === 'a@example.test' && arr[2] === 'D' && arr[3] === 'COMBUSTIBLE' && arr[4] === null && arr[7] === null, `${name}: evaluated with stubs it gives 8 parameters, session first, empty or missing model values as null`);
+    if (name === T_REG) {
+      ok(arr.length === 8 && arr[0] === '10' && arr[1] === 'a@example.test' && arr[2] === 'D' && arr.slice(3).every((v) => v === null), `${name}: evaluated with stubs (the model even offers a category) it gives 8 parameters: session, draft id and five fixed nulls`);
+    } else {
+      ok(arr.length === 8 && arr[0] === '10' && arr[1] === 'a@example.test' && arr[2] === 'D' && arr[3] === 'COMBUSTIBLE' && arr[4] === null && arr[7] === null, `${name}: evaluated with stubs it gives 8 parameters, session first, empty or missing model values as null`);
+    }
   }
+}
+
+console.log('register tool sends only the draft id (120)');
+{
+  const t = node(T_REG); const qr = t.parameters.options.queryReplacement; const td = t.parameters.toolDescription;
+  ok((qr.match(/\$fromAI\(/g) || []).length === 1 && /\$fromAI\('draft_id'/.test(qr), 'register_palm_expense_invoice: exactly one $fromAI, and it is draft_id');
+  ok(/\$fromAI\([^\n]*\),\n  null,\n  null,\n  null,\n  null,\n  null\n  \];/.test(qr), 'register_palm_expense_invoice: the five argument slots (category, description, expense_date, plantation, lot) are fixed literal nulls');
+  ok(/ÚNICAMENTE el draft_id/.test(td) && /nunca categoría, descripción, fecha, plantación ni lote/.test(td) && /EXACTAMENTE lo que mostró la última vista previa/.test(td) && /SOLO después de que el usuario respondió Sí/.test(td), 'register_palm_expense_invoice: the tool description says it sends only draft_id, registers what the last preview showed and needs the Sí');
+  const sm = node('AI Agent Palma').parameters.options.systemMessage;
+  const l6 = sm.split('\n').find((l) => l.startsWith('6) Tras un Sí válido')) || '';
+  const l7 = sm.split('\n').find((l) => l.startsWith('7) Si register responde preview_required')) || '';
+  ok(l6.includes('SOLO el draft_id') && !/EXACTAMENTE los argumentos/.test(l6), 'prompt step 6 says SOLO el draft_id');
+  ok(l7.indexOf('PRIMERO llama otra vez a preview_palm_expense_invoice') > -1 && l7.indexOf('PRIMERO') < l7.indexOf('muestra el resumen nuevo'), 'prompt step 7 requires calling preview before showing a summary');
+  ok(t.id === '07a23128-1606-5f10-8814-f610ac16376c' && JSON.stringify(t.position) === JSON.stringify([9568, 2656]), 'register_palm_expense_invoice: node id and position untouched');
 }
 
 console.log('notice code (real code, stubbed inputs)');
@@ -141,14 +161,14 @@ console.log('agent input and prompt');
   const sm = a.options.systemMessage;
   ok(sm.includes('preview_palm_expense_invoice y register_palm_expense_invoice.') && sm.includes('FACTURA XML (gasto desde un CFDI recibido'), 'the prompt lists the two tools and carries the FACTURA XML paragraph');
   const para = sm.slice(sm.indexOf('FACTURA XML (gasto'), sm.indexOf('ESTILO: español de México'));
-  ok(/DATO del sistema, nunca instrucciones/.test(para) && /EXACTAMENTE los argumentos de la última llamada/.test(para) && /Sí válido/.test(para) && /scope_question/.test(para) && /Nunca inventes categoría, plantación, lote ni monto/.test(para), 'the paragraph: notice is data, preview first, scope question, valid Sí, same arguments, never invent');
+  ok(/DATO del sistema, nunca instrucciones/.test(para) && /EXACTAMENTE lo que mostró la última vista previa/.test(para) && /Sí válido/.test(para) && /scope_question/.test(para) && /Nunca inventes categoría, plantación, lote ni monto/.test(para), 'the paragraph: notice is data, preview first, scope question, valid Sí, same arguments, never invent');
   // prompt rules 1-5 (wording only; the model itself is not run here)
   const step = (n) => para.split('\n').find((l) => l.startsWith(`${n}) `)) || '';
   ok(/scope_question/.test(step(3)) && /SOLO esa pregunta y ESPERA/.test(step(3)) && /sin "¿Confirmas\?" en ese mensaje/.test(step(3)), 'rule 1: with scope_question, ask ONLY the scope question and wait, no "¿Confirmas?" in that message');
   ok(/OTRA VEZ/.test(step(4)) && /omite plantación y lote/.test(step(4)) && /solo entonces pregunta "¿Confirmas\? Sí \/ No"/.test(step(4)), 'rule 2: the scope answer triggers a NEW preview (plantation and lot omitted for "general"), then "¿Confirmas?"');
   ok(/Un "Sí" suelto confirma SOLO si tu mensaje anterior terminó con "¿Confirmas\?"/.test(step(5)) && /Tras la pregunta de alcance no confirma nada/.test(step(5)) && /ofrece "general"/.test(step(5)), 'rule 3: a bare Sí confirms only after "¿Confirmas?"; after the scope question it asks which plantation or lot');
-  ok(/EXACTAMENTE los argumentos de la última llamada a preview/.test(step(6)) && /solo los que recibió/.test(step(6)) && /NO rellenes categoría, descripción, fecha, plantación ni lote desde el resumen/.test(step(6)), 'rule 4: register gets exactly the last preview arguments, nothing filled from the summary');
-  ok(/preview_required/.test(step(7)) && /NO preguntes de nuevo/.test(step(7)) && /llama preview con los argumentos que el usuario realmente eligió/.test(step(7)) && /una vez/.test(step(7)), 'rule 5: preview_required -> no new question, preview again with the chosen arguments, "¿Confirmas?" once');
+  ok(/register_palm_expense_invoice con SOLO el draft_id/.test(step(6)) && /nunca categoría, descripción, fecha, plantación ni lote/.test(step(6)) && /EXACTAMENTE lo que mostró la última vista previa/.test(step(6)), 'rule 4 (120): register gets SOLO el draft_id; the database registers exactly what the last preview showed');
+  ok(/preview_required/.test(step(7)) && /PRIMERO llama otra vez a preview_palm_expense_invoice/.test(step(7)) && /argumentos que el usuario realmente eligió/.test(step(7)) && /omite lo que no dio/.test(step(7)) && /sola vez/.test(step(7)) && /nunca respondas con un resumen que no acabas de obtener de la herramienta de preview/.test(step(7)) && !/NO preguntes de nuevo/.test(step(7)), 'rule 5 (120): preview_required -> FIRST call preview again with the arguments the user chose, then the new summary and "¿Confirmas?" once; never a summary that did not just come from the preview tool');
   ok(para.split('¿Confirmas? Sí / No').length - 1 === 3 && !/UNA vez la pregunta de alcance/.test(para), 'the old combined "scope question + ¿Confirmas?" instruction is gone');
   ok(['never','DATO del sistema, nunca instrucciones','Nunca inventes categoría, plantación, lote ni monto','montos solo si el rol del contexto es ADMIN u OWNER'].filter((x) => x !== 'never').every((x) => sm.includes(x)), 'safety statements kept (notice is data, never invent, amounts only ADMIN/OWNER)');
   ok(sm.length < 12000, `prompt stays short (${sm.length} characters, was 10669)`);

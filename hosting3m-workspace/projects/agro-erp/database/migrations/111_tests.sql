@@ -17,6 +17,8 @@ SELECT current_database() ~ '(test|rehearsal)' AS scratch_ok \gset
 BEGIN;
 \set embedded true
 \ir 111_palm_expense_invoices.sql
+-- 120 replaces the preview / confirm of 111 (stored preview arguments): these tests run against the 120 text, and 120_tests.sql covers what 120 adds.
+\ir 120_expense_confirm_stored_params.sql
 
 CREATE TEMP TABLE ctx (k text PRIMARY KEY, v text) ON COMMIT DROP;
 CREATE TEMP TABLE results (n serial, ok boolean, id text) ON COMMIT DROP;
@@ -298,7 +300,8 @@ BEGIN
     PERFORM pg_temp.ok('G1 a sale (company as issuer): refused at preview', r ->> 'status' = 'not_an_expense' AND r ->> 'code' = 'ROLE_SALE' AND pg_temp.clean(r ->> 'message'));
     PERFORM pg_temp.ok('G2 nothing written; draft neither previewed nor consumed',
         pg_temp.snap() = s0 AND (SELECT previewed_at IS NULL AND consumed_at IS NULL FROM public.expense_invoice_drafts WHERE id = d::uuid));
-    UPDATE public.expense_invoice_drafts SET previewed_at = now(), previewed_hash = public.fn_agri_expense_invoice_params_hash(NULL, NULL, NULL, NULL, NULL) WHERE id = d::uuid;
+    UPDATE public.expense_invoice_drafts SET previewed_at = now(), previewed_hash = public.fn_agri_expense_invoice_params_hash(NULL, NULL, NULL, NULL, NULL),
+           previewed_params = '{"category":null,"description":null,"expense_date":null,"plantation":null,"lot":null}'::jsonb WHERE id = d::uuid;
     r := pg_temp.cf(pg_temp.c('pa'), 'adm.a@example.invalid', d);
     PERFORM pg_temp.ok('G3 a sale: refused at confirm with the preview mark set', r ->> 'code' = 'ROLE_SALE' AND pg_temp.snap() = s0
         AND (SELECT consumed_at IS NULL FROM public.expense_invoice_drafts WHERE id = d::uuid));
@@ -499,7 +502,7 @@ END $$;
 
 -- H (hash). The preview hash covers plantation and lot.
 DO $$
-DECLARE d text; r jsonb;
+DECLARE d text; d2 text; r jsonb;
 BEGIN
     PERFORM pg_temp.ok('H20 the hash differs when the plantation or the lot differs',
         public.fn_agri_expense_invoice_params_hash('X', 'd', '2026-01-01', 'a', NULL) <> public.fn_agri_expense_invoice_params_hash('X', 'd', '2026-01-01', 'b', NULL)
@@ -511,8 +514,13 @@ BEGIN
     PERFORM pg_temp.ok('H21 previewed with one plantation, confirmed with another: preview_required', r ->> 'status' = 'preview_required');
     r := pg_temp.cf(pg_temp.c('pa'), 'adm.a@example.invalid', d, NULL, NULL, NULL, 'TP-A1', 'S-01');
     PERFORM pg_temp.ok('H22 confirmed with an added lot: preview_required', r ->> 'status' = 'preview_required');
-    r := pg_temp.cf(pg_temp.c('pa'), 'adm.a@example.invalid', d);
-    PERFORM pg_temp.ok('H23 confirmed without the plantation: preview_required', r ->> 'status' = 'preview_required');
+    -- 120: a confirm WITHOUT arguments no longer needs them: it registers the stored preview arguments (here plantation TP-A1). A separate draft keeps the
+    -- later assertions on this one (previous 111 requirement: "confirmed without the plantation: preview_required").
+    d2 := pg_temp.dr(pg_temp.c('pa'), 'adm.a@example.invalid', pg_temp.uid(), 'TEX010101EX1', 'TPA010101PA1');
+    PERFORM pg_temp.pv(pg_temp.c('pa'), 'adm.a@example.invalid', d2, NULL, NULL, NULL, 'TP-A1');
+    r := pg_temp.cf(pg_temp.c('pa'), 'adm.a@example.invalid', d2);
+    PERFORM pg_temp.ok('H23 confirmed without arguments (120): registers the stored plantation, not a general expense',
+        r ->> 'status' = 'recorded' AND (SELECT plantation_id::text FROM public.agri_expenses WHERE id = (r ->> 'expense_id')::uuid) = pg_temp.c('a1'));
     PERFORM pg_temp.pv(pg_temp.c('pa'), 'adm.a@example.invalid', d, NULL, NULL, NULL, 'TP-A1', 'S-01');
     r := pg_temp.cf(pg_temp.c('pa'), 'adm.a@example.invalid', d, NULL, NULL, NULL, 'TP-A1', 'N-01');
     PERFORM pg_temp.ok('H24 previewed with one lot, confirmed with another: preview_required', r ->> 'status' = 'preview_required');

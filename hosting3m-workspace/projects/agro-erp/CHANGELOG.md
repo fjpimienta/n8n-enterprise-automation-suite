@@ -5,6 +5,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Palm expense invoices: confirm registers exactly the last preview (migration 120)
+
+* Incident: the palm chat previewed a voucher with the category only and then called the register tool with extra or different arguments copied from the summary; `sp_agri_expense_invoice_confirm` (111) compared their hash with the stored one, answered `preview_required`, and the agent printed text instead of previewing again (draft in company 7). The agent can no longer cause a mismatch.
+* Database (migration 120, proposed; not applied yet): new nullable column `expense_invoice_drafts.previewed_params` (jsonb: category, description, expense_date, plantation, lot, normalised like the hash); `sp_agri_expense_invoice_preview` stores it with the hash when the answer is `preview` (nothing else writes it); `sp_agri_expense_invoice_confirm` called with five NULL / blank arguments registers the STORED params, and with any argument supplied still requires the same hash as before. Drafts previewed before 120 answer `preview_required` until previewed again. The 092 guard function lets `previewed_params` change with the preview mark and keeps everything else immutable (`P0095`). `sp_agri_expense_invoice_register`, the cattle functions, the 110 role gate and all amount logic are untouched.
+* `120_expense_confirm_stored_params.sql`: drift guard (md5 of the 092 guard and the 111 preview / confirm), dry run by default, one transaction, `lock_timeout` 10s, nothing destructive. `120_rollback.sql` restores the 111 / 092 text (the nullable column stays). `120_state_check.sql`, `120_tests.sql` (82 assertions) and `120_mutation_check.sh` (15 mutants, 15 killed). `111_tests.sql` now includes 120 (147 assertions; two assertions adapted, see `120_RUNBOOK.md`).
+* n8n (workflow `v6/ai/chat cattle`, two nodes): the tool `register_palm_expense_invoice` sends only the draft id (the five argument slots are fixed null); in the `AI Agent Palma` prompt, paragraph FACTURA XML, step 6 says to call register with only the draft id and step 7 requires calling the preview tool again before any new summary. WhatsApp and the MCP server do not use these tools and are unchanged.
+* ⛔ Deployment order: database (120) applied and verified first, then the workflow import, both before any release to `main`. No frontend change. See `database/migrations/120_RUNBOOK.md`.
+
 ### Gateway: the users model is read-only (migration 119)
 
 * Database only (migration 119, proposed; not applied yet): the `users` row of `crud_models` gets `allowed_ops` `SELECT`, `GETALL`, `GETONE`, the insert, update and delete roles set to `NONE`, and `allowed_fields` reduced to `id`, `names`, `lastname`, `email`, `phone`, `tenant_id`, `created_at`. The users model is read-only through the gateway; account management uses the `sp_access_*` procedures. The table and every other `crud_models` row are untouched.
