@@ -94,6 +94,54 @@ test('retenciones are subtracted', () => {
   assert.equal(res.data.retenciones[0].importeCents, 10000);
 });
 
+const GLOBAL_RET = '</cfdi:Traslados><cfdi:Retenciones><cfdi:Retencion Impuesto="001" Importe="%s"/></cfdi:Retenciones></cfdi:Impuestos><cfdi:Complemento>';
+const withGlobalRet = (importe, total = '3900.13') =>
+  mutate(
+    mutate(DIESEL, '</cfdi:Traslados></cfdi:Impuestos><cfdi:Complemento>', GLOBAL_RET.replace('%s', importe)),
+    'Total="4000.13"',
+    `Total="${total}"`,
+  );
+
+test('comprobante-level Retencion without TipoFactor, TasaOCuota or Base is accepted', () => {
+  const res = parseCfdi(withGlobalRet('100.00'));
+  assert.equal(res.ok, true, res.message);
+  assert.deepEqual(res.data.retenciones, [
+    { impuesto: '001', tipoFactor: null, tasaOCuota: null, baseCents: null, importeCents: 10000 },
+  ]);
+  assert.equal(res.data.totalCents, 390013);
+});
+
+test('global retention voucher shape (subtotal 13180.00, traslados 2108.80, retenciones 164.75)', () => {
+  let xml = withGlobalRet('164.75', '15124.05');
+  xml = xml.replaceAll('Importe="541.71"', 'Importe="2108.80"');
+  xml = xml.replace('SubTotal="3458.42"', 'SubTotal="13180.00"');
+  xml = xml.replace('TotalImpuestosTrasladados="541.71"', 'TotalImpuestosTrasladados="2108.80" TotalImpuestosRetenidos="164.75"');
+  const res = parseCfdi(xml);
+  assert.equal(res.ok, true, res.message);
+  assert.equal(res.data.subtotalCents, 1318000);
+  assert.equal(res.data.retenciones[0].importeCents, 16475);
+  assert.equal(res.data.totalCents, 1512405);
+});
+
+test('mismatching TotalImpuestosRetenidos still fails', () => {
+  const xml = mutate(withGlobalRet('100.00'), 'TotalImpuestosTrasladados="541.71"', 'TotalImpuestosTrasladados="541.71" TotalImpuestosRetenidos="99.00"');
+  assertRejects(xml, 'AMOUNTS_MISMATCH');
+});
+
+test('Retencion without Importe still fails', () => {
+  const xml = mutate(withGlobalRet('100.00'), '<cfdi:Retencion Impuesto="001" Importe="100.00"/>', '<cfdi:Retencion Impuesto="001"/>');
+  assertRejects(xml, 'INVALID_AMOUNT');
+});
+
+test('Retencion with a non-Tasa TipoFactor still fails', () => {
+  const xml = mutate(withGlobalRet('100.00'), 'Impuesto="001" Importe="100.00"', 'Impuesto="001" TipoFactor="Cuota" Importe="100.00"');
+  assertRejects(xml, 'INVALID_STRUCTURE');
+});
+
+test('Traslado without TipoFactor still fails', () => {
+  assertRejects(mutate(DIESEL, ' TipoFactor="Tasa"/></cfdi:Traslados></cfdi:Impuestos><cfdi:Complemento>', '/></cfdi:Traslados></cfdi:Impuestos><cfdi:Complemento>'), 'INVALID_STRUCTURE');
+});
+
 test('rejects DOCTYPE', () => {
   assertRejects(mutate(DIESEL, '?><cfdi:', '?><!DOCTYPE foo><cfdi:'), 'DOCTYPE_FORBIDDEN');
   assertRejects(mutate(DIESEL, '?><cfdi:', '?><!doctype foo><cfdi:'), 'DOCTYPE_FORBIDDEN');

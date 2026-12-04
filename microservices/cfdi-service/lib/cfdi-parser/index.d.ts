@@ -20,10 +20,12 @@ export type CfdiErrorCode =
 
 export interface CfdiTax {
   impuesto: string;
-  tipoFactor: 'Tasa' | 'Cuota' | 'Exento';
-  /** Original string; null when Exento. */
+  /** null only for comprobante-level Retencion nodes that omit it. */
+  tipoFactor: 'Tasa' | 'Cuota' | 'Exento' | null;
+  /** Original string; null when Exento or when a comprobante-level Retencion omits it. */
   tasaOCuota: string | null;
-  baseCents: number;
+  /** null only for comprobante-level Retencion nodes that omit Base. */
+  baseCents: number | null;
   /** null when Exento. */
   importeCents: number | null;
 }
