@@ -152,10 +152,6 @@
                   "with": "projects/dashboard/src/app/brand/brand.demo.ts"
                 },
                 {
-                  "replace": "projects/dashboard/src/app/brand/payment-footer.ts",
-                  "with": "projects/dashboard/src/app/brand/payment-footer.demo.ts"
-                },
-                {
                   "replace": "projects/ui-pdf-export/src/lib/services/pdf-closing-message.ts",
                   "with": "projects/dashboard/src/app/brand/pdf-closing-message.demo.ts"
                 }

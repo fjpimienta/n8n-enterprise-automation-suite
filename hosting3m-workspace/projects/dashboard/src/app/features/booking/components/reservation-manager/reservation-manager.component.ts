@@ -6,7 +6,7 @@ import { HotelService } from '@features/dashboard/services/hotel.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { PdfExportService } from 'ui-pdf-export';
 import { BRAND } from '../../../../brand/brand';
-import { PAYMENT_FOOTER } from '../../../../brand/payment-footer';
+import { pdfFooterFields } from '../../../../brand/payment-footer';
 
 @Component({
   selector: 'app-reservation-manager',
@@ -245,8 +245,7 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
       ishRate: requiresInvoice ? 0.02 : 0,
       showTaxes: requiresInvoice,
 
-      footerTitle: PAYMENT_FOOTER.title,
-      footerText: [...PAYMENT_FOOTER.lines]
+      ...pdfFooterFields()
     };
 
     this.pdfService.generate(pdfConfig);
