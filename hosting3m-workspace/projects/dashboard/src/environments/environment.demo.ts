@@ -8,5 +8,7 @@ export const environment = {
   apiUrl_upload: 'https://demo.invalid/upload',
   system_id: 'dashboard',
   /** Lines of the payment instructions printed on the reservation PDF: a neutral line in the demo. */
-  paymentInstructions: ['Instrucciones de pago disponibles bajo solicitud.']
+  paymentInstructions: ['Instrucciones de pago disponibles bajo solicitud.'],
+  /** The AI chat widget stays visible in the demo (the mock answers it). */
+  chatEnabled: true
 };

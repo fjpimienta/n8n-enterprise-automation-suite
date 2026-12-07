@@ -1,5 +1,5 @@
 <router-outlet></router-outlet>
 
-@if (authService.isAuthenticated()) {
+@if (authService.isAuthenticated() && chatEnabled) {
   <lib-ai-chat></lib-ai-chat>
 }

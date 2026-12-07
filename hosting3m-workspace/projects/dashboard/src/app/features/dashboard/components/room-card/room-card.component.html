@@ -52,7 +52,7 @@
                 <span class="badge d-flex align-items-center gap-1"
                     [ngClass]="room().isCheckoutDate ? 'bg-danger-lt' : 'bg-blue-lt'">
                     <i [class]="room().isCheckoutDate ? 'ti ti-logout' : 'ti ti-calendar'"></i>
-                    {{ room().displayDate | date:'dd MMM' }}
+                    {{ room().displayDate | date:'dd MMM':undefined:'es-MX' }}
                 </span>
             </div>
         </div>

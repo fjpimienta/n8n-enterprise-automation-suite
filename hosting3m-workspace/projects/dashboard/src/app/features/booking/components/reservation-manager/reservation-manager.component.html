@@ -95,8 +95,8 @@
                       Nombre' }}</div>
                     <div class="text-muted small">{{ res.hotel_guests_data?.phone || res.guest_phone }}</div>
                   </td>
-                  <td>{{ res.check_in | date:'dd MMM':'UTC' }}</td>
-                  <td>{{ res.check_out | date:'dd MMM':'UTC' }}</td>
+                  <td>{{ res.check_in | date:'dd MMM':'UTC':'es-MX' }}</td>
+                  <td>{{ res.check_out | date:'dd MMM':'UTC':'es-MX' }}</td>
                   <td>
                     <span class="badge" [class.bg-success-lt]="res.status === 'confirmed'"
                       [class.bg-warning-lt]="res.status === 'pending'"
@@ -176,7 +176,7 @@
                 </div>
                 <div class="d-flex align-items-center text-muted fs-5 mb-1">
                   <i class="ti ti-calendar-event me-2"></i>
-                  {{ res.check_in | date:'dd MMM':'UTC' }} <i class="ti ti-arrow-right mx-1"></i> {{ res.check_out |
+                  {{ res.check_in | date:'dd MMM':'UTC':'es-MX' }} <i class="ti ti-arrow-right mx-1"></i> {{ res.check_out |
                   date:'dd MMM':'UTC' }}
                 </div>
                 @if (res.hotel_guests_data?.phone || res.guest_phone) {
