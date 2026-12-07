@@ -4,6 +4,8 @@
  *
  * `paymentInstructions` is optional (a list of strings). Each line is printed, in order, under "Forma de Pago" in the reservation PDF. When the key
  * is missing, empty or still holds placeholders, the PDF prints "Instrucciones de pago disponibles bajo solicitud." instead.
+ *
+ * `chatEnabled` is optional (a boolean). Only `false` hides the AI chat widget; a missing key or `true` keeps it.
  */
 export const environment = {
   production: true,
@@ -13,5 +15,6 @@ export const environment = {
   apiUrl_token: '<API_URL>/<TOKEN_PATH>',
   apiUrl_upload: '<UPLOAD_URL>',
   system_id: 'dashboard',
-  paymentInstructions: ['<PAYMENT_INSTRUCTION_LINE_1>', '<PAYMENT_INSTRUCTION_LINE_2>']
+  paymentInstructions: ['<PAYMENT_INSTRUCTION_LINE_1>', '<PAYMENT_INSTRUCTION_LINE_2>'],
+  chatEnabled: true
 };
