@@ -10,6 +10,7 @@ import { AiService, CHAT_CONFIG_TOKEN } from 'ui-chat';
 import { AUTH_ENV_CONFIG, authInterceptor } from 'core-auth';
 import { uiHttpInterceptors, uiProviders } from './ui-variant/ui-variant';
 import { BRAND } from './brand/brand';
+import './core/locale/date-locale'; // registers the es-MX locale data once (see that file)
 
 export const appConfig: ApplicationConfig = {
   providers: [
