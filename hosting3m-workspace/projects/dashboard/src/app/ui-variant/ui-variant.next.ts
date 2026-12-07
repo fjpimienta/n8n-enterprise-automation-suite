@@ -1,11 +1,11 @@
 /**
- * UI variant seam (demo build). Replaces `ui-variant.ts` only in the `demo` configuration.
- * Registers the synthetic-data mock; it never forwards a request to the network.
+ * UI variant seam (`next` UI, real backend). Replaces `ui-variant.ts` only in the `production-next` configuration.
+ * It carries the `next` screens, routes and theme scope and registers NO HTTP interceptor: every request goes through
+ * the same chain as the classic UI. The `demo` configuration builds on this file (see `ui-variant.next.demo.ts`).
  */
 import type { HttpInterceptorFn } from '@angular/common/http';
 import { provideAppInitializer, type EnvironmentProviders, type Provider } from '@angular/core';
 import type { Routes } from '@angular/router';
-import { demoMockInterceptor } from '../demo/demo-mock.interceptor';
 import { HousekeepingNextComponent } from '../next/housekeeping/housekeeping-next.component';
 import { MaintenanceNextComponent } from '../next/maintenance/maintenance-next.component';
 
@@ -15,7 +15,8 @@ export { ShellLayoutNextComponent as ShellLayoutComponent } from '../next/shell/
 
 export const UI_MODE: 'classic' | 'next' = 'next';
 
-export const uiHttpInterceptors: HttpInterceptorFn[] = [demoMockInterceptor];
+/** Extra HTTP interceptors (none: the `next` UI talks to the real gateway through the shared chain). */
+export const uiHttpInterceptors: HttpInterceptorFn[] = [];
 
 /**
  * Child routes that exist only in the `next` UI. They are listed BEFORE the classic children in `app.routes.ts`, so

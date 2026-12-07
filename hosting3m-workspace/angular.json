@@ -117,6 +117,44 @@
               ],
               "outputHashing": "all"
             },
+            "production-next": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.5mb",
+                  "maximumError": "2mb"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "projects/dashboard/src/app/ui-variant/ui-variant.ts",
+                  "with": "projects/dashboard/src/app/ui-variant/ui-variant.next.ts"
+                }
+              ],
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "projects/dashboard/public",
+                  "output": "/"
+                },
+                "projects/dashboard/src/favicon.ico",
+                {
+                  "glob": "**/*",
+                  "input": "projects/dashboard/src/theme-hotel/fonts",
+                  "output": "/assets/fonts"
+                }
+              ],
+              "styles": [
+                "projects/dashboard/src/styles.scss",
+                "projects/dashboard/src/theme-hotel/theme-hotel.scss"
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -145,7 +183,7 @@
                 },
                 {
                   "replace": "projects/dashboard/src/app/ui-variant/ui-variant.ts",
-                  "with": "projects/dashboard/src/app/ui-variant/ui-variant.next.ts"
+                  "with": "projects/dashboard/src/app/ui-variant/ui-variant.next.demo.ts"
                 },
                 {
                   "replace": "projects/dashboard/src/app/brand/brand.ts",
