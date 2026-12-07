@@ -146,15 +146,35 @@
                 {
                   "replace": "projects/dashboard/src/app/ui-variant/ui-variant.ts",
                   "with": "projects/dashboard/src/app/ui-variant/ui-variant.next.ts"
+                },
+                {
+                  "replace": "projects/dashboard/src/app/brand/brand.ts",
+                  "with": "projects/dashboard/src/app/brand/brand.demo.ts"
+                },
+                {
+                  "replace": "projects/ui-pdf-export/src/lib/services/pdf-closing-message.ts",
+                  "with": "projects/dashboard/src/app/brand/pdf-closing-message.demo.ts"
                 }
               ],
+              "index": {
+                "input": "projects/dashboard/src/index.demo.html",
+                "output": "index.html"
+              },
               "assets": [
                 {
                   "glob": "**/*",
                   "input": "projects/dashboard/public",
+                  "output": "/",
+                  "ignore": [
+                    "assets/images/**",
+                    "manifest.webmanifest"
+                  ]
+                },
+                {
+                  "glob": "**/*",
+                  "input": "projects/dashboard/public-demo",
                   "output": "/"
                 },
-                "projects/dashboard/src/favicon.ico",
                 {
                   "glob": "**/*",
                   "input": "projects/dashboard/src/theme-hotel/fonts",

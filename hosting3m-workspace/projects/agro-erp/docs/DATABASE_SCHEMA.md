@@ -58,6 +58,7 @@
 * **RDBMS:** PostgreSQL
 * **Security:** Tenant isolation via `tenant_id` (`companys.id_company`).
 * **Primary Keys:** UUID v4 default for high-concurrency environments.
+* **Gateway `users` model (migration 119):** the users model is read-only through the gateway (`allowed_ops` `SELECT`, `GETALL`, `GETONE`; `allowed_fields` `id`, `names`, `lastname`, `email`, `phone`, `tenant_id`, `created_at`); account management uses the `sp_access_*` procedures. The row stays registered; a copy of the previous row is kept in `crud_models_backup_20261202_119`.
 
 ## 🏗️ Cattle Management Subsystem
 
@@ -192,13 +193,14 @@ tabla, no por tener un SP propio que documentar.*
 * `id` (UUID, PK)
 * `tax_id` (VARCHAR), `name` (VARCHAR)
 * `org_type` (ENUM: GANADERO, UNION, GOBIERNO)
-* Reserved for `ADMIN`-only writes; `SELECT` open to `ADMIN, EDITOR`.
+* Reserved for `ADMIN`-only writes; `SELECT` open to `ADMIN, EDITOR`. *(Before migration 118; see the note below.)*
 * ⚠️ **DEPRECATED (migration 010, 2026-07-27).** *(añadido en v1.9.0)* Single row, generic RFC
   (`XAXX010101000`), zero foreign keys referencing it in the entire schema. Not dropped
   (production-safety guardrail): retained read-only. Meta-CRUD model downgraded to
   `{SELECT,GETONE,GETALL}`, `allowed_roles_insert/update/delete = NONE`. `org_type` was
   migrated to `companys.org_type` (CHECK: GANADERO/UNION/GOBIERNO, nullable for
   non-livestock tenants).
+* **Gateway model disabled (migration 118):** the model is disabled (`allowed_ops '{}'`, the four `allowed_roles_*` set to `NONE`); its row stays registered and no client calls it through the gateway. The table is untouched. A copy of the previous row is kept in `crud_models_backup_20261201_118`; `118_rollback.sql` restores it.
 
 ### `historico_movimientos` (Movement Audit Log)
 * `id` (UUID, PK)
@@ -1085,7 +1087,7 @@ its absence fails at runtime, not at deploy time (see CLAUDE.md, Contrato Meta-C
   (changed only inside a transaction with `app.platform_seed = on`, i.e. the two seed files), never deleted, `is_test` derived and fixed
   once the company has issuer RFCs or sales. `UNIQUE (id_company, rfc)`; `UNIQUE (rfc) WHERE is_active AND NOT is_test`.
 * `agri_sale_invoices`: one row per sale voucher (uuid, issuer/buyer RFC and name, folio, `issued_at` (CFDI `Fecha`, local time), integer-cent
-  subtotal/discount/total, `taxes` jsonb, payment form/method `PUE`, product key, unit `KGM`, `quantity`/`unit_price` `numeric(18,6)`,
+  subtotal/discount/total, `taxes` jsonb, payment form, payment method `PUE` or `PPD` (`ck_agri_sale_invoices_method`; PPD accepted since migration 117), product key, unit `KGM`, `quantity`/`unit_price` `numeric(18,6)`,
   `ticket_ref`/`ticket_warning`, optional plantation/lot with composite keys, `source_sha256`, `original_path`, `sat_status`, `is_test`,
   `status` ACTIVE/VOID with reason, actor and time). Partial unique indexes: `(id_company, uuid) WHERE status = 'ACTIVE'` and `(uuid) WHERE NOT is_test AND status = 'ACTIVE'` (a voided voucher can be
   loaded again by the same company; another real company cannot load a UUID held ACTIVE or VOID). Append-only guard
@@ -1585,6 +1587,22 @@ owner email by the procedures.
 for the same draft, category, description and date before calling invoice
 registration. Confirmation marks the draft consumed after a `recorded` or `duplicate`
 result; expired, consumed and unpreviewed drafts are refused.
+
+**Migration 120 (palm only; proposed, not applied yet).** The table gets a nullable
+`previewed_params jsonb` (`category`, `description`, `expense_date`, `plantation`, `lot`;
+text or JSON null, normalised with `fn_agri_chat_txt` like the hash). The 092 guard
+function now also lets `previewed_params` change together with `previewed_hash`,
+`previewed_at` and `consumed_at`; every other column is still immutable (`P0095`),
+`consumed_at` cannot change once set, rows are never deletable. The palm
+`sp_agri_expense_invoice_preview` stores `previewed_params` with the hash when the
+register dry run answers `preview` (any other status writes nothing). The palm
+`sp_agri_expense_invoice_confirm` (same 8-argument signature) keeps its checks and
+then requires a preview of the last 15 minutes with non-null `previewed_hash` and
+`previewed_params` that hash to `previewed_hash`: with all five arguments NULL / blank it
+registers the stored params; with any argument supplied the hash of the arguments
+must equal `previewed_hash` (as in 111) and those arguments are used. Drafts previewed
+before 120 (NULL params) answer `preview_required` until previewed again. The cattle
+functions of 092 never read or write `previewed_params`.
 
 ### Automatic receiver RFC registration on confirmation (migration 093)
 

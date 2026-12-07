@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar.component';
+import { BRAND } from '../../../../brand/brand';
 
 @Component({
   selector: 'app-main-layout',
@@ -11,6 +12,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MainLayoutComponent implements OnInit {
+  protected readonly brand = BRAND;
   readonly isSidebarOpen = signal<boolean>(false);
   readonly showIosPrompt = signal<boolean>(false);
 

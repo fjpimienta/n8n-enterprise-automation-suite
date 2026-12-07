@@ -6,5 +6,7 @@ export const environment = {
   apiUrl_crud: 'https://demo.invalid/crud',
   apiUrl_token: 'https://demo.invalid/token',
   apiUrl_upload: 'https://demo.invalid/upload',
-  system_id: 'dashboard'
+  system_id: 'dashboard',
+  /** Lines of the payment instructions printed on the reservation PDF: a neutral line in the demo. */
+  paymentInstructions: ['Instrucciones de pago disponibles bajo solicitud.']
 };

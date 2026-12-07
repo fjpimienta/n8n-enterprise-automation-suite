@@ -77,7 +77,7 @@ For the fuel category the concept's `ClaveProdServ` must start with `1510` (`fn_
 | 11 | a message with a **PDF** or an image; a plain message without file; an `.xml` that is not a CFDI | exactly as before (palm agent / "no es un CFDI" message); none of the new nodes ran |
 | 12 | livestock company 3: an invoice XML (expense), a sale XML, a plain message | exactly as before (the livestock chain; fixed text for the sale) |
 
-Check in **Executions**: refused paths (tests 7, 8 and the EDITOR) never ran `Preview`/`register` tools; tests 7, 8, 11 and 12 never reached `Crear Borrador Factura Palma`; in test 2 the agent called `preview_palm_expense_invoice` before `register_palm_expense_invoice` and the arguments are identical; the tool calls show the tenant and e-mail of the session, not model values.
+Check in **Executions**: refused paths (tests 7, 8 and the EDITOR) never ran `Preview`/`register` tools; tests 7, 8, 11 and 12 never reached `Crear Borrador Factura Palma`; in test 2 the agent called `preview_palm_expense_invoice` before `register_palm_expense_invoice`, and (from migration 120) register carried only the draft id; the tool calls show the tenant and e-mail of the session, not model values.
 **Read-only database checks** after the tests: compare with the baseline of step 6: new rows only in the tests that were meant to write (`expense_invoice_drafts` per accepted voucher; `agri_expenses` / `agri_expense_invoices` only for tests 2 and 4); no row for any other company id; the consumed draft has `consumed_at` set. Never run a destructive statement; voids go through the app.
 
 ## Rollback

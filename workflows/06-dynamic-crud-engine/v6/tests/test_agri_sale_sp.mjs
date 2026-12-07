@@ -128,7 +128,7 @@ console.log('migration 107 model rows agree with the gateway entries');
   ok(/allowed_roles_insert[\s\S]*'NONE', 'ADMIN', 'NONE', 'NONE'/.test(sql107) && !/'ADMIN,OWNER'/.test(sql107), 'migration 107 grants the call to ADMIN only');
 }
 
-console.log('change control: only the two new entries differ from the base');
+console.log('change control: only the two new entries, the parent-scope block and the public-exception operation of the If node differ from the base');
 {
   const entries = (src) => [...src.matchAll(/^ {12}'(sp_[a-z0-9_]+)': \{/gm)].map((m) => m[1]);
   let baseText = null; let baseRef = null;
@@ -144,7 +144,22 @@ console.log('change control: only the two new entries differ from the base');
     console.log('  SKIP no git base reference available (origin/develop); the pinned checks above still ran');
   } else {
     const base = JSON.parse(baseText);
-    const strip = (w) => ({ ...w, nodes: w.nodes.filter((n) => n.name !== 'Build Query') });
+    // The only other change accepted: the operation condition of the `If` node (public `companys` exception) uses the
+    // same effective operation as Security Validation. The condition is found by its id; its leftValue must be exactly
+    // the old or the new expression in the base and exactly the new one here, and everything else must be identical.
+    const OLD_IF_OPERATION = '={{ $json.operation }}';
+    const NEW_IF_OPERATION = "={{ ['getall', 'list', 'select'].includes(String($('WebhookCRUD').first().json.body?.action || $('WebhookCRUD').first().json.body?.operation || '').toLowerCase()) ? 'getall' : '' }}";
+    const IF_OPERATION_CONDITION_ID = '09616ea5-1d1c-4e89-a59b-5e711a3b20b8';
+    const ifCondition = (w) => w.nodes.find((n) => n.name === 'If').parameters.conditions.conditions.filter((c) => c.id === IF_OPERATION_CONDITION_ID);
+    ok(ifCondition(wf).length === 1 && ifCondition(wf)[0].leftValue === NEW_IF_OPERATION, 'If: the operation condition uses the same effective operation as Security Validation (action first, then operation; getall, list and select count as getall)');
+    ok(ifCondition(base).length === 1 && [OLD_IF_OPERATION, NEW_IF_OPERATION].includes(ifCondition(base)[0].leftValue), `If: the base operation condition is the previous expression or the current one (${baseRef})`);
+    ok(ifCondition(wf)[0].rightValue === 'getall', 'If: the operation condition still compares with getall');
+    const strip = (w) => {
+      const copy = JSON.parse(JSON.stringify({ ...w, nodes: w.nodes.filter((n) => n.name !== 'Build Query') }));
+      const cond = copy.nodes.find((n) => n.name === 'If').parameters.conditions.conditions.find((c) => c.id === IF_OPERATION_CONDITION_ID);
+      if (cond) cond.leftValue = '<IF_OPERATION>';
+      return copy;
+    };
     ok(JSON.stringify(strip(base)) === JSON.stringify(strip(wf)), `every other node, the connections and the workflow settings are identical to ${baseRef}`);
     const bn = base.nodes.find((n) => n.name === 'Build Query'); const cn = wf.nodes.find((n) => n.name === 'Build Query');
     const { jsCode: bj, ...bRest } = bn.parameters; const { jsCode: cj, ...cRest } = cn.parameters;
@@ -153,8 +168,16 @@ console.log('change control: only the two new entries differ from the base');
     const removed = entries(bj).filter((e) => !entries(cj).includes(e));
     ok(removed.length === 0, 'no existing spConfigByModel entry was removed', removed.join());
     ok(added.length === 0 || added.join() === 'sp_agri_sales_balance,sp_agri_void_sale', 'the only entries added are sp_agri_void_sale and sp_agri_sales_balance', added.join());
-    const stripped = cj.replace(/ {12}\/\/ Palm sales \(migration 107\)[\s\S]*?(?= {12}\/\/ Panel livestock intake)/, '');
-    ok(cj === bj || stripped === bj, 'Build Query: removing the two new entries gives back the base code byte for byte');
+    // The parent-scope block (child models scoped through their parent tenant) is the only other accepted change of
+    // Build Query. parent_scope_edits.json pins its exact insertions: every one must be present exactly once in this
+    // export (the base may or may not contain them already), and removing them must give back the base code.
+    const scopeEdits = JSON.parse(fs.readFileSync(path.join(here, 'parent_scope_edits.json'), 'utf8'));
+    const hasScope = (s) => scopeEdits.every((e) => s.split(e.after).length === 2);
+    const undoScope = (s) => (hasScope(s) ? scopeEdits.reduce((c, e) => c.split(e.after).join(e.before), s) : s);
+    ok(hasScope(cj), 'Build Query: the parent-scope block is present exactly as pinned in parent_scope_edits.json');
+    const cjBase = undoScope(cj); const bjBase = undoScope(bj);
+    const stripped = cjBase.replace(/ {12}\/\/ Palm sales \(migration 107\)[\s\S]*?(?= {12}\/\/ Panel livestock intake)/, '');
+    ok(cjBase === bjBase || stripped === bjBase, 'Build Query: removing the two new entries and the parent-scope block gives back the base code byte for byte');
   }
 }
 

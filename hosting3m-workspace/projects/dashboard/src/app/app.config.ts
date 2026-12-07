@@ -9,6 +9,7 @@ import { AiService, CHAT_CONFIG_TOKEN } from 'ui-chat';
 // 🚀 IMPORTS ESTRICTOS DE LA LIBRERÍA
 import { AUTH_ENV_CONFIG, authInterceptor } from 'core-auth';
 import { uiHttpInterceptors, uiProviders } from './ui-variant/ui-variant';
+import { BRAND } from './brand/brand';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -34,9 +35,9 @@ export const appConfig: ApplicationConfig = {
       provide: CHAT_CONFIG_TOKEN,
       useValue: {
         apiUrl_ai: environment.apiUrl_ai,
-        logoUrl: 'assets/images/logo_hotel_san_jose.png',
-        title: 'Asistente Hotel San José',
-        primaryColor: '#6c9a40'
+        logoUrl: BRAND.chatLogoPath,
+        title: BRAND.chatTitle,
+        primaryColor: BRAND.chatColor
       }
     }
   ]

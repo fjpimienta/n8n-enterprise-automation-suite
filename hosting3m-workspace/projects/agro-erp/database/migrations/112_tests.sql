@@ -2,7 +2,7 @@
 -- psql -X -v ON_ERROR_STOP=1 -f 112_tests.sql
 -- Optional: -v mutation=M1..M18 or G1..G6 breaks one rule of the procedure or of the detail guard inside the transaction; the run must then FAIL
 -- (see 112_mutation_check.sh). The rollback / re-apply section (T12) is skipped under a mutation.
--- Works before or after 112 is applied: it includes 104 and 105 when they are missing and 112 when it is not applied (all inside the rolled-back
+-- Works before or after 112 (and 117) is applied: it includes 104 and 105 when they are missing and 112 when it is not applied (all inside the rolled-back
 -- transaction). Uses ONLY synthetic data (fake UUIDs, fake RFCs, fake e-mails, new companies, invented amounts).
 \set ON_ERROR_STOP on
 SELECT current_database() ~ '(test|rehearsal)' AS scratch_ok \gset
@@ -554,6 +554,11 @@ END $$;
 -- T12. Rollback and re-apply inside the transaction (skipped under a mutation: the live text is then not a known one) ------------------------------
 SELECT :'mutation' = 'none' AS no_mutation \gset
 \if :no_mutation
+-- When 117 is already applied the live procedure is the 117 text, which 112_rollback.sql does not know: go back to the 112 text first (inside this transaction).
+SELECT md5(pg_get_functiondef('public.sp_agri_register_sale(integer,text,jsonb,text,text,text)'::regprocedure)) = 'a811a12aa939591a1f65336e6991c4d2' AS has117 \gset
+\if :has117
+\ir 117_rollback.sql
+\endif
 \ir 112_rollback.sql
 DO $$
 DECLARE ca integer := pg_temp.co('a'); a text := 'admin.a@example.invalid'; r jsonb;

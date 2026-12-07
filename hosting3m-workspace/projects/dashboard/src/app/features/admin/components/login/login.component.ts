@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { LoggerService } from '../../services/logger.service';
 import { AuthService, TenantService, CompanyContext } from 'core-auth';
 import { ThemeService } from '@core/services/theme.service';
+import { BRAND } from '../../../../brand/brand';
 
 @Component({
   selector: 'app-login',
@@ -14,6 +15,7 @@ import { ThemeService } from '@core/services/theme.service';
   templateUrl: './login.component.html'
 })
 export class LoginComponent {
+  protected readonly brand = BRAND;
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private tenantService = inject(TenantService);
@@ -68,7 +70,7 @@ export class LoginComponent {
             if (activeCompany) {
               this.tenantService.setActiveTenant({
                 id_company: activeCompany.id_company,
-                company_name: activeCompany.company_name || 'Hotel San José',
+                company_name: activeCompany.company_name || BRAND.hotelName,
                 role: activeCompany.role,
                 industry: 'Hotelera',
               business_type: 'ADMIN'

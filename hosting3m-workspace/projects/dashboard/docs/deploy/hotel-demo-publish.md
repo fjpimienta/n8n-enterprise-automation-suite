@@ -16,6 +16,7 @@ push to main (paths: dashboard, shared libs, tools/demo-artifact, workspace mani
 
 - Same trigger model as the `hosting3m-site` artifact workflow: only pushes to `main`, never pull requests, forks or a manual trigger; only the default token; actions pinned by SHA. The only branch it can write is `deploy/demo` (allowlist in the publish step).
 - The `demo` build configuration swaps in the demo environment file and the `next` UI seam: every request is answered by a mock interceptor. *Verified* (read `angular.json`, `environment.demo.ts`, `ui-variant.next.ts`; ran the build and a browser session, section 5).
+- **Brand of the demo (product "Hotel ERP", fictional hotel "Hotel Aurora", city "Ciudad Demo").** One source, `projects/dashboard/src/app/brand/brand.demo.ts`, read through `BRAND` by the menus, login pages, titles, chat widget and PDF headers; the production build reads `brand.ts` instead. The payment instructions of the reservation PDF are read from the `paymentInstructions` key of the environment file (see `environment.md`); the demo environment file carries the neutral line. The same `fileReplacements` mechanism swaps the closing line of the PDF library (`pdf-closing-message.ts`). The demo also has its own `index.html` (`src/index.demo.html`) and its own assets folder, `projects/dashboard/public-demo/` (manifest, favicon, icons and the SVG logo and wordmark); the production `public/` folder is copied without its images and manifest. To change the name or the colors of the demo, edit those files only. *Verified* (demo and production builds compared; the production build keeps its identity).
 - `tools/demo-artifact/package-demo.sh` works on a **copy** of the build output: the production build and the dashboard sources are not modified.
 
 What the packaging does and why:
@@ -25,10 +26,10 @@ What the packaging does and why:
 | Deletes every `*.map` and the `sourceMappingURL` comments | The `demo` configuration emits source maps (about 5 MB) that embed the sources. `angular.json` is not changed on purpose. |
 | Replaces `sw.js` with a kill switch | The real `sw.js` caches `.js/.css/.png/.woff2` cache-first, and the demo files are not hashed (`outputHashing: none`): visitors would keep a stale demo forever. The kill switch only deletes caches and unregisters itself; it never navigates or reloads a page (the app registers `/sw.js` on every load, so a reload would loop). |
 | Adds `robots.txt`, a robots meta tag, `.htaccess` | noindex, security headers, single-page-app fallback |
-| Runs `leak-check.sh` | Fails the job if the artifact holds a host that is not on the allowlist, a webhook path, an n8n name, a JWT/bearer/key, an IPv4 address, a non-placeholder email or any source map / env file |
+| Runs `leak-check.sh` | Fails the job if the artifact holds a host that is not on the allowlist, a webhook path, an n8n name, a JWT/bearer/key, an IPv4 address, a non-placeholder email or any source map / env file; **an identity term of the real hotel** (`leak-denied-terms.txt`, matched case-insensitively in every text file, including SVG, and in every file and folder name); or an identifier by **shape only**: a tax-id-like word, an 18-digit number, a 10 to 16 digit number that stands alone in text (vendor constants are listed in `leak-allowed-numbers.txt`), or a bank label followed by a long number. A shape finding prints the file, the line and the length, never the value. |
 | Writes `BUILD_INFO` and `SHA256SUMS` | Same format as the site artifact (`config=demo`) |
 
-Files: `hosting3m-workspace/tools/demo-artifact/` (`package-demo.sh`, `leak-check.sh`, `leak-allowed-hosts.txt`, `leak-allowed-emails.sha256`, `sw-kill-switch.js`, `htaccess`, `nginx.conf.snippet`, `robots.txt`), test `tests/deploy/test_deploy_demo.sh`.
+Files: `hosting3m-workspace/tools/demo-artifact/` (`package-demo.sh`, `leak-check.sh`, `leak-allowed-hosts.txt`, `leak-allowed-emails.sha256`, `leak-denied-terms.txt`, `leak-allowed-numbers.txt`, `sw-kill-switch.js`, `htaccess`, `nginx.conf.snippet`, `robots.txt`), test `tests/deploy/test_deploy_demo.sh`.
 
 ## 2. One-time setup by the owner (panel, by hand)
 

@@ -37,6 +37,14 @@ Use a synthetic voucher whose receiver is the company's configured RFC (never a 
 
 The registered test expenses are **voided from the Gastos screen, never deleted.**
 
+## Update (migration 120): steps 6 and 7 and the register tool
+
+The prompt of this runbook still told the agent to repeat the preview arguments at register. After migration 120 the database registers exactly the last preview, so the model must not repeat anything:
+
+* Step 6 now reads: after a valid Sí call `register_palm_expense_invoice` with **SOLO el draft_id** (never category, description, date, plantation or lot); it registers exactly what the last preview showed.
+* Step 7 now reads: if register answers `preview_required`, **FIRST** call `preview_palm_expense_invoice` again with the arguments the user actually chose (omit what they did not give), then show the new summary and ask "¿Confirmas? Sí / No" once; never answer with a summary that was not just obtained from the preview tool.
+* The tool `register_palm_expense_invoice` has one `$fromAI` (`draft_id`); its five argument slots are fixed `null`; its description says it sends only the draft id, registers what the last preview showed and is used only after the Sí. The nodes and the paragraph are covered by `tests/test_palm_expense_xml.mjs`; deployment is in `database/migrations/120_RUNBOOK.md` (part 2).
+
 ## Limits
 
-Prompt wording only: the model may still deviate; the database refuses any call whose arguments differ from the last preview.
+Prompt wording only: the model may still deviate; the database refuses a call whose arguments differ from the last preview, and with only the draft id it can register nothing but the last preview.

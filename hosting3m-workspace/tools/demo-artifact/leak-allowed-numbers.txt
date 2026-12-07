@@ -1,0 +1,5 @@
+# Digit runs of 10 to 16 digits that vendor code legitimately contains in the demo artifact (bit masks and PDF file-structure padding).
+# One number per line. Anything else with that shape in a text file fails the leak check: review it, then add it here in a reviewed commit.
+0000000000
+4278190080
+4294967295
