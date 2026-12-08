@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Security
+
+* The booking success screen no longer shows bank account details. It tells the guest that the payment
+  instructions are sent together with the booking confirmation e-mail. No tests, structured data or
+  routes depended on the removed block.
+
 ### Build and deployment
 
 * The production build now uses Tailwind CSS v4 through `@tailwindcss/postcss` and
