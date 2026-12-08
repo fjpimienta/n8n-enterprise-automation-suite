@@ -1,0 +1,57 @@
+# Change record: `user_companies` foreign keys prepared for `ON DELETE RESTRICT` (H009)
+
+Date: 2026-12-08. Branch: `chore/db-user-companies-restrict` (local; not committed, not pushed, no PR). Database proposal files and documentation only.
+
+## 1. Goal and context
+
+Batch 3, item 6 of `2026-11-29_hardening-batch3-plan.md`: both foreign keys of `public.user_companies` (to `users(email)` and to `companys(id_company)`) are `ON DELETE CASCADE`, so deleting a user or a company would silently remove memberships. H009 prepares the switch to `ON DELETE RESTRICT`. The live cattle ERP uses the table, so the change has its own runbook and its own day.
+
+## 2. What changed
+
+Status of every item: **file only, not applied** (no production database, VPS or n8n instance was touched).
+
+- `database/proposals/H009_user_companies_fk_restrict.sql` (new): one phase, one transaction, one `ALTER TABLE` that drops and re-adds both keys with `ON DELETE RESTRICT`. Modes: dry run (default), `rehearse=true` (ends in `ROLLBACK`), `apply=true`, `selftest=true` (always `ROLLBACK`, meant to run after the apply). Names, `ON UPDATE`, `MATCH` and deferrability are read from the catalog. Preconditions are re-checked inside the transaction, fail-closed. A backup table of the two definitions and an md5 fingerprint of the three tables are used.
+- `database/proposals/H009_rollback.sql` (new): the exact inverse, from the backup table.
+- `database/proposals/H009_state_check.sql` (new): read-only state (`before`, `applied`, `unexpected`) and fingerprint.
+- `database/proposals/H009_RUNBOOK.md` (new): procedure, clock rule, rollback, reviewed delete scripts and the residual-risk note.
+- `database/proposals/README.md` (changed): four H009 rows.
+- `docs/changes/2026-11-29_hardening-batch3-plan.md` (changed): status of item 6.
+- `docs/changes/2026-12-08_user-companies-restrict-h009.md` (new): this record.
+
+DB changes: none applied. Workflows, MCP tools, frontend, infrastructure and configuration: none. Left untouched on purpose: every migration, workflow export, test script and the other `CASCADE` keys.
+
+## 3. Business rules decided
+
+- Memberships are never deleted by the application; they are deactivated (migration 073). The database should refuse a delete that would remove them (owner, 2026-12).
+- Only the two keys of `user_companies` change. The other `CASCADE` keys that start at `companys` (including the one from `users.tenant_id`) are a known residual risk, out of scope here.
+- Open: the date of the apply; the review of the other `CASCADE` keys.
+
+## 4. How to test
+
+Throwaway database or restored copy only; never the production data. The H009 files were exercised on a throwaway local PostgreSQL 16 with a fictional schema of the same shape (30 memberships, 15 users, 5 companies, a serial `id` on `users`):
+- dry run and rehearsal leave the keys as `CASCADE` and create no backup table; `apply=true` plus `rehearse=true` aborts; `selftest` before the apply aborts;
+- apply: both keys `RESTRICT`, validated, fingerprint unchanged; apply again: `already applied`;
+- selftest: deleting the user with a membership and the company with a membership both fail with `23503` on the right key; deleting the membership first lets both be deleted; nothing persists (the `users` serial advanced by 1, since sequences are not rolled back);
+- rollback: dry run, apply, second run (`already rolled back`), re-apply with the existing backup;
+- aborts: one key `CASCADE` and one `RESTRICT`; a trigger on `companys`; the fictional id already present; a third foreign key; a key that is not validated.
+
+Not applicable here: dates around midnight, quoting and comma cases, `data:[{}]`, `error:true` responses, ADMIN against non-ADMIN menus, and demo-configuration checks (no frontend, no gateway change). Cross-tenant attempts: not applicable.
+
+## 5. Rollback
+
+`H009_rollback.sql` (section 5 of the runbook). Before an apply, nothing needs reverting (files only).
+
+## 6. Known gaps and risks
+
+- Not run on the production image; the restored-copy rehearsal in the runbook covers it.
+- Whether the production tables own sequences, and the live definitions, are read by the scripts from the catalog and not verified here.
+- Three cleanup scripts delete companies or users without naming `user_companies` (see the runbook, section 6); not run.
+- The other `CASCADE` keys to `companys` remain (runbook, section 1).
+
+## 7. Objects in the live database but not in the repository
+
+The two keys of `user_companies` (and the table definition itself) have no migration in the repository. They are read from the catalog at run time; no name is hard-coded. Checked by searching the repository for definitions of the table (none found).
+
+## 8. Mismatches with `ARCHITECTURE.md`, `CLAUDE.md` and the schema docs
+
+None found for this change (those documents do not describe these keys). The batch 3 plan row for item 6 was updated.
