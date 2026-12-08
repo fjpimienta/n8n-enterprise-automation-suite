@@ -1,12 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { AiService, CHAT_CONFIG_TOKEN } from 'ui-chat';
 import { App } from './app';
+
+// The chat widget in the template needs its configuration (fictional values).
+const CHAT_PROVIDERS = [
+  AiService,
+  { provide: CHAT_CONFIG_TOKEN, useValue: { apiUrl_ai: 'https://example.invalid/ai', logoUrl: 'logo.png', title: 'Test chat', primaryColor: '#000000' } },
+];
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [...CHAT_PROVIDERS],
     }).compileComponents();
   });
 
@@ -31,14 +39,14 @@ describe('App.submitForm', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
     });
     app = TestBed.createComponent(App).componentInstance;
     http = TestBed.inject(HttpTestingController);
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  const submit = (body: unknown, opts?: { status: number; statusText: string }) => {
+  const submit = (body: string | object | null, opts?: { status: number; statusText: string }) => {
     app.submitForm();
     const req = http.expectOne((r) => r.url.endsWith('/lead'));
     req.flush(body, opts);
@@ -68,5 +76,36 @@ describe('App.submitForm', () => {
     submit('fail', { status: 500, statusText: 'Server Error' });
     expect(app.formStatus()).toBe('error');
     expect(app.isSubmitting()).toBe(false);
+  });
+});
+
+describe('App success block (booking confirmation)', () => {
+  const NEUTRAL_SENTENCE = 'Las instrucciones de pago se envían junto con la confirmación de tu reserva.';
+
+  function renderSuccess(): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.componentInstance.guest.email = 'guest@example.invalid'; // fictional fixture
+    fixture.componentInstance.bookingStep.set(3); // the success block lives inside the last booking step
+    fixture.componentInstance.formStatus.set('success');
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('tells the guest the payment instructions come with the confirmation', () => {
+    const text = renderSuccess().textContent ?? '';
+    expect(text.replace(/\s+/g, ' ')).toContain(NEUTRAL_SENTENCE);
+    expect(text).toContain('guest@example.invalid');
+  });
+
+  it('renders no bank details card: no label, no icon and no account-like number', () => {
+    const el = renderSuccess();
+    const text = el.textContent ?? '';
+    expect(text).not.toMatch(/Datos Bancarios|Pago Directo|CLABE|Titular/i);
+    expect(el.querySelector('[data-lucide="building-bank"]')).toBeNull();
+    expect(text).not.toMatch(/\d{10,}/);
   });
 });
