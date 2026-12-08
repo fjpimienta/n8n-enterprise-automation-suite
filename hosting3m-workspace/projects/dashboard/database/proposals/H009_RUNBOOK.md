@@ -1,9 +1,9 @@
-> ⛔ **DO NOT MERGE TO `main` UNTIL PARTS 1 AND 2 ARE COMPLETE** (database and the checks of this runbook, verified with their state checks).
-> `main` is deployed automatically from the hosting panel (automatic mode). This change has no frontend and no n8n workflow change; the frontend does not depend on it.
+> ✅ **H009 was applied in production on 2026-12-08 and verified; the steps of this runbook were completed. Merging to `main` is allowed.**
+> This change has no frontend and no n8n workflow change, so the automatic deployment of `main` has nothing to deploy for it.
 
 # H009 runbook: `user_companies` foreign keys from `ON DELETE CASCADE` to `ON DELETE RESTRICT`
 
-Status: **proposed, not applied anywhere.** Files: `H009_user_companies_fk_restrict.sql`, `H009_rollback.sql`, `H009_state_check.sql`.
+Status: **applied in production on 2026-12-08** (see `docs/changes/2026-12-08_user-companies-restrict-h009.md`). Files: `H009_user_companies_fk_restrict.sql`, `H009_rollback.sql`, `H009_state_check.sql`.
 
 ## 1. Purpose, scope and expected effect
 
