@@ -1,6 +1,6 @@
 # Change record: `user_companies` foreign keys prepared for `ON DELETE RESTRICT` (H009)
 
-Date: 2026-12-08. Branch: `chore/db-user-companies-restrict` (local; not committed, not pushed, no PR). Database proposal files and documentation only.
+Date: 2026-12-08. Database proposal files and documentation; **applied in production the same day (section 9)**.
 
 ## 1. Goal and context
 
@@ -8,7 +8,7 @@ Batch 3, item 6 of `2026-11-29_hardening-batch3-plan.md`: both foreign keys of `
 
 ## 2. What changed
 
-Status of every item: **file only, not applied** (no production database, VPS or n8n instance was touched).
+Status of every item when the files were written: file only (no production database, VPS or n8n instance was touched by the assistant). Application status: section 9.
 
 - `database/proposals/H009_user_companies_fk_restrict.sql` (new): one phase, one transaction, one `ALTER TABLE` that drops and re-adds both keys with `ON DELETE RESTRICT`. Modes: dry run (default), `rehearse=true` (ends in `ROLLBACK`), `apply=true`, `selftest=true` (always `ROLLBACK`, meant to run after the apply). Names, `ON UPDATE`, `MATCH` and deferrability are read from the catalog. Preconditions are re-checked inside the transaction, fail-closed. A backup table of the two definitions and an md5 fingerprint of the three tables are used.
 - `database/proposals/H009_rollback.sql` (new): the exact inverse, from the backup table.
@@ -55,3 +55,16 @@ The two keys of `user_companies` (and the table definition itself) have no migra
 ## 8. Mismatches with `ARCHITECTURE.md`, `CLAUDE.md` and the schema docs
 
 None found for this change (those documents do not describe these keys). The batch 3 plan row for item 6 was updated.
+
+## 9. Applied
+
+H009 was applied in production on 2026-12-08 at about 14:48 (Mexico City time) and verified (owner-reported). Facts:
+
+- Rehearsal and apply ran on the production PostgreSQL 15.4, in this order: state check, dry run, rehearsal, apply, state check, selftest.
+- Before the apply: 30 memberships, 0 orphans, 0 non-internal triggers on the three tables.
+- After the apply: both keys are `ON DELETE RESTRICT` and validated; the fingerprint of `user_companies`, `users` and `companys` is unchanged; the backup table holds the 2 recorded definitions.
+- Selftest T1 to T4 passed and consumed 0 sequence positions.
+- After the apply: 0 database log lines naming the two keys, and 0 SQLSTATE 23503 lines in the n8n log.
+- **No rehearsal on a restored copy was done, on purpose:** the table has 30 rows, the lock is held for milliseconds, and the script re-checks every precondition and ends the rehearsal in `ROLLBACK`. The runbook's prerequisite 2 (restored copy) was therefore not followed; this is a decision, not an omission.
+- Still open, as a separate change: `users_tenant_id_fkey` and the other `CASCADE` keys that start at `companys` (runbook, section 1). The three cleanup scripts of runbook section 6 were not run.
+- The backup table is kept. Rollback remains `H009_rollback.sql`.
