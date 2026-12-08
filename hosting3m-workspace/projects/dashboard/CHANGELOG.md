@@ -16,6 +16,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * Publicación del demo como artefacto git: workflow `hotel-demo-artifact.yml` (solo en `main`), empaquetado sin source maps, revisión de fugas, service worker de limpieza, `robots.txt`/noindex y reglas de servidor (`.htaccess` y alternativa nginx). Runbook en `docs/deploy/hotel-demo-publish.md`.
 * El demo ya está publicado en su propio subdominio, mediante una descarga manual de la rama `deploy/demo` en el panel (modo manual). Corrección del CI: el workflow ahora crea `environment.ts` (ignorado por git) a partir del archivo de marcadores `environment.demo.ts`; la primera ejecución en `main` falló por esa causa y no publicó nada.
 
+### Cambiado
+
+* Nuevo icono de la app instalada (PWA) y metadatos de instalación, en `production` y `production-next`: llave de habitación con burbuja de chat y chispa, fondo verde `#0B3D2E` a sangre completa (sin esquinas negras), iconos `any`, `maskable` y `monochrome`, `apple-touch-icon` de 180 px y favicon de 16/32/48 px, todos con nombre versionado (`-v2`). El manifest pasa a "AdminHotel ERP" / "Hotel ERP", `id` `/dashboard` (igual que el `start_url` actual), `lang` `es-MX`, colores de tema y de splash `#0B3D2E` y atajos "Reservaciones" y "Mantenimiento". `sw.js` sube a `hotel-pwa-v3`. Generador reproducible en `tools/pwa-icons/` (con su propio `package.json`, fuera de la instalación del workspace). La demo no cambia. Las apps ya instaladas en Android pueden necesitar reinstalarse para mostrar el icono nuevo. Detalle: `docs/changes/2026-12-08_pwa-icon-refresh.md`.
+
 ### Notas
 
 * Sin cambios visibles para los usuarios actuales de producción.
