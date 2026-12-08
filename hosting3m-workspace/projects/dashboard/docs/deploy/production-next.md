@@ -9,6 +9,8 @@
 | Brand, index, manifest, `sw.js` | production | production (identical files) | demo |
 | Mock interceptor | no | **no** | yes |
 
+The row "Brand, index, manifest, `sw.js`" compares the three configurations with each other and stays true after the PWA icon refresh (see [`../changes/2026-12-08_pwa-icon-refresh.md`](../changes/2026-12-08_pwa-icon-refresh.md)): `production` and `production-next` still share the same `public/` files, now with the new icons, name ("AdminHotel ERP") and colours (`#0B3D2E`), and `demo` keeps its own. Records dated before 2026-12-08 that call the manifest or `sw.js` "byte-identical" describe those changes only, not the current files.
+
 ## Differences from `production`
 
 - Only the variant swap changes behaviour.

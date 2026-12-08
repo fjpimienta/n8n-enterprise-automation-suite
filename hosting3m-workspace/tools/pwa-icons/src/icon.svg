@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Concept C: room key with a chat bubble and a spark. Full-bleed background (no transparent corners).
+       Every mark element stays inside the maskable safe zone: a circle of radius 205 around (256,256). -->
+  <rect width="512" height="512" fill="#0B3D2E"/>
+  <!-- shaft and two teeth -->
+  <line x1="262" y1="262" x2="372" y2="372" stroke="#FFFFFF" stroke-width="46" stroke-linecap="round"/>
+  <line x1="320" y1="320" x2="290" y2="350" stroke="#FFFFFF" stroke-width="32" stroke-linecap="round"/>
+  <line x1="354" y1="354" x2="324" y2="384" stroke="#FFFFFF" stroke-width="32" stroke-linecap="round"/>
+  <!-- bow of the key -->
+  <circle cx="200" cy="200" r="94" fill="#FFFFFF"/>
+  <!-- chat bubble cut out of the bow -->
+  <rect x="150" y="162" width="100" height="70" rx="20" fill="#0B3D2E"/>
+  <path d="M170 228 L156 258 L198 232Z" fill="#0B3D2E" stroke="#0B3D2E" stroke-width="8" stroke-linejoin="round"/>
+  <!-- spark -->
+  <path d="M200 170 Q204.5 192.5 227 197 Q204.5 201.5 200 224 Q195.5 201.5 173 197 Q195.5 192.5 200 170Z" fill="#F5B83D"/>
+</svg>

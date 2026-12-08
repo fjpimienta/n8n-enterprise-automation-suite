@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hotel-pwa-v2';
+const CACHE_NAME = 'hotel-pwa-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -6,8 +6,12 @@ self.addEventListener('install', (event) => {
       cache.addAll([
         '/',
         '/manifest.webmanifest',
-        '/assets/images/icon-192x192.png',
-        '/assets/images/icon-512x512.png',
+        '/assets/images/icon-v2-192x192.png',
+        '/assets/images/icon-v2-512x512.png',
+        '/assets/images/icon-v2-maskable-512x512.png',
+        '/assets/images/icon-v2-monochrome-512x512.png',
+        '/assets/images/apple-touch-icon-v2-180x180.png',
+        '/assets/images/favicon-v2.ico',
       ])
     ).then(() => self.skipWaiting())
   );
