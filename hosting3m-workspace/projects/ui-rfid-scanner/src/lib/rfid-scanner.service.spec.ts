@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { RfidScannerService } from './rfid-scanner.service';
+import { RFID_MANUAL_DISCONNECT_KEY, RfidScannerService } from './rfid-scanner.service';
 import { RFID_BLUETOOTH_WAKE_BYTES, RFID_SERIAL, SPP_UUID } from './rfid-serial.types';
 import { FakePort, FakeSerial, bluetoothPort, domError, flush } from './testing/fake-serial';
 
@@ -600,5 +600,110 @@ describe('RfidScannerService Bluetooth wake-up write', () => {
     expect(service.status()).toBe('connected');
     expect(service.diagnostic()?.wakeWriteFailure).toContain('no writable');
     expect(debug).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('RfidScannerService manual disconnect', () => {
+  beforeEach(() => localStorage.removeItem(RFID_MANUAL_DISCONNECT_KEY));
+  afterEach(() => {
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+    localStorage.removeItem(RFID_MANUAL_DISCONNECT_KEY);
+  });
+
+  it('closes the port, releases the locks and ends disconnected without an error', async () => {
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    serial.ports = [port];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    await flush();
+    const writable = port.writable;
+    await service.disconnect();
+    expect(port.closed).toBe(true);
+    expect(writable?.locked).toBe(false);
+    expect(service.status()).toBe('disconnected');
+    expect(service.error()).toBeNull();
+    expect(service.transport()).toBeNull();
+    expect(service.manuallyDisconnected()).toBe(true);
+  });
+
+  it('stores only a flag in localStorage, with no scan or tenant data', async () => {
+    const { service } = setup();
+    await service.disconnect();
+    expect(localStorage.getItem(RFID_MANUAL_DISCONNECT_KEY)).toBe('1');
+    expect(localStorage.length).toBe(1);
+  });
+
+  it('autoConnect() stays idle while the flag is set, including after a reload', async () => {
+    localStorage.setItem(RFID_MANUAL_DISCONNECT_KEY, '1');
+    const serial = new FakeSerial();
+    const port = new FakePort();
+    serial.granted = [port];
+    const { service } = setup(serial);
+    expect(service.manuallyDisconnected()).toBe(true);
+    await service.autoConnect();
+    serial.emit('connect', port);
+    await flush();
+    expect(service.status()).toBe('disconnected');
+    expect(port.openCalls).toEqual([]);
+  });
+
+  it('either connect button clears the flag, and autoConnect() works again', async () => {
+    for (const via of ['connect', 'connectBluetooth'] as const) {
+      localStorage.setItem(RFID_MANUAL_DISCONNECT_KEY, '1');
+      TestBed.resetTestingModule();
+      const serial = new FakeSerial();
+      serial.ports = [via === 'connect' ? new FakePort() : bluetoothPort()];
+      const { service } = setup(serial);
+      await service[via]();
+      expect(service.manuallyDisconnected()).toBe(false);
+      expect(localStorage.getItem(RFID_MANUAL_DISCONNECT_KEY)).toBeNull();
+      expect(service.status()).toBe('connected');
+      await service.disconnect();
+      await flush();
+    }
+  });
+
+  it('does not set the flag when the service is destroyed', async () => {
+    const serial = new FakeSerial();
+    serial.ports = [new FakePort()];
+    const { service } = setup(serial);
+    await service.connect();
+    TestBed.resetTestingModule();
+    await flush();
+    expect(localStorage.getItem(RFID_MANUAL_DISCONNECT_KEY)).toBeNull();
+    expect(service.manuallyDisconnected()).toBe(false);
+  });
+
+  it('survives a localStorage that throws on every access', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const serial = new FakeSerial();
+    serial.ports = [new FakePort()];
+    const { service } = setup(serial);
+    await service.connect();
+    expect(service.status()).toBe('connected');
+    await service.disconnect();
+    expect(service.status()).toBe('disconnected');
+    expect(service.error()).toBeNull();
+  });
+
+  it('can be reconnected with a connect button after a manual disconnect', async () => {
+    const serial = new FakeSerial();
+    serial.ports = [new FakePort()];
+    const { service } = setup(serial);
+    await service.connect();
+    await service.disconnect();
+    await flush();
+    await service.connect();
+    expect(service.status()).toBe('connected');
   });
 });

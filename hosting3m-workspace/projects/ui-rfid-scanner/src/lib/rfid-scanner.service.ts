@@ -17,6 +17,9 @@ const DEBOUNCE_MS = 1500;
 /** A frame is ~27 bytes; anything longer without a line break is noise and is dropped. */
 const MAX_BUFFER_CHARS = 256;
 
+/** Where the "user disconnected the reader" choice is kept, so a reload does not take the port back. */
+export const RFID_MANUAL_DISCONNECT_KEY = 'ui-rfid-scanner.manual-disconnect';
+
 export type RfidScannerStatus =
   'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
 
@@ -72,6 +75,7 @@ export class RfidScannerService implements OnDestroy {
   );
   private readonly transportState = signal<RfidTransport | null>(null);
   private readonly diagnosticState = signal<RfidScannerDiagnostic | null>(null);
+  private readonly manualState = signal(readManualFlag());
   private readonly scanSubject = new Subject<string>();
 
   readonly status = this.statusState.asReadonly();
@@ -83,6 +87,8 @@ export class RfidScannerService implements OnDestroy {
   readonly transport = computed(() => this.transportState());
   /** Non-fatal diagnostics of the current connection (for example a failed wake-up write). */
   readonly diagnostic = this.diagnosticState.asReadonly();
+  /** True after the user disconnected the reader on purpose; `autoConnect()` then stays idle. */
+  readonly manuallyDisconnected = this.manualState.asReadonly();
   /** Emits every validated 15-digit ISO number read by the reader. */
   readonly scan$: Observable<string> = this.scanSubject.asObservable();
 
@@ -111,7 +117,7 @@ export class RfidScannerService implements OnDestroy {
   ngOnDestroy(): void {
     this.serial?.removeEventListener('connect', this.onSerialConnect);
     this.serial?.removeEventListener('disconnect', this.onSerialDisconnect);
-    void this.disconnect();
+    void this.release();
   }
 
   /** USB cable (CP2102). Must be called from a user gesture (click): the browser asks for the port. */
@@ -129,6 +135,8 @@ export class RfidScannerService implements OnDestroy {
 
   private async connectVia(transport: RfidTransport): Promise<void> {
     if (!this.serial || this.opening || this.statusState() === 'connected') return;
+    // Pressing a connect button is the user taking the reader back.
+    this.setManualFlag(false);
     this.opening = true;
     this.statusState.set('connecting');
     this.errorState.set(null);
@@ -173,7 +181,7 @@ export class RfidScannerService implements OnDestroy {
 
   /** Reuses a port the user already granted; safe to call on app start (no gesture needed). */
   async autoConnect(): Promise<void> {
-    if (!this.serial || this.opening) return;
+    if (!this.serial || this.opening || this.manualState()) return;
     const status = this.statusState();
     if (status === 'connected' || status === 'connecting') return;
     this.opening = true;
@@ -190,8 +198,21 @@ export class RfidScannerService implements OnDestroy {
     }
   }
 
-  /** Stops reading and closes the port; resolves once the port is released. */
+  /**
+   * Manual disconnect: stops reading, closes the port and releases its locks, ending in
+   * `disconnected` with no error. The choice is remembered in localStorage (see
+   * `RFID_MANUAL_DISCONNECT_KEY`) so `autoConnect()` does not re-take the reader after a reload; it
+   * is cleared when the user presses a connect button. Resolves once the port is released.
+   */
   async disconnect(): Promise<void> {
+    this.setManualFlag(true);
+    this.errorState.set(null);
+    await this.release();
+    if (this.statusState() === 'error') this.statusState.set('disconnected');
+  }
+
+  /** Closes the port without touching the manual-disconnect choice (also used on destroy). */
+  private async release(): Promise<void> {
     this.stopRequested = true;
     try {
       await this.reader?.cancel();
@@ -238,6 +259,11 @@ export class RfidScannerService implements OnDestroy {
         // A pending write on a broken stream may refuse to release; nothing else to do.
       }
     }
+  }
+
+  private setManualFlag(value: boolean): void {
+    this.manualState.set(value);
+    writeManualFlag(value);
   }
 
   private async readLoop(port: SerialPortLike): Promise<void> {
@@ -333,6 +359,23 @@ export class RfidScannerService implements OnDestroy {
     this.errorState.set(portInfo ? { code, message, portInfo } : { code, message });
     // A dismissed chooser is not a fault of the scanner: keep it ready to try again.
     this.statusState.set(code === 'no-port-selected' ? 'disconnected' : 'error');
+  }
+}
+
+function readManualFlag(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(RFID_MANUAL_DISCONNECT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeManualFlag(value: boolean): void {
+  try {
+    if (value) globalThis.localStorage?.setItem(RFID_MANUAL_DISCONNECT_KEY, '1');
+    else globalThis.localStorage?.removeItem(RFID_MANUAL_DISCONNECT_KEY);
+  } catch {
+    // Storage unavailable or blocked: the choice then only lasts for this page load.
   }
 }
 

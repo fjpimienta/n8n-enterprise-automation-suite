@@ -72,6 +72,12 @@
                 }
             </span>
             }
+            @if (scanner.status() === 'connected' && scanner.disconnect) {
+            <span class="rfid-actions">
+                <button type="button" class="btn-rfid" data-testid="rfid-disconnect"
+                    (click)="disconnectReader()">Desconectar lector</button>
+            </span>
+            }
         </div>
         }
         <div class="input-group">

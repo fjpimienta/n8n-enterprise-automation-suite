@@ -1,7 +1,7 @@
 /*
  * Public API Surface of ui-rfid-scanner
  */
-export { RfidScannerService } from './lib/rfid-scanner.service';
+export { RFID_MANUAL_DISCONNECT_KEY, RfidScannerService } from './lib/rfid-scanner.service';
 export type {
   RfidScannerDiagnostic,
   RfidScannerError,

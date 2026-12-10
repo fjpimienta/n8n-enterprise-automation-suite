@@ -270,6 +270,11 @@ Chrome 158 on Android 15, V8-BT2 over Bluetooth SPP:
 - **Auto-reconnect worked:** after a force-stop and reopen the ERP reconnected the reader through
   `getPorts()`. This answers item 5 of 7.3 for the phone browser tab/PWA that was tested.
 - **`getInfo()`:** not captured in the report. Still read `error().portInfo` / `diagnostic().portInfo`.
+- **No way to release the reader:** the chat had no disconnect and the PWA kept the port open, blocking
+  other apps. Added `disconnect()` and a "Desconectar lector" button; the choice is kept in
+  `localStorage` (`ui-rfid-scanner.manual-disconnect`) so `autoConnect()` does not re-take the port after
+  a reload. Limits: per profile and origin, lost if site data is cleared, and best effort if storage is
+  blocked. Pressing either connect button clears it.
 
 ### 7.3 NOT verified (needs the real phone and the V8-BT2)
 

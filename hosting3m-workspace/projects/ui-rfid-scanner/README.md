@@ -12,11 +12,11 @@ companies, animals or tenants. Isolation by `id_company` is the job of the host 
 
 | Export | Purpose |
 |---|---|
-| `RfidScannerService` | `status`, `error`, `isSupported`, `isConnected`, `transport` (`'usb' \| 'bluetooth' \| null`) signals; `scan$`; `connect()` (USB), `connectBluetooth()` (SPP), `autoConnect()`, `disconnect()`, `diagnostic` |
+| `RfidScannerService` | `status`, `error`, `isSupported`, `isConnected`, `transport` (`'usb' \| 'bluetooth' \| null`) signals; `scan$`; `connect()` (USB), `connectBluetooth()` (SPP), `autoConnect()`, `disconnect()` (manual: remembers the choice), `manuallyDisconnected`, `diagnostic` |
 | `RfidInputDirective` (`libRfidInput`) | Fills a focused `<input>`/`<textarea>`; `libRfidInputMode="replace" \| "insert"` |
 | `rfidIso15Validator` | Reactive-forms validator: empty or exactly 15 digits (`{ rfidIso15: true }`) |
 | `parseFdxbFrame`, `decodeFdxbHexToIso15`, `isValidIso15` | Pure frame helpers |
-| `RFID_BLUETOOTH_WAKE_BYTES` | The only bytes ever written (CR+LF, Bluetooth only) |
+| `RFID_BLUETOOTH_WAKE_BYTES`, `RFID_MANUAL_DISCONNECT_KEY` | The only bytes ever written (CR+LF, Bluetooth only) and the localStorage key of the manual-disconnect flag |
 | `RFID_SERIAL` | Injection token for `navigator.serial` (override it in tests) |
 
 Frames: `UFDXB 900 255004141903*42FB\r` (USB) and the legacy `UFDXB 8001E13B5F6E694F` both resolve to
@@ -76,3 +76,13 @@ States: `unsupported` · `disconnected` · `connecting` · `connected` · `error
   prefix, leading garbage and a duplicate inside the 1.5 s debounce window.
 - **Reconnect:** after a force-stop and reopen, the ERP reconnected the Bluetooth reader through
   `getPorts()` without a gesture.
+
+## Manual disconnect
+
+`disconnect()` cancels the reader, closes the port, releases the locks and ends in `disconnected` with **no
+error**. Because the chat kept the port open and blocked other apps, it also stores a flag in
+`localStorage` (`ui-rfid-scanner.manual-disconnect` = `1`; no tenant, user or scan data) so `autoConnect()`
+(including the serial `connect` event) stays idle after a reload. Pressing either connect button clears it.
+Limits: it is per browser profile and origin (not synced between devices); if storage is blocked the choice
+lasts only for the current page load (every access is in try/catch); a destroyed service does **not** set
+it; clearing site data resets it; a request that the user then cancels still clears it.
