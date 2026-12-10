@@ -7,6 +7,7 @@ import { KpiCardComponent } from '@shared/expenses-ui/kpi-card.component';
 import { formatMoney } from '@shared/expenses-ui/expenses-ui.util';
 import { REFERENCE_PRICE_PER_KG, categoryLabel } from '../../../expenses/livestock-expense.util';
 import { TenantService } from 'core-auth';
+import { RfidInputDirective, rfidIso15Validator } from 'ui-rfid-scanner';
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
 import { isPanelAltaEnabledForTenant } from '../../../panel-livestock.switch';
 import { canUsePanelAlta, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from '../../../panel-livestock.util';
@@ -36,7 +37,7 @@ function assertNever(value: never): never {
 @Component({
   selector: 'app-cattle-detail-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ExpenseModalComponent, KpiCardComponent],
+  imports: [CommonModule, ReactiveFormsModule, ExpenseModalComponent, KpiCardComponent, RfidInputDirective],
   templateUrl: './cattle-detail-modal.component.html',
   styleUrls: ['./cattle-detail-modal.component.scss']
 })
@@ -102,7 +103,7 @@ export class CattleDetailModalComponent implements OnInit {
   public altaForm: FormGroup = this.fb.group({
     rfid_siniiga: ['S/N', [Validators.required]], // Por defecto S/N
     numero_fuego: [''], // 🐂 NUEVO: Número interno o de fierro
-    electronic_rfid: ['', [Validators.minLength(15)]],
+    electronic_rfid: ['', [rfidIso15Validator]],
     business_model: ['CRIA', Validators.required],
     category: ['VACA', Validators.required],
     current_status: ['ACTIVO', Validators.required],
@@ -136,7 +137,7 @@ export class CattleDetailModalComponent implements OnInit {
   public editForm: FormGroup = this.fb.group({
     rfid_siniiga: ['', Validators.required],
     numero_fuego: [''],
-    electronic_rfid: ['', [Validators.minLength(15)]],
+    electronic_rfid: ['', [rfidIso15Validator]],
     business_model: ['CRIA', Validators.required],
     category: ['VACA', Validators.required],
     current_status: ['ACTIVO', Validators.required],
@@ -179,7 +180,7 @@ export class CattleDetailModalComponent implements OnInit {
     business_model: ['CRIA'],
     ear_tag: [''], // empty = no tag (the old 'S/N' literal is not sent)
     fire_number: [''],
-    electronic_rfid: [''],
+    electronic_rfid: ['', [rfidIso15Validator]],
     weight_kg: [''],
     birth_date: [todayInMexicoCity()],
     origin_upp: [''],
@@ -304,6 +305,10 @@ export class CattleDetailModalComponent implements OnInit {
     const weightError = validatePanelWeight(this.panelForm.getRawValue().weight_kg);
     if (weightError) {
       this.fieldErrors.set({ weight_kg: weightError });
+      return;
+    }
+    if (this.panelForm.get('electronic_rfid')?.invalid) {
+      this.fieldErrors.set({ electronic_rfid: 'El chip electrónico debe tener exactamente 15 dígitos.' });
       return;
     }
 

@@ -146,6 +146,41 @@ describe('CattleDetailModalComponent — ALTA', () => {
       expect(tid('panel-weight-error')?.textContent).toContain('El peso debe ser un número');
       expect(window.alert).not.toHaveBeenCalled();
     });
+
+    it.each(['90025500414190', '9002550041419031', '90025500414190x'])(
+      'refuses a chip that is not exactly 15 digits (%s) without calling the SP',
+      async (chip) => {
+        create();
+        component.panelForm.patchValue({ electronic_rfid: chip });
+        await component.review();
+        expect(api.registerLivestockPanel).not.toHaveBeenCalled();
+        expect(component.phase()).toBe('editing');
+        expect(component.fieldError('electronic_rfid')).toContain('15 dígitos');
+      },
+    );
+
+    it('accepts an empty chip and a 15-digit chip', async () => {
+      create();
+      api.registerLivestockPanel.mockResolvedValue(PREVIEW);
+      await component.review();
+      expect(api.registerLivestockPanel).toHaveBeenCalledTimes(1);
+      expect(component.panelForm.get('electronic_rfid')?.valid).toBe(true);
+      component.panelForm.patchValue({ electronic_rfid: '900255004141903' });
+      expect(component.panelForm.get('electronic_rfid')?.valid).toBe(true);
+    });
+
+    it('validates the chip of the legacy create and edit forms as exactly 15 digits', () => {
+      create();
+      for (const form of [component.altaForm, component.editForm]) {
+        const chip = form.get('electronic_rfid')!;
+        chip.setValue('9002550041419031');
+        expect(chip.errors).toEqual({ rfidIso15: true });
+        chip.setValue('900255004141903');
+        expect(chip.errors).toBeNull();
+        chip.setValue('');
+        expect(chip.errors).toBeNull();
+      }
+    });
   });
 
   describe('status handling', () => {

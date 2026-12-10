@@ -47,8 +47,7 @@ export function applyScan(
   standalone: true,
 })
 export class RfidInputDirective {
-  private readonly element =
-    inject<ElementRef<HTMLInputElement | HTMLTextAreaElement>>(ElementRef);
+  private readonly element = inject<ElementRef<HTMLInputElement | HTMLTextAreaElement>>(ElementRef);
   private readonly scanner = inject(RfidScannerService);
 
   /** Set to false to accept scans even when the input is not focused. */

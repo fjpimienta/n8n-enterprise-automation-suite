@@ -26,7 +26,10 @@ export interface SerialLike {
     filters: Array<{ usbVendorId: number; usbProductId?: number }>;
   }): Promise<SerialPortLike>;
   getPorts(): Promise<SerialPortLike[]>;
-  addEventListener(type: 'connect' | 'disconnect', listener: (event: SerialEventLike) => void): void;
+  addEventListener(
+    type: 'connect' | 'disconnect',
+    listener: (event: SerialEventLike) => void,
+  ): void;
   removeEventListener(
     type: 'connect' | 'disconnect',
     listener: (event: SerialEventLike) => void,

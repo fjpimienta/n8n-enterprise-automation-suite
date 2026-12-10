@@ -1,4 +1,9 @@
-import { SerialEventLike, SerialLike, SerialPortInfoLike, SerialPortLike } from '../rfid-serial.types';
+import {
+  SerialEventLike,
+  SerialLike,
+  SerialPortInfoLike,
+  SerialPortLike,
+} from '../rfid-serial.types';
 
 /** A fake Web Serial port whose incoming bytes are pushed by the test. */
 export class FakePort implements SerialPortLike {
@@ -9,7 +14,9 @@ export class FakePort implements SerialPortLike {
   private controller: ReadableStreamDefaultController<Uint8Array> | null = null;
   private readonly encoder = new TextEncoder();
 
-  constructor(private readonly info: SerialPortInfoLike = { usbVendorId: 0x10c4, usbProductId: 0xea60 }) {}
+  constructor(
+    private readonly info: SerialPortInfoLike = { usbVendorId: 0x10c4, usbProductId: 0xea60 },
+  ) {}
 
   getInfo(): SerialPortInfoLike {
     return this.info;

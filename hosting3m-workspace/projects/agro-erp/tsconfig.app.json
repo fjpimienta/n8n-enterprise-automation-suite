@@ -8,6 +8,9 @@
       "ui-chat": [
         "projects/ui-chat/src/public-api.ts"
       ],
+      "ui-rfid-scanner": [
+        "projects/ui-rfid-scanner/src/public-api.ts"
+      ],
       "ui-pdf-export": [
         "projects/ui-pdf-export/src/public-api.ts"
       ],

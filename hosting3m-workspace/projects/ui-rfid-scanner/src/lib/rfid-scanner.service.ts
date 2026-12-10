@@ -14,11 +14,7 @@ const DEBOUNCE_MS = 1500;
 const MAX_BUFFER_CHARS = 256;
 
 export type RfidScannerStatus =
-  | 'unsupported'
-  | 'disconnected'
-  | 'connecting'
-  | 'connected'
-  | 'error';
+  'unsupported' | 'disconnected' | 'connecting' | 'connected' | 'error';
 
 export type RfidScannerErrorCode =
   | 'unsupported'

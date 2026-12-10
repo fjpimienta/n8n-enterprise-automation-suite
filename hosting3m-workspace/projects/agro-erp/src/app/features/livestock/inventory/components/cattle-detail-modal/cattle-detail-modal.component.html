@@ -153,7 +153,7 @@
                             </div>
                             <div class="col-md-4 col-12 mb-3">
                                 <label class="form-label">Chip RFID (15 dígitos)</label>
-                                <input type="text" class="form-control font-monospace" [class.is-invalid]="!!fieldError('electronic_rfid')" formControlName="electronic_rfid" placeholder="Ej. 984000123456789">
+                                <input type="text" class="form-control font-monospace" [class.is-invalid]="!!fieldError('electronic_rfid')" libRfidInput formControlName="electronic_rfid" placeholder="Ej. 984000123456789">
                                 @if (fieldError('electronic_rfid'); as msg) { <div class="invalid-feedback d-block">{{ msg }}</div> }
                             </div>
                         </div>
@@ -217,9 +217,9 @@
                                 </label>
                                 <input type="text" class="form-control font-monospace"
                                     [class.is-invalid]="altaForm.get('electronic_rfid')?.invalid && altaForm.get('electronic_rfid')?.touched"
-                                    formControlName="electronic_rfid" placeholder="Ej. 984000123456789">
+                                    libRfidInput formControlName="electronic_rfid" placeholder="Ej. 984000123456789">
 
-                                @if (altaForm.get('electronic_rfid')?.errors?.['minlength']) {
+                                @if (altaForm.get('electronic_rfid')?.errors?.['rfidIso15']) {
                                 <div class="invalid-feedback">El chip electrónico debe tener exactamente 15 dígitos.
                                 </div>
                                 }
@@ -362,8 +362,8 @@
                             <label class="form-label text-muted">Chip RFID (15 dig)</label>
                             <input type="text" class="form-control font-monospace"
                                 [class.is-invalid]="editForm.get('electronic_rfid')?.invalid && editForm.get('electronic_rfid')?.touched"
-                                formControlName="electronic_rfid" placeholder="Ej. 984000123456789">
-                            @if (editForm.get('electronic_rfid')?.errors?.['minlength']) {
+                                libRfidInput formControlName="electronic_rfid" placeholder="Ej. 984000123456789">
+                            @if (editForm.get('electronic_rfid')?.errors?.['rfidIso15']) {
                             <div class="invalid-feedback">El chip debe tener exactamente 15 dígitos.</div>
                             }
                         </div>
