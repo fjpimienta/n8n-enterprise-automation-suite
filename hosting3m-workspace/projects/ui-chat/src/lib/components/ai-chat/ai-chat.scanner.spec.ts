@@ -78,6 +78,49 @@ describe('AiChatComponent RFID reader', () => {
     expect(el.querySelector('[data-testid=rfid-status]')?.textContent).toContain('conectado');
   });
 
+  it.each([
+    ['connected', '✔'],
+    ['connecting', '…'],
+    ['disconnected', '○'],
+    ['unsupported', '⚠'],
+    ['error', '⚠'],
+  ] as const)('shows a non-color cue for %s (icon %s) and exposes the state', (status, icon) => {
+    const scanner = new FakeScanner();
+    const { fixture } = create(scanner);
+    scanner.status.set(status);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const iconEl = el.querySelector('.rfid-icon') as HTMLElement;
+    expect(iconEl.textContent?.trim()).toBe(icon);
+    expect(iconEl.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.rfid-text')?.getAttribute('data-state')).toBe(status);
+  });
+
+  it('prefixes errors with the word "Error" so they are not conveyed by color alone', () => {
+    const scanner = new FakeScanner();
+    const { fixture } = create(scanner);
+    scanner.status.set('error');
+    scanner.error.set({ code: 'port-busy', message: 'busy' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.rfid-text')?.textContent?.trim()).toMatch(/^Error: /);
+    scanner.status.set('disconnected');
+    scanner.error.set(null);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.rfid-text')?.textContent?.trim()).not.toMatch(/^Error/);
+  });
+
+  it('keeps the connect button a real, focusable button with a text label', () => {
+    const scanner = new FakeScanner();
+    const { fixture } = create(scanner);
+    const btn = fixture.nativeElement.querySelector('.btn-rfid') as HTMLButtonElement;
+    expect(btn.tagName).toBe('BUTTON');
+    expect(btn.type).toBe('button');
+    expect(btn.tabIndex).toBe(0);
+    expect(btn.textContent?.trim()).toBe('Conectar lector');
+    btn.focus();
+    expect(document.activeElement).toBe(btn);
+  });
+
   it('connect button calls connect() from the click', () => {
     const scanner = new FakeScanner();
     const { fixture } = create(scanner);

@@ -364,32 +364,50 @@
     align-items: center;
     gap: 6px;
     padding: 4px 2px 6px;
-    font-size: 0.75rem;
-    color: #64748b;
+    font-size: 0.8125rem;
+    /* slate-700 on white: 10.4:1 */
+    color: #334155;
 }
 
-.rfid-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #94a3b8;
+.rfid-icon {
     flex: none;
+    font-weight: 700;
+    line-height: 1;
 }
 
-.rfid-dot.on {
-    background: #2fb344;
+/* Text colors on white: green 7.1:1, red 8.2:1, both AA; the icon shape and text also carry the state. */
+.rfid-icon[data-state='connected'],
+.rfid-text[data-state='connected'] {
+    color: #166534;
 }
 
-.rfid-dot.err {
-    background: #d63939;
+.rfid-icon[data-state='error'],
+.rfid-text[data-state='error'] {
+    color: #9b1c1c;
+}
+
+.rfid-text[data-state='error'] {
+    font-weight: 600;
 }
 
 .btn-rfid {
     margin-left: auto;
-    border: 1px solid #cbd5e1;
-    background: white;
+    /* #206bc4 on white: 5.3:1 for text, well over 3:1 for the boundary */
+    border: 1.5px solid #206bc4;
+    background: #ffffff;
+    color: #206bc4;
     border-radius: 6px;
-    padding: 2px 8px;
-    font-size: 0.75rem;
+    padding: 3px 10px;
+    font-size: 0.8125rem;
+    font-weight: 600;
     cursor: pointer;
+}
+
+.btn-rfid:hover {
+    background: #eaf2fb;
+}
+
+.btn-rfid:focus-visible {
+    outline: 2px solid #206bc4;
+    outline-offset: 2px;
 }

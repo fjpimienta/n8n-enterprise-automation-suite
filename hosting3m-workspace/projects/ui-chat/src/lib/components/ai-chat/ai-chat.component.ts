@@ -56,6 +56,18 @@ export class AiChatComponent implements OnDestroy {
     }
   });
 
+  /** Shape + text cue so the state never depends on color alone (WCAG 1.4.1). */
+  readonly scannerIcon = computed(() => {
+    switch (this.scanner?.status()) {
+      case 'connected': return '✔';
+      case 'connecting': return '…';
+      case 'error':
+      case 'unsupported': return '⚠';
+      default: return '○';
+    }
+  });
+  readonly scannerPrefix = computed(() => (this.scanner?.status() === 'error' ? 'Error: ' : ''));
+
   constructor() {
     this.scanner?.scan$.pipe(takeUntilDestroyed()).subscribe((tag) => this.onScan(tag));
     // Reuses a reader the user already granted; harmless when there is none (needs no gesture).

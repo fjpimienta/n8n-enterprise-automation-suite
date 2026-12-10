@@ -61,9 +61,8 @@
         }
         @if (scanner) {
         <div class="rfid-bar" role="status" data-testid="rfid-status">
-            <span class="rfid-dot" [class.on]="scanner.status() === 'connected'"
-                [class.err]="scanner.status() === 'error'"></span>
-            <span class="rfid-text">{{ scannerText() }}</span>
+            <span class="rfid-icon" aria-hidden="true" [attr.data-state]="scanner.status()">{{ scannerIcon() }}</span>
+            <span class="rfid-text" [attr.data-state]="scanner.status()">{{ scannerPrefix() }}{{ scannerText() }}</span>
             @if (scanner.status() === 'disconnected' || scanner.status() === 'error') {
             <button type="button" class="btn-rfid" (click)="connectReader()">Conectar lector</button>
             }
