@@ -12,7 +12,7 @@ companies, animals or tenants. Isolation by `id_company` is the job of the host 
 
 | Export | Purpose |
 |---|---|
-| `RfidScannerService` | `status`, `error`, `isSupported`, `isConnected`, `transport` (`'usb' \| 'bluetooth' \| null`) signals; `scan$`; `connect()` (USB), `connectBluetooth()` (SPP), `autoConnect()`, `disconnect()` (manual: remembers the choice), `manuallyDisconnected`, `diagnostic` |
+| `RfidScannerService` | `status`, `error`, `isSupported`, `isConnected`, `transport` (`'usb' \| 'bluetooth' \| null`) signals; `scan$`; `connect()` (USB), `connectBluetooth()` (SPP), `autoConnect()`, `disconnect()` (manual: remembers the choice), `manuallyDisconnected`, `diagnostic` (`wakeWriteFailure`, `nudges`, `portInfo`) |
 | `RfidInputDirective` (`libRfidInput`) | Fills a focused `<input>`/`<textarea>`; `libRfidInputMode="replace" \| "insert"` |
 | `rfidIso15Validator` | Reactive-forms validator: empty or exactly 15 digits (`{ rfidIso15: true }`) |
 | `parseFdxbFrame`, `decodeFdxbHexToIso15`, `isValidIso15` | Pure frame helpers |
@@ -76,6 +76,28 @@ States: `unsupported` · `disconnected` · `connecting` · `connected` · `error
   prefix, leading garbage and a duplicate inside the 1.5 s debounce window.
 - **Reconnect:** after a force-stop and reopen, the ERP reconnected the Bluetooth reader through
   `getPorts()` without a gesture.
+
+## Bluetooth nudge for an incomplete frame
+
+Field log (real phone, V8-BT2 over SPP): the single CR+LF after opening is **not enough**. A scan about
+25-30 s later delivered only `U`; the rest stayed in the reader until the host wrote again. While held, a
+second scan produced no bytes at all; after the next write, the rest of frame 1 and all of frame 2
+arrived together 0.4-0.9 s later. A CR+LF written a few seconds before a scan made it arrive complete.
+**Hypothesis (unconfirmed):** the link idles and any host write releases the queued data.
+
+So, on the Bluetooth transport only: when the receive buffer tail is an incomplete frame (starts like
+`U` / `UFDXB` but has no terminator) and nothing completes it within `RFID_BLUETOOTH_NUDGE_DELAY_MS`
+(150 ms), the service writes `RFID_BLUETOOTH_WAKE_BYTES` (CR+LF, nothing else). It retries up to
+`RFID_BLUETOOTH_NUDGE_MAX_ATTEMPTS` (3) times, `RFID_BLUETOOTH_NUDGE_RETRY_MS` (300 ms) apart, per
+incomplete frame, then stops. The count and timer reset when the frame completes or the buffer is
+cleared; the timer is cancelled on `disconnect()`, destroy, a read error and port close. Never on USB,
+never with an empty buffer. A failed write never fails the connection or sets `error()`; it goes to
+`diagnostic()` and one `console.debug` line per connection. `diagnostic().nudges` counts the nudges of
+this connection (`diagnostic()` stays `null` while it is 0 and nothing failed).
+The one-time CR+LF after opening is **kept**: nothing in the log shows it hurts, and a scan within a few
+seconds of connecting still benefits from it.
+Known side effect: the field release latency (0.4-0.9 s) is longer than the 300 ms retry, so one
+successful nudge is usually followed by one or two redundant CR+LF before the data arrives.
 
 ## Manual disconnect
 

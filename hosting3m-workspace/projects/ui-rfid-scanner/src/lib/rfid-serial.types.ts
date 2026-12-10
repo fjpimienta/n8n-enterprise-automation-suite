@@ -21,6 +21,19 @@ export const RFID_BAUD_RATE = 9600;
  */
 export const RFID_BLUETOOTH_WAKE_BYTES: Readonly<Uint8Array> = new Uint8Array([0x0d, 0x0a]);
 
+/**
+ * Reactive "nudge" for a Bluetooth reader that holds back the rest of a frame. Field evidence: a scan
+ * about 25-30 s after the last host write delivered only "U"; the rest arrived 0.4-0.9 s after the next
+ * host write. When the receive buffer holds an incomplete frame and nothing completes it within
+ * `RFID_BLUETOOTH_NUDGE_DELAY_MS`, the same `RFID_BLUETOOTH_WAKE_BYTES` are written again.
+ * The cause (a link that idles, hypothesis, unconfirmed) and the right values are not verified.
+ */
+export const RFID_BLUETOOTH_NUDGE_DELAY_MS = 150;
+/** Most nudges per incomplete frame; after that the service stops writing until the frame completes. */
+export const RFID_BLUETOOTH_NUDGE_MAX_ATTEMPTS = 3;
+/** Pause between one nudge and the next retry for the same incomplete frame. */
+export const RFID_BLUETOOTH_NUDGE_RETRY_MS = 300;
+
 /** How the reader is attached. */
 export type RfidTransport = 'usb' | 'bluetooth';
 
