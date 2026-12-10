@@ -5,6 +5,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### RFID ear-tag reader (V8-BT2, USB, Web Serial)
+
+* New shared library `ui-rfid-scanner` (Web Serial service, `libRfidInput` directive, `rfidIso15Validator`, frame parser). Domain-agnostic: no tenant or backend logic.
+* `ui-chat`: optional `CHAT_SCANNER_TOKEN`; status line, "Conectar lector" button and scan-to-draft (never auto-sends). No new request fields. `agro-erp` provides it in `app.config.ts`.
+* `cattle-detail-modal`: the three `electronic_rfid` fields accept scans and validate exactly 15 digits (was `minLength(15)`).
+* Frontend only: no database, n8n or gateway change, so no deployment runbook is needed. Feasibility, sources and the physical Android test checklist: `docs/rfid-feasibility.md`.
+
 ### Palm expense invoices: confirm registers exactly the last preview (migration 120)
 
 * Incident: the palm chat previewed a voucher with the category only and then called the register tool with extra or different arguments copied from the summary; `sp_agri_expense_invoice_confirm` (111) compared their hash with the stored one, answered `preview_required`, and the agent printed text instead of previewing again (draft in company 7). The agent can no longer cause a mismatch.

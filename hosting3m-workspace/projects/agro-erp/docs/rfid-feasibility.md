@@ -146,16 +146,36 @@ ROLLBACK;
   900 (900 is a shared code) so a real-country prefix such as 484 (Mexico) is legitimate;
   review hits manually.
 
-## 5. Decisions needed before coding
+## 5. Decisions (answered by the owner, 2026-12-09) and what was built
 
-- **D1 Tarball:** `ui-rfid-scanner.tar.gz` is not in the repo, home, or Downloads; I cannot review the draft.
-- **D2 Tenant in `ui-chat` body:** today the client also sends `tenant_id` in the body. For the scanned tag I would
-  send **only the tag text** as the chat message and rely on the existing header + token check, adding no
-  body field. Should I also remove the legacy body `tenant_id`? That touches an existing contract
-  and the n8n flow, so I would not unless you ask.
-- **D3 Where the tag goes in the chat:** fill the input for the user to review and send (safer, my default), or auto-send.
-- **D4 `electronic_rfid` validation:** forms currently use `minLength(15)`; I would change to a
-  `^\d{15}$` validator only on fields the directive is attached to.
+- **D1 Tarball:** found in `~/Descargas/`; reviewed and adapted (see "Draft review" below).
+- **D2 Tenant:** the scan sends **only the tag text**. `ui-chat` keeps its existing request contract
+  (`chatInput`, `sessionId`, `tenant_id` from `TenantService`) and the workflow keeps deciding the company from the
+  `x-tenant-id` header against the user's membership. Nothing was added to the payload and the legacy body
+  `tenant_id` was not touched (a test pins the request keys).
+- **D3 Chat behaviour:** the scan fills the draft; it never sends it.
+- **D4 Validation:** exactly 15 digits through `rfidIso15Validator` on the three `electronic_rfid` fields of
+  `cattle-detail-modal` (create/alta, edit, and the panel form, which also checks it before calling the SP).
+- **Scope (no answer given, default applied):** Web Serial on desktop now, behind the `RFID_SERIAL` token. No WebUSB
+  transport was written; it is the next step only if the Android test (section 6) finds no port.
+- Residual risk: an existing animal whose stored chip is not 15 digits can no longer be saved from the edit form until
+  the chip is fixed. Run the production query in section 4 first.
+- There is no ESLint config in the workspace, so "lint" means the strict TypeScript/Angular build plus Prettier.
+
+### Draft review (what changed from `ui-rfid-scanner.tar.gz`)
+
+- Frame parser: the decimal frame accepted a 12-digit ID followed by more digits (truncating it); it now rejects it.
+  Tests added for the shared `900` prefix, leading zeros and the old bit-reversed result. The `*42FB` checksum is not
+  verified (undocumented).
+- Service: unplugging the cable surfaced as a generic error; there are now explicit codes
+  (`unsupported`, `permission-denied`, `no-port-selected`, `port-busy`, `device-unplugged`, `read-failed`).
+  `autoConnect` now ignores other granted serial devices (filters by `10c4:ea60`); it also reacts to the serial
+  `disconnect` event; `disconnect()` waits for the port to close; the line buffer is capped; a second `connect()`
+  while connecting or connected is ignored; the serial API comes from the `RFID_SERIAL` token so tests use a fake port.
+- Directive: it previously overwrote any field; it now skips disabled and read-only inputs, validates the 15 digits
+  again, and has an `insert` mode. The selector uses the workspace `lib` prefix (`libRfidInput`).
+- `ui-chat` does not import the scanner library: it exposes an optional `CHAT_SCANNER_TOKEN` and the host binds
+  `RfidScannerService` to it in `app.config.ts`.
 
 ## 6. Physical test checklist (Android phone + real reader)
 
