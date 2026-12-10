@@ -11,6 +11,11 @@ export class FakePort implements SerialPortLike {
   openCalls: Array<{ baudRate: number }> = [];
   closed = false;
   forgotten = false;
+  /** Bytes the service wrote to the port. */
+  written: number[][] = [];
+  failWriteWith: Error | null = null;
+  withWritable = true;
+  writable: WritableStream<Uint8Array> | null = null;
   failOpenWith: Error | null = null;
   private controller: ReadableStreamDefaultController<Uint8Array> | null = null;
   private readonly encoder = new TextEncoder();
@@ -27,6 +32,14 @@ export class FakePort implements SerialPortLike {
     if (this.failOpenWith) throw this.failOpenWith;
     this.openCalls.push(options);
     this.closed = false;
+    this.writable = this.withWritable
+      ? new WritableStream<Uint8Array>({
+          write: (chunk) => {
+            if (this.failWriteWith) throw this.failWriteWith;
+            this.written.push([...chunk]);
+          },
+        })
+      : null;
     this.readable = new ReadableStream<Uint8Array>({
       start: (controller) => {
         this.controller = controller;
@@ -41,6 +54,7 @@ export class FakePort implements SerialPortLike {
   async close(): Promise<void> {
     this.closed = true;
     this.readable = null;
+    this.writable = null;
   }
 
   /** Emits text as if the reader had sent it. */

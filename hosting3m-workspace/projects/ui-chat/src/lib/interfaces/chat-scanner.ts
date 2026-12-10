@@ -27,6 +27,16 @@ export interface ChatScanner {
    * next to the first one. Needs a user gesture too.
    */
   connectBluetooth?(): Promise<void>;
+  /**
+   * Optional manual disconnect. When present, the chat shows a "Desconectar lector" action while the
+   * reader is connected. It must end in `disconnected` without an error.
+   */
+  disconnect?(): Promise<void>;
+  /**
+   * Optional: true after the user disconnected the reader on purpose, so the chat shows a neutral
+   * text instead of the generic "no reader" one.
+   */
+  readonly manuallyDisconnected?: Signal<boolean>;
   /** Reuses an already granted device; no gesture needed. */
   autoConnect(): Promise<void>;
 }

@@ -3,6 +3,7 @@ import {
   EnvironmentInjector,
   createComponent,
   provideZonelessChangeDetection,
+  Signal,
   signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -22,6 +23,8 @@ class FakeScanner implements ChatScanner {
   readonly scan$ = new Subject<string>();
   connect = vi.fn(async () => undefined);
   connectBluetooth: (() => Promise<void>) | undefined = vi.fn(async () => undefined);
+  disconnect: (() => Promise<void>) | undefined = vi.fn(async () => undefined);
+  manuallyDisconnected: Signal<boolean> | undefined = signal(false);
   autoConnect = vi.fn(async () => undefined);
 }
 
@@ -50,6 +53,9 @@ function create(scanner: FakeScanner | null) {
   return { fixture, cmp: fixture.componentInstance, http: TestBed.inject(HttpTestingController) };
 }
 
+/** The connect actions; the disconnect action has its own test id. */
+const CONNECT_BUTTONS = '.btn-rfid:not([data-testid="rfid-disconnect"])';
+
 const TAG = '900255004141903';
 
 describe('AiChatComponent RFID reader', () => {
@@ -75,7 +81,7 @@ describe('AiChatComponent RFID reader', () => {
 
     scanner.status.set('connected');
     fixture.detectChanges();
-    expect(el.querySelector('.btn-rfid')).toBeNull();
+    expect(el.querySelector(CONNECT_BUTTONS)).toBeNull();
     expect(el.querySelector('[data-testid=rfid-status]')?.textContent).toContain('conectado');
   });
 
@@ -166,8 +172,52 @@ describe('AiChatComponent RFID reader', () => {
     for (const status of ['connected', 'connecting', 'unsupported'] as const) {
       scanner.status.set(status);
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.btn-rfid')).toBeNull();
+      expect(fixture.nativeElement.querySelector(CONNECT_BUTTONS)).toBeNull();
     }
+  });
+
+  it('shows "Desconectar lector" only while connected and only if the host offers disconnect()', () => {
+    const scanner = new FakeScanner();
+    const { fixture } = create(scanner);
+    const button = () =>
+      fixture.nativeElement.querySelector('[data-testid=rfid-disconnect]') as HTMLButtonElement | null;
+    expect(button()).toBeNull();
+    for (const status of ['connecting', 'error', 'unsupported'] as const) {
+      scanner.status.set(status);
+      fixture.detectChanges();
+      expect(button()).toBeNull();
+    }
+    scanner.status.set('connected');
+    fixture.detectChanges();
+    expect(button()?.tagName).toBe('BUTTON');
+    expect(button()?.type).toBe('button');
+    expect(button()?.textContent?.trim()).toBe('Desconectar lector');
+
+    const bare = new FakeScanner();
+    bare.disconnect = undefined;
+    bare.status.set('connected');
+    TestBed.resetTestingModule();
+    const other = create(bare);
+    expect(other.fixture.nativeElement.querySelector('[data-testid=rfid-disconnect]')).toBeNull();
+  });
+
+  it('the disconnect button calls disconnect() from the click', () => {
+    const scanner = new FakeScanner();
+    scanner.status.set('connected');
+    const { fixture } = create(scanner);
+    (fixture.nativeElement.querySelector('[data-testid=rfid-disconnect]') as HTMLButtonElement).click();
+    expect(scanner.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a neutral, non-error text after a manual disconnect and offers both connect buttons', () => {
+    const scanner = new FakeScanner();
+    scanner.manuallyDisconnected = signal(true);
+    const { fixture } = create(scanner);
+    const bar = fixture.nativeElement.querySelector('[data-testid=rfid-status]') as HTMLElement;
+    expect(bar.textContent).toContain('Lector desconectado. Usa un botón para volver a conectarlo.');
+    expect(bar.textContent).not.toContain('Error');
+    expect(bar.querySelector('.rfid-text')?.getAttribute('data-state')).toBe('disconnected');
+    expect(bar.querySelectorAll('button').length).toBe(2);
   });
 
   it('connect button calls connect() from the click', () => {
