@@ -1,12 +1,13 @@
 import { Component, inject, Input, Output, EventEmitter, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ValidatorFn, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CattleApiService } from '@core/services/cattle-api.service';
 import { ExpenseModalComponent } from '../../../expenses/components/expense-modal/expense-modal.component';
 import { KpiCardComponent } from '@shared/expenses-ui/kpi-card.component';
 import { formatMoney } from '@shared/expenses-ui/expenses-ui.util';
 import { REFERENCE_PRICE_PER_KG, categoryLabel } from '../../../expenses/livestock-expense.util';
 import { TenantService } from 'core-auth';
+import { RfidInputDirective, isValidIso15, rfidIso15Validator } from 'ui-rfid-scanner';
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
 import { isPanelAltaEnabledForTenant } from '../../../panel-livestock.switch';
 import { canUsePanelAlta, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from '../../../panel-livestock.util';
@@ -27,16 +28,25 @@ export const PANEL_FORBIDDEN_MESSAGE = 'Tu rol no permite dar de alta animales.'
 export const PANEL_NO_TENANT_MESSAGE = 'No hay un rancho activo claro. Selecciona la empresa en la que vas a registrar el animal.';
 export const PANEL_UNCERTAIN_SAVE_MESSAGE =
   'No pudimos confirmar si el animal se guardó. Revisa la lista de ganado antes de volver a intentarlo.';
+/** Shown for any unique violation of the create/edit save; never carries gateway text or a constraint name. */
+export const DUPLICATE_IDENTIFIER_MESSAGE =
+  'Ese identificador ya está registrado. Revisa el número o consulta a un administrador.';
 export const PANEL_SAVED_MESSAGE = 'Animal registrado.';
 
 function assertNever(value: never): never {
   throw new Error(`Estado no manejado del alta de ganado: ${String(value)}`);
 }
 
+/** True for any Postgres unique violation reported by the gateway, whatever the constraint or language. */
+function isUniqueViolationError(error: unknown): boolean {
+  const message = typeof (error as { message?: unknown })?.message === 'string' ? (error as { message: string }).message : '';
+  return /duplicate key|unique constraint/i.test(message);
+}
+
 @Component({
   selector: 'app-cattle-detail-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ExpenseModalComponent, KpiCardComponent],
+  imports: [CommonModule, ReactiveFormsModule, ExpenseModalComponent, KpiCardComponent, RfidInputDirective],
   templateUrl: './cattle-detail-modal.component.html',
   styleUrls: ['./cattle-detail-modal.component.scss']
 })
@@ -102,7 +112,7 @@ export class CattleDetailModalComponent implements OnInit {
   public altaForm: FormGroup = this.fb.group({
     rfid_siniiga: ['S/N', [Validators.required]], // Por defecto S/N
     numero_fuego: [''], // 🐂 NUEVO: Número interno o de fierro
-    electronic_rfid: ['', [Validators.minLength(15)]],
+    electronic_rfid: ['', [rfidIso15Validator]],
     business_model: ['CRIA', Validators.required],
     category: ['VACA', Validators.required],
     current_status: ['ACTIVO', Validators.required],
@@ -133,10 +143,16 @@ export class CattleDetailModalComponent implements OnInit {
     log_date: [this.today, Validators.required]
   });
 
+  /** Chip stored for the animal being edited; a legacy value is only validated once the user changes it. */
+  private storedElectronicRfid = '';
+
+  private readonly editRfidValidator: ValidatorFn = (control) =>
+    control.dirty && control.value !== this.storedElectronicRfid ? rfidIso15Validator(control) : null;
+
   public editForm: FormGroup = this.fb.group({
     rfid_siniiga: ['', Validators.required],
     numero_fuego: [''],
-    electronic_rfid: ['', [Validators.minLength(15)]],
+    electronic_rfid: ['', [this.editRfidValidator]],
     business_model: ['CRIA', Validators.required],
     category: ['VACA', Validators.required],
     current_status: ['ACTIVO', Validators.required],
@@ -179,7 +195,7 @@ export class CattleDetailModalComponent implements OnInit {
     business_model: ['CRIA'],
     ear_tag: [''], // empty = no tag (the old 'S/N' literal is not sent)
     fire_number: [''],
-    electronic_rfid: [''],
+    electronic_rfid: ['', [rfidIso15Validator]],
     weight_kg: [''],
     birth_date: [todayInMexicoCity()],
     origin_upp: [''],
@@ -304,6 +320,10 @@ export class CattleDetailModalComponent implements OnInit {
     const weightError = validatePanelWeight(this.panelForm.getRawValue().weight_kg);
     if (weightError) {
       this.fieldErrors.set({ weight_kg: weightError });
+      return;
+    }
+    if (this.panelForm.get('electronic_rfid')?.invalid) {
+      this.fieldErrors.set({ electronic_rfid: 'El chip electrónico debe tener exactamente 15 dígitos.' });
       return;
     }
 
@@ -461,6 +481,7 @@ export class CattleDetailModalComponent implements OnInit {
       this.loadAnimalCosts();
     }
     if (this.selectedAnimal && this.actionType === 'EDITAR') {
+      this.storedElectronicRfid = this.selectedAnimal.electronic_rfid ?? '';
       this.editForm.patchValue({
         rfid_siniiga: this.selectedAnimal.rfid_siniiga,
         numero_fuego: this.selectedAnimal.numero_fuego ?? '',
@@ -475,6 +496,13 @@ export class CattleDetailModalComponent implements OnInit {
         br_test_date: this.selectedAnimal.br_test_date?.split('T')[0] ?? ''
       });
     }
+  }
+
+  /** True when the stored chip is not a 15-digit number and the user has not changed it: warn, never block. */
+  public get legacyRfidWarning(): boolean {
+    const chip = this.editForm.get('electronic_rfid');
+    return !!chip && chip.value === this.storedElectronicRfid && !!this.storedElectronicRfid
+      && !isValidIso15(this.storedElectronicRfid);
   }
 
   public async submitForm() {
@@ -540,6 +568,12 @@ export class CattleDetailModalComponent implements OnInit {
       this.closeModal(true); // Emitimos true para que la tabla se recargue
 
     } catch (error: any) {
+      if (isUniqueViolationError(error)) {
+        // Do not log or show the gateway text: it can name a constraint (and so hint at other tenants).
+        console.error('Error al guardar: identificador duplicado.');
+        alert(`❌ ${DUPLICATE_IDENTIFIER_MESSAGE}`);
+        return;
+      }
       console.error('Error al guardar en PostgreSQL:', error);
       alert(`❌ Ocurrió un error al guardar: ${error.message || 'Error de conexión'}`);
     } finally {

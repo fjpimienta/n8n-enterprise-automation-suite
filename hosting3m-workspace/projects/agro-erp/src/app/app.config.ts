@@ -1,4 +1,9 @@
-import { ApplicationConfig, isDevMode, provideAppInitializer, provideZonelessChangeDetection } from '@angular/core';
+import {
+  ApplicationConfig,
+  isDevMode,
+  provideAppInitializer,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -17,13 +22,16 @@ import { graceAuthInterceptor } from '@core/interceptors/grace-auth.interceptor'
 import { AUTH_ENV_CONFIG, tenantInterceptor } from 'core-auth';
 
 // ✅ 1. Importar el Token y el Servicio desde la librería ui-chat
-import { AiService, CHAT_CONFIG_TOKEN } from 'ui-chat';
+import { AiService, CHAT_CONFIG_TOKEN, CHAT_SCANNER_TOKEN } from 'ui-chat';
+import { RfidScannerService } from 'ui-rfid-scanner';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([offlineGraceGuard, graceAuthInterceptor, tenantInterceptor])),
+    provideHttpClient(
+      withInterceptors([offlineGraceGuard, graceAuthInterceptor, tenantInterceptor]),
+    ),
 
     // PWA app shell (Refs #1087): Angular's service worker, production builds only. It caches the
     // app shell and chunks; it does NOT cache gateway data (offline data is phase 1b).
@@ -55,8 +63,8 @@ export const appConfig: ApplicationConfig = {
         apiUrl_crud: environment.apiUrl_crud,
         apiUrl_token: environment.apiUrl_token,
         apiUrl_ai: environment.apiUrl_ai,
-        apiUrl_upload: environment.apiUrl_upload
-      }
+        apiUrl_upload: environment.apiUrl_upload,
+      },
     },
 
     // 🚀 2. Registrar el Servicio y Proveer el Token para ui-chat
@@ -68,8 +76,10 @@ export const appConfig: ApplicationConfig = {
         logoUrl: 'assets/images/logo_agroerp.png',
         title: 'Asistente IA - Agro ERP',
         primaryColor: '#6c9a40', // Verde para el AGRO ERP
-        attachments: { enabled: true } // CFDI invoice upload; set to false to disable
-      }
-    }
-  ]
+        attachments: { enabled: true }, // CFDI invoice upload; set to false to disable
+      },
+    },
+    // ear-tag reader (Web Serial): the chat only receives the scanned text; the tenant never travels with it
+    { provide: CHAT_SCANNER_TOKEN, useExisting: RfidScannerService },
+  ],
 };
