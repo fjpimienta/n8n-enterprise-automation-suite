@@ -173,6 +173,7 @@ describe('CattleDetailModalComponent — ALTA', () => {
       create();
       for (const form of [component.altaForm, component.editForm]) {
         const chip = form.get('electronic_rfid')!;
+        chip.markAsDirty();
         chip.setValue('9002550041419031');
         expect(chip.errors).toEqual({ rfidIso15: true });
         chip.setValue('900255004141903');
@@ -180,6 +181,71 @@ describe('CattleDetailModalComponent — ALTA', () => {
         chip.setValue('');
         expect(chip.errors).toBeNull();
       }
+    });
+  });
+
+  describe('EDITAR — electronic_rfid is validated only when modified', () => {
+    function edit(storedChip: string | null) {
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'EDITAR';
+      component.livestockId = '55';
+      component.selectedAnimal = {
+        rfid_siniiga: '99-0000001', electronic_rfid: storedChip, business_model: 'CRIA', category: 'VACA',
+        current_status: 'ACTIVO', current_weight_kg: 350, birth_date: '2022-01-01',
+      };
+      (api as any).updateLivestock = vi.fn().mockResolvedValue({});
+      fixture.detectChanges();
+      return component;
+    }
+    const type = (value: string) => {
+      const input = el().querySelector('input[formControlName="electronic_rfid"]') as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    it('unchanged invalid legacy chip: save is allowed and a non-blocking warning is shown', async () => {
+      edit('47525280797');
+      fixture.detectChanges();
+      expect(component.editForm.valid).toBe(true);
+      expect(tid('legacy-rfid-warning')?.textContent).toContain('no tiene 15 dígitos');
+      await component.submitForm();
+      expect((api as any).updateLivestock).toHaveBeenCalledTimes(1);
+      expect((api as any).updateLivestock.mock.calls[0][1].electronic_rfid).toBe('47525280797');
+    });
+
+    it('changed invalid chip: save is blocked', async () => {
+      edit('47525280797');
+      type('90025500414190');
+      expect(component.editForm.get('electronic_rfid')?.errors).toEqual({ rfidIso15: true });
+      expect(tid('legacy-rfid-warning')).toBeNull();
+      await component.submitForm();
+      expect((api as any).updateLivestock).not.toHaveBeenCalled();
+    });
+
+    it('changed valid chip: save is allowed', async () => {
+      edit('47525280797');
+      type('900255004141903');
+      expect(component.editForm.valid).toBe(true);
+      expect(tid('legacy-rfid-warning')).toBeNull();
+      await component.submitForm();
+      expect((api as any).updateLivestock.mock.calls[0][1].electronic_rfid).toBe('900255004141903');
+    });
+
+    it('reverting to the stored legacy value is treated as unchanged', () => {
+      edit('47525280797');
+      type('9002550');
+      expect(component.editForm.valid).toBe(false);
+      type('47525280797');
+      expect(component.editForm.valid).toBe(true);
+    });
+
+    it('a valid or empty stored chip shows no warning', () => {
+      edit('900255004141903');
+      expect(tid('legacy-rfid-warning')).toBeNull();
+      edit(null);
+      expect(tid('legacy-rfid-warning')).toBeNull();
     });
   });
 

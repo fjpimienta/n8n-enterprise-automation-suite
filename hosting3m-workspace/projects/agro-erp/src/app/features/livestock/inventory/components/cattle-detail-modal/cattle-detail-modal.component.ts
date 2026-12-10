@@ -1,13 +1,13 @@
 import { Component, inject, Input, Output, EventEmitter, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ValidatorFn, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CattleApiService } from '@core/services/cattle-api.service';
 import { ExpenseModalComponent } from '../../../expenses/components/expense-modal/expense-modal.component';
 import { KpiCardComponent } from '@shared/expenses-ui/kpi-card.component';
 import { formatMoney } from '@shared/expenses-ui/expenses-ui.util';
 import { REFERENCE_PRICE_PER_KG, categoryLabel } from '../../../expenses/livestock-expense.util';
 import { TenantService } from 'core-auth';
-import { RfidInputDirective, rfidIso15Validator } from 'ui-rfid-scanner';
+import { RfidInputDirective, isValidIso15, rfidIso15Validator } from 'ui-rfid-scanner';
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
 import { isPanelAltaEnabledForTenant } from '../../../panel-livestock.switch';
 import { canUsePanelAlta, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from '../../../panel-livestock.util';
@@ -134,10 +134,16 @@ export class CattleDetailModalComponent implements OnInit {
     log_date: [this.today, Validators.required]
   });
 
+  /** Chip stored for the animal being edited; a legacy value is only validated once the user changes it. */
+  private storedElectronicRfid = '';
+
+  private readonly editRfidValidator: ValidatorFn = (control) =>
+    control.dirty && control.value !== this.storedElectronicRfid ? rfidIso15Validator(control) : null;
+
   public editForm: FormGroup = this.fb.group({
     rfid_siniiga: ['', Validators.required],
     numero_fuego: [''],
-    electronic_rfid: ['', [rfidIso15Validator]],
+    electronic_rfid: ['', [this.editRfidValidator]],
     business_model: ['CRIA', Validators.required],
     category: ['VACA', Validators.required],
     current_status: ['ACTIVO', Validators.required],
@@ -466,6 +472,7 @@ export class CattleDetailModalComponent implements OnInit {
       this.loadAnimalCosts();
     }
     if (this.selectedAnimal && this.actionType === 'EDITAR') {
+      this.storedElectronicRfid = this.selectedAnimal.electronic_rfid ?? '';
       this.editForm.patchValue({
         rfid_siniiga: this.selectedAnimal.rfid_siniiga,
         numero_fuego: this.selectedAnimal.numero_fuego ?? '',
@@ -480,6 +487,13 @@ export class CattleDetailModalComponent implements OnInit {
         br_test_date: this.selectedAnimal.br_test_date?.split('T')[0] ?? ''
       });
     }
+  }
+
+  /** True when the stored chip is not a 15-digit number and the user has not changed it: warn, never block. */
+  public get legacyRfidWarning(): boolean {
+    const chip = this.editForm.get('electronic_rfid');
+    return !!chip && chip.value === this.storedElectronicRfid && !!this.storedElectronicRfid
+      && !isValidIso15(this.storedElectronicRfid);
   }
 
   public async submitForm() {

@@ -366,6 +366,11 @@
                             @if (editForm.get('electronic_rfid')?.errors?.['rfidIso15']) {
                             <div class="invalid-feedback">El chip debe tener exactamente 15 dígitos.</div>
                             }
+                            @if (legacyRfidWarning) {
+                            <div class="form-text text-warning-emphasis" data-testid="legacy-rfid-warning" role="status">
+                                ⚠ El chip guardado no tiene 15 dígitos. Se conserva tal cual; corrígelo cuando puedas.
+                            </div>
+                            }
                         </div>
                     </div>
                     <div class="row">
