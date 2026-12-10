@@ -38,8 +38,9 @@ Verified facts:
 - **[V]** `getPorts()` returns ports the site has already been granted; `forget()` revokes
   (Chrome 103+); `requestPort()` needs a user gesture. Same page.
 - **[V]** Web Serial over Bluetooth RFCOMM also shipped on Android, and WebView is excluded
-  (blink-dev "Web serial over Bluetooth on Android"). Irrelevant here: this reader's Bluetooth is
-  unusable (see the task brief) and a Capacitor app would run in a WebView.
+  (blink-dev "Web serial over Bluetooth on Android"). At the time of the first draft the reader's
+  Bluetooth was considered unusable; section 7 now covers it as a second, optional transport. A
+  Capacitor app would run in a WebView, which is excluded.
 
 Conflicts and gaps (do not rely on any of these):
 
@@ -189,3 +190,91 @@ ROLLBACK;
 8. Sleep/lock the screen and return; does the stream survive?
 9. `wa.me` prefilled message arrives in the WhatsApp agent and resolves the right company.
 10. Legacy xdotool reader process not running at the same time.
+
+## 7. Bluetooth Classic (SPP) as a second transport
+
+Added on branch `feat/rfid-bluetooth-spp`. The USB path (CP2102, 9600 8N1) is unchanged. The lib adds
+`connectBluetooth()`; the chat shows a second action "Conectar por Bluetooth" next to "Conectar lector".
+Both need a click. Requests are:
+
+```ts
+navigator.serial.requestPort({
+  allowedBluetoothServiceClassIds: ['00001101-0000-1000-8000-00805f9b34fb'], // SPP
+  filters: [{ bluetoothServiceClassId: '00001101-0000-1000-8000-00805f9b34fb' }],
+});
+```
+
+### 7.1 What the sources say (read 2026-12-10)
+
+- **[V] WICG Web Serial spec** (https://wicg.github.io/serial/, source `index.bs`):
+  - `SerialPortRequestOptions` has `allowedBluetoothServiceClassIds`; `SerialPortFilter` has
+    `bluetoothServiceClassId`; `SerialPortInfo.getInfo()` returns `bluetoothServiceClassId` for a port that
+    is a service on a Bluetooth device.
+  - A filter with `bluetoothServiceClassId` plus `usbVendorId`/`usbProductId` makes `requestPort()` reject
+    with a `TypeError`, so the two requests are separate.
+  - The Serial Port Profile UUID `00001101-0000-1000-8000-00805f9b34fb` is the one standard UUID the
+    blocklist lets through; other standard 16-bit-derived UUIDs are blocked.
+  - `baudRate` is the only required `SerialOptions` member (`open()` rejects with `TypeError` for 0).
+  - `getPorts()` returns ports granted by a previous `requestPort()`; `open()` has no gesture check, only
+    `requestPort()` needs transient activation. `connect`/`disconnect` events for a wireless port follow
+    "active connections to the wireless device (e.g. an open Bluetooth L2CAP channel)".
+- **[V] Chrome for Developers** (https://developer.chrome.com/docs/capabilities/serial): says Web Serial
+  reaches "removable USB and Bluetooth devices that emulate a serial port", and that for "some USB and
+  Bluetooth devices that emulate a serial port" the baud rate "may be safely set to any value as it is
+  ignored". It documents only USB filters and does not mention `allowedBluetoothServiceClassIds`,
+  RFCOMM, or the Bluetooth `getInfo()` field.
+- **[V] caniuse** (https://caniuse.com/web-serial): Chrome for Android listed as supported from 158;
+  Android WebView has no row. This conflicts with the 148 milestone in section 1.2 (see "Conflicts").
+- **[V] blink-dev** "Web serial over Bluetooth on Android" (cited in section 1.2): shipped on Android,
+  WebView excluded. Not re-read in this pass.
+
+**Is the baud rate ignored for RFCOMM? Not confirmed.** The spec requires the value and is silent about
+RFCOMM; Chrome's docs only say it is ignored by *some* Bluetooth serial emulations. The lib therefore
+passes the same 9600 as for USB. Whether the V8-BT2 cares is unverified.
+
+**Does `getPorts()` return a previously granted Bluetooth port and reconnect without a gesture?** The spec
+says `getPorts()` returns ports granted through `requestPort()` and `open()` needs no gesture, and it does
+not carve out Bluetooth. **No official page confirms it for Bluetooth specifically**, so it is
+unverified. The lib's `autoConnect()` accepts a granted port that is either the CP2102 or has
+`bluetoothServiceClassId` = SPP, and `connect` events trigger it too.
+
+### 7.2 Behavior where Bluetooth is not supported
+
+Older Chrome, Firefox and Safari have no Web Serial (status `unsupported`; both actions hidden). A
+Chrome without the Bluetooth members may reject with `TypeError` or ignore the filter and offer any
+port. The lib maps the `TypeError` to the `bluetooth-unsupported` error.
+
+For a port it did get back, the lib rejects it (calling `forget()` when available, and ending in
+`bluetooth-unsupported`) **only when `getInfo()` positively identifies it as USB**: `usbVendorId` or
+`usbProductId` is defined and `bluetoothServiceClassId` is not the SPP UUID. If `getInfo()` returns `{}`,
+throws, or only carries the Bluetooth id, the port is opened normally. Reason: Chrome's docs do not say
+which `getInfo()` fields a Bluetooth port has, so requiring the Bluetooth id would risk rejecting a valid
+reader. `error().portInfo` keeps the last `getInfo()` result and a failed open logs it once with
+`console.debug`, so the field test reveals what Chrome returns. The USB action keeps working.
+A Bluetooth port whose `getInfo()` is empty is treated as Bluetooth for the session (`transport()`), but
+`autoConnect()` can only recognize ports that expose the CP2102 ids or the SPP id, so such a port would
+need the button again after a reload. That is one more reason to read `portInfo` in the field test.
+
+### 7.3 NOT verified (needs the real phone and the V8-BT2)
+
+1. That the V8-BT2 exposes the Serial Port Profile at all, and that its Bluetooth is usable: the original
+   brief said "Bluetooth does not work". Pairing, PIN and whether it advertises SPP are unknown.
+2. That Chrome on the target phone (Android) lists the reader in the Bluetooth chooser, and which Chrome
+   version and Android version are really needed (caniuse 158 vs the 148 milestone).
+3. That the same 9600 8N1 `open()` works over RFCOMM, and whether the baud rate is ignored.
+4. That the frames over Bluetooth have the same format as over USB (`UFDXB 900 255004141903*42FB\r` or the
+   hex form); the parser is shared but only tested with USB-style frames.
+5. That a Bluetooth port granted once is returned by `getPorts()` after a page reload and reconnects
+   without a gesture, in a tab and in the installed PWA.
+6. Reconnect after the reader sleeps, goes out of range, or is switched off, and the `disconnect`/`connect`
+   events for a Bluetooth port.
+7. Battery and latency effects, screen lock, and a second Bluetooth device competing for the link.
+8. Behavior of Chrome desktop (Linux, macOS, Windows) with a paired SPP device.
+9. Whether the production `Permissions-Policy` header allows `serial` (same open item as for USB).
+10. Whether the browser really rejects or ignores the Bluetooth filter in older Chrome: the fallback in
+    7.2 is covered by unit tests with a fake port only.
+11. What `getInfo()` returns for a real Bluetooth port (`{}`, the SPP id, or something else); read it from
+    `error().portInfo` or the `console.debug` line, and decide whether `autoConnect()` needs another way to
+    recognize the port.
+
+All service tests use a fake serial port; nothing in this section has run against a real device.

@@ -390,8 +390,15 @@
     font-weight: 600;
 }
 
-.btn-rfid {
+.rfid-actions {
     margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.btn-rfid {
     /* #206bc4 on white: 5.3:1 for text, well over 3:1 for the boundary */
     border: 1.5px solid #206bc4;
     background: #ffffff;

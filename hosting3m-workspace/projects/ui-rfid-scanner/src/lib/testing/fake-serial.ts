@@ -10,6 +10,7 @@ export class FakePort implements SerialPortLike {
   readable: ReadableStream<Uint8Array> | null = null;
   openCalls: Array<{ baudRate: number }> = [];
   closed = false;
+  forgotten = false;
   failOpenWith: Error | null = null;
   private controller: ReadableStreamDefaultController<Uint8Array> | null = null;
   private readonly encoder = new TextEncoder();
@@ -31,6 +32,10 @@ export class FakePort implements SerialPortLike {
         this.controller = controller;
       },
     });
+  }
+
+  async forget(): Promise<void> {
+    this.forgotten = true;
   }
 
   async close(): Promise<void> {
@@ -57,12 +62,15 @@ export class FakeSerial implements SerialLike {
   ports: FakePort[] = [];
   granted: FakePort[] = [];
   requestError: Error | null = null;
+  /** Options of every requestPort() call, to assert which chooser the service asked for. */
+  requests: unknown[] = [];
   private readonly listeners: Record<string, Set<Listener>> = {
     connect: new Set(),
     disconnect: new Set(),
   };
 
-  async requestPort(): Promise<SerialPortLike> {
+  async requestPort(options?: unknown): Promise<SerialPortLike> {
+    this.requests.push(options);
     if (this.requestError) throw this.requestError;
     const port = this.ports[0] ?? new FakePort();
     if (!this.granted.includes(port)) this.granted.push(port);
@@ -89,6 +97,10 @@ export class FakeSerial implements SerialLike {
     return this.listeners[type].size;
   }
 }
+
+/** A Bluetooth (SPP) fake port. */
+export const bluetoothPort = (): FakePort =>
+  new FakePort({ bluetoothServiceClassId: '00001101-0000-1000-8000-00805f9b34fb' });
 
 export function domError(name: string, message = name): Error {
   const error = new Error(message);

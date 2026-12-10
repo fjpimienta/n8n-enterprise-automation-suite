@@ -22,6 +22,11 @@ export interface ChatScanner {
   readonly scan$: Observable<string>;
   /** Needs a user gesture the first time. */
   connect(): Promise<void>;
+  /**
+   * Optional second transport (for example Bluetooth). When present, the chat shows a second action
+   * next to the first one. Needs a user gesture too.
+   */
+  connectBluetooth?(): Promise<void>;
   /** Reuses an already granted device; no gesture needed. */
   autoConnect(): Promise<void>;
 }
