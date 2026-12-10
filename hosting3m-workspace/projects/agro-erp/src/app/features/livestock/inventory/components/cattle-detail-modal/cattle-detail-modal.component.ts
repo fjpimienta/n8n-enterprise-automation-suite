@@ -28,10 +28,19 @@ export const PANEL_FORBIDDEN_MESSAGE = 'Tu rol no permite dar de alta animales.'
 export const PANEL_NO_TENANT_MESSAGE = 'No hay un rancho activo claro. Selecciona la empresa en la que vas a registrar el animal.';
 export const PANEL_UNCERTAIN_SAVE_MESSAGE =
   'No pudimos confirmar si el animal se guardó. Revisa la lista de ganado antes de volver a intentarlo.';
+/** Shown for any unique violation of the create/edit save; never carries gateway text or a constraint name. */
+export const DUPLICATE_IDENTIFIER_MESSAGE =
+  'Ese identificador ya está registrado. Revisa el número o consulta a un administrador.';
 export const PANEL_SAVED_MESSAGE = 'Animal registrado.';
 
 function assertNever(value: never): never {
   throw new Error(`Estado no manejado del alta de ganado: ${String(value)}`);
+}
+
+/** True for any Postgres unique violation reported by the gateway, whatever the constraint or language. */
+function isUniqueViolationError(error: unknown): boolean {
+  const message = typeof (error as { message?: unknown })?.message === 'string' ? (error as { message: string }).message : '';
+  return /duplicate key|unique constraint/i.test(message);
 }
 
 @Component({
@@ -559,6 +568,12 @@ export class CattleDetailModalComponent implements OnInit {
       this.closeModal(true); // Emitimos true para que la tabla se recargue
 
     } catch (error: any) {
+      if (isUniqueViolationError(error)) {
+        // Do not log or show the gateway text: it can name a constraint (and so hint at other tenants).
+        console.error('Error al guardar: identificador duplicado.');
+        alert(`❌ ${DUPLICATE_IDENTIFIER_MESSAGE}`);
+        return;
+      }
       console.error('Error al guardar en PostgreSQL:', error);
       alert(`❌ Ocurrió un error al guardar: ${error.message || 'Error de conexión'}`);
     } finally {

@@ -184,6 +184,59 @@ describe('CattleDetailModalComponent — ALTA', () => {
     });
   });
 
+  describe('duplicate identifier on the legacy create and edit saves', () => {
+    const FIXED = '❌ Ese identificador ya está registrado. Revisa el número o consulta a un administrador.';
+    const CASES = [
+      'duplicate key value violates unique constraint "cattle_livestock_electronic_rfid_key"',
+      'duplicate key value violates unique constraint "cattle_livestock_rfid_siniiga_key"',
+      'ERROR: UNIQUE CONSTRAINT "cattle_livestock_numero_fuego_key" violated',
+      'llave duplicada viola restricción de unicidad; duplicate key',
+    ];
+
+    function alerted(): string {
+      return String((window.alert as any).mock.calls.at(-1)?.[0]);
+    }
+
+    it.each(CASES)('create shows only the fixed message for: %s', async gatewayMessage => {
+      tenantId = '5';
+      create();
+      component.altaForm.patchValue({ current_weight_kg: 400 });
+      api.createLivestock.mockRejectedValueOnce(new Error(gatewayMessage));
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      await component.submitForm();
+      expect(alerted()).toBe(FIXED);
+      expect(alerted()).not.toMatch(/cattle_livestock|_key|constraint/i);
+      expect(JSON.stringify(logged.mock.calls)).not.toMatch(/cattle_livestock|_key/i);
+    });
+
+    it.each(CASES)('edit shows only the fixed message for: %s', async gatewayMessage => {
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'EDITAR';
+      component.livestockId = '55';
+      component.selectedAnimal = {
+        rfid_siniiga: '99-0000001', electronic_rfid: null, business_model: 'CRIA', category: 'VACA',
+        current_status: 'ACTIVO', current_weight_kg: 350, birth_date: '2022-01-01',
+      };
+      (api as any).updateLivestock = vi.fn().mockRejectedValue(new Error(gatewayMessage));
+      fixture.detectChanges();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      await component.submitForm();
+      expect(alerted()).toBe(FIXED);
+      expect(alerted()).not.toMatch(/cattle_livestock|_key|constraint/i);
+    });
+
+    it('a non-duplicate error keeps its usual message', async () => {
+      tenantId = '5';
+      create();
+      component.altaForm.patchValue({ current_weight_kg: 400 });
+      api.createLivestock.mockRejectedValueOnce(new Error('Error de red'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      await component.submitForm();
+      expect(alerted()).toBe('❌ Ocurrió un error al guardar: Error de red');
+    });
+  });
+
   describe('EDITAR — electronic_rfid is validated only when modified', () => {
     function edit(storedChip: string | null) {
       fixture = TestBed.createComponent(CattleDetailModalComponent);
