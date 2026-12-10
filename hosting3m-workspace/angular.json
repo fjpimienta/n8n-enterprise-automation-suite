@@ -59,6 +59,32 @@
         }
       }
     },
+    "ui-rfid-scanner": {
+      "projectType": "library",
+      "root": "projects/ui-rfid-scanner",
+      "sourceRoot": "projects/ui-rfid-scanner/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ui-rfid-scanner/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ui-rfid-scanner/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ui-rfid-scanner/tsconfig.spec.json"
+          }
+        }
+      }
+    },
     "dashboard": {
       "projectType": "application",
       "schematics": {

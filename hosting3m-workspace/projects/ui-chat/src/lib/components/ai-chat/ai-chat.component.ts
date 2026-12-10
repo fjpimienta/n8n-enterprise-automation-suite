@@ -1,8 +1,10 @@
-import { Component, inject, signal, ElementRef, ViewChild, effect, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, ElementRef, ViewChild, effect, OnDestroy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AiService } from '../../services/ai.service';
 import { CHAT_CONFIG_TOKEN } from '../../tokens/chat.token';
+import { CHAT_SCANNER_TOKEN } from '../../tokens/chat-scanner.token';
 import { checkAttachment, resolveAttachmentsConfig, sanitizeFileName } from '../../utils/attachment.util';
 
 @Component({
@@ -15,9 +17,18 @@ import { checkAttachment, resolveAttachmentsConfig, sanitizeFileName } from '../
 export class AiChatComponent implements OnDestroy {
   public config = inject(CHAT_CONFIG_TOKEN);
   public aiService = inject(AiService);
+  /** Optional reader provided by the host; absent means no reader controls are shown. */
+  public scanner = inject(CHAT_SCANNER_TOKEN, { optional: true });
 
   isOpen = signal(false);
-  userInput = '';
+  /**
+   * The draft is a signal so a change made outside a template event (a scan from the reader loop)
+   * schedules change detection by itself; in zoneless hosts a plain field would only render after
+   * the next DOM event such as a blur.
+   */
+  readonly draft = signal('');
+  get userInput(): string { return this.draft(); }
+  set userInput(value: string) { this.draft.set(value); }
 
   readonly attachments = resolveAttachmentsConfig(this.config.attachments);
   readonly acceptAttr = this.attachments.accept.join(',');
@@ -30,12 +41,67 @@ export class AiChatComponent implements OnDestroy {
   private destroyed = false;
 
   @ViewChild('scrollContainer') private scrollContainer!: ElementRef;
+  @ViewChild('chatInput') private chatInput?: ElementRef<HTMLInputElement>;
+
+  /** Text of the reader status line (Spanish, like the rest of the chat UI). */
+  readonly scannerText = computed(() => {
+    const scanner = this.scanner;
+    if (!scanner) return '';
+    switch (scanner.status()) {
+      case 'connected': return 'Lector RFID conectado';
+      case 'connecting': return 'Conectando lector RFID…';
+      case 'unsupported': return 'Lector RFID no disponible en este navegador (usa Chrome o Edge).';
+      case 'disconnected':
+      case 'error': return scannerErrorText(scanner.error()?.code) ?? 'Lector RFID desconectado';
+    }
+  });
+
+  /** Shape + text cue so the state never depends on color alone (WCAG 1.4.1). */
+  readonly scannerIcon = computed(() => {
+    switch (this.scanner?.status()) {
+      case 'connected': return '✔';
+      case 'connecting': return '…';
+      case 'error':
+      case 'unsupported': return '⚠';
+      default: return '○';
+    }
+  });
+  readonly scannerPrefix = computed(() => (this.scanner?.status() === 'error' ? 'Error: ' : ''));
 
   constructor() {
+    this.scanner?.scan$.pipe(takeUntilDestroyed()).subscribe((tag) => this.onScan(tag));
+    // Reuses a reader the user already granted; harmless when there is none (needs no gesture).
+    void this.scanner?.autoConnect();
+
     effect(() => {
       const msgs = this.aiService.messages();
       setTimeout(() => this.scrollToBottom(), 100);
     });
+  }
+
+  /** Must run from a click: the browser asks the user to choose the reader the first time. */
+  connectReader() {
+    void this.scanner?.connect();
+  }
+
+  /**
+   * Puts a scanned tag number into the draft; never sends it. Ignored while the chat is closed or
+   * while another text field (for example a form's tag input) has the focus, which owns the scan.
+   */
+  onScan(tag: string) {
+    if (!this.isOpen() || !/^\d{15}$/.test(tag)) return;
+    const input = this.chatInput?.nativeElement;
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== input &&
+      (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)
+    ) {
+      return;
+    }
+    const current = this.userInput;
+    this.userInput = current && !/\s$/.test(current) ? `${current} ${tag}` : `${current}${tag}`;
+    input?.focus();
   }
 
   toggleChat() {
@@ -132,5 +198,17 @@ export class AiChatComponent implements OnDestroy {
         this.scrollContainer.nativeElement.scrollTop = this.scrollContainer.nativeElement.scrollHeight;
       } catch (err) { }
     }
+  }
+}
+
+function scannerErrorText(code: string | undefined): string | null {
+  switch (code) {
+    case undefined: return null;
+    case 'unsupported': return 'Lector RFID no disponible en este navegador (usa Chrome o Edge).';
+    case 'permission-denied': return 'Permiso denegado para usar el puerto del lector.';
+    case 'no-port-selected': return 'No se seleccionó ningún lector. Revisa el cable USB.';
+    case 'port-busy': return 'El lector está en uso por otro programa o pestaña.';
+    case 'device-unplugged': return 'Lector desconectado. Conecta el cable USB.';
+    default: return 'Error al leer el lector RFID.';
   }
 }

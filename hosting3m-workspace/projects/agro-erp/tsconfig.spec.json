@@ -11,7 +11,8 @@
       "@shared/*": ["src/app/shared/*"],
       "core-auth": ["../core-auth/src/public-api.ts"],
       "core-auth/*": ["../core-auth/src/lib/*"],
-      "ui-chat": ["../ui-chat/src/public-api.ts"]
+      "ui-chat": ["../ui-chat/src/public-api.ts"],
+      "ui-rfid-scanner": ["../ui-rfid-scanner/src/public-api.ts"]
     }
   },
   "include": ["src/**/*.d.ts", "src/**/*.spec.ts"]

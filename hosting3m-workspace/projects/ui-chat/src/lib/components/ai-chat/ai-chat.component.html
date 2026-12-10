@@ -59,6 +59,15 @@
         <div class="attachment-error" role="alert">{{ err }}</div>
         }
         }
+        @if (scanner) {
+        <div class="rfid-bar" role="status" data-testid="rfid-status">
+            <span class="rfid-icon" aria-hidden="true" [attr.data-state]="scanner.status()">{{ scannerIcon() }}</span>
+            <span class="rfid-text" [attr.data-state]="scanner.status()">{{ scannerPrefix() }}{{ scannerText() }}</span>
+            @if (scanner.status() === 'disconnected' || scanner.status() === 'error') {
+            <button type="button" class="btn-rfid" (click)="connectReader()">Conectar lector</button>
+            }
+        </div>
+        }
         <div class="input-group">
             @if (attachments.enabled) {
             <input #fileInput type="file" class="visually-hidden" tabindex="-1" [attr.accept]="acceptAttr"
@@ -66,10 +75,10 @@
             <button type="button" class="btn-attach" (click)="fileInput.click()" aria-label="Adjuntar archivo"
                 [disabled]="aiService.isLoading()">📎</button>
             }
-            <input type="text" class="form-control" placeholder="Escribe tu consulta..." [(ngModel)]="userInput"
+            <input #chatInput type="text" class="form-control" placeholder="Escribe tu consulta..." [value]="draft()" (input)="draft.set($any($event.target).value)"
                 (keyup.enter)="send()">
 
-            <button class="btn btn-primary" (click)="send()" [disabled]="!userInput.trim() || aiService.isLoading()">
+            <button class="btn btn-primary" (click)="send()" [disabled]="!draft().trim() || aiService.isLoading()">
                 ➤
             </button>
         </div>
