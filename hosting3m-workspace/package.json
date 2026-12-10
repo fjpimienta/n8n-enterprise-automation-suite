@@ -63,7 +63,7 @@
     "zone.js": "^0.16.3"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.31",
+    "@angular/build": "^22.3.1",
     "@angular/cli": "^21.2.31",
     "@angular/compiler-cli": "^21.2.26",
     "@hono/node-server": "^2.1.6",
