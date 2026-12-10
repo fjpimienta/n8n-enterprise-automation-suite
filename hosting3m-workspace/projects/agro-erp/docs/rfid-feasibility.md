@@ -276,6 +276,23 @@ Chrome 158 on Android 15, V8-BT2 over Bluetooth SPP:
   a reload. Limits: per profile and origin, lost if site data is cleared, and best effort if storage is
   blocked. Pressing either connect button clears it.
 
+### 7.2c Field evidence 2: the first write is not enough (real phone, serial terminal log)
+
+- The single CR+LF sent right after opening does not last: a scan about 25-30 s later delivered only `U`,
+  and the rest of the frame stayed held by the reader until the host wrote again.
+- While held, a second scan produced no bytes at all until the next host write; then the rest of frame 1 and
+  the whole of frame 2 arrived together, 0.4-0.9 s after the write.
+- A CR+LF written a few seconds before a scan made the scan arrive complete.
+- **Hypothesis, unconfirmed:** the link idles and any host write releases queued data.
+
+Response in the lib (Bluetooth only): a reactive nudge. If the buffer holds an incomplete frame and nothing
+completes it within 150 ms, write CR+LF again, up to 3 times, 300 ms apart, per incomplete frame
+(`RFID_BLUETOOTH_NUDGE_*`). Timers are cancelled on disconnect, destroy and read errors; failures never
+fail the connection and are recorded in `diagnostic()` (with a `nudges` counter for the field test). The
+one-time write after opening is kept. Tests use a fake port that holds the rest of the frame until it is
+written to. Caveat visible in those tests: with the 0.4-0.9 s release latency, the 300 ms retry sends one
+or two redundant CR+LF after a nudge that worked.
+
 ### 7.3 NOT verified (needs the real phone and the V8-BT2)
 
 1. That the V8-BT2 exposes the Serial Port Profile at all, and that its Bluetooth is usable: the original
@@ -302,5 +319,12 @@ Chrome 158 on Android 15, V8-BT2 over Bluetooth SPP:
     observed right after connecting), and whether one CR+LF is enough every time.
 13. Reconnection after the reader is turned off and on (and out of range), with or without the wake-up write.
 14. That `getPorts()` returns the port after a reload on every Chrome/Android combination (seen once).
+15. Whether the nudge always releases the held data (only the hypothesis and the log support it), and the
+    right delay and retry values (150 ms / 300 ms / 3 attempts are a first guess; the retry is shorter than the
+    observed release latency).
+16. Whether a periodic keep-alive write would be needed instead of, or besides, the reactive nudge, and how
+    often; and what that costs in battery.
+17. Why the connection was lost after about 3 minutes in the log (reader auto power-off, phone Bluetooth
+    power saving, the browser, or the app); not investigated.
 
 All service tests use a fake serial port; nothing in this section has run against a real device.
