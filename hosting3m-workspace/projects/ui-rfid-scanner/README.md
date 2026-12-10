@@ -12,10 +12,11 @@ companies, animals or tenants. Isolation by `id_company` is the job of the host 
 
 | Export | Purpose |
 |---|---|
-| `RfidScannerService` | `status`, `error`, `isSupported`, `isConnected`, `transport` (`'usb' \| 'bluetooth' \| null`) signals; `scan$`; `connect()` (USB), `connectBluetooth()` (SPP), `autoConnect()`, `disconnect()` |
+| `RfidScannerService` | `status`, `error`, `isSupported`, `isConnected`, `transport` (`'usb' \| 'bluetooth' \| null`) signals; `scan$`; `connect()` (USB), `connectBluetooth()` (SPP), `autoConnect()`, `disconnect()`, `diagnostic` |
 | `RfidInputDirective` (`libRfidInput`) | Fills a focused `<input>`/`<textarea>`; `libRfidInputMode="replace" \| "insert"` |
 | `rfidIso15Validator` | Reactive-forms validator: empty or exactly 15 digits (`{ rfidIso15: true }`) |
 | `parseFdxbFrame`, `decodeFdxbHexToIso15`, `isValidIso15` | Pure frame helpers |
+| `RFID_BLUETOOTH_WAKE_BYTES` | The only bytes ever written (CR+LF, Bluetooth only) |
 | `RFID_SERIAL` | Injection token for `navigator.serial` (override it in tests) |
 
 Frames: `UFDXB 900 255004141903*42FB\r` (USB) and the legacy `UFDXB 8001E13B5F6E694F` both resolve to
@@ -58,3 +59,20 @@ States: `unsupported` · `disconnected` · `connecting` · `connected` · `error
 - **The legacy xdotool reader and this library must not run at the same time**: only one process can own the serial
   port. Stop the xdotool autostart script first.
 - The service only emits; nothing is sent to a backend from this library.
+
+## Field findings (V8-BT2 over Bluetooth SPP, Chrome 158 on Android 15)
+
+- **First scan after connecting:** only `U` arrives; the rest of the frame (`FDXB    900 255004141903*42FB`)
+  is delivered after the host writes something. A serial terminal sending CR+LF with an empty input was
+  enough. So, after a **Bluetooth** port opens (a request or the `autoConnect()` / `connect`-event path), the
+  service writes exactly one CR+LF (`RFID_BLUETOOTH_WAKE_BYTES`, `0x0D 0x0A`) through `port.writable` and
+  releases the writer lock right away. Nothing else is ever sent (the reader's command protocol is unknown)
+  and **nothing is ever written to a USB port**. It is best effort: a failed write or a missing `writable`
+  never fails the connection; it is recorded in `diagnostic()` (`wakeWriteFailure` plus `portInfo`) and
+  logged once with `console.debug`.
+- **Frame terminator:** the reader ends each frame with CR only (no LF), so frames can arrive back to back.
+  The buffer splits on CR/LF and, inside a line, before each `UFDXB`, so two frames with no separator at
+  all are read as two. Tests cover a split at every byte, CR-only, back to back, extra spaces after the
+  prefix, leading garbage and a duplicate inside the 1.5 s debounce window.
+- **Reconnect:** after a force-stop and reopen, the ERP reconnected the Bluetooth reader through
+  `getPorts()` without a gesture.

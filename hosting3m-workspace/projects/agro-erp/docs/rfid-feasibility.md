@@ -255,6 +255,22 @@ A Bluetooth port whose `getInfo()` is empty is treated as Bluetooth for the sess
 `autoConnect()` can only recognize ports that expose the CP2102 ids or the SPP id, so such a port would
 need the button again after a reload. That is one more reason to read `portInfo` in the field test.
 
+### 7.2b Field evidence (real phone, 2026-12-10)
+
+Chrome 158 on Android 15, V8-BT2 over Bluetooth SPP:
+
+- **First scan only delivers `U`.** The rest (`FDXB    900 255004141903*42FB`) arrived only after the host
+  wrote something (a serial terminal sent CR+LF with an empty input). With one CR+LF written right after
+  connecting, the first scan arrived complete and later scans needed no further writes. The lib now writes
+  exactly one CR+LF (`RFID_BLUETOOTH_WAKE_BYTES`) after a Bluetooth port opens, also on the `getPorts()`
+  reconnect path, never to USB, never anything else. A failed write does not fail the connection (see
+  `diagnostic()` and one `console.debug`).
+- **The reader ends frames with CR only** (no LF); frames can arrive back to back. The parser now also
+  separates frames with no separator (split before each `UFDXB`).
+- **Auto-reconnect worked:** after a force-stop and reopen the ERP reconnected the reader through
+  `getPorts()`. This answers item 5 of 7.3 for the phone browser tab/PWA that was tested.
+- **`getInfo()`:** not captured in the report. Still read `error().portInfo` / `diagnostic().portInfo`.
+
 ### 7.3 NOT verified (needs the real phone and the V8-BT2)
 
 1. That the V8-BT2 exposes the Serial Port Profile at all, and that its Bluetooth is usable: the original
@@ -276,5 +292,10 @@ need the button again after a reload. That is one more reason to read `portInfo`
 11. What `getInfo()` returns for a real Bluetooth port (`{}`, the SPP id, or something else); read it from
     `error().portInfo` or the `console.debug` line, and decide whether `autoConnect()` needs another way to
     recognize the port.
+
+12. Whether the wake-up write is still needed after a long idle or after the reader sleeps (it was only
+    observed right after connecting), and whether one CR+LF is enough every time.
+13. Reconnection after the reader is turned off and on (and out of range), with or without the wake-up write.
+14. That `getPorts()` returns the port after a reload on every Chrome/Android combination (seen once).
 
 All service tests use a fake serial port; nothing in this section has run against a real device.

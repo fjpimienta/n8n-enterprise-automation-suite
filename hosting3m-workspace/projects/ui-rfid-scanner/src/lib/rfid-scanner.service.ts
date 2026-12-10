@@ -3,6 +3,7 @@ import { Observable, Subject } from 'rxjs';
 import { parseFdxbFrame } from './rfid-frame';
 import {
   RFID_BAUD_RATE,
+  RFID_BLUETOOTH_WAKE_BYTES,
   RFID_SERIAL,
   RFID_USB_FILTER,
   RfidTransport,
@@ -44,6 +45,13 @@ export interface RfidScannerError {
   portInfo?: SerialPortInfoLike;
 }
 
+/** Non-fatal facts about the connection that the UI does not show as errors. */
+export interface RfidScannerDiagnostic {
+  /** The wake-up CR+LF could not be written after opening a Bluetooth port; the connection stays up. */
+  wakeWriteFailure?: string;
+  portInfo: SerialPortInfoLike;
+}
+
 /**
  * Reads the V8-BT2 FDX-B reader directly from the browser through the Web Serial API.
  *
@@ -63,6 +71,7 @@ export class RfidScannerService implements OnDestroy {
     this.serial ? null : { code: 'unsupported', message: 'Web Serial is not available.' },
   );
   private readonly transportState = signal<RfidTransport | null>(null);
+  private readonly diagnosticState = signal<RfidScannerDiagnostic | null>(null);
   private readonly scanSubject = new Subject<string>();
 
   readonly status = this.statusState.asReadonly();
@@ -72,6 +81,8 @@ export class RfidScannerService implements OnDestroy {
   readonly isConnected = computed(() => this.statusState() === 'connected');
   /** How the connected reader is attached; `null` while not connected. */
   readonly transport = computed(() => this.transportState());
+  /** Non-fatal diagnostics of the current connection (for example a failed wake-up write). */
+  readonly diagnostic = this.diagnosticState.asReadonly();
   /** Emits every validated 15-digit ISO number read by the reader. */
   readonly scan$: Observable<string> = this.scanSubject.asObservable();
 
@@ -200,7 +211,33 @@ export class RfidScannerService implements OnDestroy {
     this.port = port;
     this.transportState.set(transportOf(port) ?? requested);
     this.statusState.set('connected');
+    this.diagnosticState.set(null);
     this.loop = this.readLoop(port);
+    if (this.transportState() === 'bluetooth') void this.sendWake(port);
+  }
+
+  /**
+   * One CR+LF after a Bluetooth port opens (see `RFID_BLUETOOTH_WAKE_BYTES`). Best effort: a failure
+   * is recorded in `diagnostic()` and logged once, and never fails the connection.
+   */
+  private async sendWake(port: SerialPortLike): Promise<void> {
+    let writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
+    try {
+      if (!port.writable) throw new Error('The port has no writable stream.');
+      writer = port.writable.getWriter();
+      await writer.write(RFID_BLUETOOTH_WAKE_BYTES.slice());
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const portInfo = safeInfo(port);
+      if (this.port === port) this.diagnosticState.set({ wakeWriteFailure: message, portInfo });
+      console.debug('[ui-rfid-scanner] wake-up write failed; getInfo() returned', portInfo, message);
+    } finally {
+      try {
+        writer?.releaseLock();
+      } catch {
+        // A pending write on a broken stream may refuse to release; nothing else to do.
+      }
+    }
   }
 
   private async readLoop(port: SerialPortLike): Promise<void> {
@@ -246,8 +283,13 @@ export class RfidScannerService implements OnDestroy {
     }
   }
 
+  /** A line can hold several frames when the reader sends them back to back without a separator. */
   private handleLine(line: string): void {
-    const iso = parseFdxbFrame(line);
+    for (const frame of line.split(/(?=UFDXB)/)) this.handleFrame(frame);
+  }
+
+  private handleFrame(frame: string): void {
+    const iso = parseFdxbFrame(frame);
     if (!iso) return;
     const now = Date.now();
     if (iso === this.lastId && now - this.lastTime < DEBOUNCE_MS) return;

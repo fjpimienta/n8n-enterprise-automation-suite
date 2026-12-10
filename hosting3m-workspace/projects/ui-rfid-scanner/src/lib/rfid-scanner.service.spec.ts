@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RfidScannerService } from './rfid-scanner.service';
-import { RFID_SERIAL, SPP_UUID } from './rfid-serial.types';
+import { RFID_BLUETOOTH_WAKE_BYTES, RFID_SERIAL, SPP_UUID } from './rfid-serial.types';
 import { FakePort, FakeSerial, bluetoothPort, domError, flush } from './testing/fake-serial';
 
 const FRAME = 'UFDXB 900 255004141903*42FB\r';
@@ -402,5 +402,203 @@ describe('RfidScannerService transports (USB and Bluetooth SPP)', () => {
     expect(service.status()).toBe('disconnected');
     expect(service.error()?.code).toBe('device-unplugged');
     expect(service.transport()).toBeNull();
+  });
+});
+
+describe('RfidScannerService frame buffering', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  async function connected() {
+    const serial = new FakeSerial();
+    const port = new FakePort();
+    serial.ports = [port];
+    const ctx = setup(serial);
+    await ctx.service.connect();
+    return { ...ctx, port };
+  }
+
+  // Field evidence: over Bluetooth the first chunk can be just "U" and the rest arrives later.
+  const SPACED = 'UFDXB    900 255004141903*42FB\r';
+
+  for (let cut = 1; cut < SPACED.length; cut++) {
+    it(`reassembles a frame split after byte ${cut}`, async () => {
+      const { port, scans } = await connected();
+      port.push(SPACED.slice(0, cut));
+      await flush(3);
+      port.push(SPACED.slice(cut));
+      await flush();
+      expect(scans).toEqual(['900255004141903']);
+    });
+  }
+
+  it('reassembles the field-observed split: "U" first, the rest later', async () => {
+    const { port, scans } = await connected();
+    port.push('U');
+    await flush(3);
+    expect(scans).toEqual([]);
+    port.push('FDXB    900 255004141903*42FB\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('accepts a frame terminated by CR only, and the next one right after it', async () => {
+    const { port, scans } = await connected();
+    port.push('UFDXB 900 255004141903*42FB\rUFDXB 900 255004141904*42FB\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903', '900255004141904']);
+  });
+
+  it('separates two frames that arrive back to back without any separator', async () => {
+    const { port, scans } = await connected();
+    port.push('UFDXB 900 255004141903*42FBUFDXB 900 255004141904*42FB\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903', '900255004141904']);
+  });
+
+  it('separates back-to-back frames even when the second one is split across chunks', async () => {
+    const { port, scans } = await connected();
+    port.push('UFDXB 900 255004141903*42FBU');
+    port.push('FDXB 900 255004141904*42FB\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903', '900255004141904']);
+  });
+
+  it('accepts several spaces after the prefix', async () => {
+    const { port, scans } = await connected();
+    port.push('UFDXB          900 255004141903*42FB\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('ignores leading garbage, with or without a line break before the frame', async () => {
+    const { port, scans } = await connected();
+    port.push('\u0000\u0007zz' + FRAME);
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+    port.push('noise\rmore noise UFDXB 900 255004141904*42FB\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903', '900255004141904']);
+  });
+
+  it('drops a duplicate frame that arrives inside the debounce window, even split across chunks', async () => {
+    const { port, scans } = await connected();
+    port.push(FRAME);
+    await flush();
+    port.push('U');
+    port.push('FDXB 900 255004141903*42FB\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('does not emit a frame whose terminator has not arrived yet', async () => {
+    const { port, scans } = await connected();
+    port.push('UFDXB 900 255004141903*42FB');
+    await flush();
+    expect(scans).toEqual([]);
+    port.push('\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+});
+
+describe('RfidScannerService Bluetooth wake-up write', () => {
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the wake-up bytes as CR+LF in a named constant', () => {
+    expect([...RFID_BLUETOOTH_WAKE_BYTES]).toEqual([0x0d, 0x0a]);
+  });
+
+  it('writes exactly one CR+LF after opening a Bluetooth port and releases the writer lock', async () => {
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    serial.ports = [port];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    await flush();
+    expect(port.written).toEqual([[0x0d, 0x0a]]);
+    expect(port.writable?.locked).toBe(false);
+    expect(service.status()).toBe('connected');
+    expect(service.diagnostic()).toBeNull();
+  });
+
+  it('delivers the first scan completely after the wake-up write', async () => {
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    serial.ports = [port];
+    const { service, scans } = setup(serial);
+    await service.connectBluetooth();
+    port.push('U');
+    await flush(3);
+    port.push('FDXB    900 255004141903*42FB\r');
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+    expect(port.written).toEqual([[0x0d, 0x0a]]);
+  });
+
+  it('also writes it once when a granted Bluetooth port is reconnected by autoConnect()', async () => {
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    serial.granted = [port];
+    const { service } = setup(serial);
+    await service.autoConnect();
+    await flush();
+    expect(service.transport()).toBe('bluetooth');
+    expect(port.written).toEqual([[0x0d, 0x0a]]);
+  });
+
+  it('never writes to a USB port, from a request or from autoConnect()', async () => {
+    const serial = new FakeSerial();
+    const requested = new FakePort();
+    serial.ports = [requested];
+    const { service } = setup(serial);
+    await service.connect();
+    await flush();
+    expect(requested.written).toEqual([]);
+    await service.disconnect();
+
+    const granted = new FakePort();
+    const other = new FakeSerial();
+    other.granted = [granted];
+    TestBed.resetTestingModule();
+    const again = setup(other);
+    await again.service.autoConnect();
+    await flush();
+    expect(granted.written).toEqual([]);
+  });
+
+  it('keeps the connection when the write fails, records it and logs once', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    port.failWriteWith = new Error('write refused');
+    serial.ports = [port];
+    const { service, scans } = setup(serial);
+    await service.connectBluetooth();
+    await flush();
+    expect(service.status()).toBe('connected');
+    expect(service.error()).toBeNull();
+    expect(service.diagnostic()?.wakeWriteFailure).toBe('write refused');
+    expect(service.diagnostic()?.portInfo).toEqual({ bluetoothServiceClassId: SPP_UUID });
+    expect(debug).toHaveBeenCalledTimes(1);
+    port.push(FRAME);
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('keeps the connection when the port has no writable stream', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    port.withWritable = false;
+    serial.ports = [port];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    await flush();
+    expect(service.status()).toBe('connected');
+    expect(service.diagnostic()?.wakeWriteFailure).toContain('no writable');
+    expect(debug).toHaveBeenCalledTimes(1);
   });
 });
