@@ -13,6 +13,14 @@ export const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';
  */
 export const RFID_BAUD_RATE = 9600;
 
+/**
+ * The only bytes the library ever writes to a reader: one CR+LF right after a Bluetooth port opens.
+ * Field evidence (V8-BT2 over SPP): without a write the first scan delivers only "U" and the rest of
+ * the frame stays queued until the host sends something. The reader's command protocol is unknown,
+ * so nothing else is ever sent, and nothing is ever written to a USB port.
+ */
+export const RFID_BLUETOOTH_WAKE_BYTES: Readonly<Uint8Array> = new Uint8Array([0x0d, 0x0a]);
+
 /** How the reader is attached. */
 export type RfidTransport = 'usb' | 'bluetooth';
 
@@ -26,6 +34,7 @@ export interface SerialPortInfoLike {
 
 export interface SerialPortLike {
   readable: ReadableStream<Uint8Array> | null;
+  writable?: WritableStream<Uint8Array> | null;
   getInfo(): SerialPortInfoLike;
   open(options: { baudRate: number }): Promise<void>;
   close(): Promise<void>;

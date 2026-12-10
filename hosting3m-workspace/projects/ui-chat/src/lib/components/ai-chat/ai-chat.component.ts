@@ -52,6 +52,10 @@ export class AiChatComponent implements OnDestroy {
       case 'connecting': return 'Conectando lector RFID…';
       case 'unsupported': return 'Lector RFID no disponible en este navegador (usa Chrome o Edge).';
       case 'disconnected':
+        if (!scanner.error() && scanner.manuallyDisconnected?.()) {
+          return 'Lector desconectado. Usa un botón para volver a conectarlo.';
+        }
+        return scannerErrorText(scanner.error()?.code) ?? 'Lector RFID desconectado';
       case 'error': return scannerErrorText(scanner.error()?.code) ?? 'Lector RFID desconectado';
     }
   });
@@ -87,6 +91,11 @@ export class AiChatComponent implements OnDestroy {
   /** Same, over Bluetooth; only offered when the host's scanner supports a second transport. */
   connectReaderBluetooth() {
     void this.scanner?.connectBluetooth?.();
+  }
+
+  /** Releases the reader so other apps can use it; only offered when the host's scanner supports it. */
+  disconnectReader() {
+    void this.scanner?.disconnect?.();
   }
 
   /**
