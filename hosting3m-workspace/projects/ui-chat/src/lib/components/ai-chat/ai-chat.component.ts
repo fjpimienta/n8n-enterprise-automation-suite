@@ -21,7 +21,14 @@ export class AiChatComponent implements OnDestroy {
   public scanner = inject(CHAT_SCANNER_TOKEN, { optional: true });
 
   isOpen = signal(false);
-  userInput = '';
+  /**
+   * The draft is a signal so a change made outside a template event (a scan from the reader loop)
+   * schedules change detection by itself; in zoneless hosts a plain field would only render after
+   * the next DOM event such as a blur.
+   */
+  readonly draft = signal('');
+  get userInput(): string { return this.draft(); }
+  set userInput(value: string) { this.draft.set(value); }
 
   readonly attachments = resolveAttachmentsConfig(this.config.attachments);
   readonly acceptAttr = this.attachments.accept.join(',');

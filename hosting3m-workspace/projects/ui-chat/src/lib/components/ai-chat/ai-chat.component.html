@@ -76,10 +76,10 @@
             <button type="button" class="btn-attach" (click)="fileInput.click()" aria-label="Adjuntar archivo"
                 [disabled]="aiService.isLoading()">📎</button>
             }
-            <input #chatInput type="text" class="form-control" placeholder="Escribe tu consulta..." [(ngModel)]="userInput"
+            <input #chatInput type="text" class="form-control" placeholder="Escribe tu consulta..." [value]="draft()" (input)="draft.set($any($event.target).value)"
                 (keyup.enter)="send()">
 
-            <button class="btn btn-primary" (click)="send()" [disabled]="!userInput.trim() || aiService.isLoading()">
+            <button class="btn btn-primary" (click)="send()" [disabled]="!draft().trim() || aiService.isLoading()">
                 ➤
             </button>
         </div>

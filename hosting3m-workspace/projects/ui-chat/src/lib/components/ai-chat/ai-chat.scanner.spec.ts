@@ -1,4 +1,10 @@
-import { signal } from '@angular/core';
+import {
+  ApplicationRef,
+  EnvironmentInjector,
+  createComponent,
+  provideZonelessChangeDetection,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -27,7 +33,12 @@ function create(scanner: FakeScanner | null) {
       { provide: TenantService, useValue: { activeTenant: () => ({ id_company: 7 }) } },
       {
         provide: CHAT_CONFIG_TOKEN,
-        useValue: { apiUrl_ai: 'http://localhost:test/chat', title: 'T', logoUrl: '', primaryColor: '' },
+        useValue: {
+          apiUrl_ai: 'http://localhost:test/chat',
+          title: 'T',
+          logoUrl: '',
+          primaryColor: '',
+        },
       },
       ...(scanner ? [{ provide: CHAT_SCANNER_TOKEN, useValue: scanner }] : []),
     ],
@@ -87,7 +98,9 @@ describe('AiChatComponent RFID reader', () => {
     scanner.status.set(status);
     scanner.error.set({ code, message: code });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid=rfid-status]')?.textContent).toContain(text);
+    expect(fixture.nativeElement.querySelector('[data-testid=rfid-status]')?.textContent).toContain(
+      text,
+    );
   });
 
   it('puts a scanned tag in the draft without sending it', () => {
@@ -119,7 +132,8 @@ describe('AiChatComponent RFID reader', () => {
   it('ignores anything that is not exactly 15 digits', () => {
     const scanner = new FakeScanner();
     const { cmp } = create(scanner);
-    for (const bad of ['', '12345', `${TAG}1`, '90025500414190x', `${TAG}\n`]) scanner.scan$.next(bad);
+    for (const bad of ['', '12345', `${TAG}1`, '90025500414190x', `${TAG}\n`])
+      scanner.scan$.next(bad);
     expect(cmp.userInput).toBe('');
   });
 
@@ -144,5 +158,61 @@ describe('AiChatComponent RFID reader', () => {
     expect(req.request.body.chatInput).toBe(TAG);
     req.flush({ output: 'ok' });
     await sent;
+  });
+});
+
+describe('AiChatComponent RFID draft refresh (zoneless)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('shows a scanned tag in the focused input without blur or manual detectChanges', async () => {
+    const scanner = new FakeScanner();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        AiService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: TenantService, useValue: { activeTenant: () => ({ id_company: 7 }) } },
+        {
+          provide: CHAT_CONFIG_TOKEN,
+          useValue: {
+            apiUrl_ai: 'http://localhost:test/chat',
+            title: 'T',
+            logoUrl: '',
+            primaryColor: '',
+          },
+        },
+        { provide: CHAT_SCANNER_TOKEN, useValue: scanner },
+      ],
+    });
+    // Mounted on the ApplicationRef (not a ComponentFixture): only signals and markForCheck
+    // schedule a render, exactly like the zoneless host app.
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const ref = createComponent(AiChatComponent, {
+      environmentInjector: TestBed.inject(EnvironmentInjector),
+      hostElement: host,
+    });
+    const appRef = TestBed.inject(ApplicationRef);
+    appRef.attachView(ref.hostView);
+    ref.instance.isOpen.set(true);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const input = host.querySelector('input[type=text].form-control') as HTMLInputElement;
+    input.focus();
+
+    scanner.scan$.next(TAG); // emitted outside any template event, like the serial read loop
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(input.value).toBe(TAG);
+    expect(document.activeElement).toBe(input);
+    expect((host.querySelector('.btn-primary') as HTMLButtonElement).disabled).toBe(false);
+
+    // typing still updates the draft
+    input.value = `${TAG} x`;
+    input.dispatchEvent(new Event('input'));
+    expect(ref.instance.userInput).toBe(`${TAG} x`);
+    appRef.detachView(ref.hostView);
+    ref.destroy();
+    host.remove();
   });
 });
