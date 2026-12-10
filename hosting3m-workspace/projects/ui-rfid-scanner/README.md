@@ -12,7 +12,7 @@ companies, animals or tenants. Isolation by `id_company` is the job of the host 
 
 | Export | Purpose |
 |---|---|
-| `RfidScannerService` | `status`, `error`, `isSupported`, `isConnected` signals; `scan$`; `connect()`, `autoConnect()`, `disconnect()` |
+| `RfidScannerService` | `status`, `error`, `isSupported`, `isConnected`, `transport` (`'usb' \| 'bluetooth' \| null`) signals; `scan$`; `connect()` (USB), `connectBluetooth()` (SPP), `autoConnect()`, `disconnect()` |
 | `RfidInputDirective` (`libRfidInput`) | Fills a focused `<input>`/`<textarea>`; `libRfidInputMode="replace" \| "insert"` |
 | `rfidIso15Validator` | Reactive-forms validator: empty or exactly 15 digits (`{ rfidIso15: true }`) |
 | `parseFdxbFrame`, `decodeFdxbHexToIso15`, `isValidIso15` | Pure frame helpers |
@@ -28,8 +28,15 @@ it is **not** treated as a country. The `*42FB` checksum is not verified (undocu
 const rfid = inject(RfidScannerService);
 void rfid.autoConnect();      // reuse a port the user already granted (no gesture needed)
 // in a click handler (first connection needs a user gesture):
-void rfid.connect();
+void rfid.connect();            // USB cable
+void rfid.connectBluetooth();   // Bluetooth Classic (SPP), also needs a click
 ```
+
+Bluetooth uses Web Serial over RFCOMM (`requestPort({ allowedBluetoothServiceClassIds: [SPP_UUID],
+filters: [{ bluetoothServiceClassId: SPP_UUID }] })`) with the same parser and the same open settings
+(9600 8N1; the spec requires `baudRate` and does not say whether RFCOMM ignores it). A browser that
+does not support it ends in the `bluetooth-unsupported` error without opening any port. See
+[`docs/rfid-feasibility.md`](../agro-erp/docs/rfid-feasibility.md) for sources and what is unverified.
 
 ```html
 <input libRfidInput formControlName="electronic_rfid" />
@@ -37,7 +44,7 @@ void rfid.connect();
 
 States: `unsupported` · `disconnected` · `connecting` · `connected` · `error`. `error()` carries a
 `code`: `unsupported`, `permission-denied`, `no-port-selected`, `port-busy`, `device-unplugged`,
-`read-failed`, `unknown`.
+`bluetooth-unsupported`, `read-failed`, `unknown`.
 
 ## Notes
 
