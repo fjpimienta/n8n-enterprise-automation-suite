@@ -84,6 +84,11 @@ export class AiChatComponent implements OnDestroy {
     void this.scanner?.connect();
   }
 
+  /** Same, over Bluetooth; only offered when the host's scanner supports a second transport. */
+  connectReaderBluetooth() {
+    void this.scanner?.connectBluetooth?.();
+  }
+
   /**
    * Puts a scanned tag number into the draft; never sends it. Ignored while the chat is closed or
    * while another text field (for example a form's tag input) has the focus, which owns the scan.
@@ -206,9 +211,10 @@ function scannerErrorText(code: string | undefined): string | null {
     case undefined: return null;
     case 'unsupported': return 'Lector RFID no disponible en este navegador (usa Chrome o Edge).';
     case 'permission-denied': return 'Permiso denegado para usar el puerto del lector.';
-    case 'no-port-selected': return 'No se seleccionó ningún lector. Revisa el cable USB.';
+    case 'no-port-selected': return 'No se seleccionó ningún lector.';
+    case 'bluetooth-unsupported': return 'Bluetooth no disponible en este navegador (usa Chrome o Edge actualizado).';
     case 'port-busy': return 'El lector está en uso por otro programa o pestaña.';
-    case 'device-unplugged': return 'Lector desconectado. Conecta el cable USB.';
+    case 'device-unplugged': return 'Lector desconectado. Vuelve a conectarlo.';
     default: return 'Error al leer el lector RFID.';
   }
 }
