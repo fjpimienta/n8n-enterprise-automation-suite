@@ -3,6 +3,9 @@ import { Observable, Subject } from 'rxjs';
 import { parseFdxbFrame } from './rfid-frame';
 import {
   RFID_BAUD_RATE,
+  RFID_BLUETOOTH_NUDGE_DELAY_MS,
+  RFID_BLUETOOTH_NUDGE_MAX_ATTEMPTS,
+  RFID_BLUETOOTH_NUDGE_RETRY_MS,
   RFID_BLUETOOTH_WAKE_BYTES,
   RFID_SERIAL,
   RFID_USB_FILTER,
@@ -52,6 +55,8 @@ export interface RfidScannerError {
 export interface RfidScannerDiagnostic {
   /** The wake-up CR+LF could not be written after opening a Bluetooth port; the connection stays up. */
   wakeWriteFailure?: string;
+  /** Nudges written on this connection (see `RFID_BLUETOOTH_NUDGE_DELAY_MS`); `diagnostic()` is `null` while it is 0 and nothing failed. */
+  nudges: number;
   portInfo: SerialPortInfoLike;
 }
 
@@ -99,6 +104,11 @@ export class RfidScannerService implements OnDestroy {
   private stopRequested = false;
   private lastId: string | null = null;
   private lastTime = 0;
+  private nudgeTimer: ReturnType<typeof setTimeout> | null = null;
+  private nudgeAttempts = 0;
+  private nudgeCount = 0;
+  private writing = false;
+  private writeFailureLogged = false;
 
   private readonly onSerialConnect = (): void => {
     void this.autoConnect();
@@ -214,6 +224,7 @@ export class RfidScannerService implements OnDestroy {
   /** Closes the port without touching the manual-disconnect choice (also used on destroy). */
   private async release(): Promise<void> {
     this.stopRequested = true;
+    this.cancelNudge();
     try {
       await this.reader?.cancel();
     } catch {
@@ -233,6 +244,8 @@ export class RfidScannerService implements OnDestroy {
     this.transportState.set(transportOf(port) ?? requested);
     this.statusState.set('connected');
     this.diagnosticState.set(null);
+    this.nudgeCount = 0;
+    this.writeFailureLogged = false;
     this.loop = this.readLoop(port);
     if (this.transportState() === 'bluetooth') void this.sendWake(port);
   }
@@ -242,6 +255,13 @@ export class RfidScannerService implements OnDestroy {
    * is recorded in `diagnostic()` and logged once, and never fails the connection.
    */
   private async sendWake(port: SerialPortLike): Promise<void> {
+    await this.writeWake(port);
+  }
+
+  /** Writes the wake-up bytes once; never throws. The lock is released right after the write. */
+  private async writeWake(port: SerialPortLike): Promise<void> {
+    if (this.writing) return;
+    this.writing = true;
     let writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
     try {
       if (!port.writable) throw new Error('The port has no writable stream.');
@@ -250,15 +270,53 @@ export class RfidScannerService implements OnDestroy {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const portInfo = safeInfo(port);
-      if (this.port === port) this.diagnosticState.set({ wakeWriteFailure: message, portInfo });
-      console.debug('[ui-rfid-scanner] wake-up write failed; getInfo() returned', portInfo, message);
+      if (this.port === port) {
+        this.diagnosticState.set({ wakeWriteFailure: message, nudges: this.nudgeCount, portInfo });
+      }
+      if (!this.writeFailureLogged) {
+        this.writeFailureLogged = true;
+        console.debug('[ui-rfid-scanner] wake-up write failed; getInfo() returned', portInfo, message);
+      }
     } finally {
+      this.writing = false;
       try {
         writer?.releaseLock();
       } catch {
         // A pending write on a broken stream may refuse to release; nothing else to do.
       }
     }
+  }
+
+  /**
+   * Called after every chunk on a Bluetooth port. While the buffer tail is an incomplete frame, writes
+   * the wake-up bytes after `RFID_BLUETOOTH_NUDGE_DELAY_MS`, then every `RFID_BLUETOOTH_NUDGE_RETRY_MS`,
+   * at most `RFID_BLUETOOTH_NUDGE_MAX_ATTEMPTS` times per frame. Everything is reset when the frame
+   * completes or the buffer is cleared, and the timer never outlives the connection.
+   */
+  private armNudge(port: SerialPortLike, tail: () => string, completedLine: boolean): void {
+    if (this.nudgeTimer !== null) {
+      clearTimeout(this.nudgeTimer);
+      this.nudgeTimer = null;
+    }
+    if (completedLine || !isPartialFrame(tail())) this.nudgeAttempts = 0;
+    if (!isPartialFrame(tail()) || this.nudgeAttempts >= RFID_BLUETOOTH_NUDGE_MAX_ATTEMPTS) return;
+    const wait = this.nudgeAttempts === 0 ? RFID_BLUETOOTH_NUDGE_DELAY_MS : RFID_BLUETOOTH_NUDGE_RETRY_MS;
+    this.nudgeTimer = setTimeout(() => {
+      this.nudgeTimer = null;
+      if (this.stopRequested || this.port !== port || !isPartialFrame(tail())) return;
+      this.nudgeAttempts++;
+      this.nudgeCount++;
+      const current = this.diagnosticState();
+      this.diagnosticState.set({ ...(current ?? { portInfo: safeInfo(port) }), nudges: this.nudgeCount });
+      void this.writeWake(port);
+      this.armNudge(port, tail, false);
+    }, wait);
+  }
+
+  private cancelNudge(): void {
+    if (this.nudgeTimer !== null) clearTimeout(this.nudgeTimer);
+    this.nudgeTimer = null;
+    this.nudgeAttempts = 0;
   }
 
   private setManualFlag(value: boolean): void {
@@ -268,6 +326,7 @@ export class RfidScannerService implements OnDestroy {
 
   private async readLoop(port: SerialPortLike): Promise<void> {
     const decoder = new TextDecoder();
+    const nudging = this.transportState() === 'bluetooth';
     let buffer = '';
     let failure: unknown = null;
     try {
@@ -282,6 +341,7 @@ export class RfidScannerService implements OnDestroy {
             const lines = buffer.split(/[\r\n]+/);
             buffer = (lines.pop() ?? '').slice(-MAX_BUFFER_CHARS);
             for (const line of lines) this.handleLine(line);
+            if (nudging) this.armNudge(port, () => buffer, lines.length > 0);
           }
         } catch (error) {
           failure = error;
@@ -291,6 +351,7 @@ export class RfidScannerService implements OnDestroy {
         }
       }
     } finally {
+      this.cancelNudge();
       try {
         await port.close();
       } catch {
@@ -377,6 +438,16 @@ function writeManualFlag(value: boolean): void {
   } catch {
     // Storage unavailable or blocked: the choice then only lasts for this page load.
   }
+}
+
+/**
+ * True when the tail of the receive buffer is the start of a frame that is not complete yet: "U",
+ * "UFDX", or "UFDXB ..." without its terminator. Anything else (empty, or text that cannot start a
+ * frame) is not a reason to write to the reader.
+ */
+function isPartialFrame(tail: string): boolean {
+  const text = tail.trimStart();
+  return text !== '' && ('UFDXB'.startsWith(text) || text.startsWith('UFDXB'));
 }
 
 /** `getInfo()` as a plain copy; a throwing or missing `getInfo()` counts as an empty answer. */

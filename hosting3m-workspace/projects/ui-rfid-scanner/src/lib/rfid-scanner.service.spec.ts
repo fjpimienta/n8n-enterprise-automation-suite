@@ -1,6 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { RFID_MANUAL_DISCONNECT_KEY, RfidScannerService } from './rfid-scanner.service';
-import { RFID_BLUETOOTH_WAKE_BYTES, RFID_SERIAL, SPP_UUID } from './rfid-serial.types';
+import {
+  RFID_BLUETOOTH_NUDGE_DELAY_MS,
+  RFID_BLUETOOTH_NUDGE_MAX_ATTEMPTS,
+  RFID_BLUETOOTH_NUDGE_RETRY_MS,
+  RFID_BLUETOOTH_WAKE_BYTES,
+  RFID_SERIAL,
+  SPP_UUID,
+} from './rfid-serial.types';
 import { FakePort, FakeSerial, bluetoothPort, domError, flush } from './testing/fake-serial';
 
 const FRAME = 'UFDXB 900 255004141903*42FB\r';
@@ -705,5 +712,253 @@ describe('RfidScannerService manual disconnect', () => {
     await flush();
     await service.connect();
     expect(service.status()).toBe('connected');
+  });
+});
+
+describe('RfidScannerService Bluetooth nudge for an incomplete frame', () => {
+  const REST = 'FDXB    900 255004141903*42FB\r';
+  const WAKE = [0x0d, 0x0a];
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  async function btConnected(port: FakePort = bluetoothPort()) {
+    const serial = new FakeSerial();
+    serial.ports = [port];
+    const ctx = setup(serial);
+    await ctx.service.connectBluetooth();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(port.written).toEqual([WAKE]); // the one-time write after opening is kept
+    port.written.length = 0;
+    return { ...ctx, port };
+  }
+  const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+  it('names its defaults: 150 ms, 3 attempts, 300 ms apart', () => {
+    expect(RFID_BLUETOOTH_NUDGE_DELAY_MS).toBe(150);
+    expect(RFID_BLUETOOTH_NUDGE_MAX_ATTEMPTS).toBe(3);
+    expect(RFID_BLUETOOTH_NUDGE_RETRY_MS).toBe(300);
+  });
+
+  it('a lone "U" is released by one nudge', async () => {
+    const { port, scans, service } = await btConnected();
+    port.holdRest(REST, 1, 100);
+    port.push('U');
+    await advance(RFID_BLUETOOTH_NUDGE_DELAY_MS - 10);
+    expect(port.written).toEqual([]);
+    await advance(20);
+    expect(port.written).toEqual([WAKE]);
+    await advance(600);
+    expect(scans).toEqual(['900255004141903']);
+    expect(port.written).toEqual([WAKE]); // no extra write after the frame completes
+    await advance(5000);
+    expect(port.written).toEqual([WAKE]);
+    expect(service.diagnostic()?.nudges).toBe(1);
+    expect(service.status()).toBe('connected');
+  });
+
+  it('with the field latency (0.4-0.9 s after the write) the 300 ms retry fires before the data arrives', async () => {
+    const { port, scans, service } = await btConnected();
+    port.holdRest(REST, 1, 700);
+    port.push('U');
+    await advance(5000);
+    expect(scans).toEqual(['900255004141903']);
+    // The 1st nudge released the data, but it took 700 ms: the retries at +300 ms and +600 ms were
+    // already sent. Harmless (one extra CR+LF each), and the reason the delay values are unverified.
+    expect(port.written.length).toBe(3);
+    expect(service.diagnostic()?.nudges).toBe(3);
+  });
+
+  it('is released only by the 2nd nudge, 300 ms after the 1st', async () => {
+    const { port, scans, service } = await btConnected();
+    port.holdRest(REST, 2, 100);
+    port.push('U');
+    await advance(RFID_BLUETOOTH_NUDGE_DELAY_MS + 10);
+    expect(port.written.length).toBe(1);
+    await advance(RFID_BLUETOOTH_NUDGE_RETRY_MS);
+    expect(port.written.length).toBe(2);
+    await advance(200);
+    expect(scans).toEqual(['900255004141903']);
+    await advance(5000);
+    expect(port.written.length).toBe(2);
+    expect(service.diagnostic()?.nudges).toBe(2);
+  });
+
+  it('is released only by the 3rd nudge', async () => {
+    const { port, scans, service } = await btConnected();
+    port.holdRest(REST, 3, 100);
+    port.push('U');
+    await advance(RFID_BLUETOOTH_NUDGE_DELAY_MS + 2 * RFID_BLUETOOTH_NUDGE_RETRY_MS + 20);
+    expect(port.written.length).toBe(3);
+    await advance(200);
+    expect(scans).toEqual(['900255004141903']);
+    await advance(5000);
+    expect(port.written.length).toBe(3);
+    expect(service.diagnostic()?.nudges).toBe(3);
+  });
+
+  it('never released: stops after 3 nudges, no more writes, no error shown', async () => {
+    const { port, scans, service } = await btConnected();
+    port.push('U');
+    await advance(10_000);
+    expect(port.written).toEqual([WAKE, WAKE, WAKE]);
+    expect(scans).toEqual([]);
+    expect(service.status()).toBe('connected');
+    expect(service.error()).toBeNull();
+    expect(service.diagnostic()?.nudges).toBe(3);
+    expect(service.diagnostic()?.wakeWriteFailure).toBeUndefined();
+  });
+
+  it('a complete frame never causes a write', async () => {
+    const { port, scans, service } = await btConnected();
+    port.push(FRAME);
+    await advance(5000);
+    expect(scans).toEqual(['900255004141903']);
+    expect(port.written).toEqual([]);
+    expect(service.diagnostic()).toBeNull();
+  });
+
+  it('an empty or non-frame buffer never causes a write', async () => {
+    const { port } = await btConnected();
+    port.push('noise\r');
+    port.push('hello');
+    await advance(5000);
+    expect(port.written).toEqual([]);
+  });
+
+  it('a frame that keeps arriving within the delay is not nudged', async () => {
+    const { port, scans } = await btConnected();
+    port.push('UFDXB    900 25');
+    await advance(100);
+    port.push('5004141903*42');
+    await advance(100);
+    port.push('FB\r');
+    await advance(5000);
+    expect(scans).toEqual(['900255004141903']);
+    expect(port.written).toEqual([]);
+  });
+
+  it('two frames where the second is fully held: frame 1 completes, frame 2 is nudged once', async () => {
+    const { port, scans } = await btConnected();
+    port.push(FRAME);
+    await advance(2000);
+    expect(port.written).toEqual([]);
+    port.holdRest('FDXB 900 255004141904*42FB\r', 1, 100);
+    port.push('U');
+    await advance(RFID_BLUETOOTH_NUDGE_DELAY_MS + 10);
+    expect(port.written).toEqual([WAKE]);
+    await advance(300);
+    expect(scans).toEqual(['900255004141903', '900255004141904']);
+    await advance(5000);
+    expect(port.written).toEqual([WAKE]);
+  });
+
+  it('the attempts are counted per incomplete frame', async () => {
+    const { port, scans } = await btConnected();
+    port.push('U');
+    await advance(10_000);
+    expect(port.written.length).toBe(3);
+    port.push(REST); // finally completes
+    await advance(10);
+    expect(scans).toEqual(['900255004141903']);
+    port.push('U');
+    await advance(10_000);
+    expect(port.written.length).toBe(6);
+  });
+
+  it('never writes to a USB port, even with an incomplete frame', async () => {
+    const serial = new FakeSerial();
+    const port = new FakePort();
+    serial.ports = [port];
+    const { service, scans } = setup(serial);
+    await service.connect();
+    port.push('U');
+    await advance(10_000);
+    expect(port.written).toEqual([]);
+    expect(scans).toEqual([]);
+    expect(service.diagnostic()).toBeNull();
+  });
+
+  it('disconnect() mid-nudge leaves no timer and no further writes', async () => {
+    const { port, service } = await btConnected();
+    port.push('U');
+    await advance(RFID_BLUETOOTH_NUDGE_DELAY_MS + 10);
+    expect(port.written.length).toBe(1);
+    await service.disconnect();
+    expect(vi.getTimerCount()).toBe(0);
+    await advance(10_000);
+    expect(port.written.length).toBe(1);
+    expect(service.status()).toBe('disconnected');
+    expect(service.error()).toBeNull();
+  });
+
+  it('disconnect() before the first nudge leaves no timer', async () => {
+    const { port, service } = await btConnected();
+    port.push('U');
+    await advance(50);
+    await service.disconnect();
+    expect(vi.getTimerCount()).toBe(0);
+    await advance(10_000);
+    expect(port.written).toEqual([]);
+  });
+
+  it('destroying the service leaves no timer', async () => {
+    const { port } = await btConnected();
+    port.push('U');
+    await advance(50);
+    TestBed.resetTestingModule();
+    await advance(0);
+    expect(vi.getTimerCount()).toBe(0);
+    await advance(10_000);
+    expect(port.written).toEqual([]);
+  });
+
+  it('a read error leaves no timer and no further writes', async () => {
+    const { port, service } = await btConnected();
+    port.push('U');
+    await advance(RFID_BLUETOOTH_NUDGE_DELAY_MS + 10);
+    expect(port.written.length).toBe(1);
+    port.unplug();
+    await advance(0);
+    expect(service.status()).toBe('disconnected');
+    expect(vi.getTimerCount()).toBe(0);
+    await advance(10_000);
+    expect(port.written.length).toBe(1);
+  });
+
+  it('a failing nudge write never fails the connection; logged once per connection', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    const port = bluetoothPort();
+    port.failWriteWith = new Error('write refused');
+    const serial = new FakeSerial();
+    serial.ports = [port];
+    const { service, scans } = setup(serial);
+    await service.connectBluetooth();
+    await advance(0);
+    port.push('U');
+    await advance(10_000);
+    expect(service.status()).toBe('connected');
+    expect(service.error()).toBeNull();
+    expect(service.diagnostic()?.wakeWriteFailure).toBe('write refused');
+    expect(service.diagnostic()?.nudges).toBe(3);
+    expect(debug).toHaveBeenCalledTimes(1); // the open write and the nudges share one log line
+    port.push(REST);
+    await advance(10);
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('starts counting again on a new connection', async () => {
+    const { port, service } = await btConnected();
+    port.push('U');
+    await advance(10_000);
+    expect(service.diagnostic()?.nudges).toBe(3);
+    await service.disconnect();
+    await service.connectBluetooth();
+    await advance(0);
+    expect(service.diagnostic()).toBeNull();
   });
 });

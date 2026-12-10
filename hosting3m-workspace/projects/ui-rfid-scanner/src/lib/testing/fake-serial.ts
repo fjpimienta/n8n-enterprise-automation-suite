@@ -15,6 +15,9 @@ export class FakePort implements SerialPortLike {
   written: number[][] = [];
   failWriteWith: Error | null = null;
   withWritable = true;
+  /** Rest of a frame the fake reader keeps until it has been written to (see `holdRest`). */
+  private held: { rest: string; writesNeeded: number; delayMs: number } | null = null;
+  private writesSinceHold = 0;
   writable: WritableStream<Uint8Array> | null = null;
   failOpenWith: Error | null = null;
   private controller: ReadableStreamDefaultController<Uint8Array> | null = null;
@@ -37,6 +40,7 @@ export class FakePort implements SerialPortLike {
           write: (chunk) => {
             if (this.failWriteWith) throw this.failWriteWith;
             this.written.push([...chunk]);
+            this.onHostWrite();
           },
         })
       : null;
@@ -60,6 +64,24 @@ export class FakePort implements SerialPortLike {
   /** Emits text as if the reader had sent it. */
   push(text: string): void {
     this.controller?.enqueue(this.encoder.encode(text));
+  }
+
+  /**
+   * Field behavior of the V8-BT2 over SPP: the reader delivers `rest` only after the host has written
+   * `writesNeeded` times since this call, and then after `delayMs` (0.4-0.9 s in the field log).
+   */
+  holdRest(rest: string, writesNeeded = 1, delayMs = 500): void {
+    this.held = { rest, writesNeeded, delayMs };
+    this.writesSinceHold = 0;
+  }
+
+  private onHostWrite(): void {
+    if (!this.held) return;
+    this.writesSinceHold++;
+    if (this.writesSinceHold < this.held.writesNeeded) return;
+    const { rest, delayMs } = this.held;
+    this.held = null;
+    setTimeout(() => this.push(rest), delayMs);
   }
 
   /** Simulates a cable pull: the pending read rejects with a NetworkError. */
