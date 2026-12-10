@@ -274,7 +274,7 @@ describe('RfidScannerService transports (USB and Bluetooth SPP)', () => {
     expect(service.error()?.code).toBe('bluetooth-unsupported');
   });
 
-  it('a browser that ignores the Bluetooth filter and offers a non-Bluetooth port never opens it', async () => {
+  it('a port that getInfo() positively identifies as USB is rejected, forgotten and never opened', async () => {
     const serial = new FakeSerial();
     const usb = new FakePort();
     serial.ports = [usb];
@@ -283,7 +283,73 @@ describe('RfidScannerService transports (USB and Bluetooth SPP)', () => {
     expect(usb.openCalls).toEqual([]);
     expect(usb.forgotten).toBe(true);
     expect(service.error()?.code).toBe('bluetooth-unsupported');
+    expect(service.error()?.portInfo).toEqual({ usbVendorId: 0x10c4, usbProductId: 0xea60 });
     expect(service.status()).toBe('error');
+  });
+
+  it('a USB product id alone is also enough to reject', async () => {
+    const serial = new FakeSerial();
+    const usb = new FakePort({ usbProductId: 0xea60 });
+    serial.ports = [usb];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(usb.openCalls).toEqual([]);
+    expect(usb.forgotten).toBe(true);
+    expect(service.error()?.code).toBe('bluetooth-unsupported');
+  });
+
+  it('opens a Bluetooth port when getInfo() returns an empty object', async () => {
+    const serial = new FakeSerial();
+    const port = new FakePort({});
+    serial.ports = [port];
+    const { service, scans } = setup(serial);
+    await service.connectBluetooth();
+    expect(port.forgotten).toBe(false);
+    expect(port.openCalls).toEqual([{ baudRate: 9600 }]);
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('bluetooth');
+    port.push(FRAME);
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('opens a Bluetooth port when getInfo() throws', async () => {
+    const serial = new FakeSerial();
+    const port = new FakePort({});
+    port.getInfo = () => {
+      throw new Error('not supported');
+    };
+    serial.ports = [port];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('bluetooth');
+  });
+
+  it('opens a port whose getInfo() returns only the Bluetooth id', async () => {
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    serial.ports = [port];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(port.forgotten).toBe(false);
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('bluetooth');
+  });
+
+  it('keeps the getInfo() result in the error and logs it once when opening fails', async () => {
+    const serial = new FakeSerial();
+    const port = new FakePort({});
+    port.failOpenWith = domError('NetworkError', 'Failed to open serial port.');
+    serial.ports = [port];
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(service.error()?.code).toBe('port-busy');
+    expect(service.error()?.portInfo).toEqual({});
+    expect(debug).toHaveBeenCalledTimes(1);
+    expect(debug.mock.calls[0][1]).toEqual({});
+    debug.mockRestore();
   });
 
   it('the USB path is not affected by Bluetooth being unsupported', async () => {

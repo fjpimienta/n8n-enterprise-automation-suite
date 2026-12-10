@@ -35,7 +35,11 @@ void rfid.connectBluetooth();   // Bluetooth Classic (SPP), also needs a click
 Bluetooth uses Web Serial over RFCOMM (`requestPort({ allowedBluetoothServiceClassIds: [SPP_UUID],
 filters: [{ bluetoothServiceClassId: SPP_UUID }] })`) with the same parser and the same open settings
 (9600 8N1; the spec requires `baudRate` and does not say whether RFCOMM ignores it). A browser that
-does not support it ends in the `bluetooth-unsupported` error without opening any port. See
+does not support it ends in the `bluetooth-unsupported` error. A port is rejected (and `forget()`-ed) only
+when `getInfo()` positively shows USB ids (`usbVendorId` or `usbProductId` defined) without the SPP class; an
+empty or Bluetooth-less `getInfo()` answer is opened normally, because Chrome's docs do not say which fields it
+fills for a Bluetooth port. Errors carry the last `getInfo()` result in `error().portInfo`, and a failed open
+logs it once with `console.debug`, so a field test shows what Chrome returned. See
 [`docs/rfid-feasibility.md`](../agro-erp/docs/rfid-feasibility.md) for sources and what is unverified.
 
 ```html

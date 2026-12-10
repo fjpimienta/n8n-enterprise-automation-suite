@@ -8,6 +8,7 @@ import {
   RfidTransport,
   SPP_UUID,
   SerialEventLike,
+  SerialPortInfoLike,
   SerialPortLike,
 } from './rfid-serial.types';
 
@@ -36,6 +37,11 @@ export type RfidScannerErrorCode =
 export interface RfidScannerError {
   code: RfidScannerErrorCode;
   message: string;
+  /**
+   * What `port.getInfo()` returned for the port involved (plain ids, no secrets), when there was one.
+   * Chrome's docs do not say which fields it fills for a Bluetooth port; a field test reads this.
+   */
+  portInfo?: SerialPortInfoLike;
 }
 
 /**
@@ -130,20 +136,24 @@ export class RfidScannerService implements OnDestroy {
         this.fail(error, 'request', transport);
         return;
       }
-      if (transport === 'bluetooth' && port.getInfo().bluetoothServiceClassId !== SPP_UUID) {
-        // A browser that ignores the Bluetooth filter may offer any port: never open that one.
+      const info = safeInfo(port);
+      if (transport === 'bluetooth' && isPositivelyUsb(info)) {
+        // Only a port that getInfo() positively identifies as USB is rejected: a browser that ignores
+        // the Bluetooth filter may offer any port. An empty or unknown answer is not a reason to
+        // reject (the docs do not confirm which fields Chrome fills for a Bluetooth port).
         try {
           await port.forget?.();
         } catch {
           // Best effort.
         }
-        this.fail(null, 'request', transport, 'bluetooth-unsupported');
+        this.fail(null, 'request', transport, 'bluetooth-unsupported', info);
         return;
       }
       try {
-        await this.open(port);
+        await this.open(port, transport);
       } catch (error) {
-        this.fail(error, 'open', transport);
+        console.debug('[ui-rfid-scanner] open failed; getInfo() returned', info);
+        this.fail(error, 'open', transport, undefined, info);
       }
     } finally {
       this.opening = false;
@@ -184,11 +194,11 @@ export class RfidScannerService implements OnDestroy {
     return transportOf(port) !== null;
   }
 
-  private async open(port: SerialPortLike): Promise<void> {
+  private async open(port: SerialPortLike, requested: RfidTransport | null = null): Promise<void> {
     this.stopRequested = false;
     await port.open({ baudRate: RFID_BAUD_RATE });
     this.port = port;
-    this.transportState.set(transportOf(port));
+    this.transportState.set(transportOf(port) ?? requested);
     this.statusState.set('connected');
     this.loop = this.readLoop(port);
   }
@@ -257,6 +267,7 @@ export class RfidScannerService implements OnDestroy {
     stage: 'request' | 'open' | 'read',
     transport: RfidTransport = 'usb',
     forcedCode?: RfidScannerErrorCode,
+    portInfo?: SerialPortInfoLike,
   ): void {
     const name = (error as { name?: string } | null)?.name ?? '';
     const message = error instanceof Error ? error.message : String(error ?? forcedCode ?? '');
@@ -277,15 +288,30 @@ export class RfidScannerService implements OnDestroy {
     } else {
       code = 'unknown';
     }
-    this.errorState.set({ code, message });
+    this.errorState.set(portInfo ? { code, message, portInfo } : { code, message });
     // A dismissed chooser is not a fault of the scanner: keep it ready to try again.
     this.statusState.set(code === 'no-port-selected' ? 'disconnected' : 'error');
   }
 }
 
+/** `getInfo()` as a plain copy; a throwing or missing `getInfo()` counts as an empty answer. */
+function safeInfo(port: SerialPortLike): SerialPortInfoLike {
+  try {
+    return { ...port.getInfo() };
+  } catch {
+    return {};
+  }
+}
+
+/** True only when `getInfo()` shows USB ids and does not show the Bluetooth SPP class. */
+function isPositivelyUsb(info: SerialPortInfoLike): boolean {
+  const hasUsbIds = info.usbVendorId !== undefined || info.usbProductId !== undefined;
+  return hasUsbIds && info.bluetoothServiceClassId !== SPP_UUID;
+}
+
 /** Which transport a port belongs to, or `null` when it is not the reader (USB CP2102 or SPP). */
 function transportOf(port: SerialPortLike): RfidTransport | null {
-  const info = port.getInfo();
+  const info = safeInfo(port);
   if (
     info.usbVendorId === RFID_USB_FILTER.usbVendorId &&
     info.usbProductId === RFID_USB_FILTER.usbProductId

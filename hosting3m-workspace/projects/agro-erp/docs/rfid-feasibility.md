@@ -242,9 +242,18 @@ unverified. The lib's `autoConnect()` accepts a granted port that is either the 
 
 Older Chrome, Firefox and Safari have no Web Serial (status `unsupported`; both actions hidden). A
 Chrome without the Bluetooth members may reject with `TypeError` or ignore the filter and offer any
-port. The lib maps the `TypeError` to the `bluetooth-unsupported` error, and if it receives a port that is
-not a Bluetooth SPP port it does **not** open it (it calls `forget()` when available) and reports the same
-error. The USB action keeps working.
+port. The lib maps the `TypeError` to the `bluetooth-unsupported` error.
+
+For a port it did get back, the lib rejects it (calling `forget()` when available, and ending in
+`bluetooth-unsupported`) **only when `getInfo()` positively identifies it as USB**: `usbVendorId` or
+`usbProductId` is defined and `bluetoothServiceClassId` is not the SPP UUID. If `getInfo()` returns `{}`,
+throws, or only carries the Bluetooth id, the port is opened normally. Reason: Chrome's docs do not say
+which `getInfo()` fields a Bluetooth port has, so requiring the Bluetooth id would risk rejecting a valid
+reader. `error().portInfo` keeps the last `getInfo()` result and a failed open logs it once with
+`console.debug`, so the field test reveals what Chrome returns. The USB action keeps working.
+A Bluetooth port whose `getInfo()` is empty is treated as Bluetooth for the session (`transport()`), but
+`autoConnect()` can only recognize ports that expose the CP2102 ids or the SPP id, so such a port would
+need the button again after a reload. That is one more reason to read `portInfo` in the field test.
 
 ### 7.3 NOT verified (needs the real phone and the V8-BT2)
 
@@ -264,5 +273,8 @@ error. The USB action keeps working.
 9. Whether the production `Permissions-Policy` header allows `serial` (same open item as for USB).
 10. Whether the browser really rejects or ignores the Bluetooth filter in older Chrome: the fallback in
     7.2 is covered by unit tests with a fake port only.
+11. What `getInfo()` returns for a real Bluetooth port (`{}`, the SPP id, or something else); read it from
+    `error().portInfo` or the `console.debug` line, and decide whether `autoConnect()` needs another way to
+    recognize the port.
 
 All service tests use a fake serial port; nothing in this section has run against a real device.
