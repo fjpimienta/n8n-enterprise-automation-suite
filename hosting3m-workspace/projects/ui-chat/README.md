@@ -201,3 +201,16 @@ Hosting3M Automation Suite
 *Built with the assistance of AI-powered development tools.*
 
 ```
+## Optional RFID / scanner source (`CHAT_SCANNER_TOKEN`)
+
+`ui-chat` can show a reader status line and a "Conectar lector" button, and put a scanned 15-digit tag
+number into the draft. It never sends it: the user reviews and presses send. The host provides any object
+that satisfies the `ChatScanner` interface; `RfidScannerService` from `ui-rfid-scanner` does:
+
+```ts
+{ provide: CHAT_SCANNER_TOKEN, useExisting: RfidScannerService }
+```
+
+Without the token nothing is rendered. The library adds no tenant logic and no new request fields: the message
+travels through the existing `AiService` contract (tenant from `TenantService`, validated by the workflow against
+the user's membership). A scan is ignored while the chat is closed or while another text input has focus.
