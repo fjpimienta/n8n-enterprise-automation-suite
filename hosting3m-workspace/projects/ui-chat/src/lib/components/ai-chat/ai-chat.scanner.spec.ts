@@ -21,6 +21,7 @@ class FakeScanner implements ChatScanner {
   readonly error = signal<ChatScannerError | null>(null);
   readonly scan$ = new Subject<string>();
   connect = vi.fn(async () => undefined);
+  connectBluetooth: (() => Promise<void>) | undefined = vi.fn(async () => undefined);
   autoConnect = vi.fn(async () => undefined);
 }
 
@@ -121,6 +122,54 @@ describe('AiChatComponent RFID reader', () => {
     expect(document.activeElement).toBe(btn);
   });
 
+  it('shows no USB-only wording for any reader state', () => {
+    const scanner = new FakeScanner();
+    const { fixture } = create(scanner);
+    for (const code of ['no-port-selected', 'device-unplugged', 'port-busy', 'bluetooth-unsupported']) {
+      scanner.status.set('disconnected');
+      scanner.error.set({ code, message: code });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid=rfid-status]')?.textContent).not.toMatch(/cable|USB/i);
+    }
+  });
+
+  it('offers a second "Conectar por Bluetooth" action next to the first, both real buttons', () => {
+    const scanner = new FakeScanner();
+    const { fixture } = create(scanner);
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('.btn-rfid')) as HTMLButtonElement[];
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Conectar lector', 'Conectar por Bluetooth']);
+    for (const b of buttons) {
+      expect(b.type).toBe('button');
+      expect(b.tabIndex).toBe(0);
+    }
+  });
+
+  it('the Bluetooth action calls connectBluetooth() from the click and never connect()', () => {
+    const scanner = new FakeScanner();
+    const { fixture } = create(scanner);
+    (fixture.nativeElement.querySelector('[data-testid=rfid-connect-bluetooth]') as HTMLButtonElement).click();
+    expect(scanner.connectBluetooth).toHaveBeenCalledTimes(1);
+    expect(scanner.connect).not.toHaveBeenCalled();
+  });
+
+  it('hides the Bluetooth action when the host scanner has no second transport', () => {
+    const scanner = new FakeScanner();
+    scanner.connectBluetooth = undefined;
+    const { fixture } = create(scanner);
+    expect(fixture.nativeElement.querySelector('[data-testid=rfid-connect-bluetooth]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.btn-rfid')).not.toBeNull();
+  });
+
+  it('hides both actions while connected or when Web Serial is unsupported', () => {
+    const scanner = new FakeScanner();
+    const { fixture } = create(scanner);
+    for (const status of ['connected', 'connecting', 'unsupported'] as const) {
+      scanner.status.set(status);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.btn-rfid')).toBeNull();
+    }
+  });
+
   it('connect button calls connect() from the click', () => {
     const scanner = new FakeScanner();
     const { fixture } = create(scanner);
@@ -131,7 +180,8 @@ describe('AiChatComponent RFID reader', () => {
   it.each([
     ['unsupported', 'unsupported', 'Chrome o Edge'],
     ['error', 'permission-denied', 'Permiso denegado'],
-    ['disconnected', 'no-port-selected', 'cable USB'],
+    ['disconnected', 'no-port-selected', 'ningún lector'],
+    ['error', 'bluetooth-unsupported', 'Bluetooth no disponible'],
     ['error', 'port-busy', 'en uso'],
     ['disconnected', 'device-unplugged', 'desconectado'],
     ['error', 'read-failed', 'Error al leer'],

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { RfidScannerService } from './rfid-scanner.service';
-import { RFID_SERIAL } from './rfid-serial.types';
-import { FakePort, FakeSerial, domError, flush } from './testing/fake-serial';
+import { RFID_SERIAL, SPP_UUID } from './rfid-serial.types';
+import { FakePort, FakeSerial, bluetoothPort, domError, flush } from './testing/fake-serial';
 
 const FRAME = 'UFDXB 900 255004141903*42FB\r';
 
@@ -209,5 +209,198 @@ describe('RfidScannerService', () => {
     TestBed.resetTestingModule();
     expect(serial.listenerCount('connect')).toBe(0);
     expect(serial.listenerCount('disconnect')).toBe(0);
+  });
+});
+
+describe('RfidScannerService transports (USB and Bluetooth SPP)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('USB option asks only for the CP2102 filter, opens at 9600 and reports the usb transport', async () => {
+    const serial = new FakeSerial();
+    const port = new FakePort();
+    serial.ports = [port];
+    const { service, scans } = setup(serial);
+
+    await service.connect();
+    expect(serial.requests).toEqual([{ filters: [{ usbVendorId: 0x10c4, usbProductId: 0xea60 }] }]);
+    expect(port.openCalls).toEqual([{ baudRate: 9600 }]);
+    expect(service.transport()).toBe('usb');
+
+    port.push(FRAME);
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('Bluetooth option asks for the SPP service class, opens with the same 9600 settings and parses the same frames', async () => {
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    serial.ports = [port];
+    const { service, scans } = setup(serial);
+
+    await service.connectBluetooth();
+    expect(SPP_UUID).toBe('00001101-0000-1000-8000-00805f9b34fb');
+    expect(serial.requests).toEqual([
+      {
+        allowedBluetoothServiceClassIds: [SPP_UUID],
+        filters: [{ bluetoothServiceClassId: SPP_UUID }],
+      },
+    ]);
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('bluetooth');
+    expect(port.openCalls).toEqual([{ baudRate: 9600 }]);
+
+    port.push('UFDXB 8001E13B5F6E694F\r');
+    port.push(FRAME);
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('a cancelled Bluetooth chooser reports no-port-selected and stays ready', async () => {
+    const serial = new FakeSerial();
+    serial.requestError = domError('NotFoundError');
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(service.status()).toBe('disconnected');
+    expect(service.error()?.code).toBe('no-port-selected');
+    expect(service.transport()).toBeNull();
+  });
+
+  it('a browser that rejects the Bluetooth filter ends in bluetooth-unsupported', async () => {
+    const serial = new FakeSerial();
+    serial.requestError = domError('TypeError');
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(service.status()).toBe('error');
+    expect(service.error()?.code).toBe('bluetooth-unsupported');
+  });
+
+  it('a port that getInfo() positively identifies as USB is rejected, forgotten and never opened', async () => {
+    const serial = new FakeSerial();
+    const usb = new FakePort();
+    serial.ports = [usb];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(usb.openCalls).toEqual([]);
+    expect(usb.forgotten).toBe(true);
+    expect(service.error()?.code).toBe('bluetooth-unsupported');
+    expect(service.error()?.portInfo).toEqual({ usbVendorId: 0x10c4, usbProductId: 0xea60 });
+    expect(service.status()).toBe('error');
+  });
+
+  it('a USB product id alone is also enough to reject', async () => {
+    const serial = new FakeSerial();
+    const usb = new FakePort({ usbProductId: 0xea60 });
+    serial.ports = [usb];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(usb.openCalls).toEqual([]);
+    expect(usb.forgotten).toBe(true);
+    expect(service.error()?.code).toBe('bluetooth-unsupported');
+  });
+
+  it('opens a Bluetooth port when getInfo() returns an empty object', async () => {
+    const serial = new FakeSerial();
+    const port = new FakePort({});
+    serial.ports = [port];
+    const { service, scans } = setup(serial);
+    await service.connectBluetooth();
+    expect(port.forgotten).toBe(false);
+    expect(port.openCalls).toEqual([{ baudRate: 9600 }]);
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('bluetooth');
+    port.push(FRAME);
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('opens a Bluetooth port when getInfo() throws', async () => {
+    const serial = new FakeSerial();
+    const port = new FakePort({});
+    port.getInfo = () => {
+      throw new Error('not supported');
+    };
+    serial.ports = [port];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('bluetooth');
+  });
+
+  it('opens a port whose getInfo() returns only the Bluetooth id', async () => {
+    const serial = new FakeSerial();
+    const port = bluetoothPort();
+    serial.ports = [port];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(port.forgotten).toBe(false);
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('bluetooth');
+  });
+
+  it('keeps the getInfo() result in the error and logs it once when opening fails', async () => {
+    const serial = new FakeSerial();
+    const port = new FakePort({});
+    port.failOpenWith = domError('NetworkError', 'Failed to open serial port.');
+    serial.ports = [port];
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(service.error()?.code).toBe('port-busy');
+    expect(service.error()?.portInfo).toEqual({});
+    expect(debug).toHaveBeenCalledTimes(1);
+    expect(debug.mock.calls[0][1]).toEqual({});
+    debug.mockRestore();
+  });
+
+  it('the USB path is not affected by Bluetooth being unsupported', async () => {
+    const serial = new FakeSerial();
+    const usb = new FakePort();
+    serial.ports = [usb];
+    const { service } = setup(serial);
+    await service.connectBluetooth();
+    expect(service.status()).toBe('error');
+    await service.connect();
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('usb');
+  });
+
+  it('auto-reconnects a previously granted Bluetooth port without a request', async () => {
+    const serial = new FakeSerial();
+    const bt = bluetoothPort();
+    serial.granted = [new FakePort({ usbVendorId: 0x1234, usbProductId: 0x5678 }), bt];
+    const { service, scans } = setup(serial);
+    await service.autoConnect();
+    expect(serial.requests).toEqual([]);
+    expect(service.status()).toBe('connected');
+    expect(service.transport()).toBe('bluetooth');
+    expect(bt.openCalls).toEqual([{ baudRate: 9600 }]);
+    bt.push(FRAME);
+    await flush();
+    expect(scans).toEqual(['900255004141903']);
+  });
+
+  it('auto-reconnects a previously granted USB port without a request', async () => {
+    const serial = new FakeSerial();
+    const usb = new FakePort();
+    serial.granted = [usb];
+    const { service } = setup(serial);
+    await service.autoConnect();
+    expect(serial.requests).toEqual([]);
+    expect(service.transport()).toBe('usb');
+    expect(usb.openCalls).toEqual([{ baudRate: 9600 }]);
+  });
+
+  it('reconnects a Bluetooth reader when the serial connect event fires, and drops it on disconnect', async () => {
+    const serial = new FakeSerial();
+    const bt = bluetoothPort();
+    const { service } = setup(serial);
+    serial.granted = [bt];
+    serial.emit('connect', bt);
+    await flush();
+    expect(service.transport()).toBe('bluetooth');
+    serial.emit('disconnect', bt);
+    expect(service.status()).toBe('disconnected');
+    expect(service.error()?.code).toBe('device-unplugged');
+    expect(service.transport()).toBeNull();
   });
 });

@@ -5,7 +5,10 @@ import {
   RFID_BAUD_RATE,
   RFID_SERIAL,
   RFID_USB_FILTER,
+  RfidTransport,
+  SPP_UUID,
   SerialEventLike,
+  SerialPortInfoLike,
   SerialPortLike,
 } from './rfid-serial.types';
 
@@ -26,12 +29,19 @@ export type RfidScannerErrorCode =
   | 'port-busy'
   /** The reader was removed while connected. */
   | 'device-unplugged'
+  /** The browser does not support Web Serial over Bluetooth (older Chrome, Firefox, Safari). */
+  | 'bluetooth-unsupported'
   | 'read-failed'
   | 'unknown';
 
 export interface RfidScannerError {
   code: RfidScannerErrorCode;
   message: string;
+  /**
+   * What `port.getInfo()` returned for the port involved (plain ids, no secrets), when there was one.
+   * Chrome's docs do not say which fields it fills for a Bluetooth port; a field test reads this.
+   */
+  portInfo?: SerialPortInfoLike;
 }
 
 /**
@@ -52,6 +62,7 @@ export class RfidScannerService implements OnDestroy {
   private readonly errorState = signal<RfidScannerError | null>(
     this.serial ? null : { code: 'unsupported', message: 'Web Serial is not available.' },
   );
+  private readonly transportState = signal<RfidTransport | null>(null);
   private readonly scanSubject = new Subject<string>();
 
   readonly status = this.statusState.asReadonly();
@@ -59,6 +70,8 @@ export class RfidScannerService implements OnDestroy {
   readonly error = this.errorState.asReadonly();
   readonly isSupported = computed(() => this.statusState() !== 'unsupported');
   readonly isConnected = computed(() => this.statusState() === 'connected');
+  /** How the connected reader is attached; `null` while not connected. */
+  readonly transport = computed(() => this.transportState());
   /** Emits every validated 15-digit ISO number read by the reader. */
   readonly scan$: Observable<string> = this.scanSubject.asObservable();
 
@@ -90,8 +103,20 @@ export class RfidScannerService implements OnDestroy {
     void this.disconnect();
   }
 
-  /** Must be called from a user gesture (click): the browser asks the user to pick the port. */
-  async connect(): Promise<void> {
+  /** USB cable (CP2102). Must be called from a user gesture (click): the browser asks for the port. */
+  connect(): Promise<void> {
+    return this.connectVia('usb');
+  }
+
+  /**
+   * Bluetooth Classic (Serial Port Profile) through Web Serial. Must be called from a user gesture.
+   * Where the browser does not support it, ends in `bluetooth-unsupported` without opening anything.
+   */
+  connectBluetooth(): Promise<void> {
+    return this.connectVia('bluetooth');
+  }
+
+  private async connectVia(transport: RfidTransport): Promise<void> {
     if (!this.serial || this.opening || this.statusState() === 'connected') return;
     this.opening = true;
     this.statusState.set('connecting');
@@ -99,15 +124,36 @@ export class RfidScannerService implements OnDestroy {
     try {
       let port: SerialPortLike;
       try {
-        port = await this.serial.requestPort({ filters: [{ ...RFID_USB_FILTER }] });
+        port = await this.serial.requestPort(
+          transport === 'usb'
+            ? { filters: [{ ...RFID_USB_FILTER }] }
+            : {
+                allowedBluetoothServiceClassIds: [SPP_UUID],
+                filters: [{ bluetoothServiceClassId: SPP_UUID }],
+              },
+        );
       } catch (error) {
-        this.fail(error, 'request');
+        this.fail(error, 'request', transport);
+        return;
+      }
+      const info = safeInfo(port);
+      if (transport === 'bluetooth' && isPositivelyUsb(info)) {
+        // Only a port that getInfo() positively identifies as USB is rejected: a browser that ignores
+        // the Bluetooth filter may offer any port. An empty or unknown answer is not a reason to
+        // reject (the docs do not confirm which fields Chrome fills for a Bluetooth port).
+        try {
+          await port.forget?.();
+        } catch {
+          // Best effort.
+        }
+        this.fail(null, 'request', transport, 'bluetooth-unsupported', info);
         return;
       }
       try {
-        await this.open(port);
+        await this.open(port, transport);
       } catch (error) {
-        this.fail(error, 'open');
+        console.debug('[ui-rfid-scanner] open failed; getInfo() returned', info);
+        this.fail(error, 'open', transport, undefined, info);
       }
     } finally {
       this.opening = false;
@@ -145,17 +191,14 @@ export class RfidScannerService implements OnDestroy {
   }
 
   private isReaderPort(port: SerialPortLike): boolean {
-    const info = port.getInfo();
-    return (
-      info.usbVendorId === RFID_USB_FILTER.usbVendorId &&
-      info.usbProductId === RFID_USB_FILTER.usbProductId
-    );
+    return transportOf(port) !== null;
   }
 
-  private async open(port: SerialPortLike): Promise<void> {
+  private async open(port: SerialPortLike, requested: RfidTransport | null = null): Promise<void> {
     this.stopRequested = false;
     await port.open({ baudRate: RFID_BAUD_RATE });
     this.port = port;
+    this.transportState.set(transportOf(port) ?? requested);
     this.statusState.set('connected');
     this.loop = this.readLoop(port);
   }
@@ -193,6 +236,7 @@ export class RfidScannerService implements OnDestroy {
       if (this.port === port) this.port = null;
     }
 
+    this.transportState.set(null);
     if (this.stopRequested) {
       this.statusState.set('disconnected');
     } else if (failure && !isUnplugError(failure)) {
@@ -213,15 +257,27 @@ export class RfidScannerService implements OnDestroy {
   }
 
   private markUnplugged(): void {
+    this.transportState.set(null);
     this.errorState.set({ code: 'device-unplugged', message: 'The reader was disconnected.' });
     this.statusState.set('disconnected');
   }
 
-  private fail(error: unknown, stage: 'request' | 'open' | 'read'): void {
+  private fail(
+    error: unknown,
+    stage: 'request' | 'open' | 'read',
+    transport: RfidTransport = 'usb',
+    forcedCode?: RfidScannerErrorCode,
+    portInfo?: SerialPortInfoLike,
+  ): void {
     const name = (error as { name?: string } | null)?.name ?? '';
-    const message = error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : String(error ?? forcedCode ?? '');
     let code: RfidScannerErrorCode;
-    if (name === 'NotFoundError' && stage === 'request') {
+    if (forcedCode) {
+      code = forcedCode;
+    } else if (name === 'TypeError' && stage === 'request' && transport === 'bluetooth') {
+      // The spec rejects with a TypeError for a filter the browser does not understand.
+      code = 'bluetooth-unsupported';
+    } else if (name === 'NotFoundError' && stage === 'request') {
       code = 'no-port-selected';
     } else if (name === 'SecurityError' || name === 'NotAllowedError') {
       code = 'permission-denied';
@@ -232,10 +288,37 @@ export class RfidScannerService implements OnDestroy {
     } else {
       code = 'unknown';
     }
-    this.errorState.set({ code, message });
+    this.errorState.set(portInfo ? { code, message, portInfo } : { code, message });
     // A dismissed chooser is not a fault of the scanner: keep it ready to try again.
     this.statusState.set(code === 'no-port-selected' ? 'disconnected' : 'error');
   }
+}
+
+/** `getInfo()` as a plain copy; a throwing or missing `getInfo()` counts as an empty answer. */
+function safeInfo(port: SerialPortLike): SerialPortInfoLike {
+  try {
+    return { ...port.getInfo() };
+  } catch {
+    return {};
+  }
+}
+
+/** True only when `getInfo()` shows USB ids and does not show the Bluetooth SPP class. */
+function isPositivelyUsb(info: SerialPortInfoLike): boolean {
+  const hasUsbIds = info.usbVendorId !== undefined || info.usbProductId !== undefined;
+  return hasUsbIds && info.bluetoothServiceClassId !== SPP_UUID;
+}
+
+/** Which transport a port belongs to, or `null` when it is not the reader (USB CP2102 or SPP). */
+function transportOf(port: SerialPortLike): RfidTransport | null {
+  const info = safeInfo(port);
+  if (
+    info.usbVendorId === RFID_USB_FILTER.usbVendorId &&
+    info.usbProductId === RFID_USB_FILTER.usbProductId
+  ) {
+    return 'usb';
+  }
+  return info.bluetoothServiceClassId === SPP_UUID ? 'bluetooth' : null;
 }
 
 /** Chrome reports a removed USB device as a NetworkError on the pending read. */

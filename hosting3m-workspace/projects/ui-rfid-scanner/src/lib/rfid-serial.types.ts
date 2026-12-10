@@ -2,12 +2,26 @@ import { InjectionToken } from '@angular/core';
 
 /** Silicon Labs CP2102 USB-to-UART bridge used by the V8-BT2 reader cable. */
 export const RFID_USB_FILTER = { usbVendorId: 0x10c4, usbProductId: 0xea60 } as const;
+/**
+ * Serial Port Profile (Bluetooth Classic RFCOMM) service class ID. The Web Serial spec's
+ * blocklist exempts exactly this UUID among the standard ones.
+ */
+export const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';
+/**
+ * Same open settings for both transports. The spec requires `baudRate` and does not say whether an
+ * RFCOMM link ignores it; Chrome's docs only say some Bluetooth serial emulations ignore it.
+ */
 export const RFID_BAUD_RATE = 9600;
+
+/** How the reader is attached. */
+export type RfidTransport = 'usb' | 'bluetooth';
 
 // Minimal Web Serial typings: the API is not part of the default TypeScript DOM lib.
 export interface SerialPortInfoLike {
   usbVendorId?: number;
   usbProductId?: number;
+  /** Set for Bluetooth ports (Web Serial over RFCOMM). */
+  bluetoothServiceClassId?: string;
 }
 
 export interface SerialPortLike {
@@ -15,6 +29,8 @@ export interface SerialPortLike {
   getInfo(): SerialPortInfoLike;
   open(options: { baudRate: number }): Promise<void>;
   close(): Promise<void>;
+  /** Revokes the permission; not available in every Chrome version. */
+  forget?(): Promise<void>;
 }
 
 export interface SerialEventLike {
@@ -23,7 +39,12 @@ export interface SerialEventLike {
 
 export interface SerialLike {
   requestPort(options?: {
-    filters: Array<{ usbVendorId: number; usbProductId?: number }>;
+    filters: Array<{
+      usbVendorId?: number;
+      usbProductId?: number;
+      bluetoothServiceClassId?: string;
+    }>;
+    allowedBluetoothServiceClassIds?: string[];
   }): Promise<SerialPortLike>;
   getPorts(): Promise<SerialPortLike[]>;
   addEventListener(

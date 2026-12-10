@@ -64,7 +64,13 @@
             <span class="rfid-icon" aria-hidden="true" [attr.data-state]="scanner.status()">{{ scannerIcon() }}</span>
             <span class="rfid-text" [attr.data-state]="scanner.status()">{{ scannerPrefix() }}{{ scannerText() }}</span>
             @if (scanner.status() === 'disconnected' || scanner.status() === 'error') {
-            <button type="button" class="btn-rfid" (click)="connectReader()">Conectar lector</button>
+            <span class="rfid-actions">
+                <button type="button" class="btn-rfid" (click)="connectReader()">Conectar lector</button>
+                @if (scanner.connectBluetooth) {
+                <button type="button" class="btn-rfid" data-testid="rfid-connect-bluetooth"
+                    (click)="connectReaderBluetooth()">Conectar por Bluetooth</button>
+                }
+            </span>
             }
         </div>
         }
