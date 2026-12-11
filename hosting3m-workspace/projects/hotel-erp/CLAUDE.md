@@ -1,14 +1,29 @@
-# 🏛️ CLAUDE.md - AdminHotel Dashboard
+# 🏛️ CLAUDE.md - Hotel ERP (`hotel-erp`, formerly `dashboard`)
 
 ## Scope of This File
-This file only covers what's specific to `dashboard` or adds to the suite root
+This file only covers what's specific to `hotel-erp` or adds to the suite root
 `CLAUDE.md`. Suite-wide rules (production safety, multi-tenant isolation, the Meta-CRUD
 error pattern, secrets handling, Conventional Commits) live in the root `CLAUDE.md` and
 already apply here — don't assume they're off just because they're not repeated below.
 
 Architecture overview, tech stack, and data-flow diagram: @ARCHITECTURE.md
 
-## Guardrails Specific to Dashboard
+## Project Identity
+
+- **What it is:** the hotel's administrative intranet (AdminHotel / Hotel ERP): room rack, reservations,
+  check-in/out, guests, maintenance, inventory and daily finance. Angular 21 standalone components with
+  signals; derived state uses `computed()`.
+- **UI:** Tabler UI (`@tabler/core` and Tabler icons, loaded from the CDN in `src/index.html`).
+- **Backend:** n8n Meta-CRUD gateway `v5/CRUD` (see the root `CLAUDE.md` for its tenant scoping and the
+  pending migration to `v6/CRUD`). Auth through `core-auth`; PDFs through `ui-pdf-export`; chat through
+  `ui-chat`.
+- **Renamed from `dashboard` (2026-12):** the folder (`projects/hotel-erp/`), the Angular project name
+  (`ng build hotel-erp`), the build output (`dist/hotel-erp/`) and the `@hotel-erp-*` TypeScript path aliases.
+  Intentionally **unchanged**, because they are runtime identities or internal domain names: the
+  `system_id` values in the environment files, the `/dashboard/...` routes, the `features/dashboard/`
+  folder and `DashboardComponent`. Do not rename those without a separate, verified change.
+
+## Guardrails Specific to Hotel ERP
 
 - **Timezone Armor:** NEVER use native `toISOString()` for checkin/checkout date
   calculations. Always use local time evaluators (`getFullYear()`, `getMonth()`, etc.) —
@@ -86,8 +101,8 @@ Architecture overview, tech stack, and data-flow diagram: @ARCHITECTURE.md
 Always use these exact scripts:
 - **Install dependencies:** `npm install`
 - **Build core libraries (prerequisite, in this order):** `ng build ui-pdf-export && ng build ui-chat`
-- **Run local dev server:** `ng serve dashboard`
-- **Production build:** `ng build dashboard --configuration=production`
+- **Run local dev server:** `ng serve hotel-erp`
+- **Production build:** `ng build hotel-erp --configuration=production`
 
 ## Code Style — Patterns Specific to This App
 - **Computed Reactivity:** totals/balances (e.g. in `ReportService`) are never calculated
