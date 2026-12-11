@@ -8,7 +8,7 @@ The hotel staff decided ten operating rules (R1 to R10). This phase applies them
 
 ## 2. What changed
 
-All paths are under `hosting3m-workspace/projects/dashboard/`. Status of every item: **file only, not applied anywhere** (nothing was deployed or run against a live system).
+All paths are under `hosting3m-workspace/projects/hotel-erp/`. Status of every item: **file only, not applied anywhere** (nothing was deployed or run against a live system).
 
 ### Frontend, new files
 - `src/app/next/logic/permissions.ts`: role-to-actions table (`ROLE_ACTIONS`) and `can(role, action)`; fail-closed; adding a role is a data change.

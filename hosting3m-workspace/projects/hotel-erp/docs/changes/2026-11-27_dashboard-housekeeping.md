@@ -15,7 +15,7 @@ assignment, checklists, timestamps, audit) is a written proposal only (section 6
 Status of every item: **file only, not applied** (nothing deployed; local branch). Verified locally with the `demo`
 configuration (section 4).
 
-### Frontend, new files (`hosting3m-workspace/projects/dashboard/src/`)
+### Frontend, new files (`hosting3m-workspace/projects/hotel-erp/src/`)
 - `app/next/logic/housekeeping.ts` (+ spec): pure rules. Priority groups, the one allowed transition, counters.
 - `app/next/housekeeping/housekeeping-next.component.{ts,html}` (+ spec): the "Limpieza" page.
 - `app/next/ui/housekeeping-row.component.ts`: presentational row (chips, note, "Finalizar limpieza" button).

@@ -2,7 +2,7 @@
 
 ## 📋 Resumen Ejecutivo
 
-**Componente:** [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts)
+**Componente:** [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts)
 
 **Objetivo:** Eliminar la inyección de `HttpClient` que actualmente no se utiliza (código muerto).
 
@@ -139,7 +139,7 @@ npm run build:dashboard
 npm run test:dashboard
 
 # Búsqueda de imports huérfanos
-grep -r "HttpClient" projects/dashboard/src/app/features/dashboard/components/dashboard/
+grep -r "HttpClient" projects/hotel-erp/src/app/features/dashboard/components/dashboard/
 ```
 
 ---

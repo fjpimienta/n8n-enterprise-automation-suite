@@ -14,7 +14,7 @@ Legend: **[V]** verified (source or repo read in this session) · **[A]** assump
 
 | Item | Finding |
 |---|---|
-| Manifest | `projects/agro-erp/public/manifest.webmanifest`: `display: standalone`, `start_url: /`, 192/512 icons. `dashboard` also has one. |
+| Manifest | `projects/agro-erp/public/manifest.webmanifest`: `display: standalone`, `start_url: /`, 192/512 icons. `hotel-erp` also has one. |
 | Service worker | `agro-erp` only: `ngsw-config.json` and `provideServiceWorker` in `src/app/app.config.ts`. |
 | HTTPS | Production API and chat URLs are `https://n8n.hosting3m.com/...`; the chat webhook allows origin `https://agroerp.hosting3m.com`. Web Serial needs a secure context, so production is fine and `http://localhost:4200` is also a secure context. |
 | Permissions-Policy | Only `hosting3m-site` sets one (`usb=()`), and that file is for the marketing site. **[A]** The agro-erp host sends none; confirm on the real response headers, because a `serial=()` or `usb=()` header would block the API. |

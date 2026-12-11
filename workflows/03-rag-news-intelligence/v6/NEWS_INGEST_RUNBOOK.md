@@ -1,6 +1,6 @@
 # Runbook: dedicated news ingestion workflow `v6/news-ingest` (replaces the news writes of `v4/news`)
 
-> ✅ **Applied 2026-11-29 (owner-run).** The database role was applied in production, the workflow was imported and published, and its first manual run inserted rows; the scheduled runs (06:00 and 14:00 America/Mexico_City) are the first thing to verify. See section "Applied" of `hosting3m-workspace/projects/dashboard/docs/changes/2026-11-29_news-ingest-prep.md`. **Nothing in `main` depends on this change:** it adds no frontend code, so no screen waits for it, and merging the files to `main` changes no running system. The rule stays for any future change of this workflow: the database role and the n8n workflow come first, `main` last, and nothing is run without the owner's go-ahead for each step.
+> ✅ **Applied 2026-11-29 (owner-run).** The database role was applied in production, the workflow was imported and published, and its first manual run inserted rows; the scheduled runs (06:00 and 14:00 America/Mexico_City) are the first thing to verify. See section "Applied" of `hosting3m-workspace/projects/hotel-erp/docs/changes/2026-11-29_news-ingest-prep.md`. **Nothing in `main` depends on this change:** it adds no frontend code, so no screen waits for it, and merging the files to `main` changes no running system. The rule stays for any future change of this workflow: the database role and the n8n workflow come first, `main` last, and nothing is run without the owner's go-ahead for each step.
 > This change **adds** one workflow and one database role. It does **not** touch `v4/news`, `v4/CRUD`, `v3/CRUD`, the OmniChannel workflows, the public `v6/news` read workflow or the edge rule. The legacy `v4/news` stays as it is (published and not producing rows); it is never re-wired and never re-published as part of this runbook.
 > Placeholders only: `<DB_CONTAINER>`, `<DB_USER>`, `<DB_NAME>`, `<NEWS_ROLE>`, `<BACKUP_DIR>`, `<THROWAWAY_CONTAINER>`, `<DOWNLOADED_JSON>`, `<ERROR_HANDLER_WORKFLOW>`. Never write a real host, container, database, role password, workflow id or credential in a file of the repository.
 
@@ -9,7 +9,7 @@
 | Piece | File | Status |
 |---|---|---|
 | Workflow `v6/news-ingest` (inactive in the export) | `workflows/03-rag-news-intelligence/v6/news-ingest.json` | File only. Exercised in a throwaway n8n 2.29.0 container against a throwaway PostgreSQL 15.4 (section 8) |
-| Least-privilege role (`CONNECT`, schema `USAGE`, `SELECT`+`INSERT` on `news_articles`, `USAGE` on its sequence) | `hosting3m-workspace/projects/dashboard/database/proposals/H006_news_ingest_role.sql` (+ `H006_rollback.sql`, `H006_state_check.sql`, `H006_tests.sql`) | File only. Dry run, rehearsal, apply, rollback and tests passed in throwaway containers |
+| Least-privilege role (`CONNECT`, schema `USAGE`, `SELECT`+`INSERT` on `news_articles`, `USAGE` on its sequence) | `hosting3m-workspace/projects/hotel-erp/database/proposals/H006_news_ingest_role.sql` (+ `H006_rollback.sql`, `H006_state_check.sql`, `H006_tests.sql`) | File only. Dry run, rehearsal, apply, rollback and tests passed in throwaway containers |
 
 **Chain** (schedule 06:00 and 14:00, workflow timezone `America/Mexico_City`):
 `News 6AM & 2PM` → `Image Generated` (one URL per run, as in `v4/news`) → `Url Generated` (the eight feeds of `v4/news`) → `Fetch Feed` (HTTP GET per feed, 15 s timeout, **continues on error**) → `Process Articles` (parses RSS 2.0, RSS 1.0 and Atom, **strips HTML tags from titles**, applies the topic filter of `v4/news` unchanged, cleans, sorts newest first with **undated items last**, dedupes by title and by URL, keeps at most 10, builds **one** JSON string) → `Fatal?` → (`Stop and Error` | `Has Candidates?` → `Insert Articles` → `Run Summary`).
@@ -48,7 +48,7 @@ RETURNING url;
 
 ## 3. Part 1: the database role (owner-run; SQL files are proposals)
 
-Run from `hosting3m-workspace/projects/dashboard/database/proposals/`. Every command is a dry run unless stated.
+Run from `hosting3m-workspace/projects/hotel-erp/database/proposals/`. Every command is a dry run unless stated.
 
 1. **Tests in a throwaway PostgreSQL 15.4 container** (loopback, no volume, removed afterwards; never against real data):
    `PGOPTIONS='-c h006.sandbox=yes' psql -X -v ON_ERROR_STOP=1 -f H006_tests.sql` → every line `PASS`, ends with `H006 TESTS FINISHED`.

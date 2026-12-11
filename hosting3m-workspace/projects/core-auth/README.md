@@ -135,7 +135,7 @@ authentication signals, and calls `TenantService.clearContext()`.
 
 ## Optional offline session grace (additive, opt-in)
 
-Added for offline support (#1087, phase 1b-i). **Additive guarantee:** `dashboard` and `hotel-website`
+Added for offline support (#1087, phase 1b-i). **Additive guarantee:** `hotel-erp` and `hotel-website`
 share this library. When `offlineGraceMs` is not supplied, nothing changes: `getStoredToken()` still
 calls `logout()` on an expired token, `isAuthenticated` / `currentUser` / the guards / both interceptors
 behave exactly as before, and tenant storage and header attachment are untouched. The new members are

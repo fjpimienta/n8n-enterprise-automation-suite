@@ -15,7 +15,7 @@ are unchanged. Scope approved by the owner: option A (read-only board). Resolve/
 Status of every item: **file only, not applied** (nothing deployed; local branch). Verified locally with the `demo`
 configuration (section 4).
 
-### Frontend, new files (`hosting3m-workspace/projects/dashboard/src/`)
+### Frontend, new files (`hosting3m-workspace/projects/hotel-erp/src/`)
 - `app/next/logic/maintenance.ts` (+ spec): pure rules. Priority groups, review reasons, age in whole days, counters.
 - `app/next/maintenance/maintenance-next.component.{ts,html}` (+ spec): the "Mantenimiento" page.
 - `app/next/ui/maintenance-row.component.ts`: presentational, read-only row (chips, description, age).

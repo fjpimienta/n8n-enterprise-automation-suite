@@ -66,7 +66,7 @@ News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause
 
 ## 7. Files, rollback, gaps
 
-- Files: this record only (`hosting3m-workspace/projects/dashboard/docs/changes/2026-11-29_legacy-crud-retirement-plan.md`). The proposals `README.md` lists only database proposal files, not change records, so it was **not touched**. DB changes: none. n8n workflows and MCP tools: none. Frontend, build configurations, environment files, PWA files: none. Live systems: none.
+- Files: this record only (`hosting3m-workspace/projects/hotel-erp/docs/changes/2026-11-29_legacy-crud-retirement-plan.md`). The proposals `README.md` lists only database proposal files, not change records, so it was **not touched**. DB changes: none. n8n workflows and MCP tools: none. Frontend, build configurations, environment files, PWA files: none. Live systems: none.
 - Rollback of this change: revert the pull request.
 - Objects in the live system but not in the repository: the live `Mayo Contact` workflow, CRUD-Delete and its helpers, the model-registry rows (identified from owner-reported results; not re-checked here).
 - Mismatches with ARCHITECTURE.md, CLAUDE.md and schema docs: not checked beyond keyword reads; a full read was **not done**.

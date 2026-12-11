@@ -326,7 +326,7 @@ cambio). Script de huellas: `node_fingerprints.py` con soporte de `queryReplacem
    Verificar (solo lectura): el huésped con `full_name` completo (con la coma), `phone` `NULL` e `id_company = 1`;
    la reserva `pending`, `id_company = 1`, `notes = 'Web Lead: 1'` y habitación de la empresa 1; ninguna fila
    nueva de este workflow en `n8n_error_logs`.
-   **Al final:** cancelar la reserva desde el `dashboard` (`status = 'cancelled'`). El huésped de prueba queda
+   **Al final:** cancelar la reserva desde el `hotel-erp` (`status = 'cancelled'`). El huésped de prueba queda
    identificado por su nombre; su retiro se decide con el dueño.
 5. **Rollback:** importar desde el editor el export del paso 1, publicar y verificar que la huella vuelve a
    coincidir con la de "antes".

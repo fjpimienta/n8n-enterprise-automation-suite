@@ -1,5 +1,5 @@
 /**
- * Local development configuration (`ng serve dashboard`, the default serve configuration).
+ * Local development configuration (`ng serve hotel-erp`, the default serve configuration).
  * Placeholder endpoints only: they point at this machine and can never reach a production host.
  * To run against a local n8n, edit the ports/paths below in YOUR checkout only; do not commit real hosts.
  * The production and CI environment file (`environment.ts`, generated and git-ignored) is not used by this configuration.

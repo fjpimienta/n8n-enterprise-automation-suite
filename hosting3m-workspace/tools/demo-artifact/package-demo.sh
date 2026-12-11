@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Packages the built dashboard `demo` configuration into a publishable artifact.
+# Packages the built hotel-erp `demo` configuration into a publishable artifact.
 # Used by .github/workflows/hotel-demo-artifact.yml; it can also be run locally to inspect an artifact.
 #
 # Usage: package-demo.sh <built-dir> <out-dir> <source-commit> <source-ref>
-#   <built-dir>  the `browser` folder produced by `ng build dashboard --configuration demo`
+#   <built-dir>  the `browser` folder produced by `ng build hotel-erp --configuration demo`
 #   <out-dir>    must not exist or must be empty; it receives the artifact (no source maps, no secrets)
 #
-# What it changes in the COPY only (the build output and the dashboard sources are never modified):
+# What it changes in the COPY only (the build output and the hotel-erp sources are never modified):
 #   - removes every source map and the sourceMappingURL comments that point to them
 #   - replaces sw.js with the kill-switch service worker (the real sw.js caches unhashed files cache-first)
 #   - adds a robots meta tag to index.html, robots.txt, .htaccess, BUILD_INFO and SHA256SUMS

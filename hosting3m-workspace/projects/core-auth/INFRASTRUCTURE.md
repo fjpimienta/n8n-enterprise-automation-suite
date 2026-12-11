@@ -5,7 +5,7 @@
 **Type:** Angular Library (Standalone)  
 **Version:** v0.0.2[cite: 26]  
 **Stack:** Angular 21[cite: 26] | HTTP Interceptors | Route Guards  
-**Consumers:** `dashboard` (Hotel), `agro-erp`, `ui-chat`; `pista-hielo` (legacy)
+**Consumers:** `hotel-erp` (Hotel), `agro-erp`, `ui-chat`; `pista-hielo` (legacy)
 
 **Core Auth** es una librería transversal diseñada para unificar la autenticación y la resolución de contexto multi-empresa (Tenant). Su responsabilidad principal es interceptar peticiones, inyectar credenciales y bloquear rutas no autorizadas.
 

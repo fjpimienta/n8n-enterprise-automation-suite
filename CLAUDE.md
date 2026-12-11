@@ -38,7 +38,7 @@ técnica y entrega de valor incremental. Estilo: profesional, pragmático, direc
   salvo que el `CLAUDE.md` del proyecto específico documente una excepción verificada.
 - Los errores de Postgres llegan como HTTP 200 con `error: true` — inspecciona siempre el
   payload, nunca confíes solo en el status HTTP. Esto es lo que intercepta el MetaCRUD
-  Silent Error Shield en `dashboard`.
+  Silent Error Shield en `hotel-erp`.
 - Colecciones vacías devuelven `data: [{}]`, no `[]` — filtra por identificador antes de
   contar o renderizar.
 - Numéricos llegan como string desde el gateway: parsea explícitamente, nunca
@@ -61,7 +61,7 @@ técnica y entrega de valor incremental. Estilo: profesional, pragmático, direc
   `security` (shields, validaciones y endurecimiento motivado por seguridad).
 - Formato: `<type>(<scope>): <description>`.
 - Ejemplo: `fix(ui-pdf-export): correct finalY offset on multi-page tables`.
-- Ejemplo: `security(dashboard): harden MetaCRUD payload sanitization`.
+- Ejemplo: `security(hotel-erp): harden MetaCRUD payload sanitization`.
 - Código, nombres de variables, interfaces TypeScript, comentarios y descripciones de PR
   siempre en inglés, incluso cuando la conversación con el asistente sea en español.
 
@@ -71,7 +71,9 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
 `README.md`. Para detalle técnico de cada uno, entra a su directorio; Claude Code carga el
 `CLAUDE.md` de ese proyecto automáticamente:
 
-- `projects/dashboard/` — AdminHotel Intranet (Tabler UI, MetaCRUD Silent Error Shield)
+- `projects/hotel-erp/` — Hotel ERP / AdminHotel Intranet (Tabler UI, MetaCRUD Silent Error Shield). Renombrado
+  desde `dashboard` en 2026-12: proyecto Angular `hotel-erp`, salida `dist/hotel-erp/`. Las rutas `/dashboard/...`
+  y los `system_id` no cambiaron.
 - `projects/hotel-website/` — SPA pública (Tailwind eco/tierra, LCP <1.2s)
 - `projects/hosting3m-site/` — sitio público de marketing de Hosting3M (Angular 21 estático; despliegue
   por rama de artefacto construida en CI, ver Despliegue)
@@ -91,7 +93,7 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
   propio en el README; es infraestructura compartida.
 - **Dos gateways Meta-CRUD en producción, con seguridad muy distinta:** `agro-erp` usa
   `crud/v6` (`v6/CRUD`: membresía en `user_companies`, tenant por `tenant_id`/`id_company`,
-  identificadores validados). El `dashboard` del hotel y `hotel-website` usan `crud/v5`
+  identificadores validados). El `hotel-erp` del hotel y `hotel-website` usan `crud/v5`
   (`v5/CRUD`: rol del JWT, sin membresía, header de tenant opcional y solo `tenant_id`, `update`
   por PK, `insert` como upsert). Desde la contención v1.17.1 (2026-10-17) `v5` solo atiende los
   9 modelos del hotel (nodo `Model Allowlist` + regla WAF de Cloudflare para `crud/v5/`).
@@ -125,7 +127,7 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
   - El nodo `Build Query` omite `password` del `SET` de un `UPDATE` cuando el valor llega
     vacío (`if (key === 'password' && (!value || value === '')) return;`). Esto es carga
     estructural, no un detalle cosmético: los formularios de edición de usuario de
-    `agro-erp` y `dashboard` siempre mandan `password: ''` en cada guardado de perfil (el
+    `agro-erp` y `hotel-erp` siempre mandan `password: ''` en cada guardado de perfil (el
     campo se limpia al abrir el modal de edición para no mostrar el hash), así que sin este
     guard cualquier edición de perfil (nombre, rol, teléfono) borraría silenciosamente la
     contraseña real del usuario editado. Toda versión futura del motor (`v7`+) debe
@@ -148,18 +150,25 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
     modificar la cuenta de alguien que también pertenece a otra empresa. El gateway `v6` aplica la
     misma regla al modelo `users` crudo: `insert` sin sobrescribir, `update` solo para miembros
     exclusivos y `delete` bloqueado. ⚠️ **Corrección (2026-10-17):** esto **no** protegía al
-    `dashboard` del hotel, que usa `v5/CRUD` (sin estos guardias). Desde v1.17.1 `users` está
+    `hotel-erp` del hotel, que usa `v5/CRUD` (sin estos guardias). Desde v1.17.1 `users` está
     bloqueado en `v5` y la pantalla de usuarios del hotel queda sin servicio hasta migrarlo a `v6`.
 
 ## 🚀 Despliegue (aplica a toda la suite)
 
 - **Despliegue del frontend: dos modelos.**
-  1. **Sitios con Git del panel (`hotel-website`/sanjose, `agro-erp`/agroerp, `dashboard`/admin.sanjose):** el panel (Plesk Git)
+  1. **Sitios con Git del panel (`hotel-website`/sanjose, `agro-erp`/agroerp, `hotel-erp`/hotelerp.hosting3m.com):** el panel (Plesk Git)
      descarga `main` y una acción post-despliegue —que vive solo en la interfaz del panel, no en el repo— compila en el VPS
      (`npm install` y build) y publica el resultado. El panel está en **modo automático** (reportado por el dueño, 2026-11-27): cualquier
      merge a `main` los despliega a todos. Resumen por sitio y deuda en la sección 7 de
      [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md). Esta sección decía antes que se despliegan
      manualmente con **Deploy now**; ya no es así.
+     ⚠️ **`hotel-erp` en producción (reportado por el dueño, 2026-12-11):** se publica en `hotelerp.hosting3m.com`; ya no
+     se sube a `admin.sanjose`. El repo no describe la acción de ese sitio (TODO(verify) en el panel: rama, modo, comando de
+     build y carpeta publicada). **Renombre `dashboard` → `hotel-erp` (2026-12):** antes de que llegue a `main`, el dueño
+     cambia en esa acción `dashboard` → `hotel-erp` (el comando documentado es `npm run build -- dashboard --configuration
+     production` o `production-next`, salida `dist/dashboard/browser`) y comprueba dónde escribe el `environment.ts` ignorado
+     por git (debe quedar en `projects/hotel-erp/src/environments/`). Si `admin.sanjose` sigue conectado a `main` en modo
+     automático, su siguiente despliegue fallará: decidir si se desconecta.
   2. **`hosting3m-site`:** GitHub Actions construye y publica **solo el artefacto** en `deploy/prod`
      (desde `main`); el panel lo descarga en modo manual, sin acciones post-despliegue, y el dueño ejecuta a mano un script del servidor,
      propiedad de root, que verifica SHA-256, respalda y copia sin `--delete`. Solo producción (el entorno beta se eliminó el 2026-11-27): el dueño descarga la rama en el panel, ejecuta el script en simulacro y luego con `--apply`. Procedimiento completo, rollback y
@@ -304,14 +313,14 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   - Las sesiones abiertas se cerraron (esperado, sin pérdida de datos); los usuarios inician sesión de nuevo.
   - La documentación pública registra el cierre de la rotación; los seguimientos operativos
     se gestionan fuera de este archivo.
-- 🔴 **Migrar el hotel (`dashboard`, `hotel-website`) de `v5/CRUD` a `v6/CRUD`.** La contención
+- 🔴 **Migrar el hotel (`hotel-erp`, `hotel-website`) de `v5/CRUD` a `v6/CRUD`.** La contención
   v1.17.1 (2026-10-17) cerró en `v5` la inyección SQL (nombre de modelo en `Get Model Config`,
   `sort_by`, campo de `getone`), el registro automático de tablas en `crud_models` y el acceso a
   modelos ajenos al hotel, pero **no** su aislamiento: dentro de los 9 modelos permitidos, cualquier
   JWT válido lee y escribe filas de cualquier empresa (header de tenant opcional, `update` por PK,
   `insert` como upsert). Prioridad por datos personales: `hotel_guests` (nombre, teléfono, correo,
   **fotos de INE**) → `users` → resto (`hotel_bookings`, `hotel_reviews`, `hotel_expenses`, …).
-  - La **pantalla de usuarios del `dashboard` queda sin servicio a propósito** (`users` bloqueado
+  - La **pantalla de usuarios del `hotel-erp` queda sin servicio a propósito** (`users` bloqueado
     en `v5`) hasta esta migración.
   - En `v5`, `Security Validation` va directo a `Build Query`, sin `If Error`: un rechazo de
     permisos solo "funciona" porque la ejecución termina en error. Los rechazos que lanza
@@ -331,7 +340,7 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   - **Riesgo residual aceptado (decisión del dueño, 2026-10-17):** el tema no tiene token; quien conozca el
     nombre puede leerlo. Propuesta no implementada: tema protegido con token de acceso (credencial Bearer de n8n).
   - Nota: en n8n 2.x un workflow de errores **inactivo no se ejecuta** ("is not active and cannot be executed").
-- ⚠️ **`dashboard` y `hotel-website` apuntan a producción incluso en dev** (`environment.ts` con
+- ⚠️ **`hotel-erp` y `hotel-website` apuntan a producción incluso en dev** (`environment.ts` con
   `https://n8n.hosting3m.com/...crud/v5`, `v3/genera-token`): correr el hotel en local lee y
   escribe la base de producción. `pista-hielo` igual (legacy).
 - ⚠️ **El hotel vive en la empresa 1 ("Hosting3m"), no en la 2 ("Hotel San Jose").** Todos sus datos y
@@ -356,7 +365,7 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
 - ⚠️ **Fechas de reserva a medianoche UTC (no es regresión de v1.18.3).** El Public Booking Engine guarda
   `check_in`/`check_out` como `$n::date` en una base con `TimeZone = UTC` → 00:00 UTC = **18:00 del día anterior
   en CDMX**. Igual que antes de v1.18.3 (las 2 reservas web previas) y que 317 reservas `direct` (LOCAL
-  2026-10-19); las del `dashboard` guardan la hora real. Efecto mixto:
+  2026-10-19); las del `hotel-erp` guardan la hora real. Efecto mixto:
   - Bien (día correcto): pantallas que toman la parte de fecha del texto (`split(/[ T]/)[0]`) o usan
     `date:…:'UTC'` (`reservation-manager`), y `report.service` (pasa 00:00 UTC a 15:00Z a propósito).
   - Mal (día anterior): el filtro del gateway `v5` (`(check_in - INTERVAL '6 hours')::date`; una llegada del día
@@ -364,7 +373,7 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
     de `reservation-manager`) y `new Date(check_in).setHours(0,0,0,0)` en `booking.service` (traslapes).
   - Propuesta (PR aparte): una sola convención, p. ej. guardar la llegada a las 15:00 y la salida a las 12:00
     hora de CDMX (`($n::date + time '15:00') AT TIME ZONE 'America/Mexico_City'`) en el booking engine y el
-    `dashboard`, con migración de las filas a 00:00 UTC; revisar luego el `- INTERVAL '6 hours'` del gateway.
+    `hotel-erp`, con migración de las filas a 00:00 UTC; revisar luego el `- INTERVAL '6 hours'` del gateway.
 - ⚠️ **Reseñas de `hotel-website` rotas en `v5` (preexistente, no por la contención).** `hotel-website` llama
   `hotel_reviews` (`getall` al cargar, `insert` al enviar) **sin token**; `Security Validation` rechaza y, como en
   `v5` va directo a `Build Query` sin `If Error`, la ejecución termina en `Normalize Data` con
@@ -389,7 +398,7 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   `Verify Token` para `companys getall`, sin membresía ni `X-Tenant-ID`. Se mantiene público a propósito;
   `Build Query` fuerza solo `id_company`/`company_name`. Detalle en
   [`workflows/06-dynamic-crud-engine/v6/README.md`](workflows/06-dynamic-crud-engine/v6/README.md). Los llamadores
-  actuales no la usan sin token (`loadCompanies` de `agro-erp` cancela sin token; `dashboard` no tiene llamadores).
+  actuales no la usan sin token (`loadCompanies` de `agro-erp` cancela sin token; `hotel-erp` no tiene llamadores).
   TODO(verify): ningún cliente externo o workflow la usa sin token.
 - `SECURITY.md` contiene el proceso vigente de reporte privado de vulnerabilidades;
   mantenerlo sincronizado con el alcance, el contacto y los límites reales de la suite.

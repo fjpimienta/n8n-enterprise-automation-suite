@@ -10,11 +10,11 @@
 ## TECH STACK & ARCHITECTURE
 - Framework: Angular 21 (Standalone Components ONLY, Signal-based state management).
 - NO NgModules. Avoid RxJS unless handling complex async streams/interceptors.
-- UI: Tailwind CSS v4 (`hotel-website`, via `@tailwindcss/postcss`) / Tabler UI (`dashboard`; `hotel-website` also loads Tabler from the CDN).
+- UI: Tailwind CSS v4 (`hotel-website`, via `@tailwindcss/postcss`) / Tabler UI (`hotel-erp`; `hotel-website` also loads Tabler from the CDN).
 - DB / Backend: PostgreSQL (JSONB + pgvector), Node.js, n8n Enterprise webhooks.
 
 ## REPOSITORY MAP
-- Angular projects: `hosting3m-workspace/projects/` (`dashboard`, `hotel-website`, `agro-erp`, `ui-chat`, `ui-pdf-export`, `core-auth`).
+- Angular projects: `hosting3m-workspace/projects/` (`hotel-erp`, `hotel-website`, `agro-erp`, `ui-chat`, `ui-pdf-export`, `core-auth`).
 - `pista-hielo` is LEGACY and unused. Do not generate documentation for it beyond a deprecation note.
 - `workflows/NN-name/vN/`: exported n8n workflows. The highest `vN` is current unless a README says otherwise.
 - `microservices/`, `infrastructure/`, `docs/`, `plans/`.
@@ -31,7 +31,7 @@
 
 ## META-CRUD GATEWAY CONTRACT
 - Data mutations go through the n8n Meta-CRUD gateway, not ad-hoc SQL, unless a project documents a verified exception.
-- Postgres errors arrive as HTTP 200 with `error: true`. Always inspect the payload; never trust the HTTP status alone (`dashboard` intercepts this with the MetaCRUD Silent Error Shield).
+- Postgres errors arrive as HTTP 200 with `error: true`. Always inspect the payload; never trust the HTTP status alone (`hotel-erp` intercepts this with the MetaCRUD Silent Error Shield).
 - Empty collections return `data: [{}]`, not `[]`. Filter by identifier before counting or rendering.
 - Numeric values arrive as strings. Parse explicitly; never compare or sort them as text.
 

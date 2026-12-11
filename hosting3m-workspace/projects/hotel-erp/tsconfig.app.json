@@ -18,25 +18,25 @@
         "projects/ui-chat/src/lib/*"
       ],
       "@core/*": [
-        "projects/dashboard/src/app/core/*"
+        "projects/hotel-erp/src/app/core/*"
       ],
       "@shared/*": [
-        "projects/dashboard/src/app/shared/*"
+        "projects/hotel-erp/src/app/shared/*"
       ],
       "@features/*": [
-        "projects/dashboard/src/app/features/*"
+        "projects/hotel-erp/src/app/features/*"
       ],
       "@env/*": [
-        "projects/dashboard/src/environments/*"
+        "projects/hotel-erp/src/environments/*"
       ],
       "@auth/*": [
-        "projects/dashboard/src/app/core/auth/*"
+        "projects/hotel-erp/src/app/core/auth/*"
       ],
       "@models/*": [
-        "projects/dashboard/src/app/core/models/*"
+        "projects/hotel-erp/src/app/core/models/*"
       ],
       "@ui/*": [
-        "projects/dashboard/src/app/shared/ui/*"
+        "projects/hotel-erp/src/app/shared/ui/*"
       ],
       "core-auth": [
         "projects/core-auth/src/public-api.ts"

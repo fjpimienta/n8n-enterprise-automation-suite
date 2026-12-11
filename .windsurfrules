@@ -15,7 +15,7 @@ Los comentarios dentro del código deben estar siempre en español.
 - Manejo de Estado: Usa SIEMPRE `Signals` (`signal`, `computed`, `effect`). Evita RxJS (`BehaviorSubject`) para el estado local; resérvalo solo para peticiones HTTP (`HttpClient`).
 - Control Flow: Usa la nueva sintaxis nativa de Angular (`@if`, `@for`, `@switch`) en los archivos HTML. NUNCA uses `*ngIf` o `*ngFor`.
 - Estilos y UI: Usa clases utilitarias de Tailwind CSS v3 o Tabler UI. Evita escribir CSS personalizado (SCSS) a menos que sea estrictamente necesario.
-- Librerías Compartidas: Si modificas `ui-chat` o `ui-pdf-export`, asegúrate de que el código sea completamente agnóstico y no dependa de lógica dura del `dashboard` o `pista-hielo`.
+- Librerías Compartidas: Si modificas `ui-chat` o `ui-pdf-export`, asegúrate de que el código sea completamente agnóstico y no dependa de lógica dura del `hotel-erp` o `pista-hielo`.
 
 # ⚙️ Reglas de Backend y Microservicios (Carpetas `microservices/`, `edge-server/`)
 - Framework: Node.js / Express.

@@ -1,10 +1,10 @@
 name: hotel demo artifact
 
-# Builds the dashboard `demo` configuration (synthetic data, no backend) and publishes ONLY the packaged output to an artifact branch:
+# Builds the hotel-erp `demo` configuration (synthetic data, no backend) and publishes ONLY the packaged output to an artifact branch:
 #   push to main -> deploy/demo
 # The artifact branch is an orphan, single-commit branch that CI force-pushes. It never carries source, source maps or secrets,
 # and nothing else may write to it. The hosting panel pulls it by hand; see
-# hosting3m-workspace/projects/dashboard/docs/deploy/hotel-demo-publish.md.
+# hosting3m-workspace/projects/hotel-erp/docs/deploy/hotel-demo-publish.md.
 # Same trigger model as the hosting3m-site artifact workflow: no pull_request, no fork trigger, no manual trigger, no extra secrets.
 # Rollback is a rebuild from an earlier main commit (see the runbook).
 
@@ -13,14 +13,14 @@ on:
     branches:
       - main
     paths:
-      # Documentation never changes the artifact: markdown files, the dashboard docs/ and database/ folders. Everything else under
+      # Documentation never changes the artifact: markdown files, the hotel-erp docs/ and database/ folders. Everything else under
       # these projects can. Negations come right after their positive pattern (last matching pattern wins; both a root-level and a
       # nested form are listed for markdown files so that no assumption about how `**/` matches zero directories is needed).
-      - hosting3m-workspace/projects/dashboard/**
-      - '!hosting3m-workspace/projects/dashboard/*.md'
-      - '!hosting3m-workspace/projects/dashboard/**/*.md'
-      - '!hosting3m-workspace/projects/dashboard/docs/**'
-      - '!hosting3m-workspace/projects/dashboard/database/**'
+      - hosting3m-workspace/projects/hotel-erp/**
+      - '!hosting3m-workspace/projects/hotel-erp/*.md'
+      - '!hosting3m-workspace/projects/hotel-erp/**/*.md'
+      - '!hosting3m-workspace/projects/hotel-erp/docs/**'
+      - '!hosting3m-workspace/projects/hotel-erp/database/**'
       - hosting3m-workspace/projects/core-auth/**
       - '!hosting3m-workspace/projects/core-auth/*.md'
       - '!hosting3m-workspace/projects/core-auth/**/*.md'
@@ -85,12 +85,12 @@ jobs:
       # Seed it from the committed placeholder file; the demo build replaces it with that same file anyway.
       - name: Seed the environment file from the placeholder demo file
         working-directory: hosting3m-workspace
-        run: cp projects/dashboard/src/environments/environment.demo.ts projects/dashboard/src/environments/environment.ts
+        run: cp projects/hotel-erp/src/environments/environment.demo.ts projects/hotel-erp/src/environments/environment.ts
 
-      # Build only: the dashboard unit tests are not part of this job (ci.yml does not run them either).
+      # Build only: the hotel-erp unit tests are not part of this job (ci.yml does not run them either).
       - name: Build the demo configuration
         working-directory: hosting3m-workspace
-        run: npx ng build dashboard --configuration demo
+        run: npx ng build hotel-erp --configuration demo
 
       # package-demo.sh removes source maps, replaces sw.js with the kill switch, adds noindex files, and runs the leak check:
       # a finding fails the job before anything is uploaded.
@@ -100,7 +100,7 @@ jobs:
           SOURCE_REF: ${{ github.ref_name }}
         run: |
           bash hosting3m-workspace/tools/demo-artifact/package-demo.sh \
-            hosting3m-workspace/dist/dashboard/browser "$RUNNER_TEMP/demo-artifact" \
+            hosting3m-workspace/dist/hotel-erp/browser "$RUNNER_TEMP/demo-artifact" \
             "$SOURCE_COMMIT" "$SOURCE_REF"
           cat "$RUNNER_TEMP/demo-artifact/BUILD_INFO"
 

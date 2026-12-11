@@ -9,14 +9,14 @@ Status: **published** (2026-11-28, reported and checked by the owner; the subdom
 ```
 push to main (paths: dashboard, shared libs, tools/demo-artifact, workspace manifests; markdown files and the dashboard docs/ and database/ folders are excluded so that a docs-only release does not re-run it: intended behaviour, not verified until a push to main)
   -> .github/workflows/hotel-demo-artifact.yml
-       build job (contents: read):   tooling tests -> npm ci -> ng build dashboard --configuration demo -> package-demo.sh -> upload
+       build job (contents: read):   tooling tests -> npm ci -> ng build hotel-erp --configuration demo -> package-demo.sh -> upload
        publish job (contents: write): verify SHA256SUMS -> orphan commit -> force-push to branch deploy/demo
   -> the owner pulls deploy/demo by hand in the hosting panel (Git, manual mode) into <DEMO_DOCROOT>
 ```
 
 - Same trigger model as the `hosting3m-site` artifact workflow: only pushes to `main`, never pull requests, forks or a manual trigger; only the default token; actions pinned by SHA. The only branch it can write is `deploy/demo` (allowlist in the publish step).
 - The `demo` build configuration swaps in the demo environment file and the `next` UI seam: every request is answered by a mock interceptor. *Verified* (read `angular.json`, `environment.demo.ts`, `ui-variant.next.ts`; ran the build and a browser session, section 5).
-- **Brand of the demo (product "Hotel ERP", fictional hotel "Hotel Aurora", city "Ciudad Demo").** One source, `projects/dashboard/src/app/brand/brand.demo.ts`, read through `BRAND` by the menus, login pages, titles, chat widget and PDF headers; the production build reads `brand.ts` instead. The payment instructions of the reservation PDF are read from the `paymentInstructions` key of the environment file (see `environment.md`); the demo environment file carries the neutral line. The same `fileReplacements` mechanism swaps the closing line of the PDF library (`pdf-closing-message.ts`). The demo also has its own `index.html` (`src/index.demo.html`) and its own assets folder, `projects/dashboard/public-demo/` (manifest, favicon, icons and the SVG logo and wordmark); the production `public/` folder is copied without its images and manifest. To change the name or the colors of the demo, edit those files only. *Verified* (demo and production builds compared; the production build keeps its identity).
+- **Brand of the demo (product "Hotel ERP", fictional hotel "Hotel Aurora", city "Ciudad Demo").** One source, `projects/hotel-erp/src/app/brand/brand.demo.ts`, read through `BRAND` by the menus, login pages, titles, chat widget and PDF headers; the production build reads `brand.ts` instead. The payment instructions of the reservation PDF are read from the `paymentInstructions` key of the environment file (see `environment.md`); the demo environment file carries the neutral line. The same `fileReplacements` mechanism swaps the closing line of the PDF library (`pdf-closing-message.ts`). The demo also has its own `index.html` (`src/index.demo.html`) and its own assets folder, `projects/hotel-erp/public-demo/` (manifest, favicon, icons and the SVG logo and wordmark); the production `public/` folder is copied without its images and manifest. To change the name or the colors of the demo, edit those files only. *Verified* (demo and production builds compared; the production build keeps its identity).
 - `tools/demo-artifact/package-demo.sh` works on a **copy** of the build output: the production build and the dashboard sources are not modified.
 
 What the packaging does and why:
@@ -115,7 +115,7 @@ curl -s  https://<DEMO_HOST>/robots.txt               # the artifact ships Disal
 
 `deploy/demo` is rewritten on every publish: it has **no history**. To go back to an earlier release:
 1. Find the `main` commit of the release you want (`BUILD_INFO` of the live site shows `source_commit`).
-2. Rebuild that commit locally: `git switch --detach <commit>`, `cd hosting3m-workspace && npm ci && npx ng build dashboard --configuration demo`, then `bash tools/demo-artifact/package-demo.sh dist/dashboard/browser <empty-folder> <commit> rollback`.
+2. Rebuild that commit locally: `git switch --detach <commit>`, `cd hosting3m-workspace && npm ci && npx ng build hotel-erp --configuration demo`, then `bash tools/demo-artifact/package-demo.sh dist/hotel-erp/browser <empty-folder> <commit> rollback`.
 3. Replace the contents of `<DEMO_DOCROOT>` with that folder by hand (the panel is only a puller), then run the checks of section 4.
 4. Or revert the change on `main` with a normal pull request; the workflow publishes the result.
 
