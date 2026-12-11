@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ExpenseFormModalComponent } from './expense-form-modal.component';
+import { provideTestAuthEnv } from '../../../../../testing/auth-env.testing';
 
 describe('ExpenseFormModalComponent', () => {
   let component: ExpenseFormModalComponent;
@@ -8,7 +9,8 @@ describe('ExpenseFormModalComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ExpenseFormModalComponent]
+      imports: [ExpenseFormModalComponent],
+      providers: [provideTestAuthEnv()]
     })
     .compileComponents();
 
