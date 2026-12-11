@@ -34,7 +34,7 @@
 - **Scope Alignment:** `PdfExportService` must be declared as a root-scoped singleton (`providedIn: 'root'`) to enable instantaneous cross-monorepo injection.
 
 ## 🔧 Build & Workspace Commands
-- **Compile Module:** `ng build ui-pdf-export` (Must be executed and verified before compiling the `dashboard` or any host consumer app).
+- **Compile Module:** `ng build ui-pdf-export` (Must be executed and verified before compiling the `hotel-erp` or any host consumer app).
 
 ## 📝 Data Contracts & Layout Requirements
 - **Strict Configuration Interface (`PdfExportConfig`):** Ensure any extension strictly satisfies parameters for `fileName`, `title`, `companyName`, `companyAddress`, `clientName`, and an array of `items`.

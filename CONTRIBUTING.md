@@ -33,7 +33,7 @@ No los uses como única fuente de verdad.
 ## 2. Flujo de trabajo
 
 1. Crea una rama desde `main` con un nombre descriptivo: `feat/agro-erp-movement-rules`,
-   `fix/dashboard-metacrud-shield`.
+   `fix/hotel-erp-metacrud-shield`.
 2. Trabaja en cambios pequeños y enfocados — un PR, un propósito.
 3. Antes de abrir el PR: corre lint y build del/de los proyectos que tocaste
    (`ng build <app> --configuration=production`).
@@ -56,7 +56,7 @@ No los uses como única fuente de verdad.
 
 ### Despliegue de producción
 
-- El panel de hosting de los sitios de la suite (`hotel-website`, `agro-erp`, `dashboard`) está en **modo automático**: tras mergear
+- El panel de hosting de los sitios de la suite (`hotel-website`, `agro-erp`, `hotel-erp`) está en **modo automático**: tras mergear
   a `main` se despliegan solos (la acción post-despliegue compila en el servidor). `hosting3m-site` no funciona así: su `main` solo
   publica la rama `deploy/prod` por CI y el dueño la despliega a mano (ver
   `hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md`). Mientras haya trabajo de agro-erp sin liberar en `develop`, un release
@@ -97,11 +97,11 @@ El runbook de workflows y los detalles operativos versionados están en `CLAUDE.
 
 - Checks run on pull requests targeting `develop` and `main`, and on pushes to `main`.
 - GitHub Actions runs ShellCheck and the stubbed `deploy.sh` tests, v5 CRUD tests,
-  CFDI service tests, and workspace builds for `ui-pdf-export`, `dashboard`,
+  CFDI service tests, and workspace builds for `ui-pdf-export`, `hotel-erp`,
   `hotel-website`, and `agro-erp` (`npx ng build agro-erp`); the Agent workflow
   consistency job runs the reproduction prompt checker.
 - The `agro-erp` job runs unit tests with `npm test -- agro-erp --watch=false` on Node 22.
-- The `dashboard`, `hotel-website`, and `agro-erp` jobs generate placeholder environment
+- The `hotel-erp`, `hotel-website`, and `agro-erp` jobs generate placeholder environment
   files at runtime because the real environment files are git-ignored; missing real
   environment files are not a cause of CI failure.
 - Every pull request should have all CI checks green before merging. CI does not deploy

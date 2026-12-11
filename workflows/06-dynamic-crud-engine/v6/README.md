@@ -106,7 +106,7 @@ Other rules in the same node:
   (`action` first, then `operation`; `getall`, `list` and `select` count as `getall`), so a request is public only
   when the operation that is authorized is the public one. `Build Query` forces the columns to `id_company` and `company_name` only (no
   `metadata`, notes or revenue). Current callers do not rely on it without a token: `loadCompanies` in `agro-erp`
-  is cancelled when there is no token, and `dashboard` has no callers. TODO(verify): no external client or workflow
+  is cancelled when there is no token, and `hotel-erp` has no callers. TODO(verify): no external client or workflow
   calls this route without a token.
 
 ## Tenant, actor and roles

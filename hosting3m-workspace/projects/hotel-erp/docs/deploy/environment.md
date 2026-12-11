@@ -1,6 +1,6 @@
 # Dashboard environment file (`environment.ts`)
 
-The build reads its endpoints and a few text values from `projects/dashboard/src/environments/environment.ts`. That file is **git-ignored** and is written by the deployment; the repository only holds placeholder files (`environment.example.ts` as the template, `environment.local.ts` for local development and `environment.demo.ts` for the demo build).
+The build reads its endpoints and a few text values from `projects/hotel-erp/src/environments/environment.ts`. That file is **git-ignored** and is written by the deployment; the repository only holds placeholder files (`environment.example.ts` as the template, `environment.local.ts` for local development and `environment.demo.ts` for the demo build).
 
 ## `paymentInstructions` (optional)
 

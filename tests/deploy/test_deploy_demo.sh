@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for hosting3m-workspace/tools/demo-artifact (package-demo.sh, leak-check.sh and the server rule files).
 # Fixtures are generated in a temp dir. They use reserved example names only: no real host, token or address.
-# Optional: DEMO_BUILD_DIR=<path to a real `ng build dashboard --configuration demo` browser folder> also packages it.
+# Optional: DEMO_BUILD_DIR=<path to a real `ng build hotel-erp --configuration demo` browser folder> also packages it.
 set -u
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"

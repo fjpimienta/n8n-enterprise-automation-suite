@@ -10,8 +10,8 @@ Phase 4 prepares what blocks using the `next` UI with real data: a readiness ana
 
 ### Files in the repo
 - `hosting3m-workspace/angular.json`: new `local` build configuration for `dashboard` (development-like options plus a file replacement of `environment.ts` by `environment.local.ts`); new `local` serve configuration; the dashboard serve default changes from `development` to `local`. Status: **file only, committed locally, not pushed**; verified locally (section 4).
-- `hosting3m-workspace/projects/dashboard/src/environments/environment.local.ts`: new, committed. Placeholder endpoints that point at this machine only. Status: same as above.
-- `hosting3m-workspace/projects/dashboard/docs/changes/2026-11-28_dashboard-foundations.md`: this record.
+- `hosting3m-workspace/projects/hotel-erp/src/environments/environment.local.ts`: new, committed. Placeholder endpoints that point at this machine only. Status: same as above.
+- `hosting3m-workspace/projects/hotel-erp/docs/changes/2026-11-28_dashboard-foundations.md`: this record.
 
 Commit on the branch: `chore(dashboard): add a local serve configuration that cannot reach production`. This record is not committed yet.
 

@@ -12,7 +12,7 @@ Status of every item: **file only, not applied**; the workflow is not imported o
 
 - `workflows/08-public-booking-engine/v5/v5-clean-prereservas.json` (new): the sanitized export (two nodes: a schedule trigger every 15 minutes and one Postgres node with a single `UPDATE` of `hotel_bookings`). Placed next to the public booking engine because it cancels the pre-reservations that engine and the dashboard create; the name keeps the `v5` of the live workflow. **Inactive** in the export.
 - `workflows/08-public-booking-engine/v5/README.md` (new): what it does, that it is global by design (decision of 2026-11-28), its schedule, the table it touches, and that the copy is a sanitized export that is not imported or published from the repository.
-- `hosting3m-workspace/projects/dashboard/docs/changes/2026-11-29_export-v5-clean-prereservas.md` (new): this record.
+- `hosting3m-workspace/projects/hotel-erp/docs/changes/2026-11-29_export-v5-clean-prereservas.md` (new): this record.
 
 DB changes: **none**. Existing workflows, SQL files, frontend, build configurations, environment files, PWA files: **none**. Left untouched on purpose: every existing export.
 

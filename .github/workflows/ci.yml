@@ -138,10 +138,10 @@ jobs:
           };
           EOF
       - run: npm run build -- ui-pdf-export
-      - name: Generate dashboard environment file
+      - name: Generate hotel-erp environment file
         run: |
-          mkdir -p projects/dashboard/src/environments
-          cat > projects/dashboard/src/environments/environment.ts <<'EOF'
+          mkdir -p projects/hotel-erp/src/environments
+          cat > projects/hotel-erp/src/environments/environment.ts <<'EOF'
           export const environment = {
             production: false,
             apiUrl: 'https://example.invalid',
@@ -165,7 +165,7 @@ jobs:
             apiUrl_upload: 'https://example.invalid'
           };
           EOF
-      - run: npx ng build dashboard
+      - run: npx ng build hotel-erp
       - run: npx ng build agro-erp
       - run: npm test -- agro-erp --watch=false
       - run: npx ng build hotel-website --configuration production

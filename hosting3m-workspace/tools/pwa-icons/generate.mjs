@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = join(here, '../../projects/dashboard/public/assets/images');
+const outDir = join(here, '../../projects/hotel-erp/public/assets/images');
 const faviconOut = join(outDir, 'favicon-v2.ico'); // inside assets/images: the demo build ignores that folder
 const check = process.argv.includes('--check');
 

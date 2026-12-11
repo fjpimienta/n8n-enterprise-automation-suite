@@ -49,7 +49,7 @@ producción y no forma parte del ciclo activo.
 | Tipo | Proyecto | Estado | Función |
 |---|---|---|---|
 | SPA principal | `agro-erp` | Activo — v1.20.0 | ERP agropecuario y agrícola; ver [README del producto](hosting3m-workspace/projects/agro-erp/README.md). |
-| SPA principal | `dashboard` | Activo — v0.11.0 | Operación administrativa del hotel; ver [README](hosting3m-workspace/projects/dashboard/README.md). |
+| SPA principal | `hotel-erp` | Activo — v0.11.0 | Operación administrativa del hotel; ver [README](hosting3m-workspace/projects/hotel-erp/README.md). |
 | SPA pública | `hotel-website` | Activo, reserva online temporalmente deshabilitada | Sitio público del hotel; ver [README](hosting3m-workspace/projects/hotel-website/README.md). |
 | Sitio público estático | `hosting3m-site` | Activo | Sitio público de Hosting3M (reemplaza al export de Sitejet); despliegue por rama de artefacto construida en CI; ver [README](hosting3m-workspace/projects/hosting3m-site/README.md). |
 | SPA histórica | `pista-hielo` | **Legacy / fuera de producción** | Aplicación histórica; ver [README](hosting3m-workspace/projects/pista-hielo/README.md). |
@@ -65,14 +65,14 @@ proyectos Angular; sus números no representan versiones de las aplicaciones.
 ```mermaid
 graph LR
     Agro["Agro ERP"]
-    Dashboard["Hotel dashboard"]
+    Dashboard["Hotel ERP (hotel-erp)"]
     Website["Hotel website"]
     Legacy["PistaHielo\nlegacy; fuera de producción"]
     CoreAuth["core-auth"]
     Chat["ui-chat"]
     PDF["ui-pdf-export"]
     V6["n8n Meta-CRUD v6\nAgro ERP"]
-    V5["n8n Meta-CRUD v5\nhotel dashboard / website"]
+    V5["n8n Meta-CRUD v5\nhotel-erp / website"]
     Auth["Auth Gateway\nJWT / tenant context"]
     Media["Media Server\nJWT or internal auth"]
     UploadHost["Host app with an implemented upload flow"]
@@ -190,7 +190,7 @@ Sitio público de marketing de Hosting3M (Angular 21, Tailwind v4, prerenderizad
 | `05`|**AI WhatsApp Agent**|Asistente conversacional con memoria a largo plazo.|`WhatsApp` `OpenAI`|[📖 Ver Docs](workflows/05-ai-whatsapp-agent/v4/README.md)|
 | `06`|**Dynamic CRUD Engine**|Capa de abstracción BaaS híbrida (SQL + JSONB).|`Postgre` `JS Logic`|[📖 Ver Docs](workflows/06-dynamic-crud-engine/v5/README.md)|
 | `07`|**MCP Server Hotel**| Integración LLM-DB para gestión de cuartos.|`MCP` `Postgres`|[📖 Ver Docs](workflows/07-MCP-server-hotel/v3/README.md)|
-| `08`|**AdminHotel**|Frontend administrativo de hospedaje.|`Angular 21` `Tabler`|[📖 Ver Docs](hosting3m-workspace/projects/dashboard/README.md)|
+| `08`|**AdminHotel**|Frontend administrativo de hospedaje.|`Angular 21` `Tabler`|[📖 Ver Docs](hosting3m-workspace/projects/hotel-erp/README.md)|
 | `09`|**PistaHielo Ops (Legacy)**|Aplicación histórica; fuera de producción y del ciclo activo.|`Angular 21` `Signals`|[📖 Ver Docs](hosting3m-workspace/projects/pista-hielo/README.md)|
 | `10`|**Shared AI Chat Lib**|Componente reutilizable de UI Conversacional.|`Angular 21` `InjectionToken`|[📖 Ver Docs](hosting3m-workspace/projects/ui-chat/README.md)|
 | `11`|**UI PDF Export Lib**|Motor de renderizado vectorial PDF.|`jsPDF` `TypeScript`|[📖 Docs](hosting3m-workspace/projects/ui-pdf-export/README.md)|
@@ -223,7 +223,7 @@ Sitio público de marketing de Hosting3M (Angular 21, Tailwind v4, prerenderizad
 * [x] **Endurecimiento del Media Server:** autenticación JWT/secreto interno en `upload-file`, extensión de `core-auth`.
 
 ### ✅ Completado (2026-10, ver módulos 06 y 13 arriba)
-* [x] **Hotfix de seguridad de cuentas de usuario:** cerrado el secuestro de cuentas entre empresas en el gateway Meta-CRUD (afectaba a agro-erp y al `dashboard` del hotel); membresías solo vía procedimientos con reglas en la base y bitácora `access_audit_log` (migración 073; introducido en agro-erp v1.16.1 e integrado en la documentación vigente v1.20.0; fecha de liberación al desplegarse).
+* [x] **Hotfix de seguridad de cuentas de usuario:** cerrado el secuestro de cuentas entre empresas en el gateway Meta-CRUD (afectaba a agro-erp y al `hotel-erp` del hotel); membresías solo vía procedimientos con reglas en la base y bitácora `access_audit_log` (migración 073; introducido en agro-erp v1.16.1 e integrado en la documentación vigente v1.20.0; fecha de liberación al desplegarse).
 
 ### 🏗️ En Progreso / Backlog (Q3 / Q4 2026)
 * [ ] **Huéspedes CRM:** Segmentación eco-boutique y analítica de comportamiento.

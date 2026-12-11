@@ -8,7 +8,7 @@ Versions `v1` to `v6` of the generic CRUD engine (`crud/<version>/:model`). See 
 |---|---|---|
 | `v5/` | `v5-crud.json` | **Sanitized export of the LIVE active version** (exported by the owner on 2026-12-01). It is a reference for comparison and is **not imported or published from the repository**. |
 | `v6/` | `v6-crud.json` | **Raw copy, unchanged. Its sanitizing is pending** (see below). |
-| `v1/` to `v4/` | legacy engines | Raw copies kept for history. They are being retired; see `hosting3m-workspace/projects/dashboard/docs/changes/2026-11-29_legacy-crud-retirement-plan.md`. |
+| `v1/` to `v4/` | legacy engines | Raw copies kept for history. They are being retired; see `hosting3m-workspace/projects/hotel-erp/docs/changes/2026-11-29_legacy-crud-retirement-plan.md`. |
 
 ## `v5-crud.json`: how it was sanitized
 
