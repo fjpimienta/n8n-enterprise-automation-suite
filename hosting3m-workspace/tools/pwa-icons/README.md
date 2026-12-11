@@ -16,7 +16,7 @@ npm run generate   # writes the files below
 npm run check      # renders in memory and fails if a committed file differs
 ```
 
-Output goes to `projects/dashboard/public/assets/images/` (the `demo` build ignores that folder: nothing generated here may be written anywhere else under `public/`):
+Output goes to `projects/hotel-erp/public/assets/images/` (the `demo` build ignores that folder: nothing generated here may be written anywhere else under `public/`):
 
 | File | Size | Notes |
 |---|---|---|

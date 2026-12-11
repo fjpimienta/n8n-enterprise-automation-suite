@@ -1,4 +1,4 @@
-## Propuesta Técnica para Migrar el Layout de `projects/dashboard` al Estilo de `projects/pista-hielo`
+## Propuesta Técnica para Migrar el Layout de `projects/hotel-erp` al Estilo de `projects/pista-hielo`
 
 ### 1. Mapeo de Componentes
 Identificaremos los componentes que se clonarán o adaptarán de `projects/pista-hielo/src/app/shared/layout/` para su uso en `dashboard`:

@@ -9,7 +9,7 @@ Follow-up to `2026-11-28_dashboard-foundations.md`. With the owner's redacted re
 ## 2. What changed
 
 ### Files in the repo (status: file only, not applied anywhere)
-All under `hosting3m-workspace/projects/dashboard/database/proposals/` (a folder that no build, deploy or workflow applies):
+All under `hosting3m-workspace/projects/hotel-erp/database/proposals/` (a folder that no build, deploy or workflow applies):
 - `README.md`: what the folder is (proposals applied by hand, `H###_` prefix; migrations 094, 095 and 106 stay in the agro-erp project as history).
 - `H001_hotel_test_tenant.sql`: idempotent synthetic seed with three modes: dry run (default, writes nothing), rehearsal (full apply path, then rollback; consumes a sequence value) and apply.
 - `H001_tests.sql`: tests; refuse to run on a real database; one transaction; ends in ROLLBACK.

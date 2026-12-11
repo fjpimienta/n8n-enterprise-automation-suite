@@ -3,13 +3,13 @@
 **Project:** AdminHotel Dashboard (Hosting3M Automation Suite)  
 **Audit Date:** 2026-02-14  
 **Auditor:** Technical Lead Senior (Claude 3.7)  
-**Scope:** `hosting3m-workspace/projects/dashboard/src/app/features`
+**Scope:** `hosting3m-workspace/projects/hotel-erp/src/app/features`
 
 ---
 
 ## 📋 Executive Summary
 
-This audit evaluates compliance with the **"Smart Services / Dumb Components"** architectural pattern defined in [`ARCHITECTURE.md`](../hosting3m-workspace/projects/dashboard/ARCHITECTURE.md:31).
+This audit evaluates compliance with the **"Smart Services / Dumb Components"** architectural pattern defined in [`ARCHITECTURE.md`](../hosting3m-workspace/projects/hotel-erp/ARCHITECTURE.md:31).
 
 ### Key Findings:
 - **1 Critical Violation:** Direct `HttpClient` injection in a component
@@ -24,7 +24,7 @@ This audit evaluates compliance with the **"Smart Services / Dumb Components"** 
 
 | Archivo | Línea | Violación Detectada | Acción Recomendada |
 |---------|-------|---------------------|-------------------|
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:43) | 43 | Component inyecta `HttpClient` directamente: `private http = inject(HttpClient);` | **CRÍTICO:** Eliminar la inyección de `HttpClient`. Todas las llamadas HTTP deben delegarse a [`HotelService`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/hotel.service.ts), [`BookingService`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts) o [`AdminService`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/services/admin.service.ts). |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:43) | 43 | Component inyecta `HttpClient` directamente: `private http = inject(HttpClient);` | **CRÍTICO:** Eliminar la inyección de `HttpClient`. Todas las llamadas HTTP deben delegarse a [`HotelService`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/hotel.service.ts), [`BookingService`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts) o [`AdminService`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/services/admin.service.ts). |
 
 **Impact:** This is the **ONLY component** violating the HTTP injection rule. All other components correctly delegate to services.
 
@@ -34,11 +34,11 @@ This audit evaluates compliance with the **"Smart Services / Dumb Components"** 
 
 | Archivo | Método | Líneas | Violación Detectada | Acción Recomendada |
 |---------|--------|--------|---------------------|-------------------|
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:121) | `onSelectRoom()` | 121-172 (52 líneas) | Lógica compleja de decisión: Maneja 3 casos (maintenance, occupied, available) con búsquedas de reservas, filtrado de fechas, y ensamblaje de objetos de booking. | **Refactorizar:** Mover la lógica de búsqueda de reservas activas a un método `BookingService.findTodayReservation(roomId)` que retorne el booking completo con datos del huésped. El componente solo debe llamar al servicio y asignar el resultado. |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:175) | `handleCheckinSave()` | 175-199 (25 líneas) | Lógica de negocio: Busca reservas existentes, compara fechas, y decide si es walk-in o reserva previa antes de llamar al servicio. | **Refactorizar:** Crear método `BookingService.prepareCheckin(roomId, formData)` que encapsule la búsqueda de reservas y retorne el `bookingId` si existe. El componente solo debe pasar datos y manejar el resultado. |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:370) | `handleSaveGuest()` | 370-439 (70 líneas) | **VIOLACIÓN SEVERA:** Lógica de negocio compleja con validación de duplicados, generación de IDs internos, manejo de emails ficticios, y construcción de payloads. | **Refactorizar:** Mover TODA esta lógica a `AdminService.saveGuestWithValidation(formData, selectedGuest)`. El servicio debe retornar un objeto con `{success, message, guestId}`. El componente solo debe mostrar alertas y cerrar el modal. |
-| [`checkin-form.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/checkin-form/checkin-form.component.ts:129) | `fillWithReservationData()` | 129-164 (36 líneas) | Lógica de transformación de datos: Limpia datos dummy (emails ficticios, doc_ids internos), mapea campos anidados, y calcula precios con `setTimeout`. | **Refactorizar:** Crear un método `BookingService.normalizeReservationData(reservation)` que retorne un objeto limpio listo para el formulario. Eliminar el `setTimeout` usando Signals o `effect()`. |
-| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:42) | `loadTickets()` | 42-59 (18 líneas) | Lógica de ordenamiento: Implementa un algoritmo de priorización con un mapa de valores (`CRITICAL: 3, NORMAL: 2, LOW: 1`). | **Refactorizar:** Mover la lógica de ordenamiento a `MaintenanceService.getTicketsSorted()`. El servicio debe retornar los tickets ya ordenados por prioridad. |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:121) | `onSelectRoom()` | 121-172 (52 líneas) | Lógica compleja de decisión: Maneja 3 casos (maintenance, occupied, available) con búsquedas de reservas, filtrado de fechas, y ensamblaje de objetos de booking. | **Refactorizar:** Mover la lógica de búsqueda de reservas activas a un método `BookingService.findTodayReservation(roomId)` que retorne el booking completo con datos del huésped. El componente solo debe llamar al servicio y asignar el resultado. |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:175) | `handleCheckinSave()` | 175-199 (25 líneas) | Lógica de negocio: Busca reservas existentes, compara fechas, y decide si es walk-in o reserva previa antes de llamar al servicio. | **Refactorizar:** Crear método `BookingService.prepareCheckin(roomId, formData)` que encapsule la búsqueda de reservas y retorne el `bookingId` si existe. El componente solo debe pasar datos y manejar el resultado. |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:370) | `handleSaveGuest()` | 370-439 (70 líneas) | **VIOLACIÓN SEVERA:** Lógica de negocio compleja con validación de duplicados, generación de IDs internos, manejo de emails ficticios, y construcción de payloads. | **Refactorizar:** Mover TODA esta lógica a `AdminService.saveGuestWithValidation(formData, selectedGuest)`. El servicio debe retornar un objeto con `{success, message, guestId}`. El componente solo debe mostrar alertas y cerrar el modal. |
+| [`checkin-form.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/checkin-form/checkin-form.component.ts:129) | `fillWithReservationData()` | 129-164 (36 líneas) | Lógica de transformación de datos: Limpia datos dummy (emails ficticios, doc_ids internos), mapea campos anidados, y calcula precios con `setTimeout`. | **Refactorizar:** Crear un método `BookingService.normalizeReservationData(reservation)` que retorne un objeto limpio listo para el formulario. Eliminar el `setTimeout` usando Signals o `effect()`. |
+| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:42) | `loadTickets()` | 42-59 (18 líneas) | Lógica de ordenamiento: Implementa un algoritmo de priorización con un mapa de valores (`CRITICAL: 3, NORMAL: 2, LOW: 1`). | **Refactorizar:** Mover la lógica de ordenamiento a `MaintenanceService.getTicketsSorted()`. El servicio debe retornar los tickets ya ordenados por prioridad. |
 
 ---
 
@@ -50,69 +50,69 @@ This audit evaluates compliance with the **"Smart Services / Dumb Components"** 
 
 | Archivo | Método/Variable | Línea | Tipo Actual | Tipo Recomendado |
 |---------|----------------|-------|-------------|------------------|
-| [`room-detail-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/room-detail-modal/room-detail-modal.component.ts:21) | `roomAssets` | 21 | `any[]` | `Asset[]` (importar de `@core/models`) |
-| [`room-detail-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/room-detail-modal/room-detail-modal.component.ts:53) | `filter callback` | 53 | `(item: any)` | `(item: Asset)` |
-| [`reservation-manager.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts:56) | `getRoomNumber()` | 56 | `(r: any)` | `(r: Room)` |
-| [`reservation-manager.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts:68) | `editReservation()` | 68 | `res: any` | `res: Booking` |
-| [`checkin-form.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/checkin-form/checkin-form.component.ts:129) | `fillWithReservationData()` | 129 | `res: any` | `res: BookingWithGuest` (crear interface) |
-| [`room-checklist-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/room-checklist-modal/room-checklist-modal.component.ts:16) | `room` input | 16 | `input.required<any>()` | `input.required<Room>()` |
-| [`room-checklist-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/room-checklist-modal/room-checklist-modal.component.ts:122) | `handleSuccess()` | 122 | `res: any` | `res: ApiResponse<Inspection>` |
-| [`room-checklist-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/room-checklist-modal/room-checklist-modal.component.ts:129) | `handleError()` | 129 | `err: any` | `err: HttpErrorResponse` |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:121) | `onSelectRoom()` | 121 | `room: any` | `room: Room` |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:175) | `handleCheckinSave()` | 175 | `formData: any` | `formData: CheckinFormData` (crear interface) |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:195) | `catch block` | 195 | `error: any` | `error: Error` |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:241) | `markAsPaid()` | 241 | `booking: any` | `booking: Booking` |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:316) | `editUser()` | 316 | `user: any` | `user: User` |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:351) | `editGuest()` | 351 | `guest: any` | `guest: Guest` |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:378) | `duplicates` | 378 | `duplicates: any` | `duplicates: ApiResponse<Guest[]>` |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:576) | `handleChecklistSave()` | 576 | `apiResponse: any` | `apiResponse: ApiResponse<Inspection>` |
-| [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:600) | `openMaintenanceReport()` | 600 | `room: any` | `room: Room` |
-| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:47) | `sort callback` | 47-48 | `(a: any, b: any)` y `priorityVal: any` | `(a: MaintenanceTicket, b: MaintenanceTicket)` y `priorityVal: Record<Priority, number>` |
-| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:68) | `filter callbacks` | 68-69 | `(t: any)` | `(t: MaintenanceTicket)` |
-| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:82) | `resolveTicket()` | 82 | `ticket: any` | `ticket: MaintenanceTicket` |
-| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:107) | `startResolution()` | 107 | `ticket: any` | `ticket: MaintenanceTicket` |
-| [`daily-report-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts:26) | `transactions` | 26 | `any[]` | `Booking[]` |
-| [`daily-report-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts:27) | `expenseTransactions` | 27 | `any[]` | `Expense[]` |
-| [`daily-report-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts:39) | `getRoomNumber()` | 39 | `(r: any)` | `(r: Room)` |
-| [`guest-list.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/components/guest-list/guest-list.component.ts:12) | `guests` input | 12 | `input.required<any[]>()` | `input.required<Guest[]>()` |
+| [`room-detail-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/room-detail-modal/room-detail-modal.component.ts:21) | `roomAssets` | 21 | `any[]` | `Asset[]` (importar de `@core/models`) |
+| [`room-detail-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/room-detail-modal/room-detail-modal.component.ts:53) | `filter callback` | 53 | `(item: any)` | `(item: Asset)` |
+| [`reservation-manager.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts:56) | `getRoomNumber()` | 56 | `(r: any)` | `(r: Room)` |
+| [`reservation-manager.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts:68) | `editReservation()` | 68 | `res: any` | `res: Booking` |
+| [`checkin-form.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/checkin-form/checkin-form.component.ts:129) | `fillWithReservationData()` | 129 | `res: any` | `res: BookingWithGuest` (crear interface) |
+| [`room-checklist-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/room-checklist-modal/room-checklist-modal.component.ts:16) | `room` input | 16 | `input.required<any>()` | `input.required<Room>()` |
+| [`room-checklist-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/room-checklist-modal/room-checklist-modal.component.ts:122) | `handleSuccess()` | 122 | `res: any` | `res: ApiResponse<Inspection>` |
+| [`room-checklist-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/room-checklist-modal/room-checklist-modal.component.ts:129) | `handleError()` | 129 | `err: any` | `err: HttpErrorResponse` |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:121) | `onSelectRoom()` | 121 | `room: any` | `room: Room` |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:175) | `handleCheckinSave()` | 175 | `formData: any` | `formData: CheckinFormData` (crear interface) |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:195) | `catch block` | 195 | `error: any` | `error: Error` |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:241) | `markAsPaid()` | 241 | `booking: any` | `booking: Booking` |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:316) | `editUser()` | 316 | `user: any` | `user: User` |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:351) | `editGuest()` | 351 | `guest: any` | `guest: Guest` |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:378) | `duplicates` | 378 | `duplicates: any` | `duplicates: ApiResponse<Guest[]>` |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:576) | `handleChecklistSave()` | 576 | `apiResponse: any` | `apiResponse: ApiResponse<Inspection>` |
+| [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:600) | `openMaintenanceReport()` | 600 | `room: any` | `room: Room` |
+| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:47) | `sort callback` | 47-48 | `(a: any, b: any)` y `priorityVal: any` | `(a: MaintenanceTicket, b: MaintenanceTicket)` y `priorityVal: Record<Priority, number>` |
+| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:68) | `filter callbacks` | 68-69 | `(t: any)` | `(t: MaintenanceTicket)` |
+| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:82) | `resolveTicket()` | 82 | `ticket: any` | `ticket: MaintenanceTicket` |
+| [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts:107) | `startResolution()` | 107 | `ticket: any` | `ticket: MaintenanceTicket` |
+| [`daily-report-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts:26) | `transactions` | 26 | `any[]` | `Booking[]` |
+| [`daily-report-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts:27) | `expenseTransactions` | 27 | `any[]` | `Expense[]` |
+| [`daily-report-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts:39) | `getRoomNumber()` | 39 | `(r: any)` | `(r: Room)` |
+| [`guest-list.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/components/guest-list/guest-list.component.ts:12) | `guests` input | 12 | `input.required<any[]>()` | `input.required<Guest[]>()` |
 
 #### 3.2 Servicios con `any` en Respuestas del Dynamic CRUD
 
 | Archivo | Método/Variable | Línea | Tipo Actual | Tipo Recomendado |
 |---------|----------------|-------|-------------|------------------|
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:253) | `currentStay` | 253 | `res.data.find((b: any)` | `res.data.find((b: Booking)` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:259) | `actualStay` | 259 | `res.data.find((b: any)` | `res.data.find((b: Booking)` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:276) | `processCheckin()` | 276 | `formData: any` | `formData: CheckinFormData` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:307) | `guestRes` | 307 | `guestRes: any` | `guestRes: ApiResponse<Guest>` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:373) | `processCheckout()` | 373 | `checks: any` | `checks: ChecklistData` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:441) | `res` | 441 | `res: any` | `res: ApiResponse<Booking[]>` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:454) | `filter callback` | 454 | `(b: any)` | `(b: Booking)` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:468) | `map callback` | 468 | `(b: any)` | `(b: Booking)` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:479) | `createFutureReservation()` | 479 | `formData: any` | `formData: ReservationFormData` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:484) | `duplicates` | 484 | `duplicates: any` | `duplicates: ApiResponse<Guest[]>` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:489) | `filter callback` | 489 | `(d: any)` | `(d: Guest)` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:523) | `guestRes` | 523 | `guestRes: any` | `guestRes: ApiResponse<Guest>` |
-| [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts:574) | `updateReservation()` | 574 | `formData: any` | `formData: ReservationFormData` |
-| [`hotel.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/hotel.service.ts:104) | `post return` | 104 | `post<any>` | `post<ApiResponse<Inspection>>` |
-| [`hotel.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/hotel.service.ts:105) | `map callback` | 105 | `(response: any)` | `(response: ApiResponse<Inspection>)` |
-| [`hotel.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/hotel.service.ts:119) | `saveChecklist()` | 119 | `checklist: any` y `Observable<any>` | `checklist: ChecklistData` y `Observable<ApiResponse<Inspection>>` |
-| [`hotel.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/hotel.service.ts:143) | `updateChecklist()` | 143 | `checklist: any` y `Observable<any>` | `checklist: ChecklistData` y `Observable<ApiResponse<Inspection>>` |
-| [`maintenance.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/maintenance.service.ts:16) | `getTickets()` | 16 | `filters: any` | `filters: TicketFilters` |
-| [`maintenance.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/maintenance.service.ts:27) | `createTicket()` | 27 | `ticket: any` | `ticket: CreateTicketDto` |
-| [`maintenance.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/maintenance.service.ts:41) | `updateTicket()` | 41 | `data: any` | `data: UpdateTicketDto` |
-| [`maintenance.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/maintenance.service.ts:52) | `request()` | 52 | `body: any` | `body: CrudPayload<MaintenanceTicket>` |
-| [`maintenance.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/maintenance.service.ts:54) | `res` | 54 | `res: any` | `res: ApiResponse<MaintenanceTicket>` |
-| [`asset.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/services/asset.service.ts:39) | `saveAsset()` | 39 | `asset: any` | `asset: Asset` |
-| [`asset.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/services/asset.service.ts:54) | `res` | 54 | `res: any` | `res: ApiResponse<Asset>` |
-| [`expense.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/services/expense.service.ts:24) | `filters` | 24 | `filters: any` | `filters: ExpenseFilters` |
-| [`report.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/services/report.service.ts:19) | `calculateDailyReport()` | 19 | `bookings: any[], expenses: any[]` | `bookings: Booking[], expenses: Expense[]` |
-| [`report.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/services/report.service.ts:24) | `filter callback` | 24 | `(b: any)` | `(b: Booking)` |
-| [`report.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/services/report.service.ts:29) | `filter callback` | 29 | `(e: any)` | `(e: Expense)` |
-| [`report.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/services/report.service.ts:97) | `labels` | 97 | `labels: any` | `labels: Record<string, string>` |
-| [`report.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/services/report.service.ts:114) | `res` | 114 | `res: any` | `res: ApiResponse<T>` |
-| [`logger.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/services/logger.service.ts:9) | `log()` | 9 | `msg: any, ...optionalParams: any[]` | `msg: unknown, ...optionalParams: unknown[]` (usar `unknown` en lugar de `any` para logging) |
-| [`logger.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/services/logger.service.ts:15) | `error()` | 15 | `msg: any, ...optionalParams: any[]` | `msg: unknown, ...optionalParams: unknown[]` |
-| [`logger.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/services/logger.service.ts:21) | `warn()` | 21 | `msg: any, ...optionalParams: any[]` | `msg: unknown, ...optionalParams: unknown[]` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:253) | `currentStay` | 253 | `res.data.find((b: any)` | `res.data.find((b: Booking)` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:259) | `actualStay` | 259 | `res.data.find((b: any)` | `res.data.find((b: Booking)` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:276) | `processCheckin()` | 276 | `formData: any` | `formData: CheckinFormData` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:307) | `guestRes` | 307 | `guestRes: any` | `guestRes: ApiResponse<Guest>` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:373) | `processCheckout()` | 373 | `checks: any` | `checks: ChecklistData` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:441) | `res` | 441 | `res: any` | `res: ApiResponse<Booking[]>` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:454) | `filter callback` | 454 | `(b: any)` | `(b: Booking)` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:468) | `map callback` | 468 | `(b: any)` | `(b: Booking)` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:479) | `createFutureReservation()` | 479 | `formData: any` | `formData: ReservationFormData` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:484) | `duplicates` | 484 | `duplicates: any` | `duplicates: ApiResponse<Guest[]>` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:489) | `filter callback` | 489 | `(d: any)` | `(d: Guest)` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:523) | `guestRes` | 523 | `guestRes: any` | `guestRes: ApiResponse<Guest>` |
+| [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts:574) | `updateReservation()` | 574 | `formData: any` | `formData: ReservationFormData` |
+| [`hotel.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/hotel.service.ts:104) | `post return` | 104 | `post<any>` | `post<ApiResponse<Inspection>>` |
+| [`hotel.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/hotel.service.ts:105) | `map callback` | 105 | `(response: any)` | `(response: ApiResponse<Inspection>)` |
+| [`hotel.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/hotel.service.ts:119) | `saveChecklist()` | 119 | `checklist: any` y `Observable<any>` | `checklist: ChecklistData` y `Observable<ApiResponse<Inspection>>` |
+| [`hotel.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/hotel.service.ts:143) | `updateChecklist()` | 143 | `checklist: any` y `Observable<any>` | `checklist: ChecklistData` y `Observable<ApiResponse<Inspection>>` |
+| [`maintenance.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/maintenance.service.ts:16) | `getTickets()` | 16 | `filters: any` | `filters: TicketFilters` |
+| [`maintenance.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/maintenance.service.ts:27) | `createTicket()` | 27 | `ticket: any` | `ticket: CreateTicketDto` |
+| [`maintenance.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/maintenance.service.ts:41) | `updateTicket()` | 41 | `data: any` | `data: UpdateTicketDto` |
+| [`maintenance.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/maintenance.service.ts:52) | `request()` | 52 | `body: any` | `body: CrudPayload<MaintenanceTicket>` |
+| [`maintenance.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/maintenance.service.ts:54) | `res` | 54 | `res: any` | `res: ApiResponse<MaintenanceTicket>` |
+| [`asset.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/services/asset.service.ts:39) | `saveAsset()` | 39 | `asset: any` | `asset: Asset` |
+| [`asset.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/services/asset.service.ts:54) | `res` | 54 | `res: any` | `res: ApiResponse<Asset>` |
+| [`expense.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/services/expense.service.ts:24) | `filters` | 24 | `filters: any` | `filters: ExpenseFilters` |
+| [`report.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/services/report.service.ts:19) | `calculateDailyReport()` | 19 | `bookings: any[], expenses: any[]` | `bookings: Booking[], expenses: Expense[]` |
+| [`report.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/services/report.service.ts:24) | `filter callback` | 24 | `(b: any)` | `(b: Booking)` |
+| [`report.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/services/report.service.ts:29) | `filter callback` | 29 | `(e: any)` | `(e: Expense)` |
+| [`report.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/services/report.service.ts:97) | `labels` | 97 | `labels: any` | `labels: Record<string, string>` |
+| [`report.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/services/report.service.ts:114) | `res` | 114 | `res: any` | `res: ApiResponse<T>` |
+| [`logger.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/services/logger.service.ts:9) | `log()` | 9 | `msg: any, ...optionalParams: any[]` | `msg: unknown, ...optionalParams: unknown[]` (usar `unknown` en lugar de `any` para logging) |
+| [`logger.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/services/logger.service.ts:15) | `error()` | 15 | `msg: any, ...optionalParams: any[]` | `msg: unknown, ...optionalParams: unknown[]` |
+| [`logger.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/services/logger.service.ts:21) | `warn()` | 21 | `msg: any, ...optionalParams: any[]` | `msg: unknown, ...optionalParams: unknown[]` |
 
 ---
 
@@ -121,7 +121,7 @@ This audit evaluates compliance with the **"Smart Services / Dumb Components"** 
 ### Phase 1: Critical Fixes (Sprint 1 - Week 1)
 
 #### 1.1 Eliminar HttpClient del DashboardComponent
-**File:** [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:43)
+**File:** [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:43)
 
 ```typescript
 // ❌ ANTES (Línea 43)
@@ -136,7 +136,7 @@ private http = inject(HttpClient);
 ---
 
 #### 1.2 Refactorizar `handleSaveGuest()` (Violación Más Severa)
-**File:** [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:370)
+**File:** [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:370)
 
 **Problema:** 70 líneas de lógica de negocio en el componente (validación de duplicados, generación de IDs, manejo de emails ficticios).
 
@@ -197,7 +197,7 @@ async handleSaveGuest() {
 ### Phase 2: High-Priority Refactoring (Sprint 1 - Week 2)
 
 #### 2.1 Refactorizar `onSelectRoom()`
-**File:** [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts:121)
+**File:** [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts:121)
 
 ```typescript
 // ✅ NUEVO MÉTODO EN BookingService
@@ -251,7 +251,7 @@ async onSelectRoom(room: Room) {
 ---
 
 #### 2.2 Refactorizar `fillWithReservationData()`
-**File:** [`checkin-form.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/checkin-form/checkin-form.component.ts:129)
+**File:** [`checkin-form.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/checkin-form/checkin-form.component.ts:129)
 
 ```typescript
 // ✅ NUEVO MÉTODO EN BookingService
@@ -301,7 +301,7 @@ private fillWithReservationData(res: any) {
 
 #### 3.1 Crear Interfaces de Dominio
 
-**File:** `hosting3m-workspace/projects/dashboard/src/app/core/models/hotel.types.ts`
+**File:** `hosting3m-workspace/projects/hotel-erp/src/app/core/models/hotel.types.ts`
 
 ```typescript
 // ✅ AGREGAR ESTAS INTERFACES
@@ -457,7 +457,7 @@ export interface CrudPayload<T> {
 
 #### 3.2 Actualizar Servicios con Tipos Fuertes
 
-**File:** [`booking.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/services/booking.service.ts)
+**File:** [`booking.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/services/booking.service.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -516,7 +516,7 @@ const guestRes: ApiResponse<Guest> = await lastValueFrom(  // ✅ Antes: any
 
 ---
 
-**File:** [`hotel.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/hotel.service.ts)
+**File:** [`hotel.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/hotel.service.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -549,7 +549,7 @@ updateChecklist(
 
 ---
 
-**File:** [`maintenance.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/services/maintenance.service.ts)
+**File:** [`maintenance.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/services/maintenance.service.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -576,7 +576,7 @@ private async request(body: CrudPayload<MaintenanceTicket>) {  // ✅ Antes: any
 
 ---
 
-**File:** [`report.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/services/report.service.ts)
+**File:** [`report.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/services/report.service.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -617,7 +617,7 @@ const res: ApiResponse<T> = await lastValueFrom(  // ✅ Antes: any
 
 ---
 
-**File:** [`logger.service.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/services/logger.service.ts)
+**File:** [`logger.service.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/services/logger.service.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS (Usar 'unknown' en lugar de 'any' para logging)
@@ -638,7 +638,7 @@ warn(msg: unknown, ...optionalParams: unknown[]) {  // ✅ Antes: any
 
 #### 3.3 Actualizar Componentes con Tipos Fuertes
 
-**File:** [`dashboard.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/dashboard/dashboard.component.ts)
+**File:** [`dashboard.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/dashboard/dashboard.component.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -678,7 +678,7 @@ openMaintenanceReport(room: Room) {  // ✅ Antes: any
 
 ---
 
-**File:** [`room-detail-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/room-detail-modal/room-detail-modal.component.ts)
+**File:** [`room-detail-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/room-detail-modal/room-detail-modal.component.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -692,7 +692,7 @@ this.roomAssets = (respuesta || []).filter((item: Asset) => item && item.id);  /
 
 ---
 
-**File:** [`reservation-manager.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts)
+**File:** [`reservation-manager.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -709,7 +709,7 @@ editReservation(res: Booking) {  // ✅ Antes: any
 
 ---
 
-**File:** [`checkin-form.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/checkin-form/checkin-form.component.ts)
+**File:** [`checkin-form.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/checkin-form/checkin-form.component.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -720,7 +720,7 @@ private fillWithReservationData(res: BookingWithGuest) {  // ✅ Antes: any
 
 ---
 
-**File:** [`room-checklist-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/booking/components/room-checklist-modal/room-checklist-modal.component.ts)
+**File:** [`room-checklist-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/booking/components/room-checklist-modal/room-checklist-modal.component.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -741,7 +741,7 @@ private handleError(err: HttpErrorResponse) {  // ✅ Antes: any
 
 ---
 
-**File:** [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts)
+**File:** [`maintenance-monitor-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -770,7 +770,7 @@ startResolution(ticket: MaintenanceTicket) {  // ✅ Antes: any
 
 ---
 
-**File:** [`daily-report-modal.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)
+**File:** [`daily-report-modal.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -788,7 +788,7 @@ getRoomNumber(id: number): string {
 
 ---
 
-**File:** [`guest-list.component.ts`](../hosting3m-workspace/projects/dashboard/src/app/features/admin/components/guest-list/guest-list.component.ts)
+**File:** [`guest-list.component.ts`](../hosting3m-workspace/projects/hotel-erp/src/app/features/admin/components/guest-list/guest-list.component.ts)
 
 ```typescript
 // ✅ CAMBIOS RECOMENDADOS
@@ -930,7 +930,7 @@ describe('BookingService - Refactored Methods', () => {
 
 ## 📚 References
 
-- **Architecture Document:** [`ARCHITECTURE.md`](../hosting3m-workspace/projects/dashboard/ARCHITECTURE.md)
+- **Architecture Document:** [`ARCHITECTURE.md`](../hosting3m-workspace/projects/hotel-erp/ARCHITECTURE.md)
 - **Angular Style Guide:** [Smart vs Dumb Components](https://angular.io/guide/styleguide#style-05-03)
 - **TypeScript Best Practices:** [Avoid `any` Type](https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html#any)
 - **Dynamic CRUD Engine:** [`workflows/06-dynamic-crud-engine/v2/README.md`](../workflows/06-dynamic-crud-engine/v2/README.md)

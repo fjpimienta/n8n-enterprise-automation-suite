@@ -183,7 +183,7 @@ Verificado contra el código fuente el 2026-11-13.
 
 ## 🧪 Modo demo
 
-* Para ver la nueva interfaz: `npx ng serve dashboard --configuration=demo`
+* Para ver la nueva interfaz: `npx ng serve hotel-erp --configuration=demo`
 * Parámetros opcionales: `?demo=empty` (colecciones vacías), `?demo=error` (respuestas con error) y `?demo=writeerror` (lecturas normales; toda escritura responde con error).
 * Módulo de limpieza: ruta `/dashboard/limpieza` (menú "Limpieza", en móvil dentro de "Más").
 * Módulo de mantenimiento: ruta `/dashboard/mantenimiento` muestra, solo en el build `demo`, el tablero de fallas abiertas (solo lectura): grupos por prioridad (Crítica, Normal, Baja), fallas con más de 3 días marcadas como «Antiguo» y datos incompletos bajo «Revisar datos». No escribe datos. En producción sigue el monitor clásico.
@@ -211,14 +211,14 @@ ng build ui-chat
 
 ```bash
 # Iniciar servidor Dashboard
-ng serve dashboard
+ng serve hotel-erp
 
 # Compilación para Producción
-ng build dashboard --configuration=production
+ng build hotel-erp --configuration=production
 
 ```
 
-**Pruebas:** las specs (`*.spec.ts`) están junto a servicios y componentes, por ejemplo [booking.service.spec.ts](./src/app/features/booking/services/booking.service.spec.ts). El script raíz `npm test` (en `hosting3m-workspace/`) ejecuta `ng test`; no verifiqué que lo limite a `dashboard`. TODO(verify).
+**Pruebas:** las specs (`*.spec.ts`) están junto a servicios y componentes, por ejemplo [booking.service.spec.ts](./src/app/features/booking/services/booking.service.spec.ts). El script raíz `npm test` (en `hosting3m-workspace/`) ejecuta `ng test`; no verifiqué que lo limite a `hotel-erp`. TODO(verify).
 
 ---
 

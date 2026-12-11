@@ -20,11 +20,11 @@ Status of every item when written: **file only, not applied**. *(Superseded, see
 - `.../nginx.conf.snippet`: the same rules for nginx (dotfile block, `autoindex off`, same headers repeated per location, same fallback). The CSP text is identical to the `.htaccess` one (checked by the test).
 - `.../robots.txt`: `Disallow: /`.
 - `tests/deploy/test_deploy_demo.sh`: static checks of the rule files, the kill switch, 13 negative leak fixtures plus allowed-shape fixtures, packaging behaviour and refusals; optional run on a real build (`DEMO_BUILD_DIR`).
-- `hosting3m-workspace/projects/dashboard/docs/deploy/hotel-demo-publish.md`: runbook (opens with the "nothing depends on the database or n8n" box), manual panel steps, post-publish checks that decide Apache vs nginx, rollback, embedding note, dependencies and follow-ups.
+- `hosting3m-workspace/projects/hotel-erp/docs/deploy/hotel-demo-publish.md`: runbook (opens with the "nothing depends on the database or n8n" box), manual panel steps, post-publish checks that decide Apache vs nginx, rollback, embedding note, dependencies and follow-ups.
 
 ### Changed files
-- `hosting3m-workspace/projects/dashboard/README.md` (Spanish): one bullet in "Modo demo" about publishing.
-- `hosting3m-workspace/projects/dashboard/CHANGELOG.md` (Spanish): one "Añadido" bullet under "Sin publicar".
+- `hosting3m-workspace/projects/hotel-erp/README.md` (Spanish): one bullet in "Modo demo" about publishing.
+- `hosting3m-workspace/projects/hotel-erp/CHANGELOG.md` (Spanish): one "Añadido" bullet under "Sin publicar".
 
 ### Untouched on purpose
 `angular.json`, the existing workflows (`ci.yml`, the site artifact workflow), dashboard application code, the classic UI, `public/sw.js`, `manifest.webmanifest`, `core-auth`, money/IVA/ISH/CFDI code, `.env*` files. DB changes: **none**. n8n workflows and MCP tools: **none**. Environment files: none changed. Frontend code: none changed.

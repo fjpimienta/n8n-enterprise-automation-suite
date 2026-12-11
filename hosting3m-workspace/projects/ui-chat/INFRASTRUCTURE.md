@@ -5,7 +5,7 @@
 **Type:** Angular Library (Standalone)  
 **Version:** v0.0.1 (`package.json`)  
 **Stack:** Angular 21 (Signals) | HTTP Client  
-**Consumers:** `agro-erp`, `dashboard`, `hotel-website`; `pista-hielo` (legacy)
+**Consumers:** `agro-erp`, `hotel-erp`, `hotel-website`; `pista-hielo` (legacy)
 
 **UI Chat** es un micro-frontend encapsulado como librería, diseñado para proporcionar una interfaz de conversación ("Chat Widget") agnóstica. Su única responsabilidad es renderizar mensajes y gestionar la comunicación HTTP con el Agente de IA en n8n.
 

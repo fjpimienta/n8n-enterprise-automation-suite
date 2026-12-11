@@ -169,7 +169,7 @@ the panel UI** (no copy in the repo), so the descriptions below are summaries of
 |---|---|---|---|
 | `sanjose` | `hotel-website` | `main`, automatic | Runs on the VPS: removes the contents of the document root without a backup, then builds the Angular app there (`npm install`) and puts the build output in the document root. |
 | `agroerp` | `agro-erp` (inferred from the name; confirm) | `main`, automatic | Runs on the VPS: builds the Angular app there (`npm install`) and publishes the result to the site's document root (exact publish step: read it in the panel). |
-| `admin.sanjose` | `dashboard` (inferred from the name; confirm) | `main`, automatic | Runs on the VPS: builds the Angular app there (`npm install`) and publishes the result to the site's document root (exact publish step: read it in the panel). |
+| `admin.sanjose` | `hotel-erp`, formerly `dashboard` (inferred from the name; confirm) | `main`, automatic | Runs on the VPS: builds the Angular app there (`npm install`) and publishes the result to the site's document root (exact publish step: read it in the panel). |
 
 Common traits: the panel pulls `main` automatically and the **build runs on the VPS**; the three actions are separate, so a merge to `main` triggers all of them at once (and `hosting3m-site`
 is not part of that, because its `main` is only built by CI and deployed by hand through this runbook). The environment files these builds need are not in the repo and are not described here.

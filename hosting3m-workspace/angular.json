@@ -85,22 +85,22 @@
         }
       }
     },
-    "dashboard": {
+    "hotel-erp": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
           "style": "scss"
         }
       },
-      "root": "projects/dashboard",
-      "sourceRoot": "projects/dashboard/src",
+      "root": "projects/hotel-erp",
+      "sourceRoot": "projects/hotel-erp/src",
       "prefix": "app",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/dashboard",
-            "index": "projects/dashboard/src/index.html",
+            "outputPath": "dist/hotel-erp",
+            "index": "projects/hotel-erp/src/index.html",
             "polyfills": [
               "zone.js"
             ],
@@ -112,19 +112,19 @@
               "raf",
               "rgbcolor"
             ],
-            "browser": "projects/dashboard/src/main.ts",
-            "tsConfig": "projects/dashboard/tsconfig.app.json",
+            "browser": "projects/hotel-erp/src/main.ts",
+            "tsConfig": "projects/hotel-erp/tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
               {
                 "glob": "**/*",
-                "input": "projects/dashboard/public",
+                "input": "projects/hotel-erp/public",
                 "output": "/"
               },
-              "projects/dashboard/src/favicon.ico"
+              "projects/hotel-erp/src/favicon.ico"
             ],
             "styles": [
-              "projects/dashboard/src/styles.scss"
+              "projects/hotel-erp/src/styles.scss"
             ]
           },
           "configurations": {
@@ -159,26 +159,26 @@
               "outputHashing": "all",
               "fileReplacements": [
                 {
-                  "replace": "projects/dashboard/src/app/ui-variant/ui-variant.ts",
-                  "with": "projects/dashboard/src/app/ui-variant/ui-variant.next.ts"
+                  "replace": "projects/hotel-erp/src/app/ui-variant/ui-variant.ts",
+                  "with": "projects/hotel-erp/src/app/ui-variant/ui-variant.next.ts"
                 }
               ],
               "assets": [
                 {
                   "glob": "**/*",
-                  "input": "projects/dashboard/public",
+                  "input": "projects/hotel-erp/public",
                   "output": "/"
                 },
-                "projects/dashboard/src/favicon.ico",
+                "projects/hotel-erp/src/favicon.ico",
                 {
                   "glob": "**/*",
-                  "input": "projects/dashboard/src/theme-hotel/fonts",
+                  "input": "projects/hotel-erp/src/theme-hotel/fonts",
                   "output": "/assets/fonts"
                 }
               ],
               "styles": [
-                "projects/dashboard/src/styles.scss",
-                "projects/dashboard/src/theme-hotel/theme-hotel.scss"
+                "projects/hotel-erp/src/styles.scss",
+                "projects/hotel-erp/src/theme-hotel/theme-hotel.scss"
               ]
             },
             "development": {
@@ -192,8 +192,8 @@
               "sourceMap": true,
               "fileReplacements": [
                 {
-                  "replace": "projects/dashboard/src/environments/environment.ts",
-                  "with": "projects/dashboard/src/environments/environment.local.ts"
+                  "replace": "projects/hotel-erp/src/environments/environment.ts",
+                  "with": "projects/hotel-erp/src/environments/environment.local.ts"
                 }
               ]
             },
@@ -204,30 +204,30 @@
               "sourceMap": true,
               "fileReplacements": [
                 {
-                  "replace": "projects/dashboard/src/environments/environment.ts",
-                  "with": "projects/dashboard/src/environments/environment.demo.ts"
+                  "replace": "projects/hotel-erp/src/environments/environment.ts",
+                  "with": "projects/hotel-erp/src/environments/environment.demo.ts"
                 },
                 {
-                  "replace": "projects/dashboard/src/app/ui-variant/ui-variant.ts",
-                  "with": "projects/dashboard/src/app/ui-variant/ui-variant.next.demo.ts"
+                  "replace": "projects/hotel-erp/src/app/ui-variant/ui-variant.ts",
+                  "with": "projects/hotel-erp/src/app/ui-variant/ui-variant.next.demo.ts"
                 },
                 {
-                  "replace": "projects/dashboard/src/app/brand/brand.ts",
-                  "with": "projects/dashboard/src/app/brand/brand.demo.ts"
+                  "replace": "projects/hotel-erp/src/app/brand/brand.ts",
+                  "with": "projects/hotel-erp/src/app/brand/brand.demo.ts"
                 },
                 {
                   "replace": "projects/ui-pdf-export/src/lib/services/pdf-closing-message.ts",
-                  "with": "projects/dashboard/src/app/brand/pdf-closing-message.demo.ts"
+                  "with": "projects/hotel-erp/src/app/brand/pdf-closing-message.demo.ts"
                 }
               ],
               "index": {
-                "input": "projects/dashboard/src/index.demo.html",
+                "input": "projects/hotel-erp/src/index.demo.html",
                 "output": "index.html"
               },
               "assets": [
                 {
                   "glob": "**/*",
-                  "input": "projects/dashboard/public",
+                  "input": "projects/hotel-erp/public",
                   "output": "/",
                   "ignore": [
                     "assets/images/**",
@@ -236,18 +236,18 @@
                 },
                 {
                   "glob": "**/*",
-                  "input": "projects/dashboard/public-demo",
+                  "input": "projects/hotel-erp/public-demo",
                   "output": "/"
                 },
                 {
                   "glob": "**/*",
-                  "input": "projects/dashboard/src/theme-hotel/fonts",
+                  "input": "projects/hotel-erp/src/theme-hotel/fonts",
                   "output": "/assets/fonts"
                 }
               ],
               "styles": [
-                "projects/dashboard/src/styles.scss",
-                "projects/dashboard/src/theme-hotel/theme-hotel.scss"
+                "projects/hotel-erp/src/styles.scss",
+                "projects/hotel-erp/src/theme-hotel/theme-hotel.scss"
               ]
             }
           },
@@ -257,16 +257,16 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "dashboard:build:production"
+              "buildTarget": "hotel-erp:build:production"
             },
             "development": {
-              "buildTarget": "dashboard:build:development"
+              "buildTarget": "hotel-erp:build:development"
             },
             "demo": {
-              "buildTarget": "dashboard:build:demo"
+              "buildTarget": "hotel-erp:build:demo"
             },
             "local": {
-              "buildTarget": "dashboard:build:local"
+              "buildTarget": "hotel-erp:build:local"
             }
           },
           "defaultConfiguration": "local"

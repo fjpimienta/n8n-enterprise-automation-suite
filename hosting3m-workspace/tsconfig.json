@@ -35,17 +35,17 @@
         "projects/ui-rfid-scanner/src/lib/*"
       ],
       /* --- Dashboard (Hotel) --- */
-      "@dashboard-core/*": [
-        "projects/dashboard/src/app/core/*"
+      "@hotel-erp-core/*": [
+        "projects/hotel-erp/src/app/core/*"
       ],
-      "@dashboard-features/*": [
-        "projects/dashboard/src/app/features/*"
+      "@hotel-erp-features/*": [
+        "projects/hotel-erp/src/app/features/*"
       ],
-      "@dashboard-env/*": [
-        "projects/dashboard/src/environments/*"
+      "@hotel-erp-env/*": [
+        "projects/hotel-erp/src/environments/*"
       ],
-      "@dashboard-shared/*": [
-        "projects/dashboard/src/app/shared/*"
+      "@hotel-erp-shared/*": [
+        "projects/hotel-erp/src/app/shared/*"
       ],
       /* --- Pista de Hielo --- */
       "@pista-core/*": [
@@ -102,10 +102,10 @@
       "path": "./projects/ui-rfid-scanner/tsconfig.spec.json"
     },
     {
-      "path": "./projects/dashboard/tsconfig.app.json"
+      "path": "./projects/hotel-erp/tsconfig.app.json"
     },
     {
-      "path": "./projects/dashboard/tsconfig.spec.json"
+      "path": "./projects/hotel-erp/tsconfig.spec.json"
     },
     {
       "path": "./projects/pista-hielo/tsconfig.app.json"

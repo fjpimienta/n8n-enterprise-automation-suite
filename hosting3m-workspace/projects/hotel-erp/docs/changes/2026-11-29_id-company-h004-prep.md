@@ -10,7 +10,7 @@ Batches 1 and 2 (H002, the workflow statement and H003) are applied in productio
 
 Status of every item: **file only, not applied** (nothing applied in LOCAL, DEV or PRODUCTION; the files were exercised only in throwaway local PostgreSQL 15.4 containers).
 
-All files are in `hosting3m-workspace/projects/dashboard/database/proposals/` unless stated:
+All files are in `hosting3m-workspace/projects/hotel-erp/database/proposals/` unless stated:
 - `H004_drop_id_company_defaults.sql` (new): drops only the default of `id_company` on `hotel_assets`, `hotel_bookings`, `hotel_capital_injections`, `hotel_expenses`, `hotel_guests`, `hotel_room_inspections` and `hotel_rooms`. Dry run by default, `rehearse=true` ends in `ROLLBACK`, `apply=true` commits; one transaction, `lock_timeout` 5 s, `statement_timeout` 30 s, the seven tables locked first in one statement; preconditions re-checked inside the transaction and fail-closed (H002 and H003 applied as **hard** preconditions; per table: `integer`, `NOT NULL`, not identity or generated, default exactly `1` or already absent, no trigger, no rewrite rule); idempotent; a data fingerprint and a structure fingerprint (without defaults) compared before the end of the transaction.
 - `H004_rollback.sql` (new): restores `DEFAULT 1`; touches no row; refuses a default other than `1` and a nullable column; idempotent.
 - `H004_state_check.sql` (new): read-only, `-v expect=before|applied|rolled_back`; reports defaults, `NOT NULL`, per-company and global unique counts.

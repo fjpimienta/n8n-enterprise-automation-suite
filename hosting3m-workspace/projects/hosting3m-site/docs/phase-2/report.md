@@ -1,7 +1,7 @@
 # Phase 2: sections, contact form, news, SEO, TODO guard
 
 ## What changed
-- **Prerender** (separate commit): `@angular/platform-server@21.2.26` added to the workspace; only `hosting3m-site` uses `outputMode: static`. Production builds of `hotel-website` and `dashboard` are byte-identical before and after (sha256 of every dist file).
+- **Prerender** (separate commit): `@angular/platform-server@21.2.26` added to the workspace; only `hosting3m-site` uses `outputMode: static`. Production builds of `hotel-website` and `hotel-erp` are byte-identical before and after (sha256 of every dist file).
 - **Home sections:** hero, services, packages (from `plans.json`), differentiators, process, suite open source (GitHub, MIT), FAQ, news, contact. Trust section renders only when real clients exist.
 - **Contact form** (`POST /v6/contact`): client validation mirroring server limits, honeypot `empresa`, Turnstile (loaded lazily when the form is near the viewport), states `idle / isSubmitting / success / error`, double-submit guard, success only on `{success:true}` (a failed n8n run answers 200 empty). Plan buttons preselect the service via `?servicio=`.
 - **News** (`POST /v6/news`): browser-only call, strict validation (http/https only, https for images, length caps, `[{}]` ignored), rendered with Angular bindings only; 3 own fallback cards when the answer is `[]` or fails.

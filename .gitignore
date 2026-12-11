@@ -34,7 +34,7 @@ sync_dbs.sh
 # Read-only discovery scripts are versioned too; their output (database/discovery/out/) holds real tenant data and must never be committed.
 !hosting3m-workspace/projects/agro-erp/database/discovery/*.sql
 # Dashboard database proposals (hand-applied, synthetic data only) are versioned too.
-!hosting3m-workspace/projects/dashboard/database/proposals/*.sql
+!hosting3m-workspace/projects/hotel-erp/database/proposals/*.sql
 
 # --- Node.js / Microservicios (General) ---
 node_modules/

@@ -1,6 +1,6 @@
 # `production-next` build (new UI for the hotel ERP site)
 
-`production-next` is a build configuration of the `dashboard` app. It is the `production` build plus **one** compile-time swap: `ui-variant.ts` is replaced by `ui-variant.next.ts`, which serves the new ("next") login, shell, home, housekeeping and maintenance screens. It registers no HTTP interceptor and no synthetic data: every request goes through the same chain and the same gateway as the classic UI.
+`production-next` is a build configuration of the `hotel-erp` app. It is the `production` build plus **one** compile-time swap: `ui-variant.ts` is replaced by `ui-variant.next.ts`, which serves the new ("next") login, shell, home, housekeeping and maintenance screens. It registers no HTTP interceptor and no synthetic data: every request goes through the same chain and the same gateway as the classic UI.
 
 | | `production` | `production-next` | `demo` |
 |---|---|---|---|

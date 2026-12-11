@@ -15,7 +15,7 @@ the existing ("classic") UI. No backend, workflow, database, money, tax or tenan
 Status of every item below: **file only, not applied** (nothing was deployed; the work exists on a local
 branch). Verification was done locally with the `demo` configuration (see section 4).
 
-### Frontend (new files, `hosting3m-workspace/projects/dashboard/src/`)
+### Frontend (new files, `hosting3m-workspace/projects/hotel-erp/src/`)
 - `app/ui-variant/ui-variant.ts`: build-time seam (classic). Re-exports the existing login, home and layout
   components; exposes no extra interceptors or providers.
 - `app/ui-variant/ui-variant.next.ts`: replaces the file above only in the `demo` configuration. Exports the
