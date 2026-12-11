@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DashboardComponent } from './dashboard.component';
+import { provideTestAuthEnv } from '../../../../../testing/auth-env.testing';
 
 // --- PARCHE MANUAL PARA VITEST/JSDOM ---
 Object.defineProperty(window, 'matchMedia', {
@@ -24,7 +25,8 @@ describe('DashboardComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DashboardComponent]
+      imports: [DashboardComponent],
+      providers: [provideTestAuthEnv()]
     })
     .compileComponents();
 
