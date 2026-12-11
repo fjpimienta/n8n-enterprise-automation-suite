@@ -17,6 +17,8 @@ Architecture overview, tech stack, and data-flow diagram: @ARCHITECTURE.md
 - **Backend:** n8n Meta-CRUD gateway `v5/CRUD` (see the root `CLAUDE.md` for its tenant scoping and the
   pending migration to `v6/CRUD`). Auth through `core-auth`; PDFs through `ui-pdf-export`; chat through
   `ui-chat`.
+- **Production site:** `hotelerp.hosting3m.com` (reported by owner, 2026-12-11; it replaced `admin.sanjose`).
+  Its panel deploy action is not in the repo; build command and published folder are TODO(verify).
 - **Renamed from `dashboard` (2026-12):** the folder (`projects/hotel-erp/`), the Angular project name
   (`ng build hotel-erp`), the build output (`dist/hotel-erp/`) and the `@hotel-erp-*` TypeScript path aliases.
   Intentionally **unchanged**, because they are runtime identities or internal domain names: the

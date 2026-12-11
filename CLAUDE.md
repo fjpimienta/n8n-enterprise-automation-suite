@@ -156,17 +156,19 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
 ## 🚀 Despliegue (aplica a toda la suite)
 
 - **Despliegue del frontend: dos modelos.**
-  1. **Sitios con Git del panel (`hotel-website`/sanjose, `agro-erp`/agroerp, `hotel-erp`/admin.sanjose):** el panel (Plesk Git)
+  1. **Sitios con Git del panel (`hotel-website`/sanjose, `agro-erp`/agroerp, `hotel-erp`/hotelerp.hosting3m.com):** el panel (Plesk Git)
      descarga `main` y una acción post-despliegue —que vive solo en la interfaz del panel, no en el repo— compila en el VPS
      (`npm install` y build) y publica el resultado. El panel está en **modo automático** (reportado por el dueño, 2026-11-27): cualquier
      merge a `main` los despliega a todos. Resumen por sitio y deuda en la sección 7 de
      [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md). Esta sección decía antes que se despliegan
      manualmente con **Deploy now**; ya no es así.
-     ⚠️ **Renombre `dashboard` → `hotel-erp` (2026-12):** la acción post-despliegue de `admin.sanjose` y el
-     `environment.ts` ignorado por git que vive en el checkout del VPS todavía usan `projects/dashboard`,
-     `ng build dashboard` y `dist/dashboard` (TODO(verify) en el panel). Antes de que el renombre llegue a `main`,
-     el dueño actualiza esa acción y copia `environment.ts` a `projects/hotel-erp/src/environments/`; si no, el
-     siguiente despliegue automático falla.
+     ⚠️ **`hotel-erp` en producción (reportado por el dueño, 2026-12-11):** se publica en `hotelerp.hosting3m.com`; ya no
+     se sube a `admin.sanjose`. El repo no describe la acción de ese sitio (TODO(verify) en el panel: rama, modo, comando de
+     build y carpeta publicada). **Renombre `dashboard` → `hotel-erp` (2026-12):** antes de que llegue a `main`, el dueño
+     cambia en esa acción `dashboard` → `hotel-erp` (el comando documentado es `npm run build -- dashboard --configuration
+     production` o `production-next`, salida `dist/dashboard/browser`) y comprueba dónde escribe el `environment.ts` ignorado
+     por git (debe quedar en `projects/hotel-erp/src/environments/`). Si `admin.sanjose` sigue conectado a `main` en modo
+     automático, su siguiente despliegue fallará: decidir si se desconecta.
   2. **`hosting3m-site`:** GitHub Actions construye y publica **solo el artefacto** en `deploy/prod`
      (desde `main`); el panel lo descarga en modo manual, sin acciones post-despliegue, y el dueño ejecuta a mano un script del servidor,
      propiedad de root, que verifica SHA-256, respalda y copia sin `--delete`. Solo producción (el entorno beta se eliminó el 2026-11-27): el dueño descarga la rama en el panel, ejecuta el script en simulacro y luego con `--apply`. Procedimiento completo, rollback y

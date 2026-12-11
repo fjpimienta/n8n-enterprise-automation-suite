@@ -19,17 +19,18 @@ The row "Brand, index, manifest, `sw.js`" compares the three configurations with
 
 ## Command for the hosting panel's deployment action
 
-Same pattern as today, one flag different:
+Same pattern as today, one flag different. The Angular project was renamed from `dashboard` to `hotel-erp` (2026-12): a
+deployment action that still says `dashboard` fails after the rename reaches `main`.
 
 ```sh
-npm run build -- dashboard --configuration production-next
+npm run build -- hotel-erp --configuration production-next
 ```
 
 The deployment keeps writing its own `environment.ts` (endpoints and `paymentInstructions`) before the build, as described in [`environment.md`](environment.md). Placeholders only in this repository.
 
 ## Rollback
 
-Change the command in the deployment action back to `npm run build -- dashboard --configuration production` and deploy again. The `production` build is not modified by this configuration. Browsers that keep an installed copy (PWA) pick up the previous build on their next load.
+Change the command in the deployment action back to `npm run build -- hotel-erp --configuration production` and deploy again. The `production` build is not modified by this configuration. Browsers that keep an installed copy (PWA) pick up the previous build on their next load.
 
 ## Other sites
 
