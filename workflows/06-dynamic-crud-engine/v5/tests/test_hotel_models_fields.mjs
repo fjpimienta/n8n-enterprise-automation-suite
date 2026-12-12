@@ -46,7 +46,7 @@ function run(model, payload, tokenCompany) {
   const nodes = {
     'Security Validation': { ...model, operation, user_role: 'ADMIN' },
     WebhookCRUD: { body: payload, headers: {} },
-    'Extract Auth Context': { id_company: tokenCompany },
+    'Extract Auth Context': { id_company: tokenCompany, user: { role: 'ADMIN' }, actor: 'tester@example.test' },
   };
   const $ = (name) => ({ first: () => ({ json: nodes[name] }) });
   try {

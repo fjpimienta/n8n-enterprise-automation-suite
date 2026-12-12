@@ -10,6 +10,10 @@ const ok = (c, name, extra = '') => { if (c) { pass++; console.log('  PASS', nam
 
 const db = new PGlite();
 await db.exec(`
+CREATE FUNCTION hotel_set_actor(p_email text, p_role text, p_company integer) RETURNS integer LANGUAGE plpgsql AS $f$ BEGIN
+  IF p_email IS NULL OR length(btrim(p_email)) = 0 THEN RAISE EXCEPTION 'actor'; END IF;
+  PERFORM set_config('hotel.actor_email', p_email, true), set_config('hotel.actor_role', p_role, true), set_config('hotel.actor_company', p_company::text, true);
+  RETURN p_company; END $f$;
 CREATE TABLE companys (id_company serial PRIMARY KEY, company_name text);
 INSERT INTO companys(id_company, company_name) VALUES (1,'Owner'),(2,'Hotel A'),(3,'Hotel B');
 CREATE TABLE hotel_rooms (id serial PRIMARY KEY, room_number text, id_company int NOT NULL DEFAULT 2, is_active boolean DEFAULT true, created_at timestamp DEFAULT now());
@@ -40,7 +44,7 @@ const mk = (code) => new Function('$', 'require', '$json', code);
 const node = (json) => ({ first: () => ({ json }), item: { json } });
 function runBuild(code, { table, model, op, body, tenant, extra = {}, headers = {} }) {
   const cfg = { table_name: table, model_name: model || table, operation: op, primary_key: 'id', allowed_fields: extra.allowed_fields || [], default_filter: extra.default_filter || null, joins: extra.joins || [] };
-  const nodes = { 'Security Validation': node(cfg), 'WebhookCRUD': node({ body, headers }), 'Extract Auth Context': node({ user: { role: 'ADMIN' }, id_company: tenant }) };
+  const nodes = { 'Security Validation': node(cfg), 'WebhookCRUD': node({ body, headers }), 'Extract Auth Context': node({ user: { role: 'ADMIN' }, id_company: tenant, actor: 'tester@example.test' }) };
   const out = mk(code)((n) => nodes[n], require_, undefined);
   return out[0].json;
 }
