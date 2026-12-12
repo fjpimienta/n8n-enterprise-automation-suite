@@ -121,12 +121,12 @@ export class AuditLogComponent implements OnInit {
 
   showMore(): void { this.shown.update(n => n + PAGE); }
 
-  tableName = tableLabel;
-  action = actionLabel;
-  changes = entryChanges;
-  direct = isDirectDb;
-  booking = entryBookingId;
-  dayOf = (e: AuditEntry): string => entryDay(e.occurred_at);
+  tableName(t: string): string { return tableLabel(t); }
+  action(a: string): string { return actionLabel(a); }
+  changes(e: AuditEntry) { return entryChanges(e); }
+  direct(e: AuditEntry): boolean { return isDirectDb(e); }
+  booking(e: AuditEntry): string { return entryBookingId(e); }
+  dayOf(e: AuditEntry): string { return entryDay(e.occurred_at); }
   timeOf = (e: AuditEntry): string => {
     const d = new Date(String(e.occurred_at).replace(' ', 'T'));
     return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' });
