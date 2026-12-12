@@ -8,6 +8,7 @@ import { UserListComponent } from '@features/admin/components/user-list/user-lis
 import { DailyReportModalComponent } from '@features/finance/components/daily-report-modal/daily-report-modal.component';
 import { HotelKpisComponent } from '@features/finance/components/hotel-kpis/hotel-kpis.component';
 import { AuditLogComponent } from '@features/audit/components/audit-log/audit-log.component';
+import { BankReconciliationComponent } from '@features/bank-reconciliation/components/bank-reconciliation/bank-reconciliation.component';
 import { PeriodCloseComponent } from '@features/period-close/components/period-close/period-close.component';
 import { InventoryManagerComponent } from '@features/admin/components/inventory-manager/inventory-manager.component';
 
@@ -30,6 +31,7 @@ export const routes: Routes = [
       { path: 'inventario', component: InventoryManagerComponent, canActivate: [roleGuard(['ADMIN'])] },
       { path: 'finanzas', component: DailyReportModalComponent, canActivate: [roleGuard(['ADMIN'])] },
       { path: 'indicadores', component: HotelKpisComponent, canActivate: [roleGuard(['ADMIN'])] },
+      { path: 'conciliacion', component: BankReconciliationComponent, canActivate: [roleGuard(['ADMIN'])] },
       { path: 'cierres', component: PeriodCloseComponent, canActivate: [roleGuard(['ADMIN'])] },
       { path: 'bitacora', component: AuditLogComponent, canActivate: [roleGuard(['ADMIN'])] },
     ]
