@@ -27,9 +27,11 @@ npm test
 `POST crud/v5/:model`. It turns a JSON request into a parameterized SQL statement for the model named in the URL,
 using the model definition stored in `crud_models`. This section describes the export only, not what is deployed.
 
-The export has a model allowlist (`Model Allowlist` node) that serves only nine models: `hotel_guests`,
+The export has a model allowlist (`Model Allowlist` node) that serves only eleven models: `hotel_guests`,
 `hotel_bookings`, `hotel_reviews`, `hotel_expenses`, `hotel_rooms`, `hotel_room_inspections`,
-`hotel_maintenance_tickets`, `hotel_assets` and `hotel_capital`. Any other model name is answered with `404` and
+`hotel_maintenance_tickets`, `hotel_assets`, `hotel_capital`, `hotel_booking_payments` and
+`hotel_cash_movements` (the last two are the cash ledger of migration H010; both are insert-only through the gateway: their `crud_models`
+rows allow only `SELECT`, `INSERT`, `GETALL` and `GETONE`, and the tenant always comes from the token). Any other model name is answered with `404` and
 code `MODEL_NOT_ALLOWED`.
 
 ### Request flow by node
@@ -66,7 +68,7 @@ Other behavior shared with v6 (pagination capped at 2000 rows, filter operators 
 | Aspect | v5 | v6 |
 | :--- | :--- | :--- |
 | Route | `crud/v5/:model` | `crud/v6/:model` |
-| Models | nine hotel models (allowlist node) | any model in `crud_models` |
+| Models | eleven hotel models (allowlist node) | any model in `crud_models` |
 | Tenant | `id_company` from the verified token | `x-tenant-id` header checked against `user_companies` |
 | Role | role in the token | membership role in the requested company |
 | `call_sp` | one whitelisted function | per-procedure `spConfigByModel` map with tenant and actor handling |
