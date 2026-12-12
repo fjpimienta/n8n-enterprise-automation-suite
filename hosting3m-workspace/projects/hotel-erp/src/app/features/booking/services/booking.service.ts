@@ -4,6 +4,7 @@ import { lastValueFrom } from 'rxjs';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { AdminService } from '@features/admin/services/admin.service';
 import { ReportService } from '@features/finance/services/report.service';
+import { PaymentLedgerService } from '@features/finance/services/payment-ledger.service';
 import { environment } from '@env/environment';
 import { Room, RoomGroup } from '@core/models/hotel.types';
 import { TenantService } from 'core-auth';
@@ -15,6 +16,7 @@ export class BookingService {
   private apiUrl_crud = environment.apiUrl_crud;
   public adminService = inject(AdminService);
   public reportService = inject(ReportService);
+  private paymentLedger = inject(PaymentLedgerService);
   public loadingRooms = signal<boolean>(false);
   public rooms = signal<Room[]>([]);
   public roomGroup = signal<RoomGroup[]>([]);
@@ -329,6 +331,14 @@ export class BookingService {
 
       // --- ESCENARIO A: TRANSICIÓN DE RESERVA ---
       if (existingBookingId) {
+        // Cash ledger: record only what is collected NOW (the new amount_paid minus what the
+        // booking already had), BEFORE the booking is updated. Same method as the form.
+        const paidBefore = await this.fetchAmountPaid(existingBookingId);
+        const delta = Math.round((amountPaid - paidBefore) * 100) / 100;
+        const recorded = delta !== 0
+          && (await this.paymentLedger.recordPayment({ bookingId: existingBookingId, amount: delta, method: formData.payment_method })) === 'recorded';
+        const reverseTransition = () => recorded ? this.reversePayment(existingBookingId, delta, formData.payment_method) : Promise.resolve();
+        await this.withReversal(reverseTransition, async () => {
         const resUpd: any = await lastValueFrom(
           this.http.post(`${crudUrl}/hotel_bookings`, {
             operation: 'update',
@@ -346,7 +356,7 @@ export class BookingService {
         );
         // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
         if (resUpd?.error) throw new Error(resUpd.message || 'Fallo DB: Update Reserva');
-
+        });
       }
       // --- ESCENARIO B: WALK-IN ---
       else {
@@ -402,6 +412,8 @@ export class BookingService {
           }, { headers: this.adminService.getAuthHeaders() })
         );
         if (insertRes?.error) throw new Error(insertRes.message || 'Fallo DB: Insertar Reserva');
+        // Cash ledger: the walk-in's collection (the booking row exists now, so it can be referenced).
+        await this.recordInitialPayment(insertRes, amountPaid, formData.payment_method);
       }
 
       // --- PASO COMÚN FINAL: OCUPAR LA HABITACIÓN ---
@@ -638,6 +650,7 @@ export class BookingService {
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
       if (bookingRes?.error) throw new Error(bookingRes.message || 'Fallo DB: Insert Reserva');
+      await this.recordInitialPayment(bookingRes, Number(formData.amount_paid) || 0, formData.payment_method);
 
       return true;
 
@@ -694,7 +707,7 @@ export class BookingService {
 
   /** Registrar pago parcial o total de una reserva */
   // 🛠️ Se agrega forceConfirm para pagos grupales
-  public async registerPayment(booking: any, amountToAdd: number, forceConfirm: boolean = false): Promise<void> {
+  public async registerPayment(booking: any, amountToAdd: number, forceConfirm: boolean = false, method?: string): Promise<void> {
     this.isProcessing.set(true);
     try {
       const currentPaid = Number(booking.amount_paid) || 0;
@@ -715,6 +728,11 @@ export class BookingService {
         newBookingStatus = 'confirmed';
       }
 
+      // Cash ledger: the payment row is written FIRST; if the update below fails, the drift
+      // warning (vw_booking_payment_drift) shows the difference instead of losing the money.
+      const recorded = (await this.paymentLedger.recordPayment({ bookingId: booking.id, amount: amountToAdd, method: method ?? booking.payment_method })) === 'recorded';
+
+      await this.withReversal(() => recorded ? this.reversePayment(booking.id, amountToAdd, method ?? booking.payment_method) : Promise.resolve(), async () => {
       const res: any = await lastValueFrom(
         this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
           operation: 'update',
@@ -728,11 +746,58 @@ export class BookingService {
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
       if (res?.error) throw new Error(res.message || 'Fallo DB: Registrar Abono');
+      });
     } catch (error) {
       console.error("Error al registrar abono:", error);
       throw error;
     } finally {
       this.isProcessing.set(false);
+    }
+  }
+
+  /** amount_paid the booking has right now (0 when it cannot be read: the full amount then counts as new). */
+  private async fetchAmountPaid(bookingId: number): Promise<number> {
+    const res: any = await lastValueFrom(
+      this.http.post(`${this.apiUrl_crud}/hotel_bookings`, { operation: 'getone', id: bookingId }, { headers: this.adminService.getAuthHeaders() })
+    );
+    if (res?.error) throw new Error(res.message || 'Fallo DB: Leer Reserva');
+    const row = Array.isArray(res?.data) ? res.data[0] : res?.data;
+    return Number(row?.amount_paid) || 0;
+  }
+
+  /**
+   * Runs the booking write that follows a payment row. If it fails, the payment is compensated with
+   * a negative row (rows are immutable), so a retry by the user cannot count the money twice.
+   * If the compensation fails too, the drift warning shows the booking.
+   */
+  private async withReversal(reverse: () => Promise<void>, write: () => Promise<void>): Promise<void> {
+    try {
+      await write();
+    } catch (error) {
+      try { await reverse(); } catch (e) { console.error('No se pudo compensar el cobro en caja (aparecerá en la alerta de desfase):', e); }
+      throw error;
+    }
+  }
+
+  private async reversePayment(bookingId: number | string, amount: number, method: unknown): Promise<void> {
+    await this.paymentLedger.recordPayment({ bookingId, amount: -amount, method });
+  }
+
+  /**
+   * Records the first collection of a booking that was just inserted. It NEVER throws: the booking
+   * already exists, so failing here would make the user retry and duplicate the booking. A failure is
+   * reported and the booking shows in the drift warning (amount_paid without payment rows).
+   */
+  private async recordInitialPayment(insertRes: any, amountPaid: number, method: unknown): Promise<void> {
+    if (!(amountPaid > 0)) return;
+    try {
+      const row = Array.isArray(insertRes?.data) ? insertRes.data[0] : insertRes?.data;
+      const id = row?.id ?? insertRes?.id;
+      if (!id) throw new Error('sin ID de reserva');
+      await this.paymentLedger.recordPayment({ bookingId: id, amount: amountPaid, method });
+    } catch (error) {
+      console.error('Cobro inicial no registrado en caja:', error);
+      alert('⚠️ La reserva se guardó, pero su cobro inicial no se registró en caja. No repita la operación: aparecerá en la alerta de desfase de Caja y gastos para corregirlo.');
     }
   }
 
