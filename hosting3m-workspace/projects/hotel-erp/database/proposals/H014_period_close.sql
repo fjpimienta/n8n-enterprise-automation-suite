@@ -5,6 +5,8 @@
 --   hotel_closed_through(company)  the effective date.
 --   hotel_period_guard()  BEFORE INSERT/UPDATE/DELETE trigger on hotel_booking_payments (paid_at), hotel_cash_movements (movement_date) and hotel_expenses
 --                         (expense_date): any row whose date, old or new, is on or before the closed-through date of ITS company is refused (message PERIOD_CLOSED).
+--                         The date is compared as a calendar day, so 2026-10-31 23:59 is inside a period closed through 2026-10-31. A row whose date is NULL (hotel_expenses.expense_date
+--                         accepts NULL in production) can not be placed in any period: once the company has a closed period it can not be inserted, changed or deleted (PERIOD_DATE_REQUIRED).
 --                         Nothing bypasses it, a direct psql session included: correcting a closed period means reopening it first (logged).
 --   hotel_period_close_row()  BEFORE INSERT on hotel_period_closes: only the ADMIN role (hotel.actor_role, set by hotel_set_actor from the verified token) may close or reopen;
 --                         the acting company must equal the row company; CLOSE moves the date forward to the END of a COMPLETED month (Mexico City); REOPEN moves it back
@@ -76,9 +78,13 @@ BEGIN
 
     -- the guarded date columns must exist with a date-like type, and every guarded table needs id_company integer NOT NULL
     FOR r IN SELECT * FROM (VALUES ('hotel_booking_payments', 'paid_at'), ('hotel_cash_movements', 'movement_date'), ('hotel_expenses', 'expense_date')) v(t, c) LOOP
-        SELECT count(*) INTO n FROM pg_attribute a WHERE a.attrelid = ('public.' || r.t)::regclass AND NOT a.attisdropped AND a.attname = r.c AND a.attnotnull
+        SELECT count(*) INTO n FROM pg_attribute a WHERE a.attrelid = ('public.' || r.t)::regclass AND NOT a.attisdropped AND a.attname = r.c
            AND format_type(a.atttypid, a.atttypmod) IN ('date', 'timestamp without time zone', 'timestamp with time zone');
-        IF n <> 1 THEN RAISE EXCEPTION 'ABORT: %.% must be a NOT NULL date or timestamp. Nothing was changed.', r.t, r.c; END IF;
+        IF n <> 1 THEN RAISE EXCEPTION 'ABORT: %.% must be a date or timestamp column. Nothing was changed.', r.t, r.c; END IF;
+        -- The date column may accept NULL (production hotel_expenses.expense_date does). A NULL date can not be placed in a period, so the guard refuses it once the
+        -- company has a closed period (see hotel_period_guard). Report how many rows are affected today.
+        EXECUTE format('SELECT count(*) FROM public.%I WHERE %I IS NULL', r.t, r.c) INTO n;
+        IF n > 0 THEN RAISE NOTICE 'H014: % row(s) of % have a NULL %: they can not be changed or deleted once a period is closed. Review them first.', n, r.t, r.c; END IF;
         SELECT count(*) INTO n FROM pg_attribute a WHERE a.attrelid = ('public.' || r.t)::regclass AND NOT a.attisdropped
            AND a.attname = 'id_company' AND format_type(a.atttypid, a.atttypmod) = 'integer' AND a.attnotnull;
         IF n <> 1 THEN RAISE EXCEPTION 'ABORT: %.id_company must be integer NOT NULL. Nothing was changed.', r.t; END IF;
@@ -196,6 +202,9 @@ BEGIN
         IF TG_OP IN ('UPDATE', 'DELETE') THEN
             v_day := (to_jsonb(OLD) ->> v_col)::date;
             v_closed := public.hotel_closed_through(OLD.id_company);
+            IF v_closed IS NOT NULL AND v_day IS NULL THEN
+                RAISE EXCEPTION 'PERIOD_DATE_REQUIRED: % of a % row without a date is refused while a period is closed (through %)', TG_OP, TG_TABLE_NAME, v_closed USING ERRCODE = '55000';
+            END IF;
             IF v_closed IS NOT NULL AND v_day <= v_closed THEN
                 RAISE EXCEPTION 'PERIOD_CLOSED: % of % dated % is in a period closed through %', TG_OP, TG_TABLE_NAME, v_day, v_closed USING ERRCODE = '55000';
             END IF;
@@ -203,6 +212,9 @@ BEGIN
         IF TG_OP IN ('INSERT', 'UPDATE') THEN
             v_day := (to_jsonb(NEW) ->> v_col)::date;
             v_closed := public.hotel_closed_through(NEW.id_company);
+            IF v_closed IS NOT NULL AND v_day IS NULL THEN
+                RAISE EXCEPTION 'PERIOD_DATE_REQUIRED: % of a % row without a date is refused while a period is closed (through %)', TG_OP, TG_TABLE_NAME, v_closed USING ERRCODE = '55000';
+            END IF;
             IF v_closed IS NOT NULL AND v_day <= v_closed THEN
                 RAISE EXCEPTION 'PERIOD_CLOSED: % of % dated % is in a period closed through %', TG_OP, TG_TABLE_NAME, v_day, v_closed USING ERRCODE = '55000';
             END IF;
