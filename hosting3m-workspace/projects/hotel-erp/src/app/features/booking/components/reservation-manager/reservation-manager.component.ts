@@ -7,6 +7,7 @@ import { BookingService } from '@features/booking/services/booking.service';
 import { PdfExportService } from 'ui-pdf-export';
 import { BRAND } from '../../../../brand/brand';
 import { pdfFooterFields } from '../../../../brand/payment-footer';
+import { friendlyError } from '@features/finance/logic/gateway-error';
 
 @Component({
   selector: 'app-reservation-manager',
@@ -336,7 +337,7 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
 
     } catch (e) {
       console.error(e);
-      alert('❌ Ocurrió un error al procesar el pago grupal.');
+      alert(`❌ ${friendlyError(e, 'Ocurrió un error al procesar el pago grupal.')}`);
     } finally {
       this.isLoading.set(false);
     }

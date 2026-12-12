@@ -86,4 +86,16 @@ describe('PaymentLedgerService', () => {
     req.flush({ error: true, message: 'nope' });
     await assertion;
   });
+
+  it('rejects a collection into a closed period with the Spanish message, not a success', async () => {
+    const p = service.recordPayment({ bookingId: 5, amount: 100, method: 'cash' });
+    http.expectOne(r => r.url.endsWith('/hotel_booking_payments')).flush({ error: true, code: 'PERIOD_CLOSED', closed_through: '2026-10-31', data: null });
+    await expect(p).rejects.toMatchObject({ message: 'El periodo hasta 31/10/2026 está cerrado. Reabre el mes para modificar.' });
+  });
+
+  it('rejects a cash movement into a closed period with the Spanish message', async () => {
+    const p = service.registerCashMovement({ type: 'TRANSFER_CASH_TO_BANK', date: '2026-10-15', amount: 50 });
+    http.expectOne(r => r.url.endsWith('/hotel_cash_movements')).flush({ error: true, code: 'PERIOD_CLOSED', closed_through: '2026-10-31', data: null });
+    await expect(p).rejects.toMatchObject({ code: 'PERIOD_CLOSED' });
+  });
 });

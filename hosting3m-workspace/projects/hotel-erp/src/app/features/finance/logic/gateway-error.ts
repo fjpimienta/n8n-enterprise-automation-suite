@@ -1,0 +1,50 @@
+/**
+ * Gateway errors reach the browser as HTTP 200 with `error: true` (suite-wide Silent Error Shield).
+ * `GatewayError` carries the SAFE, user-facing Spanish message the gateway produced, so forms can show it
+ * instead of a success notice. It never carries SQL text or database internals.
+ */
+export class GatewayError extends Error {
+  constructor(message: string, readonly code?: string, readonly closedThrough?: string) {
+    super(message);
+    this.name = 'GatewayError';
+  }
+}
+
+const SQL_LEAK = /(\b(insert|update|delete|select)\b[\s\S]*\b(into|from|set|where)\b|failed query|\$\d+\b|hotel_set_actor)/i;
+const CLOSED_THROUGH = /closed through (\d{4}-\d{2}-\d{2})/i;
+
+/** dd/mm/yyyy from an ISO day. */
+export function formatDay(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+export function periodClosedMessage(closedThrough: string): string {
+  return `El periodo hasta ${formatDay(closedThrough)} está cerrado. Reabre el mes para modificar.`;
+}
+
+/**
+ * Safe message for a gateway answer. Prefers the explicit code/date the gateway sends; also understands the raw
+ * `PERIOD_CLOSED: ... closed through YYYY-MM-DD` text of an older gateway, and never passes anything that looks like SQL.
+ */
+export function gatewayMessage(res: any, fallback: string): { message: string; code?: string; closedThrough?: string } {
+  const raw = typeof res?.message === 'string' ? res.message : '';
+  const code: string | undefined = typeof res?.code === 'string' ? res.code : (/^PERIOD_[A-Z_]+/.exec(raw)?.[0]);
+  const closedThrough: string | undefined = (typeof res?.closed_through === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(res.closed_through))
+    ? res.closed_through : CLOSED_THROUGH.exec(raw)?.[1];
+  if (code === 'PERIOD_CLOSED' && closedThrough) return { message: periodClosedMessage(closedThrough), code, closedThrough };
+  if (raw && raw.length <= 200 && !SQL_LEAK.test(raw) && !/^PERIOD_[A-Z_]+:/.test(raw)) return { message: raw, code, closedThrough };
+  return { message: fallback, code, closedThrough };
+}
+
+/** Throws a GatewayError when the answer carries `error: true`; otherwise returns. */
+export function throwIfGatewayError(res: any, fallback: string): void {
+  if (!res?.error) return;
+  const { message, code, closedThrough } = gatewayMessage(res, fallback);
+  throw new GatewayError(message, code, closedThrough);
+}
+
+/** Text for an alert: the safe gateway message when there is one, else the given fallback. */
+export function friendlyError(error: unknown, fallback: string): string {
+  return error instanceof GatewayError ? error.message : fallback;
+}
