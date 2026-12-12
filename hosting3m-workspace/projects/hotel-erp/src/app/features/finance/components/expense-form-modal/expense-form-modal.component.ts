@@ -2,6 +2,7 @@ import { Component, EventEmitter, inject, Input, Output, signal, OnChanges, Simp
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ExpenseService } from '../../services/expense.service';
+import { friendlyError } from '../../logic/gateway-error';
 import { BookingService } from '@features/booking/services/booking.service';
 import { MaintenanceService } from '@features/dashboard/services/maintenance.service';
 import { AuthService } from 'core-auth';
@@ -117,7 +118,7 @@ export class ExpenseFormModalComponent implements OnChanges {
       this.close();
       this.resetForm();
     } catch (error) {
-      alert('Error al registrar el gasto');
+      alert(friendlyError(error, 'Error al registrar el gasto'));
     } finally {
       this.isSaving.set(false);
     }

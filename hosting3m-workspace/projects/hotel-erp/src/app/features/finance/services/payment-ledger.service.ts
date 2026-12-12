@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
 import { lastValueFrom } from 'rxjs';
+import { throwIfGatewayError } from '../logic/gateway-error';
 import { ACCOUNTING_START, plainDay, todayInMexico } from '../logic/cash-ledger';
 
 export type CollectionMethod = 'cash' | 'transfer' | 'credit_card';
@@ -66,7 +67,7 @@ export class PaymentLedgerService {
       }, { headers: this.adminService.getAuthHeaders() }));
       if (res?.error) {
         if (gatewayErrorCode(res) === 'MODEL_NOT_ALLOWED') return 'unavailable';
-        throw new Error(res.message || 'Fallo DB: registrar cobro');
+        throwIfGatewayError(res, 'No se pudo registrar el cobro.');
       }
       return 'recorded';
     } catch (error) {
@@ -95,6 +96,6 @@ export class PaymentLedgerService {
       }
     }, { headers: this.adminService.getAuthHeaders() }));
     // Postgres errors reach the browser as HTTP 200 with error: true.
-    if (res?.error) throw new Error(res.message || 'Fallo DB: registrar movimiento');
+    throwIfGatewayError(res, 'No se pudo registrar el movimiento.');
   }
 }

@@ -41,7 +41,7 @@ const PAGE = 100;
   </div></div>
 
   @if (state() === 'loading') { <div class="text-muted">Cargando…</div> }
-  @if (state() === 'unavailable') { <div class="alert alert-warning" data-test="unavailable">La bitácora aún no está habilitada en el servidor (base de datos o n8n pendientes).</div> }
+  @if (state() === 'unavailable') { <div class="alert alert-warning" data-test="unavailable">La bitácora aún no está habilitada en el servidor.</div> }
   @if (state() === 'forbidden') { <div class="alert alert-danger" data-test="forbidden">Solo el administrador puede ver la bitácora.</div> }
   @if (state() === 'mixed_companies') { <div class="alert alert-danger" data-test="mixed">La respuesta mezcla empresas; no se muestra por seguridad.</div> }
   @if (state() === 'error') { <div class="alert alert-danger" data-test="error">No se pudo leer la bitácora. {{ errorMessage() }}</div> }
@@ -121,12 +121,12 @@ export class AuditLogComponent implements OnInit {
 
   showMore(): void { this.shown.update(n => n + PAGE); }
 
-  tableName = tableLabel;
-  action = actionLabel;
-  changes = entryChanges;
-  direct = isDirectDb;
-  booking = entryBookingId;
-  dayOf = (e: AuditEntry): string => entryDay(e.occurred_at);
+  tableName(t: string): string { return tableLabel(t); }
+  action(a: string): string { return actionLabel(a); }
+  changes(e: AuditEntry) { return entryChanges(e); }
+  direct(e: AuditEntry): boolean { return isDirectDb(e); }
+  booking(e: AuditEntry): string { return entryBookingId(e); }
+  dayOf(e: AuditEntry): string { return entryDay(e.occurred_at); }
   timeOf = (e: AuditEntry): string => {
     const d = new Date(String(e.occurred_at).replace(' ', 'T'));
     return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' });

@@ -75,6 +75,10 @@ Other behavior shared with v6 (pagination capped at 2000 rows, filter operators 
 | Unknown model | `404`; auto-registration disconnected | `ADMIN` membership can trigger auto-registration |
 | Rejections | `Security Validation Gate` + `Respond Security Denial` | `If Error` returns the error JSON |
 
+## Database errors reach the client as a safe answer
+
+`Execute SQL` keeps `onError = continueRegularOutput`, so a Postgres error becomes an item with an `error`. `Normalize Data` turns it into HTTP 200 with `error: true` (the Silent Error Shield of the dashboard still works) plus a stable `code` and a short Spanish `message`; the raw message, the failed query text and constraint names are never returned. Known codes: `PERIOD_CLOSED` (also `closed_through`, `YYYY-MM-DD`; message "El periodo hasta 31/10/2026 está cerrado. Reabre el mes para modificar."), `PERIOD_DATE_REQUIRED`, `PERIOD_ADMIN_ONLY`, other `PERIOD_*`, `ACTOR_INVALID`, and `DB_ERROR` for anything else. Frontends must inspect `error`, never only the HTTP status (`hotel-erp` does it in `gateway-error.ts`). To publish this change import only the `parameters` of the `Normalize Data` node (`--nodes "Normalize Data"` in step 3 below). Tests: `tests/test_error_mapping.mjs`.
+
 ## Importing into production (never import `v5-crud.json` as is)
 
 `v5-crud.json` is a **sanitized template**: every credential `id` and `settings.errorWorkflow` are `REPLACE_ME`, and the

@@ -27,6 +27,7 @@ import { BookingService } from '@features/booking/services/booking.service';
 import { AdminService } from '@features/admin/services/admin.service';
 import { lastValueFrom } from 'rxjs';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
+import { friendlyError } from '@features/finance/logic/gateway-error';
 
 @Component({
   selector: 'app-dashboard',
@@ -296,7 +297,7 @@ export class DashboardComponent {
       }
 
     } catch (error) {
-      alert('❌ Error al registrar el abono.');
+      alert(`❌ ${friendlyError(error, 'Error al registrar el abono.')}`);
     }
   }
 
