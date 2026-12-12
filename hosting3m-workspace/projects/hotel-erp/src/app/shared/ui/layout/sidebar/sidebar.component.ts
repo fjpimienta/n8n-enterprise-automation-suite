@@ -55,6 +55,7 @@ export class SidebarComponent {
       title: 'FINANZAS',
       items: [
         { label: 'Caja y Gastos', route: '/dashboard/finanzas', icon: 'wallet', requiredRole: 'ADMIN' },
+        { label: 'Indicadores', route: '/dashboard/indicadores', icon: 'chart-bar', requiredRole: 'ADMIN' },
         { label: 'Cierre de periodos', route: '/dashboard/cierres', icon: 'lock', requiredRole: 'ADMIN' },
         { label: 'Bitácora', route: '/dashboard/bitacora', icon: 'file-text', requiredRole: 'ADMIN' }
       ]
