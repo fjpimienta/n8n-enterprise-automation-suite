@@ -12,7 +12,7 @@ Files: `H014_period_close.sql`, `H014_rollback.sql`, `H014_state_check.sql`, `H0
 | Database | Table `hotel_period_closes` (append-only history of CLOSE/REOPEN, `id_company` NOT NULL); functions `hotel_closed_through`, `hotel_period_guard`, `hotel_period_close_row`, `hotel_period_immutable`; three BEFORE triggers `trg_hotel_period_guard` on `hotel_booking_payments` (`paid_at`), `hotel_cash_movements` (`movement_date`) and `hotel_expenses` (`expense_date`); one `crud_models` row (ADMIN only) |
 | n8n | `Model Allowlist` and `TENANT_COLUMN` serve `hotel_period_closes` (`Build Query` already passes the verified actor and role through `hotel_set_actor`, from H013) |
 | Cloudflare | WAF rule for `crud/v5/` must list the thirteenth model, `hotel_period_closes` |
-| Frontend | None in this proposal (a close/reopen screen is a later PR). Closing is done with the SQL of section 3 |
+| Frontend | None in this proposal. The ADMIN screen "Cierre de periodos" (`/dashboard/cierres`) is a later, frontend-only PR: see section 7 |
 
 Rules enforced by the database, for every client including psql: a row dated on or before the closed-through date of ITS company cannot be inserted, changed, moved into that range or deleted (error `PERIOD_CLOSED`); only the ADMIN role can close or reopen; a close moves forward to the last day of a COMPLETED month (Mexico City); a reopen moves backward (or to NULL) and needs a reason of at least 5 characters; every close and reopen is written to `hotel_audit_log` as `PERIOD_CLOSE` / `PERIOD_REOPEN` with old and new date, reason and actor. Dates are compared as calendar days (`expense_date` is a `timestamp without time zone`, nullable in production, default `now()`), so `2026-10-31 23:59` is inside a period closed through 2026-10-31. A row with a NULL date can not be placed in any period: once a company has a closed period it can not be inserted, changed or deleted (`PERIOD_DATE_REQUIRED`), and a date can not be set to NULL. Production check on 2026-12-12 (owner-reported): 799 expenses, all company 1, 0 NULL dates, range 2026-02-01 to 2026-12-11. `hotel_bookings` payment fields are NOT frozen (late collections update `amount_paid` of old bookings); the drift view keeps reporting differences.
 
@@ -59,3 +59,13 @@ Same shape with `action = 'REOPEN'`, a `closed_through` EARLIER than the current
 - `n8n_user` is a PostgreSQL superuser and could drop a trigger or the history. The protection is against the browser and normal use; `H014_state_check.sql` (`guard_triggers = 3`) detects a dropped trigger, so run it after any maintenance.
 - A direct psql session can set `hotel.actor_role` to ADMIN by hand (as section 3 does). The database cannot tell a real owner from a superuser, but every close and reopen is logged either way.
 - Reports and PDFs are not changed: closing does not alter any amount, IVA 16 % or ISH 2 % calculation; it only prevents later edits.
+
+## 7. Screen "Cierre de periodos" (frontend only)
+
+`/dashboard/cierres` (ADMIN route guard; sidebar and `next` menu entry hidden for other roles). It needs nothing new in the database or n8n: only H014 applied and `hotel_period_closes` served by `v5/CRUD` (already the case in production). If the model is not served the screen shows "aún no está habilitado" and writes nothing.
+
+- **Reads** `getall` on `hotel_period_closes` with no company in the body; the gateway scopes by the token. The screen refuses to render if there is no active company or if any row belongs to another company (fail closed).
+- **Writes** `insert` with only `action`, `closed_through` and `reason`. Company, actor and role come from the verified token through `hotel_set_actor`; the database checks ADMIN, month end, completed month, forward/backward and the 5-character reopen reason. The screen mirrors those rules only to explain mistakes early.
+- Postgres refusals arrive as HTTP 200 with `error: true` and a stable `PERIOD_*` code; the screen maps the code to a Spanish message and never shows a success for them.
+- **Order:** nothing to deploy first. Validate on the test company (12, not closed): close a month, try a write dated in it (must show the `PERIOD_CLOSED` message), reopen with a reason, confirm both rows in the history and in `Bitácora`. Do NOT test on company 1 (real hotel, closed through 2026-10-31) except by reading the history.
+- **Rollback:** revert the frontend commit. History rows are append-only and stay.
