@@ -14,7 +14,7 @@
 -- It aborts when: a payment method or an expense method is unknown, a capital row is not the tanda, derived entries of this script already exist (idempotent: second
 -- run says "already applied"), or the final balances do not equal the real ones to the cent. Only INSERTs into hotel_cash_movements.
 -- Modes: (default) DRY RUN (prints B0, C0, x, a; writes nothing, no lock) | rehearse=true (ROLLBACK) | apply=true (COMMIT). ONE transaction, lock_timeout 5s.
--- Usage:  psql -X -v ON_ERROR_STOP=1 -v company=1 -v cutoff=2026-12-10 -v bank=42000.00 -v cash=9000.00 [-v expect_transfer=471726.10 -v expect_adjustment=-13614.52] \
+-- Usage:  psql -X -v ON_ERROR_STOP=1 -v company=1 -v cutoff=2026-12-10 -v bank=42000.00 -v cash=9000.00 [-v expect_transfer=<T printed by a dry run without expect_*> -v expect_adjustment=<A printed by a dry run without expect_*>] \
 --              [-v rehearse=true | -v apply=true] -f H012_reconciliation_entries.sql
 \if :{?embedded}
 \else

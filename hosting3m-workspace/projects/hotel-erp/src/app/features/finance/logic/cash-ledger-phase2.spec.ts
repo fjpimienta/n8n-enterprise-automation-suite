@@ -52,12 +52,12 @@ describe('cash ledger phase 2', () => {
   });
 
   it('the adjustment is visible, non-operating and flagged derived', () => {
-    const s = src({ cashMovements: [{ id: 5, movement_date: '2026-12-10', type: 'ADJUSTMENT', account: 'BANK', amount: '-13614.52', derived: true, note: 'H012 DERIVED' }] });
+    const s = src({ cashMovements: [{ id: 5, movement_date: '2026-12-10', type: 'ADJUSTMENT', account: 'BANK', amount: '-250.75', derived: true, note: 'H012 DERIVED' }] });
     const c = summarize(buildMovements(s), R('2026-01-01', '2026-12-31'), T);
     expect(c.operatingResult).toBe(1000);
-    expect(c.balances.BANK.adjustments).toBe(-13614.52);
-    expect(c.closing).toBeCloseTo(1000 - 13614.52, 2);
-    expect(c.ledgerEntries[0]).toEqual(expect.objectContaining({ kind: 'ADJUSTMENT', derived: true, account: 'BANK', amount: -13614.52 }));
+    expect(c.balances.BANK.adjustments).toBe(-250.75);
+    expect(c.closing).toBeCloseTo(1000 - 250.75, 2);
+    expect(c.ledgerEntries[0]).toEqual(expect.objectContaining({ kind: 'ADJUSTMENT', derived: true, account: 'BANK', amount: -250.75 }));
   });
 
   it('closing of a period equals the opening of the next, per account', () => {
