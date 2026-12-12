@@ -2,7 +2,7 @@
 -- Registers, in hotel_cash_movements, the entries that make the ledger reach the REAL balances at a cut-off day, with nothing hidden:
 --   * ONE derived calibration transfer between the accounts (TRANSFER_CASH_TO_BANK, or TRANSFER_BANK_TO_CASH when the number comes out negative), and
 --   * ONE ADJUSTMENT on BANK: the unexplained difference, in its own visible row.
--- Both rows are flagged derived = true and carry an explicit note. The numbers are COMPUTED here with the same rules as the app, never typed in by hand:
+-- Both rows are flagged derived = true and carry an explicit note (in Spanish, prefix 'H012'; the idempotency check matches note LIKE 'H012%', so rows written by earlier runs with the English text are still recognised). The numbers are COMPUTED here with the same rules as the app, never typed in by hand:
 --   B0 / C0 = BANK / CASH balances at the end of :cutoff, accounting from 2026-01-01 with opening 0:
 --     + payments (hotel_booking_payments, bookings not cancelled): cash -> CASH; transfer, credit_card -> BANK
 --     - expenses (status APPROVED): Efectivo -> CASH; Transferencia, Tarjeta Corp -> BANK   (CAPEX and tanda payments reduce the balance too)
@@ -133,14 +133,14 @@ BEGIN
 
     IF x > 0 THEN
         INSERT INTO public.hotel_cash_movements (id_company, movement_date, type, account, amount, derived, note)
-        VALUES (v_co, v_cut, 'TRANSFER_CASH_TO_BANK', NULL, x, true, 'H012 DERIVED: calibration transfer cash to bank so the ledger reaches the real balances at ' || v_cut || '. Not a recorded deposit.');
+        VALUES (v_co, v_cut, 'TRANSFER_CASH_TO_BANK', NULL, x, true, 'H012 DERIVADO: traspaso de calibración de efectivo a banco para que el libro llegue a los saldos reales al ' || v_cut || '. No es un depósito registrado.');
     ELSIF x < 0 THEN
         INSERT INTO public.hotel_cash_movements (id_company, movement_date, type, account, amount, derived, note)
-        VALUES (v_co, v_cut, 'TRANSFER_BANK_TO_CASH', NULL, -x, true, 'H012 DERIVED: calibration transfer bank to cash so the ledger reaches the real balances at ' || v_cut || '. Not a recorded withdrawal.');
+        VALUES (v_co, v_cut, 'TRANSFER_BANK_TO_CASH', NULL, -x, true, 'H012 DERIVADO: traspaso de calibración de banco a efectivo para que el libro llegue a los saldos reales al ' || v_cut || '. No es un retiro registrado.');
     END IF;
     IF a <> 0 THEN
         INSERT INTO public.hotel_cash_movements (id_company, movement_date, type, account, amount, derived, note)
-        VALUES (v_co, v_cut, 'ADJUSTMENT', 'BANK', a, true, 'H012 DERIVED: unexplained difference between the computed and the real balances at ' || v_cut || ' (shown on its own, never hidden).');
+        VALUES (v_co, v_cut, 'ADJUSTMENT', 'BANK', a, true, 'H012 DERIVADO: diferencia sin explicar entre el saldo calculado y el real al ' || v_cut || ' (se muestra aparte, nunca oculta).');
     END IF;
 
     SELECT s.bank, s.cash INTO b1, c1 FROM pg_temp.h012_balances(v_co, v_cut) s;

@@ -1,4 +1,4 @@
-import { buildMovements, buildPeriodReport, paymentDrift, summarize } from './cash-ledger';
+import { buildMovements, buildPeriodReport, ledgerEntryText, LedgerEntry, paymentDrift, summarize } from './cash-ledger';
 
 const R = (start: string, end: string) => ({ start, end });
 const booking = (o: any = {}) => ({ id: 1, status: 'checked_out', payment_status: 'paid', total_amount: 1000, amount_paid: 1000, payment_method: 'cash', check_in: '2026-03-10T15:00:00Z', ...o });
@@ -105,5 +105,30 @@ describe('cash ledger phase 2', () => {
     it('flags a booking with collected money and no payments', () => {
       expect(paymentDrift([booking()], []).length).toBe(1);
     });
+  });
+});
+
+describe('ledgerEntryText', () => {
+  const base: LedgerEntry = { date: '2026-12-10', kind: 'ADJUSTMENT', account: 'BANK', amount: -12115.52, derived: true, note: 'H012 DERIVED: unexplained difference ...' };
+
+  it('shows Spanish text for a derived adjustment and keeps the stored note as detail', () => {
+    const t = ledgerEntryText(base);
+    expect(t.text).toContain('Diferencia sin explicar');
+    expect(t.text).toContain('2026-12-10');
+    expect(t.detail).toBe(base.note);
+  });
+
+  it('translates derived transfers by direction', () => {
+    expect(ledgerEntryText({ ...base, kind: 'TRANSFER_CASH_TO_BANK' }).text).toContain('de efectivo a banco');
+    expect(ledgerEntryText({ ...base, kind: 'TRANSFER_BANK_TO_CASH' }).text).toContain('de banco a efectivo');
+  });
+
+  it('leaves notes typed by a person untouched', () => {
+    expect(ledgerEntryText({ ...base, derived: false, note: 'Depósito del 5' })).toEqual({ text: 'Depósito del 5' });
+    expect(ledgerEntryText({ ...base, derived: false, note: undefined }).text).toBeUndefined();
+  });
+
+  it('falls back to the stored note for a derived kind without a translation', () => {
+    expect(ledgerEntryText({ ...base, kind: 'OPENING' })).toEqual({ text: base.note });
   });
 });
