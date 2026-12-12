@@ -12,10 +12,10 @@ export const BRAND: Brand = {
   hotelName: 'Hotel San José',
   city: 'Catazajá, Chiapas, México',
   address: 'Av. Juarez s/n, Centro, Catazajá, Chiapas',
-  logoPath: 'assets/images/logo_hotel_san_jose.png',
-  logoAlt: 'Logo Hotel San Jose',
+  logoPath: 'assets/images/icon-v2-192x192.png',
+  logoAlt: 'Logo Hotel ERP',
   chatTitle: 'Asistente Hotel San José',
-  chatLogoPath: 'assets/images/logo_hotel_san_jose.png',
+  chatLogoPath: 'assets/images/icon-v2-192x192.png',
   chatColor: '#6c9a40',
   themeColor: '#206bc4'
 };
