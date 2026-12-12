@@ -4,6 +4,7 @@ import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
 import { TenantService } from 'core-auth';
 import { lastValueFrom } from 'rxjs';
+import { isModelUnavailable } from './payment-ledger.service';
 import {
   bookingCollected, bookingDay, bookingPending, DateRange, inRange,
   isCapexExpense, isTandaExpense, LedgerSource, plainDay, PeriodFilter, PeriodOptions,
@@ -50,6 +51,8 @@ export class ReportService {
    * - paid_in: collected amounts (amount_paid rules), not total_amount. It includes
    *   collected advances of bookings dated after `today`; future_advances_* only reports
    *   how much of paid_in they are.
+   *   With the cash ledger (`payments` given) paid_in is the sum of payments received inside the
+   *   range (each collection counted once, on the day it was received), not a booking-by-check-in sum.
    * - pending: partial = total - amount_paid, pending in full.
    * - operating_expenses: OPEX only. CAPEX and tanda payments are excluded.
    * - balance (Utilidad Operativa) = paid_in - operating_expenses.
@@ -61,7 +64,8 @@ export class ReportService {
     income: IncomeFilters = ALL_INCOME_FILTERS,
     expense: ExpenseFilters = ALL_EXPENSE_FILTERS,
     periodLabel = 'Periodo',
-    today: string = todayInMexico()
+    today: string = todayInMexico(),
+    payments: any[] | null = null
   ) {
     const filteredBookings = bookings.filter((b: any) => {
       if (!inRange(bookingDay(b.check_in), range)) return false;
@@ -133,6 +137,31 @@ export class ReportService {
       else opCents += c;
     });
 
+    if (payments) {
+      // Cash ledger: income = payments received inside the range. The list filters of the income
+      // side (room, billing, method, status) apply through the booking of each payment.
+      const byId = new Map<string, any>(bookings.map((b: any) => [String(b.id), b]));
+      paidInCents = 0; advanceCents = 0; advanceCount = 0;
+      for (const p of payments) {
+        const b = byId.get(String(p.booking_id));
+        if (b && b.status === 'cancelled') continue;
+        if (!inRange(plainDay(p.paid_at), range)) continue;
+        if (b) {
+          if (income.billing === 'Facturado' && !b.is_invoiced) continue;
+          if (income.billing === 'No Facturado' && b.is_invoiced) continue;
+          if (income.room !== 'Todos' && String(b.room_id) !== income.room) continue;
+          const paid = String(b.payment_status || '').trim().toLowerCase() === 'paid';
+          if (income.status === 'Pagado' && !paid) continue;
+          if (income.status === 'Pendiente' && paid) continue;
+          if (income.status === 'Cancelado') continue;
+        }
+        if (income.payment !== 'Todos' && p.method !== income.payment) continue;
+        const c = toCents(Number(p.amount) || 0);
+        paidInCents += c;
+        if (c > 0 && b && bookingDay(b.check_in) > today) { advanceCents += c; advanceCount++; }
+      }
+    }
+
     stats.paid_in = paidInCents / 100;
     stats.pending = pendingCents / 100;
     stats.total_expenses = totalCents / 100;
@@ -197,12 +226,29 @@ export class ReportService {
    * Throws when any page fails: a partial history would give a silently wrong balance.
    */
   async loadLedgerSource(): Promise<LedgerSource> {
-    const [bookings, expenses, capital] = await Promise.all([
+    const [bookings, expenses, capital, payments, cashMovements] = await Promise.all([
       this.getRawBookingsForReport(),
       this.getRawExpensesForReport(),
-      this.fetchAllPages('hotel_capital')
+      this.fetchAllPages('hotel_capital'),
+      this.fetchOptionalPages('hotel_booking_payments'),
+      this.fetchOptionalPages('hotel_cash_movements')
     ]);
-    return { bookings, expenses, capital };
+    // The cash ledger is usable only when BOTH tables are served; otherwise phase 1 rules apply.
+    const ledger = payments !== null && cashMovements !== null;
+    return { bookings, expenses, capital, payments: ledger ? payments : null, cashMovements: ledger ? cashMovements : null };
+  }
+
+  /**
+   * Like fetchAllPages, but a model the gateway does not serve yet (H010 / allowlist not applied)
+   * resolves to null so the app falls back to phase 1. Any other failure still throws.
+   */
+  async fetchOptionalPages(table: string): Promise<any[] | null> {
+    try {
+      return await this.fetchAllPages(table);
+    } catch (error) {
+      if (isModelUnavailable(error)) return null;
+      throw error;
+    }
   }
 
   /** Same shape the dashboard used before; delegates to the shared period logic. */
@@ -239,6 +285,7 @@ export class ReportService {
         this.http.post(`${this.apiUrl_crud}/${table}`, payload, { headers: this.adminService.getAuthHeaders() })
       );
       if (res?.error === true) {
+        if (res?.code === 'MODEL_NOT_ALLOWED') throw Object.assign(new Error(`Modelo no disponible: ${table}`), { code: 'MODEL_NOT_ALLOWED' });
         throw new Error(`Error cargando ${table}: ${res?.message ?? 'respuesta con error'}`);
       }
       const batch: any[] = Array.isArray(res?.data) ? res.data : [];

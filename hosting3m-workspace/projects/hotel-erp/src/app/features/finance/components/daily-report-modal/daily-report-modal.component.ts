@@ -5,9 +5,10 @@ import { BookingService } from '@features/booking/services/booking.service';
 import { ReportService } from '@features/finance/services/report.service';
 import { PdfExportConfig, PdfExportService } from 'ui-pdf-export';
 import { BRAND } from '../../../../brand/brand';
+import { PaymentLedgerService, TransferType } from '@features/finance/services/payment-ledger.service';
 import {
-  ACCOUNTING_START, buildMovements, CashSummary, LedgerSource, Movement, PeriodFilter,
-  periodRange, quarterOf, summarize, todayInMexico
+  ACCOUNTING_START, buildMovements, buildPeriodReport, CashSummary, LedgerSource, Movement, PaymentDrift,
+  paymentDrift, PeriodFilter, periodRange, quarterOf, summarize, todayInMexico
 } from '../../logic/cash-ledger';
 
 @Component({
@@ -21,6 +22,7 @@ export class DailyReportModalComponent implements OnInit {
   public reportService = inject(ReportService);
   public bookingService = inject(BookingService);
   private pdfService = inject(PdfExportService);
+  private paymentLedger = inject(PaymentLedgerService);
 
   isLoading = signal(true);
 
@@ -67,6 +69,27 @@ export class DailyReportModalComponent implements OnInit {
   // function of these rows and changing the period never hits the network again.
   private ledgerSource = signal<LedgerSource>({ bookings: [], expenses: [], capital: [] });
   private movements = computed<Movement[]>(() => buildMovements(this.ledgerSource()));
+
+  /** True when payments AND movements are served (H010 + n8n allowlist applied). */
+  paymentsLedgerActive = computed(() => Array.isArray(this.ledgerSource().payments) && Array.isArray(this.ledgerSource().cashMovements));
+
+  /** Bookings whose amount_paid differs from the sum of their payments (twin of vw_booking_payment_drift). */
+  driftRows = computed<PaymentDrift[]>(() => {
+    const src = this.ledgerSource();
+    return Array.isArray(src.payments) ? paymentDrift(src.bookings, src.payments) : [];
+  });
+  driftIds = computed(() => this.driftRows().slice(0, 10).map(d => '#' + d.bookingId).join(', ') + (this.driftRows().length > 10 ? '…' : ''));
+
+  // Deposit / withdrawal form
+  readonly accountingStart = ACCOUNTING_START;
+  readonly todayStr = todayInMexico();
+  movementFormOpen = signal(false);
+  movementType = signal<TransferType>('TRANSFER_CASH_TO_BANK');
+  movementDate = signal<string>(todayInMexico());
+  movementAmount = signal<number | null>(null);
+  movementNote = signal<string>('');
+  movementSaving = signal(false);
+  movementError = signal('');
 
   /** Selected period as an inclusive date range (null while a custom range is incomplete). */
   periodRange = computed(() => periodRange(this.currentFilter(), todayInMexico(), {
@@ -185,7 +208,9 @@ export class DailyReportModalComponent implements OnInit {
         concept: this.expenseConceptFilter(),
         category: this.expenseCategoryFilter()
       },
-      this.getPeriodLabel()
+      this.getPeriodLabel(),
+      todayInMexico(),
+      this.ledgerSource().payments ?? null
     );
   });
 
@@ -307,6 +332,27 @@ export class DailyReportModalComponent implements OnInit {
     }
   }
 
+  async submitMovement() {
+    this.movementError.set('');
+    const amount = Number(this.movementAmount());
+    if (!(amount > 0)) { this.movementError.set('Ingrese un monto mayor a $0.'); return; }
+    this.movementSaving.set(true);
+    try {
+      await this.paymentLedger.registerCashMovement({
+        type: this.movementType(), date: this.movementDate(), amount, note: this.movementNote()
+      });
+      this.movementAmount.set(null);
+      this.movementNote.set('');
+      this.movementFormOpen.set(false);
+      await this.loadData();
+    } catch (error) {
+      console.error('Error registrando movimiento de caja:', error);
+      this.movementError.set(error instanceof Error ? error.message : 'No se pudo registrar el movimiento.');
+    } finally {
+      this.movementSaving.set(false);
+    }
+  }
+
   setFilter(f: PeriodFilter) {
     this.currentFilter.set(f);
     if (f !== 'custom') {
@@ -330,6 +376,34 @@ export class DailyReportModalComponent implements OnInit {
     }
     if (this.currentFilter() === 'quarter') return `T${this.quarterNumber()} ${this.quarterYear()}`;
     return labels[this.currentFilter()] || 'Periodo';
+  }
+
+  /** Cash section of the PDF: balances per account, income by method, expenses by category, CAPEX, tanda and transfers. */
+  private cashPdfLines(): string[] {
+    const range = this.periodRange();
+    if (!range) return [];
+    const money = (n: number) => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`;
+    const r = buildPeriodReport(this.ledgerSource(), range, todayInMexico());
+    const cs = r.summary;
+    const L: string[] = ['', '=== CAJA Y BANCO ==='];
+    if (cs.hasLedgerEntries) {
+      for (const [label, key] of [['EFECTIVO', 'CASH'], ['BANCO', 'BANK']] as const) {
+        const b = cs.balances[key];
+        L.push(`${label}: inicial ${money(b.opening)} | entradas ${money(cs.flows[key].inflow)} | salidas ${money(-cs.flows[key].outflow)} | traspasos ${money(b.transfers)}${b.adjustments ? ` | ajuste de conciliación ${money(b.adjustments)}` : ''} | final ${money(b.closing)}`);
+      }
+    }
+    L.push(`SALDO TOTAL: inicial ${money(cs.opening)} | movimientos ${money(cs.movements)} | final ${money(cs.closing)}`);
+    L.push(`Ingresos cobrados por método: Efectivo ${money(r.incomeByMethod.cash)} | Transferencia ${money(r.incomeByMethod.transfer)} | Tarjeta ${money(r.incomeByMethod.credit_card)}`);
+    if (r.opexByCategory.length) L.push('Gastos operativos por categoría: ' + r.opexByCategory.map(c => `${c.category} ${money(c.total)}`).join(' | '));
+    if (r.capexItems.length) L.push(`Inversión (CAPEX, fuera de la utilidad operativa): ${money(cs.capex)}`);
+    if (r.tandaPeriod.cobrado || r.tandaPeriod.pagado) L.push(`Tanda (fuera de la utilidad): cobrado ${money(r.tandaPeriod.cobrado)} | pagado ${money(r.tandaPeriod.pagado)}`);
+    if (cs.otherCapital) L.push(`Otras aportaciones de capital: ${money(cs.otherCapital)}`);
+    for (const e of cs.ledgerEntries) {
+      const kind = e.kind === 'TRANSFER_CASH_TO_BANK' ? 'Depósito efectivo→banco' : e.kind === 'TRANSFER_BANK_TO_CASH' ? 'Retiro banco→efectivo'
+        : e.kind === 'ADJUSTMENT' ? `AJUSTE DE CONCILIACIÓN (${e.account === 'BANK' ? 'Banco' : 'Efectivo'})` : `Apertura (${e.account === 'BANK' ? 'Banco' : 'Efectivo'})`;
+      L.push(`${e.date} ${kind}${e.derived ? ' [derivado]' : ''}: ${money(e.amount)}`);
+    }
+    return L;
   }
 
   printReport() {
@@ -403,7 +477,8 @@ export class DailyReportModalComponent implements OnInit {
         `Gastos Operativos: $${stats.operating_expenses.toFixed(2)}`,
         `Amortización Tanda (financiamiento): $${stats.financing_expenses.toFixed(2)}`,
         `==================================`,
-        `UTILIDAD OPERATIVA: $${stats.balance.toFixed(2)}`
+        `UTILIDAD OPERATIVA: $${stats.balance.toFixed(2)}`,
+        ...this.cashPdfLines()
       ]
     };
     this.pdfService.generate(pdfConfig);

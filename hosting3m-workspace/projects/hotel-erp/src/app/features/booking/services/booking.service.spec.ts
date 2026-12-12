@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { BookingService } from './booking.service';
 import { AdminService } from '@features/admin/services/admin.service';
 import { ReportService } from '@features/finance/services/report.service';
+import { PaymentLedgerService } from '@features/finance/services/payment-ledger.service';
 
 describe('BookingService', () => {
   let service: BookingService;
@@ -24,6 +25,7 @@ describe('BookingService', () => {
           generateDummyEmail: () => 'x@example.invalid',
         } },
         { provide: ReportService, useValue: {} },
+        { provide: PaymentLedgerService, useValue: { recordPayment: vi.fn(async () => 'recorded') } },
         { provide: TenantService, useValue: { activeTenantId: () => 1 } },
       ],
     });
@@ -76,5 +78,34 @@ describe('BookingService', () => {
     await Promise.resolve();
     http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush({ data: [{ id: 1 }] });
     await expect(p).resolves.toBeUndefined();
+  });
+
+  // Cash ledger (phase 2): the payment row goes first, then amount_paid.
+  it('registerPayment writes the payment BEFORE updating amount_paid, with the given method', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    const order: string[] = [];
+    ledger.recordPayment.mockImplementation(async () => { order.push('payment'); return 'recorded'; });
+    const p = service.registerPayment({ id: 7, amount_paid: 0, total_amount: 10, status: 'confirmed', payment_method: 'cash' }, 5, false, 'transfer');
+    await Promise.resolve(); await Promise.resolve();
+    expect(order).toEqual(['payment']);
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 7, amount: 5, method: 'transfer' });
+    http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush({ data: [{ id: 7 }] });
+    await p;
+  });
+
+  it('registerPayment does not touch amount_paid when the payment row fails', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    ledger.recordPayment.mockRejectedValueOnce(new Error('ledger down'));
+    await expect(service.registerPayment({ id: 7, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5)).rejects.toThrow('ledger down');
+    http.expectNone(r => r.url.endsWith('/hotel_bookings'));
+  });
+
+  it('registerPayment defaults the method to the booking method', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    const p = service.registerPayment({ id: 8, amount_paid: 0, total_amount: 10, status: 'confirmed', payment_method: 'credit_card' }, 5);
+    await Promise.resolve(); await Promise.resolve();
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 8, amount: 5, method: 'credit_card' });
+    http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush({ data: [{ id: 8 }] });
+    await p;
   });
 });

@@ -300,11 +300,29 @@
           <div class="col-12 col-md-6 col-lg-4">
             <div class="card border-0 shadow-sm h-100">
               <div class="card-body p-3">
-                <div class="text-uppercase fw-bold small mb-2"><i class="ti ti-cash me-1"></i> Efectivo · flujo del periodo</div>
+                <div class="text-uppercase fw-bold small mb-2"><i class="ti ti-cash me-1"></i> Efectivo</div>
+                @if (cs.hasLedgerEntries) {
+                <div class="d-flex justify-content-between small"><span class="text-muted">Saldo inicial</span>
+                  <span>${{ cs.balances.CASH.opening | number:'1.2-2' }}</span></div>
+                <div class="d-flex justify-content-between small"><span class="text-muted">Entradas</span>
+                  <span class="text-success">${{ cs.flows.CASH.inflow | number:'1.2-2' }}</span></div>
+                <div class="d-flex justify-content-between small"><span class="text-muted">Salidas</span>
+                  <span class="text-danger">{{ cs.flows.CASH.outflow ? '-' : '' }}${{ cs.flows.CASH.outflow | number:'1.2-2' }}</span></div>
+                <div class="d-flex justify-content-between small"><span class="text-muted">Traspasos</span>
+                  <span>{{ cs.balances.CASH.transfers < 0 ? '-' : '+' }}${{ (cs.balances.CASH.transfers < 0 ? -cs.balances.CASH.transfers : cs.balances.CASH.transfers) | number:'1.2-2' }}</span></div>
+                @if (cs.balances.CASH.adjustments !== 0) {
+                <div class="d-flex justify-content-between small text-warning"><span>Ajuste de conciliación</span>
+                  <span>{{ cs.balances.CASH.adjustments < 0 ? '-' : '+' }}${{ (cs.balances.CASH.adjustments < 0 ? -cs.balances.CASH.adjustments : cs.balances.CASH.adjustments) | number:'1.2-2' }}</span></div>
+                }
+                <div class="d-flex justify-content-between align-items-baseline border-top mt-2 pt-2">
+                  <span class="fw-bold small text-uppercase">Saldo final</span>
+                  <span class="h3 m-0">${{ cs.balances.CASH.closing | number:'1.2-2' }}</span></div>
+                } @else {
                 <div class="d-flex justify-content-between"><span class="text-muted">Entradas</span>
                   <span class="text-success fw-bold">${{ cs.flows.CASH.inflow | number:'1.2-2' }}</span></div>
                 <div class="d-flex justify-content-between"><span class="text-muted">Salidas</span>
                   <span class="text-danger fw-bold">{{ cs.flows.CASH.outflow ? '-' : '' }}${{ cs.flows.CASH.outflow | number:'1.2-2' }}</span></div>
+                }
               </div>
             </div>
           </div>
@@ -312,21 +330,110 @@
           <div class="col-12 col-md-6 col-lg-4">
             <div class="card border-0 shadow-sm h-100">
               <div class="card-body p-3">
-                <div class="text-uppercase fw-bold small mb-2"><i class="ti ti-building-bank me-1"></i> Banco · flujo del periodo</div>
+                <div class="text-uppercase fw-bold small mb-2"><i class="ti ti-building-bank me-1"></i> Banco</div>
+                @if (cs.hasLedgerEntries) {
+                <div class="d-flex justify-content-between small"><span class="text-muted">Saldo inicial</span>
+                  <span>${{ cs.balances.BANK.opening | number:'1.2-2' }}</span></div>
+                <div class="d-flex justify-content-between small"><span class="text-muted">Entradas</span>
+                  <span class="text-success">${{ cs.flows.BANK.inflow | number:'1.2-2' }}</span></div>
+                <div class="d-flex justify-content-between small"><span class="text-muted">Salidas</span>
+                  <span class="text-danger">{{ cs.flows.BANK.outflow ? '-' : '' }}${{ cs.flows.BANK.outflow | number:'1.2-2' }}</span></div>
+                <div class="d-flex justify-content-between small"><span class="text-muted">Traspasos</span>
+                  <span>{{ cs.balances.BANK.transfers < 0 ? '-' : '+' }}${{ (cs.balances.BANK.transfers < 0 ? -cs.balances.BANK.transfers : cs.balances.BANK.transfers) | number:'1.2-2' }}</span></div>
+                @if (cs.balances.BANK.adjustments !== 0) {
+                <div class="d-flex justify-content-between small text-warning"><span>Ajuste de conciliación</span>
+                  <span>{{ cs.balances.BANK.adjustments < 0 ? '-' : '+' }}${{ (cs.balances.BANK.adjustments < 0 ? -cs.balances.BANK.adjustments : cs.balances.BANK.adjustments) | number:'1.2-2' }}</span></div>
+                }
+                <div class="d-flex justify-content-between align-items-baseline border-top mt-2 pt-2">
+                  <span class="fw-bold small text-uppercase">Saldo final</span>
+                  <span class="h3 m-0">${{ cs.balances.BANK.closing | number:'1.2-2' }}</span></div>
+                } @else {
                 <div class="d-flex justify-content-between"><span class="text-muted">Entradas</span>
                   <span class="text-success fw-bold">${{ cs.flows.BANK.inflow | number:'1.2-2' }}</span></div>
                 <div class="d-flex justify-content-between"><span class="text-muted">Salidas</span>
                   <span class="text-danger fw-bold">{{ cs.flows.BANK.outflow ? '-' : '' }}${{ cs.flows.BANK.outflow | number:'1.2-2' }}</span></div>
+                }
               </div>
             </div>
           </div>
 
           <div class="col-12">
+            @if (!cs.hasLedgerEntries) {
             <div class="text-muted small">
               <i class="ti ti-info-circle me-1"></i>
-              Los saldos por cuenta no se muestran: los retiros y depósitos entre banco y efectivo aún no se registran
-              (Fase 2). El saldo total sí es acumulado y cuadra entre periodos: el saldo final de uno es el saldo inicial del siguiente.
+              Los saldos por cuenta aparecen cuando se registra el primer movimiento de caja (depósito, retiro o conciliación).
+              El saldo total es acumulado y cuadra entre periodos: el saldo final de uno es el saldo inicial del siguiente.
             </div>
+            }
+            @if (cs.ledgerEntries.length > 0) {
+            <div class="card border-0 shadow-sm mt-2"><div class="card-body p-3">
+              <div class="text-uppercase fw-bold small mb-2"><i class="ti ti-arrows-exchange me-1"></i> Traspasos y ajustes del periodo</div>
+              @for (e of cs.ledgerEntries; track $index) {
+              <div class="d-flex justify-content-between small py-1 border-bottom">
+                <span>
+                  {{ e.date }} ·
+                  @switch (e.kind) {
+                    @case ('TRANSFER_CASH_TO_BANK') { Depósito de efectivo al banco }
+                    @case ('TRANSFER_BANK_TO_CASH') { Retiro del banco a efectivo }
+                    @case ('ADJUSTMENT') { <strong class="text-warning">Ajuste de conciliación</strong> ({{ e.account === 'BANK' ? 'Banco' : 'Efectivo' }}) }
+                    @default { Saldo de apertura ({{ e.account === 'BANK' ? 'Banco' : 'Efectivo' }}) }
+                  }
+                  @if (e.derived) { <span class="badge bg-yellow-lt ms-1" title="Calculado por el script de conciliación, no capturado por una persona">derivado</span> }
+                  @if (e.note) { <span class="text-muted"> — {{ e.note }}</span> }
+                </span>
+                <span class="fw-bold">{{ e.amount < 0 ? '-' : '' }}${{ (e.amount < 0 ? -e.amount : e.amount) | number:'1.2-2' }}</span>
+              </div>
+              }
+            </div></div>
+            }
+            @if (driftRows().length > 0) {
+            <div class="alert alert-warning mt-2 mb-0 py-2" role="alert">
+              <i class="ti ti-alert-triangle me-1"></i>
+              {{ driftRows().length }} reserva(s) tienen un abono registrado que no coincide con la suma de sus cobros en caja
+              (reservas: {{ driftIds() }}). Revise esas reservas: un cobro o su actualización no se completó.
+            </div>
+            }
+            @if (paymentsLedgerActive()) {
+            <div class="mt-2">
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="movementFormOpen.set(!movementFormOpen())">
+                <i class="ti ti-arrows-exchange me-1"></i> Registrar depósito / retiro
+              </button>
+            </div>
+            @if (movementFormOpen()) {
+            <form class="card border-0 shadow-sm mt-2" (ngSubmit)="submitMovement()">
+              <div class="card-body p-3">
+                <div class="row g-2 align-items-end">
+                  <div class="col-12 col-md-3">
+                    <label class="form-label small mb-1">Tipo</label>
+                    <select class="form-select form-select-sm" name="mvType" [ngModel]="movementType()" (ngModelChange)="movementType.set($event)">
+                      <option value="TRANSFER_CASH_TO_BANK">Depósito: efectivo → banco</option>
+                      <option value="TRANSFER_BANK_TO_CASH">Retiro: banco → efectivo</option>
+                    </select>
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Fecha</label>
+                    <input type="date" class="form-control form-control-sm" name="mvDate" [min]="accountingStart" [max]="todayStr" [ngModel]="movementDate()" (ngModelChange)="movementDate.set($event)">
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Monto</label>
+                    <input type="number" min="0.01" step="0.01" class="form-control form-control-sm" name="mvAmount" [ngModel]="movementAmount()" (ngModelChange)="movementAmount.set($event)">
+                  </div>
+                  <div class="col-12 col-md-3">
+                    <label class="form-label small mb-1">Nota (opcional)</label>
+                    <input type="text" maxlength="200" class="form-control form-control-sm" name="mvNote" [ngModel]="movementNote()" (ngModelChange)="movementNote.set($event)">
+                  </div>
+                  <div class="col-12 col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100" [disabled]="movementSaving()">
+                      {{ movementSaving() ? 'Guardando…' : 'Guardar' }}
+                    </button>
+                  </div>
+                </div>
+                <div class="small text-muted mt-2">Un traspaso no es ingreso ni gasto: solo mueve dinero entre efectivo y banco. No se puede editar ni borrar después.</div>
+                @if (movementError()) { <div class="text-danger small mt-1">{{ movementError() }}</div> }
+              </div>
+            </form>
+            }
+            }
             @if (cs.futureAdvances.count > 0) {
             @if (cs.futureAdvances.amount > 0) {
             <div class="alert alert-info mt-2 mb-0 py-2" role="alert">

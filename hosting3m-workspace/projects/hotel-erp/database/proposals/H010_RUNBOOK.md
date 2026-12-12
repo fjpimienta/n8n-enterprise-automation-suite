@@ -1,0 +1,53 @@
+> ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
+> `main` se despliega automáticamente desde el panel de hosting (modo automático): si el frontend se despliega antes, la pantalla nueva falla en producción.
+
+# H010 runbook: cash ledger (payments per booking, cash movements, per-account balances)
+
+Files: `H010_hotel_cash_ledger.sql`, `H010_rollback.sql`, `H010_state_check.sql`, `H010_tests.sql`, `H011_backfill_booking_payments.sql`, `H012_reconciliation_entries.sql`, `workflows/06-dynamic-crud-engine/v5/v5-crud.json`. Nothing here was run against production; it was only tested in a disposable `postgres:15.4` container and with the offline v5 tests.
+
+## 1. What changes
+
+| Layer | Change |
+|---|---|
+| Database (H010) | `UNIQUE (id, id_company)` on `hotel_bookings`; tables `hotel_booking_payments` and `hotel_cash_movements`; view `vw_booking_payment_drift`; two `crud_models` rows (insert-only, no UPDATE/DELETE) |
+| Database (H011) | One approximated payment per collected booking of company 1 (`date_source` = `APPROXIMATED_CHECK_IN` / `APPROXIMATED_CREATED_AT`) |
+| Database (H012) | Two derived rows: calibration transfer and reconciliation adjustment (cut-off 2026-12-10, BANK 42,000.00, CASH 9,000.00) |
+| n8n | `v5-crud.json`: `Model Allowlist` serves the two new models; `Build Query` `TENANT_COLUMN` maps both to `id_company` |
+| Cloudflare | WAF rule for `crud/v5/` must list exactly the same eleven models as the `Model Allowlist` |
+| Frontend | payments are written first, then `amount_paid`; Bank/Cash cards, deposit/withdrawal form, drift warning, PDF section |
+
+No fiscal calculation (IVA 16 %, ISH 2 %) and no existing column changes. The frontend falls back to the phase 1 rule while the models are not served, so each part can be verified before the next.
+
+## 2. Order (do not reorder)
+
+**Clock rule:** do not apply within a minute of :00, :15, :30 or :45 (scheduled n8n jobs).
+
+0. **Backup.** `pg_dump` of the production database to a file outside the repo (`chmod 600`). Record the fingerprint printed by the state check.
+1. **State check (read-only):** `psql ... -v company=1 -v expect=before -f H010_state_check.sql` → `before`.
+2. **Dry run:** `psql -X -v ON_ERROR_STOP=1 -f H010_hotel_cash_ledger.sql` (default mode: rolls back). Read every NOTICE.
+3. **Rehearsal** on a restored copy of the backup (or a disposable container), never on production: `-v rehearse=true`, then `-v apply=true`, then `H011` and `H012` with the same flags.
+4. **Apply H010:** `-v apply=true`. State check with `-v expect=applied`.
+5. **H011 dry run, then apply** (`-v company=1`; the QA test tenant of H001 is never touched). Review the printed candidate groups (by date source and method) before `-v apply=true`. State check: `drift_rows = 0`.
+6. **n8n (Part 2):** follow the workflow runbook of the root `CLAUDE.md` (backup of production, comparison with `main` by fingerprint, import `v5-crud.json`, Save, Publish, download and compare). An unauthenticated request must answer 403; an authenticated `getall` of `hotel_booking_payments` must answer with rows of company 1 only.
+7. **Cloudflare:** add `hotel_booking_payments` and `hotel_cash_movements` to the WAF rule for `crud/v5/` (see section 4).
+8. **Frontend:** only now merge to `main` (parts 1 and 2 verified). Open "Caja y gastos": the totals must equal phase 1 (no ledger entries yet, so no per-account balances).
+9. **H012 reconciliation** (after the frontend works): `-v company=1 -v cutoff=2026-12-10 -v bank=42000.00 -v cash=9000.00 -v expect_transfer=471726.10 -v expect_adjustment=-13614.52` first as a dry run, then `-v apply=true`. The expected figures come from the owner's own production run; the script aborts if its computation differs. Afterwards the BANK/CASH cards show 42,000.00 / 9,000.00 at 2026-12-10, with the adjustment as its own visible line.
+
+## 3. Verification and rollback
+
+- After each step run `H010_state_check.sql`; the drift view must stay at 0 rows after the frontend is live. A row there means a payment and `amount_paid` disagree (the payment is written first, so money is never lost).
+- **Rollback of data/gateway:** `H010_rollback.sql` (`-v apply=true`) sets `allowed_ops = '{}'` on both models: the gateway stops serving them and the frontend returns to the phase 1 rule. It never drops a table and never deletes a row. Re-import the n8n backup of step 6 to restore the previous allowlist.
+- **Frontend rollback:** revert the merge on `main`; data written by the new code stays (immutable by design) and is ignored by the old code.
+
+## 4. What the owner must change outside the repository
+
+1. **Cloudflare WAF rule for `crud/v5/`:** the allowed model list must match the `Model Allowlist` node exactly: `hotel_guests`, `hotel_bookings`, `hotel_reviews`, `hotel_expenses`, `hotel_rooms`, `hotel_room_inspections`, `hotel_maintenance_tickets`, `hotel_assets`, `hotel_capital`, **`hotel_booking_payments`**, **`hotel_cash_movements`**.
+2. **n8n production:** import and publish `v5-crud.json` (step 6).
+3. **Production database:** run H010, H011, H012 as above (the repository never runs them).
+4. **Panel deploy:** nothing to change (same build); do not merge before parts 1 and 2.
+
+## 5. Known limits
+
+- Backfilled payments are approximations (dated by check-in, or by creation for future check-ins): reported periods stay as before, but the *day* of an old collection is not known.
+- The abono screens (room detail, group payment) have no payment-method selector: they use the booking's method (default `cash`). A selector is a follow-up.
+- `amount_paid` and the payment are two writes, not one transaction (no triggers in this phase); the drift warning exists for the case where the second fails.

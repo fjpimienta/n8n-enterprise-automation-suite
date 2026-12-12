@@ -4,6 +4,7 @@ import { lastValueFrom } from 'rxjs';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { AdminService } from '@features/admin/services/admin.service';
 import { ReportService } from '@features/finance/services/report.service';
+import { PaymentLedgerService } from '@features/finance/services/payment-ledger.service';
 import { environment } from '@env/environment';
 import { Room, RoomGroup } from '@core/models/hotel.types';
 import { TenantService } from 'core-auth';
@@ -15,6 +16,7 @@ export class BookingService {
   private apiUrl_crud = environment.apiUrl_crud;
   public adminService = inject(AdminService);
   public reportService = inject(ReportService);
+  private paymentLedger = inject(PaymentLedgerService);
   public loadingRooms = signal<boolean>(false);
   public rooms = signal<Room[]>([]);
   public roomGroup = signal<RoomGroup[]>([]);
@@ -329,6 +331,13 @@ export class BookingService {
 
       // --- ESCENARIO A: TRANSICIÓN DE RESERVA ---
       if (existingBookingId) {
+        // Cash ledger: record only what is collected NOW (the new amount_paid minus what the
+        // booking already had), BEFORE the booking is updated. Same method as the form.
+        const paidBefore = await this.fetchAmountPaid(existingBookingId);
+        const delta = Math.round((amountPaid - paidBefore) * 100) / 100;
+        if (delta !== 0) {
+          await this.paymentLedger.recordPayment({ bookingId: existingBookingId, amount: delta, method: formData.payment_method });
+        }
         const resUpd: any = await lastValueFrom(
           this.http.post(`${crudUrl}/hotel_bookings`, {
             operation: 'update',
@@ -402,6 +411,8 @@ export class BookingService {
           }, { headers: this.adminService.getAuthHeaders() })
         );
         if (insertRes?.error) throw new Error(insertRes.message || 'Fallo DB: Insertar Reserva');
+        // Cash ledger: the walk-in's collection (the booking row exists now, so it can be referenced).
+        await this.recordInitialPayment(insertRes, amountPaid, formData.payment_method);
       }
 
       // --- PASO COMÚN FINAL: OCUPAR LA HABITACIÓN ---
@@ -638,6 +649,7 @@ export class BookingService {
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
       if (bookingRes?.error) throw new Error(bookingRes.message || 'Fallo DB: Insert Reserva');
+      await this.recordInitialPayment(bookingRes, Number(formData.amount_paid) || 0, formData.payment_method);
 
       return true;
 
@@ -694,7 +706,7 @@ export class BookingService {
 
   /** Registrar pago parcial o total de una reserva */
   // 🛠️ Se agrega forceConfirm para pagos grupales
-  public async registerPayment(booking: any, amountToAdd: number, forceConfirm: boolean = false): Promise<void> {
+  public async registerPayment(booking: any, amountToAdd: number, forceConfirm: boolean = false, method?: string): Promise<void> {
     this.isProcessing.set(true);
     try {
       const currentPaid = Number(booking.amount_paid) || 0;
@@ -715,6 +727,10 @@ export class BookingService {
         newBookingStatus = 'confirmed';
       }
 
+      // Cash ledger: the payment row is written FIRST; if the update below fails, the drift
+      // warning (vw_booking_payment_drift) shows the difference instead of losing the money.
+      await this.paymentLedger.recordPayment({ bookingId: booking.id, amount: amountToAdd, method: method ?? booking.payment_method });
+
       const res: any = await lastValueFrom(
         this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
           operation: 'update',
@@ -734,6 +750,25 @@ export class BookingService {
     } finally {
       this.isProcessing.set(false);
     }
+  }
+
+  /** amount_paid the booking has right now (0 when it cannot be read: the full amount then counts as new). */
+  private async fetchAmountPaid(bookingId: number): Promise<number> {
+    const res: any = await lastValueFrom(
+      this.http.post(`${this.apiUrl_crud}/hotel_bookings`, { operation: 'getone', id: bookingId }, { headers: this.adminService.getAuthHeaders() })
+    );
+    if (res?.error) throw new Error(res.message || 'Fallo DB: Leer Reserva');
+    const row = Array.isArray(res?.data) ? res.data[0] : res?.data;
+    return Number(row?.amount_paid) || 0;
+  }
+
+  /** Records the first collection of a booking that was just inserted (its id comes from the insert response). */
+  private async recordInitialPayment(insertRes: any, amountPaid: number, method: unknown): Promise<void> {
+    if (!(amountPaid > 0)) return;
+    const row = Array.isArray(insertRes?.data) ? insertRes.data[0] : insertRes?.data;
+    const id = row?.id ?? insertRes?.id;
+    if (!id) throw new Error('La reserva se creó pero no se pudo registrar su cobro en caja (sin ID). Revise el abono manualmente.');
+    await this.paymentLedger.recordPayment({ bookingId: id, amount: amountPaid, method });
   }
 
   private async isRoomFree(roomId: number, checkIn: string, checkOut: string): Promise<boolean> {
