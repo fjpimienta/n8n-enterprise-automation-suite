@@ -1,7 +1,7 @@
 <main class="h-login">
   <form class="h-login__card" [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
     <div class="h-login__brand">
-      <img [src]="brand.logoPath" alt="" width="72" height="72" style="object-fit: contain;" />
+      <img [src]="brand.logoPath" alt="" width="72" height="72" style="object-fit: contain; border-radius: var(--tblr-border-radius, 4px);" />
       <h1>{{ brand.hotelName }}</h1>
       <div style="color: var(--h-muted);">{{ brand.city }}</div>
     </div>
