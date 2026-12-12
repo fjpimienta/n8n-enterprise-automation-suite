@@ -61,3 +61,5 @@ No fiscal calculation (IVA 16 %, ISH 2 %) and no existing column changes. The fr
 - Backfilled payments are approximations (dated by check-in, or by creation for future check-ins): reported periods stay as before, but the *day* of an old collection is not known.
 - The abono screens (room detail, group payment) have no payment-method selector: they use the booking's method (default `cash`). A selector is a follow-up.
 - `amount_paid` and the payment are two writes, not one transaction (no triggers in this phase); the drift warning exists for the case where the second fails.
+
+- Opening position, the derived H012 rows and the history that was deliberately not audited: see [`docs/cash-ledger-opening-position.md`](../../docs/cash-ledger-opening-position.md).
