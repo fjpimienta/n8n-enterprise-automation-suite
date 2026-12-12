@@ -4,19 +4,30 @@
     @if (viewMode() === 'details' || viewMode() === 'checkin' || viewMode() === 'checkout_validation') {
 
     <div class="h-home">
-      <section class="h-home__wide" aria-label="Indicadores del día">
-        <div class="h-kpis">
-          <app-kpi-card label="Ocupación" icon="bed" [value]="occupancyValue()" [hint]="occupancyNote()" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card label="Llegadas hoy" icon="login" [value]="arrivalsValue()" hint="Habitaciones con llegada" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card label="Salidas hoy" icon="logout" [value]="departuresValue()" hint="Habitaciones por liberar" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card label="Por limpiar" icon="brush" [value]="toCleanValue()" hint="Habitaciones sucias" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card label="Mantenimiento" icon="tool" [value]="ticketsValue()" hint="Habitaciones con reporte" [busy]="bookingService.loadingRooms()" />
+      <section class="h-home__wide" aria-label="Indicadores del día. Cada tarjeta filtra las habitaciones.">
+        <div class="h-kpis h-kpis--filters">
+          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'available'" (toggle)="onCardToggle('available')"
+            label="Disponibles" icon="bed" [value]="availableValue()" hint="Listas para usar" [busy]="bookingService.loadingRooms()" />
+          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'departures'" (toggle)="onCardToggle('departures')"
+            label="Salen hoy" icon="logout" [value]="departuresValue()" hint="Por liberar" [busy]="bookingService.loadingRooms()" />
+          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'arrivals'" (toggle)="onCardToggle('arrivals')"
+            label="Llegan hoy" icon="login" [value]="arrivalsValue()" hint="Con reserva" [busy]="bookingService.loadingRooms()" />
+          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'cleaning'" (toggle)="onCardToggle('cleaning')"
+            label="Por limpiar" icon="brush" [value]="toCleanValue()" hint="Sucias" [busy]="bookingService.loadingRooms()" />
+          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'occupied'" (toggle)="onCardToggle('occupied')"
+            label="Ocupadas" icon="users" [value]="occupiedValue()" [hint]="occupiedNote()" [busy]="bookingService.loadingRooms()" />
+          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'maintenance'" (toggle)="onCardToggle('maintenance')"
+            label="Mantenimiento" icon="tool" [value]="ticketsValue()" hint="Con reporte" [busy]="bookingService.loadingRooms()" />
         </div>
       </section>
 
+      <aside class="h-home__side" aria-label="Para hoy">
+        <app-agenda-panel [items]="agendaItems()" [limit]="agendaLimit" (select)="onRackSelect($event)" />
+      </aside>
+
       <div class="h-home__main">
-        <app-room-filter-bar [options]="filterOptions()" [active]="rackFilter()" [query]="rackQuery()"
-          (filterChange)="rackFilter.set($event)" (queryChange)="rackQuery.set($event)" (refresh)="refresh()" />
+        <app-room-filter-bar [layout]="rackLayout()" [query]="rackQuery()"
+          (layoutChange)="rackLayout.set($event)" (queryChange)="rackQuery.set($event)" (refresh)="refresh()" />
 
         @if (bookingService.loadingRooms()) {
         <div class="h-rooms" aria-busy="true" aria-label="Cargando habitaciones">
@@ -39,9 +50,10 @@
             {{ group.label }} <span class="h-group__count">{{ group.rooms.length }}</span>
           </button>
           @if (!isCollapsed(group.key)) {
-          <div class="h-rooms">
+          <div class="h-rooms" [class.h-rooms--list]="rackLayout() === 'list'">
             @for (room of group.rooms; track room.id) {
-            <app-room-card-compact [room]="room" (select)="onRackSelect($event)" (report)="onRackReport($event)" />
+            <app-room-card-compact [room]="room" [layout]="rackLayout()" [guest]="guestOf(room.id)" [action]="actionOf(room)"
+              (select)="onRackSelect($event)" (report)="onRackReport($event)" (act)="onRackAction($event)" />
             }
           </div>
           }
@@ -49,12 +61,6 @@
         }
         }
       </div>
-
-      <aside class="h-home__side" aria-label="Hoy">
-        <app-today-panel title="Llegadas de hoy" icon="login" [items]="arrivalItems()" emptyText="Sin llegadas hoy" (select)="onRackSelect($event)" />
-        <app-today-panel title="Salidas de hoy" icon="logout" [items]="departureItems()" emptyText="Sin salidas hoy" (select)="onRackSelect($event)" />
-        <app-maintenance-panel [rooms]="maintenanceRooms()" (select)="onMaintenanceSelect($event)" />
-      </aside>
     </div>
     }
 

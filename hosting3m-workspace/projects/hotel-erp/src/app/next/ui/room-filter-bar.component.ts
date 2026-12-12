@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
-import { RackFilter } from '../logic/room-view';
 
-/** `count` is null when the rooms are unknown (shown as "—", never as 0). */
-export interface FilterOption { value: RackFilter; label: string; count: number | null }
+export type RackLayout = 'grid' | 'list';
 
+/** Search, layout toggle and refresh. The status filters live in the indicator cards above. */
 @Component({
   selector: 'app-room-filter-bar',
   standalone: true,
@@ -18,21 +17,17 @@ export interface FilterOption { value: RackFilter; label: string; count: number 
         <input id="h-room-search" type="search" placeholder="Buscar habitación…" autocomplete="off"
           [value]="query()" (input)="queryChange.emit($any($event.target).value)" />
       </div>
+      <div class="h-seg" role="group" aria-label="Vista de habitaciones">
+        <button type="button" [attr.aria-pressed]="layout() === 'grid'" aria-label="Vista de mosaico" (click)="layoutChange.emit('grid')"><app-h-icon name="grid" [size]="18" /></button>
+        <button type="button" [attr.aria-pressed]="layout() === 'list'" aria-label="Vista de lista" (click)="layoutChange.emit('list')"><app-h-icon name="list" [size]="18" /></button>
+      </div>
       <button type="button" class="h-btn" (click)="refresh.emit()"><app-h-icon name="refresh" [size]="18" /> Actualizar</button>
-    </div>
-    <div class="h-filters" role="group" aria-label="Filtrar habitaciones">
-      @for (o of options(); track o.value) {
-        <button type="button" class="h-filter" [attr.aria-pressed]="o.value === active()" (click)="filterChange.emit(o.value)">
-          {{ o.label }} <span class="h-filter__count">{{ o.count === null ? '—' : o.count }}</span>
-        </button>
-      }
     </div>`
 })
 export class RoomFilterBarComponent {
-  readonly options = input.required<FilterOption[]>();
-  readonly active = input.required<RackFilter>();
+  readonly layout = input<RackLayout>('grid');
   readonly query = input<string>('');
-  readonly filterChange = output<RackFilter>();
+  readonly layoutChange = output<RackLayout>();
   readonly queryChange = output<string>();
   readonly refresh = output<void>();
 }

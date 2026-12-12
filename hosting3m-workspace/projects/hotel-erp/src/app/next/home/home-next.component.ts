@@ -20,14 +20,15 @@ import { DateUtilsService } from '@shared/services/data-utils.service';
 import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
 import { KpiCardComponent } from '../ui/kpi-card.component';
 import { RoomCardCompactComponent } from '../ui/room-card-compact.component';
-import { FilterOption, RoomFilterBarComponent } from '../ui/room-filter-bar.component';
-import { TodayPanelComponent } from '../ui/today-panel.component';
-import { MaintenancePanelComponent, MaintenanceRoom } from '../ui/maintenance-panel.component';
+import { RackLayout, RoomFilterBarComponent } from '../ui/room-filter-bar.component';
+import { AgendaPanelComponent } from '../ui/agenda-panel.component';
 import { ShellStateService } from '../shell/shell-state.service';
-import { RACK_FILTERS, RackFilter, filterCounts, filterPredicate, groupRooms, matchesQuery, toRoomViews } from '../logic/room-view';
-import { computeKpis, kpiText, occupancyHint, occupancyText } from '../logic/kpis';
+import { RackFilter, RoomView, filterCounts, filterPredicate, groupRooms, matchesQuery, toRoomViews } from '../logic/room-view';
+import { computeKpis, kpiText, occupiedCardHint } from '../logic/kpis';
+import { DEFAULT_FILTER, loadFilter, saveFilter } from '../logic/filter-memory';
+import { RoomAction, quickAction } from '../logic/room-actions';
 import { can, DENIED_CLEANING_TEXT } from '../logic/permissions';
-import { arrivalsToday, departuresToday, validReservations } from '../logic/today';
+import { roomGuests, todayAgenda, validReservations } from '../logic/today';
 
 /**
  * `next` home ("Panel de operación"). Extends the classic page so every flow (check-in, check-out,
@@ -41,7 +42,7 @@ import { arrivalsToday, departuresToday, validReservations } from '../logic/toda
     UserFormModalComponent, UserListComponent, GuestFormModalComponent, GuestListComponent, SkeletonComponent,
     ReservationManagerComponent, RoomChecklistModalComponent, ExpenseFormModalComponent, MaintenanceTicketModalComponent,
     HIconComponent, KpiCardComponent, RoomCardCompactComponent, RoomFilterBarComponent,
-    TodayPanelComponent, MaintenancePanelComponent],
+    AgendaPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-next.component.html'
 })
@@ -52,39 +53,43 @@ export class HomeNextComponent extends DashboardComponent {
   private readonly nextRouter = inject(Router);
   private readonly nextAuth = inject(AuthService);
 
-  readonly rackFilter = signal<RackFilter>('all');
+  /** Active card filter; 'all' means none (pressing the active card again clears it). */
+  readonly rackFilter = signal<RackFilter>(DEFAULT_FILTER);
   readonly rackQuery = signal('');
+  /** List by default on small screens, where a dense grid is hard to tap. */
+  private readonly smallScreen = typeof matchMedia === 'function' && matchMedia('(max-width: 767.98px)').matches;
+  readonly rackLayout = signal<RackLayout>(this.smallScreen ? 'list' : 'grid');
+  /** On phones "Para hoy" shows the most urgent rows first and the rest behind "Ver más". */
+  readonly agendaLimit = this.smallScreen ? 4 : Number.POSITIVE_INFINITY;
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  private filterRestored = false;
 
   readonly roomViews = computed(() => toRoomViews(this.bookingService.roomsWithStatus()));
   private readonly reservationRows = computed(() => validReservations(this.adminService.reservations()));
   readonly kpis = computed(() => computeKpis({ rooms: this.roomViews(), reservationsKnown: this.reservationRows().length > 0 }));
 
-  readonly occupancyValue = computed(() => occupancyText(this.kpis()));
-  readonly occupancyNote = computed(() => occupancyHint(this.kpis()));
+  readonly availableValue = computed(() => kpiText(this.kpis().availableRooms));
+  readonly occupiedValue = computed(() => kpiText(this.kpis().occupiedRooms));
+  readonly occupiedNote = computed(() => occupiedCardHint(this.kpis()));
   readonly arrivalsValue = computed(() => kpiText(this.kpis().arrivalsToday));
   readonly departuresValue = computed(() => kpiText(this.kpis().departuresToday));
   readonly toCleanValue = computed(() => kpiText(this.kpis().roomsToClean));
   readonly ticketsValue = computed(() => kpiText(this.kpis().roomsWithOpenTicket));
-
-  readonly filterOptions = computed<FilterOption[]>(() => {
-    const rooms = this.roomViews();
-    const counts = filterCounts(rooms);
-    return RACK_FILTERS.map(f => ({ value: f.value, label: f.label, count: rooms.length === 0 ? null : counts[f.value] }));
-  });
 
   readonly rackGroups = computed(() => {
     const test = filterPredicate(this.rackFilter());
     const query = this.rackQuery();
     return groupRooms(this.roomViews().filter(r => test(r) && matchesQuery(r, query)));
   });
+  readonly filterTotals = computed(() => filterCounts(this.roomViews()));
 
-  readonly arrivalItems = computed(() => this.kpis().arrivalsToday === null ? null
-    : arrivalsToday(this.roomViews(), this.reservationRows(), this.dates.todayStr));
-  readonly departureItems = computed(() => this.kpis().departuresToday === null ? null
-    : departuresToday(this.roomViews(), this.reservationRows()));
-  readonly maintenanceRooms = computed<MaintenanceRoom[] | null>(() => this.kpis().roomsWithOpenTicket === null ? null
-    : this.roomViews().filter(r => r.hasPendingTicket === true).map(r => ({ id: r.id, number: r.room_number })));
+  private readonly guests = computed(() => roomGuests(this.roomViews(), this.reservationRows(), this.dates.todayStr));
+  guestOf(roomId: number): string { return this.guests().get(roomId) ?? ''; }
+  actionOf(room: RoomView): RoomAction | null { return quickAction(room, this.nextAuth.currentUser()?.role); }
+
+  /** `null` while reservations are unknown, so the panel says "Sin datos" instead of an empty day. */
+  readonly agendaItems = computed(() => this.kpis().departuresToday === null ? null
+    : todayAgenda(this.roomViews(), this.reservationRows(), this.dates.todayStr));
 
   constructor() {
     super();
@@ -95,6 +100,42 @@ export class HomeNextComponent extends DashboardComponent {
         this.isExpenseModalOpen.set(true);
       }
     });
+    // Restore the last filter once, only when both the user and the company are known (fail-closed, see filter-memory).
+    effect(() => {
+      const user = this.nextAuth.currentUser();
+      const company = this.tenantService.activeTenantId();
+      if (this.filterRestored || !user || !company) return;
+      this.filterRestored = true;
+      this.rackFilter.set(loadFilter(this.storage(), user.id, company));
+    });
+  }
+
+  private storage(): Storage | null {
+    try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
+  }
+
+  /** Card press: selects the filter, or clears it when it is already active. The choice is remembered per user and company. */
+  onCardToggle(filter: RackFilter): void {
+    const next: RackFilter = this.rackFilter() === filter ? 'all' : filter;
+    this.rackFilter.set(next);
+    saveFilter(this.storage(), this.nextAuth.currentUser()?.id, this.tenantService.activeTenantId(), next);
+  }
+
+  /**
+   * Direct actions reuse the existing flows: the room is selected as when its detail opens, then the same
+   * check-in form, check-out validation (payment rule included) or role-gated cleaning write runs.
+   */
+  async onRackAction(ev: { roomId: number; action: RoomAction }): Promise<void> {
+    const room = this.bookingService.roomsWithStatus().find(r => Number(r.id) === ev.roomId);
+    if (!room) return;
+    if (ev.action === 'clean') {
+      this.hotelService.selectRoom(room);
+      await this.markRoomAsClean();
+      return;
+    }
+    await this.onSelectRoom(room);
+    if (ev.action === 'checkin') this.viewMode.set('checkin');
+    else await this.startCheckoutProcess();
   }
 
   isCollapsed(key: string): boolean { return this.collapsed().has(key); }
@@ -106,7 +147,7 @@ export class HomeNextComponent extends DashboardComponent {
   }
 
   clearRackFilters(): void {
-    this.rackFilter.set('all');
+    this.onCardToggle(this.rackFilter());
     this.rackQuery.set('');
   }
 

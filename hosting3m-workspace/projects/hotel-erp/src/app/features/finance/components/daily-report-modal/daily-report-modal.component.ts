@@ -7,7 +7,7 @@ import { PdfExportConfig, PdfExportService } from 'ui-pdf-export';
 import { BRAND } from '../../../../brand/brand';
 import { PaymentLedgerService, TransferType } from '@features/finance/services/payment-ledger.service';
 import {
-  ACCOUNTING_START, buildMovements, buildPeriodReport, CashSummary, LedgerSource, Movement, PaymentDrift,
+  ACCOUNTING_START, buildMovements, buildPeriodReport, CashSummary, LedgerEntry, ledgerEntryText, LedgerSource, Movement, PaymentDrift,
   paymentDrift, PeriodFilter, periodRange, quarterOf, summarize, todayInMexico
 } from '../../logic/cash-ledger';
 
@@ -404,6 +404,12 @@ export class DailyReportModalComponent implements OnInit {
       L.push(`${e.date} ${kind}${e.derived ? ' [derivado]' : ''}: ${money(e.amount)}`);
     }
     return L;
+  }
+
+  /** Spanish description of a ledger row (derived H012 rows are translated at display time). */
+  entryText(e: LedgerEntry) {
+    const t = ledgerEntryText(e);
+    return t.text ? t : null;
   }
 
   printReport() {

@@ -255,6 +255,7 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
              print("  candidate: ", json.dumps(candidate_connections.get(name), sort_keys=True))
      PY
      ```
+  4b. **`v5-crud.json` es una plantilla saneada (no importar tal cual):** sus `id` de credenciales y `errorWorkflow` son `REPLACE_ME` y el `webhookId` de `WebhookCRUD` es `null`. Construye el archivo a importar desde el export de producción, copiando del repo solo los `parameters` de los nodos que cambiaron, y verifícalo con `workflows/06-dynamic-crud-engine/v5/workflow_import_tools.py` (ver su README, sección "Importing into production"). La regla de Cloudflare "Block v5 CRUD except hotel models" lista cada modelo permitido: todo modelo nuevo hay que agregarlo ahí.
   5. **Importación:** en n8n, selecciona **⋯ → Import from file…**, elige el JSON de `develop`, pulsa **Save** y
      luego **Publish**. En esta versión, producción conserva la versión publicada anteriormente hasta pulsar
      **Publish**. No uses `n8n import:workflow`: puede desactivar el workflow y cambiar el `versionId`.

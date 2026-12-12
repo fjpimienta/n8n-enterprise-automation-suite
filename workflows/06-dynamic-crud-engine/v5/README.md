@@ -74,3 +74,45 @@ Other behavior shared with v6 (pagination capped at 2000 rows, filter operators 
 | `call_sp` | one whitelisted function | per-procedure `spConfigByModel` map with tenant and actor handling |
 | Unknown model | `404`; auto-registration disconnected | `ADMIN` membership can trigger auto-registration |
 | Rejections | `Security Validation Gate` + `Respond Security Denial` | `If Error` returns the error JSON |
+
+## Importing into production (never import `v5-crud.json` as is)
+
+`v5-crud.json` is a **sanitized template**: every credential `id` and `settings.errorWorkflow` are `REPLACE_ME`, and the
+`WebhookCRUD` `webhookId` is `null`. Importing it directly into production would break the credentials, the error
+workflow and the public webhook path. Always build the import file from the **production export**, copying from this
+repository only the `parameters` of the nodes that changed. Procedure used on 2026-12-12 (cash ledger models; changed
+nodes `Model Allowlist` and `Build Query`):
+
+1. In production open `v5/CRUD`, **⋯ → Download**, and keep the file outside the repository (`chmod 600`).
+2. Compare production with `origin/main` first (the "before" fingerprint of the root `CLAUDE.md` runbook). Stop on
+   unexpected differences: production may carry manual changes that an import would erase.
+3. Build the import file (helper: [`workflow_import_tools.py`](./workflow_import_tools.py), standard library only):
+   ```sh
+   python3 -I workflow_import_tools.py build /path/prod-export.json v5-crud.json /path/import.json \
+     --nodes "Model Allowlist" "Build Query"
+   ```
+4. Verify the result **before** importing:
+   ```sh
+   # nodes (parameters) and connections equal the repository file
+   python3 -I workflow_import_tools.py compare v5-crud.json /path/import.json              # expect: No differences.
+   # typeVersion, credentials, webhookId and settings equal production, and no placeholder is left
+   python3 -I workflow_import_tools.py compare /path/prod-export.json /path/import.json --meta --no-placeholders
+   ```
+   The second command must list **only** the changed nodes as `parameters differ` (here `Build Query` and
+   `Model Allowlist`) and nothing else: no `typeVersion`, `credentials`, `webhookId` or `settings` line and no
+   `REPLACE_ME`. Any other line means stop.
+5. In the open production `v5/CRUD` workflow use **⋯ → Import from file…** with `import.json`, **Save** and **Publish**.
+   Do not use `n8n import:workflow` (it deactivates the workflow).
+6. Download the workflow again and run `compare v5-crud.json /path/after.json` (expect `No differences.`) and
+   `compare /path/prod-export.json /path/after.json --meta` (only the changed nodes). Then the behavior checks of the
+   root runbook (unauthenticated request: 403 with clean JSON; authenticated action works).
+7. Rollback: import the backup of step 1, **Save**, **Publish**.
+
+Public URL: the production webhook path includes the workflow `webhookId`
+(`/webhook/<webhookId>/crud/v5/<model>`), which the template does not carry; this is one more reason never to import
+the template over production.
+
+**Cloudflare:** the WAF rule "Block v5 CRUD except hotel models" lists each allowed model path. Every model added to
+the `Model Allowlist` node must also be added to that rule, or the gateway will answer through n8n but Cloudflare will
+block the request (and the other way round, a model in the rule but not in the node is answered `404 MODEL_NOT_ALLOWED`).
+
