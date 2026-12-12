@@ -158,6 +158,11 @@ export class BankReconciliationComponent implements OnInit {
   private svc = inject(ReconciliationService);
   private tenant = inject(TenantService);
 
+  // WORKAROUND (observed 2026-12-12, Angular 21 unit-test builder + Vitest): with `readonly accounts = TRACKED_ACCOUNTS;` and
+  // `label = accountLabel;` (values imported from ../../logic/reconciliation) the instance properties were `undefined` while the module
+  // really exports both (checked with `import * as R`), and other imports of the same module (MIN_REASON, methodLabel, buildReconciliation)
+  // worked. Effect: the @for over `accounts` rendered no cards and `label(a)` threw "ctx.label is not a function". A literal and an arrow
+  // function fix it. Root cause not found. If this reappears, suspect how the builder compiles field initializers that read imports.
   readonly accounts: readonly Tracked[] = ['BANK', 'CASH'];
   readonly methods: PaymentMethod[] = ['cash', 'transfer', 'credit_card'];
   readonly minReason = MIN_REASON;
