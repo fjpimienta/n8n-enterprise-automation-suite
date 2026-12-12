@@ -5,6 +5,10 @@ import { BookingService } from '@features/booking/services/booking.service';
 import { ReportService } from '@features/finance/services/report.service';
 import { PdfExportConfig, PdfExportService } from 'ui-pdf-export';
 import { BRAND } from '../../../../brand/brand';
+import {
+  ACCOUNTING_START, buildMovements, CashSummary, LedgerSource, Movement, PeriodFilter,
+  periodRange, quarterOf, summarize, todayInMexico
+} from '../../logic/cash-ledger';
 
 @Component({
   selector: 'app-daily-report-modal',
@@ -23,7 +27,20 @@ export class DailyReportModalComponent implements OnInit {
   private rawBookings = signal<any[]>([]);
   private rawExpenses = signal<any[]>([]);
 
-  currentFilter = signal<'day' | 'week' | 'month' | 'year' | 'custom'>('day');
+  currentFilter = signal<PeriodFilter>('day');
+  quarterYear = signal<number>(Number(todayInMexico().slice(0, 4)));
+  quarterNumber = signal<number>(quarterOf(todayInMexico()));
+  /** Years offered by the quarter selector: from the accounting start to the current year. */
+  readonly quarterYears: number[] = (() => {
+    const first = Number(ACCOUNTING_START.slice(0, 4));
+    const last = Math.max(first, Number(todayInMexico().slice(0, 4)));
+    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  })();
+  readonly quarters = [
+    { n: 1, label: 'T1 (Ene–Mar)' }, { n: 2, label: 'T2 (Abr–Jun)' },
+    { n: 3, label: 'T3 (Jul–Sep)' }, { n: 4, label: 'T4 (Oct–Dic)' }
+  ];
+  loadError = signal<string>('');
   customStartDate = signal<string>('');
   customEndDate = signal<string>('');
   activeTab = signal<'ingresos' | 'gastos' | 'por-habitacion'>('ingresos');
@@ -46,14 +63,24 @@ export class DailyReportModalComponent implements OnInit {
   expandedIncomeGroups = signal<Set<string>>(new Set());
   expandedExpenseGroups = signal<Set<string>>(new Set());
 
-  // Saldo Real en Banco: histórico global, INDEPENDIENTE del filtro de fecha de la vista.
-  // Se carga una sola vez en ngOnInit y no se recalcula al cambiar de periodo.
-  globalBankBalance = signal<number>(0);
-  saldoBancarioReal = computed<number>(() => this.globalBankBalance());
+  // Whole history, loaded once. Balances are cumulative, so every period view is a pure
+  // function of these rows and changing the period never hits the network again.
+  private ledgerSource = signal<LedgerSource>({ bookings: [], expenses: [], capital: [] });
+  private movements = computed<Movement[]>(() => buildMovements(this.ledgerSource()));
 
-  // Capital total aportado por socios (hotel_capital_injections). Carga única.
-  // NO se calcula sumando gastos: es el monto inyectado, referencia para el card.
-  capitalInjectedTotal = signal<number>(0);
+  /** Selected period as an inclusive date range (null while a custom range is incomplete). */
+  periodRange = computed(() => periodRange(this.currentFilter(), todayInMexico(), {
+    customStart: this.customStartDate(),
+    customEnd: this.customEndDate(),
+    year: this.quarterYear(),
+    quarter: this.quarterNumber()
+  }));
+
+  /** Cumulative total balance + per-account flows. Ignores the list filters on purpose. */
+  cashSummary = computed<CashSummary | null>(() => {
+    const range = this.periodRange();
+    return range ? summarize(this.movements(), range) : null;
+  });
 
   // --- INTERCEPTORES DE FILTROS ---
   onIncomeRoomFilterChange(val: string) {
@@ -143,19 +170,22 @@ export class DailyReportModalComponent implements OnInit {
   }
 
   reportData = computed(() => {
-    return this.reportService.calculateDailyReport(
+    return this.reportService.calculateReportForRange(
       this.rawBookings(),
       this.rawExpenses(),
-      this.currentFilter(),
-      this.customStartDate(),
-      this.customEndDate(),
-      this.incomeBillingFilter(),
-      this.expensePaymentFilter(),
-      this.incomeRoomFilter(),
-      this.incomeStatusFilter(),
-      this.incomePaymentFilter(),
-      this.expenseConceptFilter(),
-      this.expenseCategoryFilter()
+      this.periodRange(),
+      {
+        billing: this.incomeBillingFilter(),
+        room: this.incomeRoomFilter(),
+        status: this.incomeStatusFilter(),
+        payment: this.incomePaymentFilter()
+      },
+      {
+        payment: this.expensePaymentFilter(),
+        concept: this.expenseConceptFilter(),
+        category: this.expenseCategoryFilter()
+      },
+      this.getPeriodLabel()
     );
   });
 
@@ -255,51 +285,34 @@ export class DailyReportModalComponent implements OnInit {
   ngOnInit() {
     if (this.bookingService.rooms().length === 0) this.bookingService.loadRooms();
     this.loadData();
-    this.loadFinancingContext();
   }
 
-  /**
-   * Carga única (independiente de currentFilter()): el saldo bancario histórico
-   * y el capital total aportado por socios. Quedan fijos aunque el usuario
-   * cambie a "Semana", "Mes" o "Año". Sólo loadData() reacciona a los filtros.
-   */
-  private async loadFinancingContext(): Promise<void> {
-    const [balance, capital] = await Promise.all([
-      this.reportService.getHistoricalGlobalBalance(),
-      this.reportService.getCapitalTotal(),
-    ]);
-    this.globalBankBalance.set(balance);
-    this.capitalInjectedTotal.set(capital);
-  }
-
+  /** Loads the whole history once (paginated). A failure shows an error instead of a wrong balance. */
   async loadData() {
     this.isLoading.set(true);
+    this.loadError.set('');
     try {
-      const dates = this.reportService.getPeriodDates(this.currentFilter(), this.customStartDate(), this.customEndDate());
-      const [bookings, expenses] = await Promise.all([
-        this.reportService.getRawBookingsForReport(dates.start, dates.end),
-        this.reportService.getRawExpensesForReport(dates.start, dates.end)
-      ]);
-      this.rawBookings.set(bookings);
-      this.rawExpenses.set(expenses);
+      const source = await this.reportService.loadLedgerSource();
+      this.ledgerSource.set(source);
+      this.rawBookings.set(source.bookings);
+      this.rawExpenses.set(source.expenses);
     } catch (error) {
       console.error('Error cargando datos financieros:', error);
+      this.loadError.set('No se pudo cargar el historial financiero completo. Los saldos no se muestran para evitar cifras incorrectas.');
+      this.ledgerSource.set({ bookings: [], expenses: [], capital: [] });
+      this.rawBookings.set([]);
+      this.rawExpenses.set([]);
     } finally {
       this.isLoading.set(false);
     }
   }
 
-  setFilter(f: 'day' | 'week' | 'month' | 'year' | 'custom') {
+  setFilter(f: PeriodFilter) {
     this.currentFilter.set(f);
     if (f !== 'custom') {
       this.customStartDate.set('');
       this.customEndDate.set('');
-      this.loadData();
     }
-  }
-
-  onCustomDateChange() {
-    if (this.customStartDate() && this.customEndDate()) this.loadData();
   }
 
   getNights(checkIn: string, checkOut: string): number {
@@ -313,10 +326,9 @@ export class DailyReportModalComponent implements OnInit {
   private getPeriodLabel(): string {
     const labels: Record<string, string> = { 'day': 'Día Actual', 'week': 'Semana Actual', 'month': 'Mes Actual', 'year': 'Año Actual' };
     if (this.currentFilter() === 'custom') {
-      const start = this.customStartDate() ? new Date(this.customStartDate()).toLocaleDateString() : '?';
-      const end = this.customEndDate() ? new Date(this.customEndDate()).toLocaleDateString() : '?';
-      return `${start} AL ${end}`;
+      return `${this.customStartDate() || '?'} AL ${this.customEndDate() || '?'}`;
     }
+    if (this.currentFilter() === 'quarter') return `T${this.quarterNumber()} ${this.quarterYear()}`;
     return labels[this.currentFilter()] || 'Periodo';
   }
 
