@@ -27,10 +27,10 @@ npm test
 `POST crud/v5/:model`. It turns a JSON request into a parameterized SQL statement for the model named in the URL,
 using the model definition stored in `crud_models`. This section describes the export only, not what is deployed.
 
-The export has a model allowlist (`Model Allowlist` node) that serves only twelve models: `hotel_guests`,
+The export has a model allowlist (`Model Allowlist` node) that serves only thirteen models: `hotel_guests`,
 `hotel_bookings`, `hotel_reviews`, `hotel_expenses`, `hotel_rooms`, `hotel_room_inspections`,
 `hotel_maintenance_tickets`, `hotel_assets`, `hotel_capital`, `hotel_booking_payments`,
-`hotel_cash_movements` and `hotel_audit_log` (the last is the read-only ADMIN audit log of migration H013: `SELECT`, `GETALL`, `GETONE` only; every tenant-scoped write also passes the verified actor to the database through `hotel_set_actor()`, so H013 must be applied BEFORE this version of `Build Query` is published; the two before it are the cash ledger of migration H010; both are insert-only through the gateway: their `crud_models`
+`hotel_cash_movements`, `hotel_audit_log` and `hotel_period_closes` (the last is the ADMIN-only period close history of migration H014: the database refuses closes and reopens from any other role; the second to last is the read-only ADMIN audit log of migration H013: `SELECT`, `GETALL`, `GETONE` only; every tenant-scoped write also passes the verified actor to the database through `hotel_set_actor()`, so H013 must be applied BEFORE this version of `Build Query` is published; the two before it are the cash ledger of migration H010; both are insert-only through the gateway: their `crud_models`
 rows allow only `SELECT`, `INSERT`, `GETALL` and `GETONE`, and the tenant always comes from the token). Any other model name is answered with `404` and
 code `MODEL_NOT_ALLOWED`.
 
@@ -68,7 +68,7 @@ Other behavior shared with v6 (pagination capped at 2000 rows, filter operators 
 | Aspect | v5 | v6 |
 | :--- | :--- | :--- |
 | Route | `crud/v5/:model` | `crud/v6/:model` |
-| Models | twelve hotel models (allowlist node) | any model in `crud_models` |
+| Models | thirteen hotel models (allowlist node) | any model in `crud_models` |
 | Tenant | `id_company` from the verified token | `x-tenant-id` header checked against `user_companies` |
 | Role | role in the token | membership role in the requested company |
 | `call_sp` | one whitelisted function | per-procedure `spConfigByModel` map with tenant and actor handling |

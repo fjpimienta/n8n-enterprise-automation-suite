@@ -96,7 +96,7 @@ BEGIN
     IF n <> 14 THEN RAISE EXCEPTION 'ABORT: crud_models does not have the 14 expected columns (found %). Nothing was changed.', n; END IF;
     -- no foreign trigger on the audited tables (ours are named trg_hotel_audit)
     SELECT count(*) INTO n FROM pg_trigger WHERE tgrelid IN ('public.hotel_bookings'::regclass, 'public.hotel_expenses'::regclass, 'public.hotel_booking_payments'::regclass, 'public.hotel_cash_movements'::regclass)
-       AND NOT tgisinternal AND tgname <> 'trg_hotel_audit';
+       AND NOT tgisinternal AND tgname NOT IN ('trg_hotel_audit', 'trg_hotel_period_guard');
     IF n <> 0 THEN RAISE EXCEPTION 'ABORT: % unexpected trigger(s) on the audited tables. Review them first. Nothing was changed.', n; END IF;
 
     t_log := to_regclass('public.hotel_audit_log') IS NOT NULL;
