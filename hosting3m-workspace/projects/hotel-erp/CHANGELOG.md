@@ -8,6 +8,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ### Añadido
 
+* Pantalla «Bitácora» (`/dashboard/bitacora`, solo ADMIN, solo lectura): quién cambió qué y cuándo en cobros, caja, gastos y campos de pago de reservas, con valor anterior y nuevo; filtros por tabla, fecha (día de CDMX), reserva y usuario. Requiere la propuesta H013 en base de datos y n8n; mientras no esté, la pantalla avisa que no está habilitada. Si la respuesta mezcla empresas, no muestra nada.
 * Panel de operación rediseñado (solo interfaz "next", sin cambios de backend): las tarjetas de indicadores son los filtros (Disponibles por defecto, se recuerda el último por usuario y empresa), panel único "Para hoy" (salidas, llegadas y limpieza por urgencia, arriba de las habitaciones en móvil), mosaico denso o lista y acciones directas (check-in, check-out, marcar limpia, reportar).
 * Nueva interfaz de operación ("next"): panel con KPIs, Room Rack compacto, navegación móvil y tema `theme-hotel` (claro y oscuro). Solo disponible en la configuración "demo"; la compilación de producción sigue mostrando la interfaz actual.
 * Configuración de compilación "demo" con datos sintéticos, sin conexión a servicios reales.

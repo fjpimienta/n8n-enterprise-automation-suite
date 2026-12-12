@@ -17,7 +17,8 @@ const NAV: NavGroup[] = [
     { label: 'Inventario', route: '/dashboard/inventario', icon: 'box', adminOnly: true }
   ] },
   { title: 'Finanzas', links: [
-    { label: 'Caja y gastos', route: '/dashboard/finanzas', icon: 'wallet', adminOnly: true }
+    { label: 'Caja y gastos', route: '/dashboard/finanzas', icon: 'wallet', adminOnly: true },
+    { label: 'Bitácora', route: '/dashboard/bitacora', icon: 'list', adminOnly: true }
   ] }
 ];
 
@@ -36,7 +37,8 @@ const TITLES: Record<string, string> = {
   '/dashboard/huespedes': 'Huéspedes',
   '/dashboard/personal': 'Personal',
   '/dashboard/inventario': 'Inventario',
-  '/dashboard/finanzas': 'Caja y gastos'
+  '/dashboard/finanzas': 'Caja y gastos',
+  '/dashboard/bitacora': 'Bitácora de auditoría'
 };
 
 export function pageTitle(url: string): string {

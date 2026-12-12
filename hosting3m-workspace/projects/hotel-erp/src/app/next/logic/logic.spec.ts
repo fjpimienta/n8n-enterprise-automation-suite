@@ -133,6 +133,8 @@ describe('nav', () => {
     const labels = (admin: boolean) => buildNav(admin).flatMap(g => g.links.map(l => l.label));
     expect(labels(false)).toEqual(['Panel', 'Limpieza', 'Mantenimiento', 'Reservas', 'Huéspedes']);
     expect(labels(true)).toContain('Caja y gastos');
+    expect(labels(true)).toContain('Bitácora');
+    expect(labels(false)).not.toContain('Bitácora');
     expect(buildNav(false).map(g => g.title)).toEqual(['Operaciones', 'Administración']);
   });
   it('titles pages', () => {

@@ -54,7 +54,8 @@ export class SidebarComponent {
     {
       title: 'FINANZAS',
       items: [
-        { label: 'Caja y Gastos', route: '/dashboard/finanzas', icon: 'wallet', requiredRole: 'ADMIN' }
+        { label: 'Caja y Gastos', route: '/dashboard/finanzas', icon: 'wallet', requiredRole: 'ADMIN' },
+        { label: 'Bitácora', route: '/dashboard/bitacora', icon: 'file-text', requiredRole: 'ADMIN' }
       ]
     }
   ];
