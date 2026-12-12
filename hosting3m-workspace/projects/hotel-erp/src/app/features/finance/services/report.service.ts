@@ -47,7 +47,8 @@ export class ReportService {
    * shape the tables and the period cards; balances never use them (see
    * `summarize` in cash-ledger.ts).
    *
-   * - paid_in: collected amounts (amount_paid rules), not total_amount.
+   * - paid_in: collected amounts (amount_paid rules), not total_amount. Bookings dated
+   *   after `today` are excluded and reported in future_advances_* instead.
    * - pending: partial = total - amount_paid, pending in full.
    * - operating_expenses: OPEX only. CAPEX and tanda payments are excluded.
    * - balance (Utilidad Operativa) = paid_in - operating_expenses.
@@ -58,7 +59,8 @@ export class ReportService {
     range: DateRange | null,
     income: IncomeFilters = ALL_INCOME_FILTERS,
     expense: ExpenseFilters = ALL_EXPENSE_FILTERS,
-    periodLabel = 'Periodo'
+    periodLabel = 'Periodo',
+    today: string = todayInMexico()
   ) {
     const filteredBookings = bookings.filter((b: any) => {
       if (!inRange(bookingDay(b.check_in), range)) return false;
@@ -102,18 +104,23 @@ export class ReportService {
       capex_expenses: 0,        // investments, shown apart
       financing_expenses: 0,    // tanda payments (non-operating)
       balance: 0,               // Utilidad Operativa = paid_in - operating_expenses
+      future_advances_amount: 0, // collected for bookings dated after today (not income yet)
+      future_advances_count: 0,
       transactions: filteredBookings,
       expenseTransactions: filteredExpenses,
       periodLabel
     };
 
     let paidInCents = 0, pendingCents = 0, totalCents = 0, opCents = 0, capexCents = 0, tandaCents = 0;
+    let advanceCents = 0, advanceCount = 0;
     const toCents = (n: number) => Math.round(n * 100);
 
     filteredBookings.forEach((b: any) => {
       if (b.status === 'cancelled') return; // cancellations never count
       b.payment_status = String(b.payment_status || '').trim().toLowerCase();
-      paidInCents += toCents(bookingCollected(b));
+      const collected = toCents(bookingCollected(b));
+      if (collected > 0 && bookingDay(b.check_in) > today) { advanceCents += collected; advanceCount++; }
+      else paidInCents += collected;
       pendingCents += toCents(bookingPending(b));
     });
 
@@ -132,6 +139,8 @@ export class ReportService {
     stats.capex_expenses = capexCents / 100;
     stats.financing_expenses = tandaCents / 100;
     stats.balance = (paidInCents - opCents) / 100;
+    stats.future_advances_amount = advanceCents / 100;
+    stats.future_advances_count = advanceCount;
     return stats;
   }
 

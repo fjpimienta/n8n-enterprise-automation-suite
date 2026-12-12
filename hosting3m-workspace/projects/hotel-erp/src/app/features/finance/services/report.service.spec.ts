@@ -92,6 +92,25 @@ describe('ReportService', () => {
       expect(r.balance).toBe(1100);          // 1300 - 200
     });
 
+    it('excludes future-dated collections from paid_in and reports them apart', () => {
+      const year = { start: '2026-01-01', end: '2026-12-31' };
+      const rows = [
+        { id: 1, check_in: '2026-12-10T15:00:00.000Z', payment_status: 'paid', amount_paid: 500, total_amount: 500 },
+        { id: 2, check_in: '2026-12-18T15:00:00.000Z', payment_status: 'paid', amount_paid: 0, total_amount: 800 },
+        { id: 3, check_in: '2026-12-19T15:00:00.000Z', payment_status: 'partial', amount_paid: 300, total_amount: 900 },
+        { id: 4, check_in: '2026-12-19T15:00:00.000Z', payment_status: 'paid', status: 'cancelled', amount_paid: 700, total_amount: 700 },
+      ];
+      const r = service.calculateReportForRange(rows, [], year, undefined, undefined, 'Año', '2026-12-11');
+      expect(r.paid_in).toBe(500);
+      expect(r.balance).toBe(500);
+      expect(r.future_advances_amount).toBe(1100);
+      expect(r.future_advances_count).toBe(2);
+      // a period that ends today is unchanged
+      const untilToday = service.calculateReportForRange(rows, [], { start: '2026-01-01', end: '2026-12-11' }, undefined, undefined, 'x', '2026-12-11');
+      expect(untilToday.paid_in).toBe(500);
+      expect(untilToday.future_advances_count).toBe(0);
+    });
+
     it('returns empty results for an incomplete custom range', () => {
       const r = service.calculateReportForRange(bookings, expenses, null);
       expect(r.transactions).toEqual([]);
