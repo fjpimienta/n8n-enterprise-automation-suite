@@ -14,7 +14,7 @@ Files: `H014_period_close.sql`, `H014_rollback.sql`, `H014_state_check.sql`, `H0
 | Cloudflare | WAF rule for `crud/v5/` must list the thirteenth model, `hotel_period_closes` |
 | Frontend | None in this proposal (a close/reopen screen is a later PR). Closing is done with the SQL of section 3 |
 
-Rules enforced by the database, for every client including psql: a row dated on or before the closed-through date of ITS company cannot be inserted, changed, moved into that range or deleted (error `PERIOD_CLOSED`); only the ADMIN role can close or reopen; a close moves forward to the last day of a COMPLETED month (Mexico City); a reopen moves backward (or to NULL) and needs a reason of at least 5 characters; every close and reopen is written to `hotel_audit_log` as `PERIOD_CLOSE` / `PERIOD_REOPEN` with old and new date, reason and actor. `hotel_bookings` payment fields are NOT frozen (late collections update `amount_paid` of old bookings); the drift view keeps reporting differences.
+Rules enforced by the database, for every client including psql: a row dated on or before the closed-through date of ITS company cannot be inserted, changed, moved into that range or deleted (error `PERIOD_CLOSED`); only the ADMIN role can close or reopen; a close moves forward to the last day of a COMPLETED month (Mexico City); a reopen moves backward (or to NULL) and needs a reason of at least 5 characters; every close and reopen is written to `hotel_audit_log` as `PERIOD_CLOSE` / `PERIOD_REOPEN` with old and new date, reason and actor. Dates are compared as calendar days (`expense_date` is a `timestamp without time zone`, nullable in production, default `now()`), so `2026-10-31 23:59` is inside a period closed through 2026-10-31. A row with a NULL date can not be placed in any period: once a company has a closed period it can not be inserted, changed or deleted (`PERIOD_DATE_REQUIRED`), and a date can not be set to NULL. Production check on 2026-12-12 (owner-reported): 799 expenses, all company 1, 0 NULL dates, range 2026-02-01 to 2026-12-11. `hotel_bookings` payment fields are NOT frozen (late collections update `amount_paid` of old bookings); the drift view keeps reporting differences.
 
 ## 2. Order (do not reorder)
 
@@ -22,7 +22,7 @@ Rules enforced by the database, for every client including psql: a row dated on 
 **Clock rule:** do not apply within a minute of :00, :15, :30 or :45.
 
 0. **Backup:** `pg_dump` outside the repo (`chmod 600`).
-1. **State check:** `psql -X -v ON_ERROR_STOP=1 -v expect=before -f H014_state_check.sql` → `before`. Also `H013_state_check.sql -v expect=applied`.
+1. **State check (use `expect=before` now; `expect=applied` only after step 4):** `psql -X -v ON_ERROR_STOP=1 -v expect=before -f H014_state_check.sql`. Read the GUARDED COLUMNS section: `rows_with_null_date` must be 0 for all three tables (or you decide what to do with those rows before closing); PREREQUISITES must show H013 objects as `t` → `before`. Also `H013_state_check.sql -v expect=applied`.
 2. **Dry run:** `psql -X -v ON_ERROR_STOP=1 -f H014_period_close.sql`.
 3. **Rehearsal** on a restored copy: `-v rehearse=true`, then `-v apply=true`, then the first-close step of section 3 on that copy, and try one write dated October (must fail with `PERIOD_CLOSED`) and one dated November (must work).
 4. **Apply on production:** `-v apply=true`; state check `-v expect=applied`. No period is closed yet: nothing changes for users.

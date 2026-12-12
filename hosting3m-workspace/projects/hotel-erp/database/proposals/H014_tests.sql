@@ -20,7 +20,7 @@ INSERT INTO companys (id_company, company_name) VALUES (1, 'Hotel'), (2, 'Other'
 CREATE TABLE hotel_bookings (id serial PRIMARY KEY, id_company integer NOT NULL, status varchar, payment_status varchar, total_amount numeric, amount_paid numeric DEFAULT 0,
                              payment_method varchar, check_in timestamptz NOT NULL, created_at timestamp DEFAULT now());
 CREATE TABLE hotel_expenses (id serial PRIMARY KEY, id_company integer NOT NULL, description varchar, amount numeric NOT NULL, category varchar, payment_method varchar,
-                             expense_date timestamp NOT NULL, status varchar NOT NULL DEFAULT 'APPROVED', expense_type varchar);
+                             expense_date timestamp DEFAULT now(), status varchar NOT NULL DEFAULT 'APPROVED', expense_type varchar);  -- like production: nullable, default now()
 CREATE TABLE crud_models (id serial PRIMARY KEY, model_name text, table_name text, primary_key text, allowed_fields jsonb, default_filter text, created_at timestamp DEFAULT now(),
                           schema_json jsonb, allowed_ops text[], hooks jsonb, allowed_roles_select text, allowed_roles_insert text, allowed_roles_update text, allowed_roles_delete text,
                           joins jsonb, is_global boolean, sp_requires_tenant boolean);
@@ -40,6 +40,19 @@ DO $$ BEGIN
 END $$;
 \ir H013_hotel_audit_log.sql
 \set apply false
+
+-- T-2b: a date column that is not a date/timestamp still aborts (fail-closed)
+SAVEPOINT s_badtype;
+ALTER TABLE hotel_expenses ALTER COLUMN expense_date TYPE text USING expense_date::text;
+\set ON_ERROR_STOP off
+\ir H014_period_close.sql
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT s_badtype;
+DO $$ BEGIN
+    IF to_regclass('public.hotel_period_closes') IS NOT NULL THEN RAISE EXCEPTION 'FAIL T-2b: H014 created objects with a text date column'; END IF;
+    IF (SELECT data_type FROM information_schema.columns WHERE table_name = 'hotel_expenses' AND column_name = 'expense_date') <> 'timestamp without time zone' THEN RAISE EXCEPTION 'FAIL T-2b: test setup not restored'; END IF;
+    RAISE NOTICE 'PASS T-2b: H014 refuses a non-date expense_date (see the ABORT above)';
+END $$;
 
 -- T-3: dry run, rehearsal, apply, idempotent
 \ir H014_period_close.sql
@@ -68,6 +81,7 @@ SELECT set_config('hotel.actor_email', 'admin@example.test', true), set_config('
 INSERT INTO hotel_booking_payments (id_company, booking_id, paid_at, amount, method) VALUES (1, 1, '2026-10-15', 100, 'cash'), (1, 1, '2026-11-05', 50, 'cash');
 INSERT INTO hotel_expenses (id_company, description, amount, expense_date) VALUES (1, 'Oct expense', 10, '2026-10-20 10:00'), (1, 'Nov expense', 20, '2026-11-20 10:00');
 INSERT INTO hotel_cash_movements (id_company, movement_date, type, account, amount, note) VALUES (1, '2026-10-31', 'ADJUSTMENT', 'CASH', 5, 'n');
+INSERT INTO hotel_expenses (id_company, description, amount, expense_date) VALUES (1, 'No date', 3, NULL);   -- allowed while nothing is closed
 UPDATE hotel_cash_movements SET note = 'x' WHERE false;
 DO $$ BEGIN PERFORM set_config('hotel.actor_company', '2', true); END $$;
 INSERT INTO hotel_booking_payments (id_company, booking_id, paid_at, amount, method) VALUES (2, 2, '2026-10-12', 70, 'cash');
@@ -128,6 +142,21 @@ DO $$ DECLARE i int := 0; BEGIN
     INSERT INTO hotel_booking_payments (id_company, booking_id, paid_at, amount, method) VALUES (2, 2, '2026-10-20', 9, 'cash');
     PERFORM set_config('hotel.actor_company', '1', true);
     RAISE NOTICE 'PASS T-7: % writes into the closed period refused; November and company 2 still writable', i;
+END $$;
+
+-- T-7b: the cut-off day is closed to the last minute; the next day is open; a NULL date is refused while a period is closed
+DO $$ BEGIN
+    BEGIN INSERT INTO hotel_expenses (id_company, description, amount, expense_date) VALUES (1, 'edge', 1, '2026-10-31 23:59:59.999'); RAISE EXCEPTION 'FAIL T-7b: 23:59:59.999 of the cut-off day accepted'; EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
+    INSERT INTO hotel_expenses (id_company, description, amount, expense_date) VALUES (1, 'next day', 1, '2026-11-01 00:00:00');
+    BEGIN INSERT INTO hotel_expenses (id_company, description, amount, expense_date) VALUES (1, 'nodate', 1, NULL); RAISE EXCEPTION 'FAIL T-7b: NULL date accepted while closed'; EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
+    BEGIN UPDATE hotel_expenses SET amount = 4 WHERE description = 'No date'; RAISE EXCEPTION 'FAIL T-7b: update of a NULL-dated row accepted while closed'; EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
+    BEGIN DELETE FROM hotel_expenses WHERE description = 'No date'; RAISE EXCEPTION 'FAIL T-7b: delete of a NULL-dated row accepted while closed'; EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
+    BEGIN UPDATE hotel_expenses SET expense_date = NULL WHERE description = 'Nov expense'; RAISE EXCEPTION 'FAIL T-7b: setting a date to NULL accepted while closed'; EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
+    -- company 2 has no closed period: a NULL date is still fine there
+    PERFORM set_config('hotel.actor_company', '2', true);
+    INSERT INTO hotel_expenses (id_company, description, amount, expense_date) VALUES (2, 'c2 no date', 1, NULL);
+    PERFORM set_config('hotel.actor_company', '1', true);
+    RAISE NOTICE 'PASS T-7b: 2026-10-31 23:59:59.999 is closed, 2026-11-01 00:00 is open, NULL dates are refused while closed (company 2 unaffected)';
 END $$;
 
 -- T-8: reopen needs ADMIN and a reason, moves backward, is logged with old and new value, and unlocks the period
