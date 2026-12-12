@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Demo variant of index.html: the `demo` build configuration uses this file (angular.json `index`). Only the product name differs. -->
+<html lang="en" data-beasties-container>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Hotel ERP</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta name="theme-color" content="#206bc4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Hotel ERP">
+
+  <link rel="manifest" href="/manifest.webmanifest">
+
+  <link rel="apple-touch-icon" href="/assets/images/icon-192x192.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="/assets/images/icon-192x192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/icon-192x192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="/assets/images/icon-192x192.png">
+
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/css/tabler.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>:root{--tblr-body-bg:#f8fafc;--tblr-body-color:#1e293b;--tblr-card-bg:#ffffff;--tblr-border-color:#e2e8f0;--tblr-sidebar-bg:#0f172a;--tblr-header-bg:#ffffff}body{background-color:var(--tblr-body-bg);color:var(--tblr-body-color);transition:background-color .3s ease,color .3s ease}</style><link rel="stylesheet" href="styles.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="styles.css"></noscript></head>
+
+<body>
+  <app-root></app-root>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        // Usamos la ruta absoluta '/sw.js'
+        // Esto funcionará correctamente una vez que el archivo esté en la raíz
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('PWA Service Worker registrado:', reg.scope))
+          .catch(err => console.error('PWA Service Worker falló:', err));
+      });
+    }
+  </script>
+<link rel="modulepreload" href="chunk-AKP2VPKK.js"><link rel="modulepreload" href="chunk-KB2X3ABY.js"><script src="polyfills.js" type="module"></script><script src="main.js" type="module"></script></body>
+
+</html>
