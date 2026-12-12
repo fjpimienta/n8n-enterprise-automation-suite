@@ -79,7 +79,7 @@ export class DailyReportModalComponent implements OnInit {
   /** Cumulative total balance + per-account flows. Ignores the list filters on purpose. */
   cashSummary = computed<CashSummary | null>(() => {
     const range = this.periodRange();
-    return range ? summarize(this.movements(), range) : null;
+    return range ? summarize(this.movements(), range, todayInMexico()) : null;
   });
 
   // --- INTERCEPTORES DE FILTROS ---
@@ -397,6 +397,9 @@ export class DailyReportModalComponent implements OnInit {
       footerText: [
         `Ingresos Cobrados: $${stats.paid_in.toFixed(2)}`,
         `Ingresos Pendientes: $${stats.pending.toFixed(2)}`,
+        ...(stats.future_advances_count > 0
+          ? [`Anticipos de reservas futuras (no incluidos): $${stats.future_advances_amount.toFixed(2)} (${stats.future_advances_count})`]
+          : []),
         `Gastos Operativos: $${stats.operating_expenses.toFixed(2)}`,
         `Amortización Tanda (financiamiento): $${stats.financing_expenses.toFixed(2)}`,
         `==================================`,

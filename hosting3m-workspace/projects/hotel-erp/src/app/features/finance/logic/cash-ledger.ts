@@ -322,10 +322,21 @@ export interface CashSummary {
   otherCapital: number;
   /** Movements whose payment method is unknown (they are in the total). */
   unmappedCount: number;
+  /**
+   * Income collected for bookings dated after today. It is NOT in the balance, the
+   * operating result or the flows; it is reported apart. Only the part inside the period.
+   */
+  futureAdvances: { amount: number; count: number };
 }
 
-export function summarize(movements: Movement[], range: DateRange): CashSummary {
+/**
+ * @param today Mexico City date. Income dated after it is excluded everywhere (balance,
+ *   opening included) and reported in `futureAdvances`, so periods that end today or
+ *   earlier are unaffected and closing(period) still equals opening(next period).
+ */
+export function summarize(movements: Movement[], range: DateRange, today: string = todayInMexico()): CashSummary {
   let opening = 0, inside = 0, op = 0, capex = 0, cobrado = 0, pagado = 0, other = 0, unmapped = 0;
+  let advances = 0, advancesCount = 0;
   const f: Record<Account, { i: number; o: number }> = {
     CASH: { i: 0, o: 0 }, BANK: { i: 0, o: 0 }, UNMAPPED: { i: 0, o: 0 }
   };
@@ -333,6 +344,11 @@ export function summarize(movements: Movement[], range: DateRange): CashSummary 
   for (const m of movements) {
     if (m.date < ACCOUNTING_START) continue;
     const c = cents(m.amount);
+
+    if (m.cls === 'INGRESO' && m.date > today) {
+      if (m.date >= range.start && m.date <= range.end) { advances += c; advancesCount++; }
+      continue;
+    }
 
     if (m.date <= range.end) {
       if (m.cls === 'TANDA_COBRO') cobrado += c;
@@ -364,6 +380,7 @@ export function summarize(movements: Movement[], range: DateRange): CashSummary 
     capex: capex / 100,
     tanda: { cobrado: cobrado / 100, pagado: pagado / 100, neto: (cobrado - pagado) / 100 },
     otherCapital: other / 100,
-    unmappedCount: unmapped
+    unmappedCount: unmapped,
+    futureAdvances: { amount: advances / 100, count: advancesCount }
   };
 }
