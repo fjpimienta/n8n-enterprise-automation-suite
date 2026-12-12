@@ -327,6 +327,14 @@
               Los saldos por cuenta no se muestran: los retiros y depósitos entre banco y efectivo aún no se registran
               (Fase 2). El saldo total sí es acumulado y cuadra entre periodos: el saldo final de uno es el saldo inicial del siguiente.
             </div>
+            @if (cs.futureAdvances.count > 0) {
+            <div class="alert alert-info mt-2 mb-0 py-2" role="alert">
+              <strong>Anticipos de reservas futuras:</strong>
+              ${{ cs.futureAdvances.amount | number:'1.2-2' }} · {{ cs.futureAdvances.count }}
+              {{ cs.futureAdvances.count === 1 ? 'reserva' : 'reservas' }}.
+              Cobrado por reservas con fecha posterior a hoy; no está en el saldo, la utilidad ni los flujos.
+            </div>
+            }
             @if (cs.unmappedCount > 0) {
             <div class="alert alert-warning mt-2 mb-0 py-2" role="alert">
               {{ cs.unmappedCount }} movimiento(s) con método de pago desconocido están incluidos en el total pero no en Efectivo ni Banco.
@@ -468,7 +476,7 @@
                   <i class="ti ti-receipt-2 me-1"></i> Total Ingresos (excl. cancelados)
                 </td>
                 <td class="text-end fw-bold text-success font-monospace fs-5 py-2">
-                  ${{ (reportData().paid_in + reportData().pending) | number:'1.2-2' }}
+                  ${{ (reportData().paid_in + reportData().pending + reportData().future_advances_amount) | number:'1.2-2' }}
                 </td>
               </tr>
             </tfoot>

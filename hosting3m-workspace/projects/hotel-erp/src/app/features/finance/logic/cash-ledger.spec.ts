@@ -274,3 +274,88 @@ describe('booking day (timezone)', () => {
     expect(bookingDay('nope')).toBe('');
   });
 });
+
+describe('future-dated income (check-in after today)', () => {
+  const TODAY = '2026-12-11';
+  const base = (): Movement[] => [
+    mov('2026-02-01', 'INGRESO', 'CASH', 1000),
+    mov('2026-03-01', 'OPEX', 'CASH', -200),
+    mov('2026-12-11', 'INGRESO', 'BANK', 500),
+  ];
+  const future = (): Movement[] => [
+    mov('2026-12-18', 'INGRESO', 'BANK', 800, 'b-paid'),
+    mov('2026-12-19', 'INGRESO', 'CASH', 300, 'b-partial'),
+  ];
+  const year = periodRange('year', TODAY)!;
+
+  it('excludes future income from balance, operating result and flows, and reports it apart', () => {
+    const s = summarize([...base(), ...future()], year, TODAY);
+    expect(s.closing).toBe(1300);
+    expect(s.operatingResult).toBe(1300);
+    expect(s.flows.BANK.inflow).toBe(500);
+    expect(s.flows.CASH.inflow).toBe(1000);
+    expect(s.futureAdvances).toEqual({ amount: 1100, count: 2 });
+  });
+
+  it('Año equals Personalizado 01/01..today once future income is excluded', () => {
+    const all = [...base(), ...future()];
+    const a = summarize(all, year, TODAY);
+    const c = summarize(all, periodRange('custom', TODAY, { customStart: '2026-01-01', customEnd: TODAY })!, TODAY);
+    expect(a.closing).toBe(c.closing);
+    expect(a.operatingResult).toBe(c.operatingResult);
+  });
+
+  it('a period that ends today is unchanged by the presence of future bookings', () => {
+    const range = periodRange('month', TODAY)!;
+    const todayEnd = { start: range.start, end: TODAY };
+    const without = summarize(base(), todayEnd, TODAY);
+    const withFuture = summarize([...base(), ...future()], todayEnd, TODAY);
+    expect({ ...withFuture, futureAdvances: undefined }).toEqual({ ...without, futureAdvances: undefined });
+    expect(withFuture.futureAdvances).toEqual({ amount: 0, count: 0 });
+  });
+
+  it('income on today itself still counts', () => {
+    const s = summarize([mov(TODAY, 'INGRESO', 'CASH', 100)], periodRange('day', TODAY)!, TODAY);
+    expect(s.closing).toBe(100);
+    expect(s.futureAdvances.count).toBe(0);
+  });
+
+  it('only counts future income that falls inside the period', () => {
+    const dec = summarize(future(), periodRange('month', TODAY)!, TODAY);
+    expect(dec.futureAdvances.count).toBe(2);
+    const day = summarize(future(), periodRange('day', TODAY)!, TODAY);
+    expect(day.futureAdvances).toEqual({ amount: 0, count: 0 });
+  });
+
+  it('does not exclude future expenses or other classes', () => {
+    const s = summarize([mov('2026-12-20', 'OPEX', 'CASH', -50)], year, TODAY);
+    expect(s.closing).toBe(-50);
+  });
+
+  it('keeps closing = next opening across periods around today', () => {
+    const all = [...base(), ...future()];
+    const wk = summarize(all, periodRange('week', TODAY)!, TODAY);            // Dec 6..12
+    const nextWk = summarize(all, periodRange('week', '2026-12-13')!, TODAY); // Dec 13..19 (has future income)
+    const nextNext = summarize(all, periodRange('week', '2026-12-20')!, TODAY);
+    expect(nextWk.opening).toBeCloseTo(wk.closing, 2);
+    expect(nextWk.closing).toBe(nextWk.opening);       // future income never moves the balance
+    expect(nextNext.opening).toBeCloseTo(nextWk.closing, 2);
+    // quarters and years
+    const q4 = summarize(all, periodRange('quarter', TODAY, { year: 2026, quarter: 4 })!, TODAY);
+    const q1next = summarize(all, periodRange('quarter', TODAY, { year: 2027, quarter: 1 })!, TODAY);
+    expect(q1next.opening).toBeCloseTo(q4.closing, 2);
+  });
+
+  it('builds future paid / partial / cancelled bookings with the collection rule', () => {
+    const bookings = [
+      { id: 1, payment_status: 'paid', amount_paid: 0, total_amount: 800, payment_method: 'transfer', check_in: '2026-12-18T15:00:00.000Z' },
+      { id: 2, payment_status: 'partial', amount_paid: 300, total_amount: 900, payment_method: 'cash', check_in: '2026-12-19T15:00:00.000Z' },
+      { id: 3, payment_status: 'paid', status: 'cancelled', amount_paid: 700, total_amount: 700, payment_method: 'cash', check_in: '2026-12-19T15:00:00.000Z' },
+      { id: 4, payment_status: 'pending', amount_paid: 0, total_amount: 650, payment_method: null, check_in: '2026-12-20T15:00:00.000Z' },
+    ];
+    const s = summarize(buildMovements({ bookings, expenses: [], capital: [] }), year, TODAY);
+    expect(s.futureAdvances).toEqual({ amount: 1100, count: 2 }); // 800 + 300; cancelled and pending out
+    expect(s.closing).toBe(0);
+    expect(s.operatingResult).toBe(0);
+  });
+});
