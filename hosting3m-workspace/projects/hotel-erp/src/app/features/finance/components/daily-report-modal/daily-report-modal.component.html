@@ -328,12 +328,12 @@
               (Fase 2). El saldo total sí es acumulado y cuadra entre periodos: el saldo final de uno es el saldo inicial del siguiente.
             </div>
             @if (cs.futureAdvances.count > 0) {
+            @if (cs.futureAdvances.amount > 0) {
             <div class="alert alert-info mt-2 mb-0 py-2" role="alert">
-              <strong>Anticipos de reservas futuras:</strong>
-              ${{ cs.futureAdvances.amount | number:'1.2-2' }} · {{ cs.futureAdvances.count }}
-              {{ cs.futureAdvances.count === 1 ? 'reserva' : 'reservas' }}.
-              Cobrado por reservas con fecha posterior a hoy; no está en el saldo, la utilidad ni los flujos.
+              Incluye ${{ cs.futureAdvances.amount | number:'1.2-2' }} de anticipos de reservas futuras
+              ({{ cs.futureAdvances.count }} {{ cs.futureAdvances.count === 1 ? 'reserva' : 'reservas' }}).
             </div>
+            }
             }
             @if (cs.unmappedCount > 0) {
             <div class="alert alert-warning mt-2 mb-0 py-2" role="alert">
@@ -476,7 +476,7 @@
                   <i class="ti ti-receipt-2 me-1"></i> Total Ingresos (excl. cancelados)
                 </td>
                 <td class="text-end fw-bold text-success font-monospace fs-5 py-2">
-                  ${{ (reportData().paid_in + reportData().pending + reportData().future_advances_amount) | number:'1.2-2' }}
+                  ${{ (reportData().paid_in + reportData().pending) | number:'1.2-2' }}
                 </td>
               </tr>
             </tfoot>
