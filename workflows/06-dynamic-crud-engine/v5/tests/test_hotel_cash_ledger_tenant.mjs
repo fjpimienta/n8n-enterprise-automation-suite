@@ -24,6 +24,10 @@ const MODELS = {
 
 const db = new PGlite();
 await db.exec(`
+CREATE FUNCTION hotel_set_actor(p_email text, p_role text, p_company integer) RETURNS integer LANGUAGE plpgsql AS $f$ BEGIN
+  IF p_email IS NULL OR length(btrim(p_email)) = 0 THEN RAISE EXCEPTION 'actor'; END IF;
+  PERFORM set_config('hotel.actor_email', p_email, true), set_config('hotel.actor_role', p_role, true), set_config('hotel.actor_company', p_company::text, true);
+  RETURN p_company; END $f$;
 CREATE TABLE hotel_booking_payments (id serial PRIMARY KEY, id_company int NOT NULL, booking_id int NOT NULL, paid_at date NOT NULL, amount numeric NOT NULL, method text NOT NULL,
   date_source text NOT NULL DEFAULT 'RECORDED', created_by int, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE hotel_cash_movements (id serial PRIMARY KEY, id_company int NOT NULL, movement_date date NOT NULL, type text NOT NULL, account text, amount numeric NOT NULL,
@@ -35,7 +39,7 @@ INSERT INTO hotel_cash_movements (id_company, movement_date, type, amount) VALUE
 const build = (model, op, body, tenant) => {
   const m = MODELS[model];
   const cfg = { table_name: m.table, model_name: model, operation: op, primary_key: 'id', allowed_fields: m.fields, default_filter: null, joins: [] };
-  return run(code('Build Query'), { 'Security Validation': node(cfg), WebhookCRUD: node({ body, headers: {} }), 'Extract Auth Context': node({ user: { role: 'ADMIN' }, id_company: tenant }) });
+  return run(code('Build Query'), { 'Security Validation': node(cfg), WebhookCRUD: node({ body, headers: {} }), 'Extract Auth Context': node({ user: { role: 'ADMIN' }, actor: 'tester@example.test', id_company: tenant }) });
 };
 const exec = async (q) => (await db.query(q.query, q.values)).rows;
 
@@ -85,6 +89,19 @@ ok(sv('hotel_cash_movements', 'update', 'ADMIN').error === true && sv('hotel_cas
 ok(sv('hotel_booking_payments', 'insert', 'EDITOR').error === false, 'payments: EDITOR can register a payment');
 ok(sv('hotel_cash_movements', 'insert', 'EDITOR').code === 'SECURITY_VALIDATION', 'movements: only ADMIN can register a transfer');
 ok(sv('hotel_cash_movements', 'getall', 'CUSTOMER').error === true && sv('hotel_booking_payments', 'getall', 'CUSTOMER').error === true, 'CUSTOMER cannot read either model');
+
+console.log('== audit actor (H013): hotel_set_actor wraps the tenant value of every write');
+{
+  const q = build('hotel_booking_payments', 'insert', { booking_id: 10, paid_at: '2026-03-03', amount: 5, method: 'cash', id_company: 2 }, 1);
+  ok(/hotel_set_actor\(\$\d+, \$\d+, \$\d+\)/.test(q.query) && q.values.slice(-2).join('|') === 'tester@example.test|ADMIN', 'insert: tenant value wrapped, actor and role appended');
+  await exec(q);
+  const other = await exec(build('hotel_booking_payments', 'getall', {}, 2));
+  ok(other.length === 1 && Number(other[0].amount) === 999, 'insert lands in the token company: company 2 is untouched (client id_company=2 discarded)');
+  const g = build('hotel_booking_payments', 'getall', {}, 1);
+  ok(!/hotel_set_actor/.test(g.query), 'reads are not wrapped');
+  const noActor = () => run(code('Build Query'), { 'Security Validation': node({ table_name: 'hotel_booking_payments', model_name: 'hotel_booking_payments', operation: 'insert', primary_key: 'id', allowed_fields: MODELS.hotel_booking_payments.fields, joins: [] }), WebhookCRUD: node({ body: { booking_id: 10, paid_at: '2026-03-03', amount: 5, method: 'cash' }, headers: {} }), 'Extract Auth Context': node({ user: { role: 'ADMIN' }, id_company: 1 }) });
+  ok(throws(noActor), 'a write without an actor in the token is refused (fail-closed)');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
