@@ -378,6 +378,31 @@ export interface LedgerEntry {
   note?: string;
 }
 
+/**
+ * Spanish text for a ledger entry. Rows written by the H012 reconciliation script carry an English note that cannot be
+ * updated (the gateway denies UPDATE), so for derived rows the text is chosen from the movement kind and the stored
+ * note is returned apart as `detail` (shown as a tooltip). Rows typed by a person keep their own note untouched.
+ */
+export function ledgerEntryText(e: LedgerEntry): { text?: string; detail?: string } {
+  if (!e.derived) return { text: e.note };
+  const where = e.date ? ` al ${e.date}` : '';
+  let text: string | undefined;
+  switch (e.kind) {
+    case 'ADJUSTMENT':
+      text = `Diferencia sin explicar entre el saldo calculado y el real${where} (se muestra aparte, nunca oculta).`;
+      break;
+    case 'TRANSFER_CASH_TO_BANK':
+      text = `Traspaso de calibración de efectivo a banco para que el libro llegue a los saldos reales${where}. No es un depósito registrado.`;
+      break;
+    case 'TRANSFER_BANK_TO_CASH':
+      text = `Traspaso de calibración de banco a efectivo para que el libro llegue a los saldos reales${where}. No es un retiro registrado.`;
+      break;
+    default:
+      text = undefined;
+  }
+  return text ? { text, detail: e.note } : { text: e.note };
+}
+
 export interface CashSummary {
   range: DateRange;
   /** TOTAL (bank + cash) balance before the period. */

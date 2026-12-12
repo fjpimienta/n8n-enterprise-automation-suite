@@ -251,7 +251,7 @@ DO $$ BEGIN RAISE EXCEPTION 'FAIL T-10b: H012 ignored a wrong expectation'; END 
 DO $$
 DECLARE b numeric; c numeric; n int;
 BEGIN
-    SELECT count(*) INTO n FROM hotel_cash_movements WHERE id_company = 1 AND derived AND note LIKE 'H012 DERIVED%';
+    SELECT count(*) INTO n FROM hotel_cash_movements WHERE id_company = 1 AND derived AND note LIKE 'H012 DERIVADO%';
     IF n <> 2 THEN RAISE EXCEPTION 'FAIL T-10c: expected 2 derived rows (one transfer, one adjustment), got %', n; END IF;
     IF NOT EXISTS (SELECT 1 FROM hotel_cash_movements WHERE type = 'TRANSFER_CASH_TO_BANK' AND amount = 4800 AND derived) THEN RAISE EXCEPTION 'FAIL T-10c: calibration transfer'; END IF;
     IF NOT EXISTS (SELECT 1 FROM hotel_cash_movements WHERE type = 'ADJUSTMENT' AND account = 'BANK' AND amount = 85100 AND derived) THEN RAISE EXCEPTION 'FAIL T-10c: adjustment'; END IF;
@@ -264,6 +264,14 @@ END $$;
 DO $$ BEGIN
     IF current_setting('h012.noop') <> 'true' OR (SELECT count(*) FROM hotel_cash_movements) <> 2 THEN RAISE EXCEPTION 'FAIL T-10d: second H012 run must be a no-op'; END IF;
     RAISE NOTICE 'PASS T-10d: H012 is idempotent';
+END $$;
+-- rows already written by an earlier run with the English note are still recognised as applied
+DELETE FROM hotel_cash_movements;
+INSERT INTO hotel_cash_movements (id_company, movement_date, type, account, amount, derived, note) VALUES (1, current_date, 'ADJUSTMENT', 'BANK', 1, true, 'H012 DERIVED: unexplained difference (legacy English text)');
+\ir H012_reconciliation_entries.sql
+DO $$ BEGIN
+    IF current_setting('h012.noop') <> 'true' OR (SELECT count(*) FROM hotel_cash_movements) <> 1 THEN RAISE EXCEPTION 'FAIL T-10g: legacy English H012 rows must still count as applied'; END IF;
+    RAISE NOTICE 'PASS T-10g: legacy English H012 rows are recognised (idempotent)';
 END $$;
 \set apply false
 -- abort cases: unknown expense method, another kind of capital row

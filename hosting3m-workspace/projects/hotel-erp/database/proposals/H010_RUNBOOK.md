@@ -28,7 +28,7 @@ No fiscal calculation (IVA 16 %, ISH 2 %) and no existing column changes. The fr
 3. **Rehearsal** on a restored copy of the backup (or a disposable container), never on production: `-v rehearse=true`, then `-v apply=true`, then `H011` and `H012` with the same flags.
 4. **Apply H010:** `-v apply=true`. State check with `-v expect=applied`.
 5. **H011 dry run, then apply** (`-v company=1`; the QA test tenant of H001 is never touched). Review the printed candidate groups (by date source and method) before `-v apply=true`. State check: `drift_rows = 0`.
-6. **n8n (Part 2):** follow the workflow runbook of the root `CLAUDE.md` (backup of production, comparison with `main` by fingerprint, import `v5-crud.json`, Save, Publish, download and compare). An unauthenticated request must answer 403; an authenticated `getall` of `hotel_booking_payments` must answer with rows of company 1 only.
+6. **n8n (Part 2):** follow the workflow runbook of the root `CLAUDE.md` (backup of production, comparison with `main` by fingerprint, import, Save, Publish, download and compare). **Never import `v5-crud.json` as is:** it is a sanitized template (credential ids and `errorWorkflow` are `REPLACE_ME`, `WebhookCRUD` `webhookId` is `null`). Build the import file from the production export, copying only the `parameters` of the changed nodes (`Model Allowlist`, `Build Query`) with `workflows/06-dynamic-crud-engine/v5/workflow_import_tools.py`, and verify it as described in the "Importing into production" section of `workflows/06-dynamic-crud-engine/v5/README.md` (done this way on 2026-12-12). An unauthenticated request must answer 403; an authenticated `getall` of `hotel_booking_payments` must answer with rows of company 1 only.
 7. **Cloudflare:** add `hotel_booking_payments` and `hotel_cash_movements` to the WAF rule for `crud/v5/` (see section 4).
 8. **Frontend:** only now merge to `main` (parts 1 and 2 verified). Open "Caja y gastos": the totals must equal phase 1 (no ledger entries yet, so no per-account balances).
 8b. **H011 catch-up (required):** between step 5 and the frontend deploy the old screens kept changing `amount_paid` without payment rows. Right after the deploy run H011 again (dry run, then `apply=true`): it adds only the DIFFERENCE between each booking's collected amount and the sum of its payments. Then `drift_rows` must be 0 before step 9.
@@ -47,8 +47,8 @@ No fiscal calculation (IVA 16 %, ISH 2 %) and no existing column changes. The fr
 
 ## 4. What the owner must change outside the repository
 
-1. **Cloudflare WAF rule for `crud/v5/`:** the allowed model list must match the `Model Allowlist` node exactly: `hotel_guests`, `hotel_bookings`, `hotel_reviews`, `hotel_expenses`, `hotel_rooms`, `hotel_room_inspections`, `hotel_maintenance_tickets`, `hotel_assets`, `hotel_capital`, **`hotel_booking_payments`**, **`hotel_cash_movements`**.
-2. **n8n production:** import and publish `v5-crud.json` (step 6).
+1. **Cloudflare WAF rule "Block v5 CRUD except hotel models" for `crud/v5/`:** it lists each allowed model path, so every new model must be added there (the public path is `/webhook/<webhookId>/crud/v5/<model>`, where `webhookId` is the workflow's, not in the template). The allowed model list must match the `Model Allowlist` node exactly: `hotel_guests`, `hotel_bookings`, `hotel_reviews`, `hotel_expenses`, `hotel_rooms`, `hotel_room_inspections`, `hotel_maintenance_tickets`, `hotel_assets`, `hotel_capital`, **`hotel_booking_payments`**, **`hotel_cash_movements`**.
+2. **n8n production:** publish the changed nodes of `v5-crud.json` through an import file built from the production export (step 6; never the template itself).
 3. **Production database:** run H010, H011, H012 as above (the repository never runs them).
 4. **Panel deploy:** nothing to change (same build); do not merge before parts 1 and 2.
 
