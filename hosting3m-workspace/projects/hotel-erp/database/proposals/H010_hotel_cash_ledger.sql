@@ -84,7 +84,7 @@ BEGIN
     SELECT count(*) INTO n FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'crud_models'
        AND column_name IN ('model_name','table_name','primary_key','allowed_fields','allowed_ops','hooks','allowed_roles_select','allowed_roles_insert','allowed_roles_update','allowed_roles_delete','joins','is_global','sp_requires_tenant','schema_json');
     IF n <> 14 THEN RAISE EXCEPTION 'ABORT: crud_models does not have the 14 expected columns (found %). Nothing was changed.', n; END IF;
-    SELECT count(*) INTO n FROM pg_trigger WHERE tgrelid = 'public.hotel_bookings'::regclass AND NOT tgisinternal;
+    SELECT count(*) INTO n FROM pg_trigger WHERE tgrelid = 'public.hotel_bookings'::regclass AND NOT tgisinternal AND tgname NOT IN ('trg_hotel_audit', 'trg_hotel_period_guard');  -- the H013 audit trigger is allowed
     IF n <> 0 THEN RAISE EXCEPTION 'ABORT: % trigger(s) on hotel_bookings. Review them first. Nothing was changed.', n; END IF;
 
     -- the unique constraint H005 did not create for hotel_bookings: absent, or exactly as expected
