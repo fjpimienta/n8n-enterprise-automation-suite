@@ -6,6 +6,7 @@ import { lastValueFrom } from 'rxjs';
 import { Expense } from '../models/expense.model';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { TenantService } from 'core-auth';
+import { throwIfGatewayError } from '../logic/gateway-error';
 
 @Injectable({
   providedIn: 'root'
@@ -91,11 +92,13 @@ export class ExpenseService {
         }
       };
 
-      await lastValueFrom(
+      const res: any = await lastValueFrom(
         this.http.post(`${this.apiUrl}/hotel_expenses`, payload, {
           headers: this.adminService.getAuthHeaders()
         })
       );
+      // Postgres errors (for example a closed period) reach the browser as HTTP 200 with error: true.
+      throwIfGatewayError(res, 'No se pudo guardar el gasto.');
     } catch (error) {
       console.error('Error creando gasto', error);
       throw error;
