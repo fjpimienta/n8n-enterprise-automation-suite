@@ -83,13 +83,13 @@ BEGIN
         UNION ALL
         SELECT 'CASH', c.amount FROM public.hotel_capital_injections c WHERE c.id_company = p_co AND c.injection_date BETWEEN date '2026-01-01' AND p_cutoff
         UNION ALL
-        SELECT m.account, m.amount FROM public.hotel_cash_movements m WHERE m.id_company = p_co AND m.movement_date <= p_cutoff AND m.type IN ('OPENING', 'ADJUSTMENT')
+        SELECT m.account, m.amount FROM public.hotel_cash_movements m WHERE m.id_company = p_co AND m.movement_date >= date '2026-01-01' AND m.movement_date <= p_cutoff AND m.type IN ('OPENING', 'ADJUSTMENT')
         UNION ALL
         SELECT 'BANK', CASE m.type WHEN 'TRANSFER_CASH_TO_BANK' THEN m.amount ELSE -m.amount END FROM public.hotel_cash_movements m
-         WHERE m.id_company = p_co AND m.movement_date <= p_cutoff AND m.type IN ('TRANSFER_CASH_TO_BANK', 'TRANSFER_BANK_TO_CASH')
+         WHERE m.id_company = p_co AND m.movement_date >= date '2026-01-01' AND m.movement_date <= p_cutoff AND m.type IN ('TRANSFER_CASH_TO_BANK', 'TRANSFER_BANK_TO_CASH')
         UNION ALL
         SELECT 'CASH', CASE m.type WHEN 'TRANSFER_CASH_TO_BANK' THEN -m.amount ELSE m.amount END FROM public.hotel_cash_movements m
-         WHERE m.id_company = p_co AND m.movement_date <= p_cutoff AND m.type IN ('TRANSFER_CASH_TO_BANK', 'TRANSFER_BANK_TO_CASH')
+         WHERE m.id_company = p_co AND m.movement_date >= date '2026-01-01' AND m.movement_date <= p_cutoff AND m.type IN ('TRANSFER_CASH_TO_BANK', 'TRANSFER_BANK_TO_CASH')
     ) x;
 END $f$;
 

@@ -7,4 +7,4 @@ Branch `feat/hotel-erp-cash-ledger`. **Not merged.** Requires database and n8n f
 - **UI/PDF:** separate Bank and Cash cards once the ledger has entries; deposit/withdrawal form; drift warning; PDF with per-account balances, income by method, expenses by category, CAPEX, tanda, transfers and the adjustment.
 - **Fallback:** while the models are not served, the app keeps the phase 1 calculation.
 - **Unchanged:** operating-result definition, IVA 16 %, ISH 2 %.
-- **Tests:** 21 SQL checks (disposable container), 23 v5 tenant checks, 369 Vitest tests; production build OK.
+- **Tests:** 22 SQL checks (disposable container), 23 v5 tenant checks, 371 Vitest tests; production build OK.

@@ -191,7 +191,7 @@ export function periodRange(filter: PeriodFilter, today: string, opts: PeriodOpt
 /* Income rules                                                         */
 /* ------------------------------------------------------------------ */
 
-const isCancelled = (b: any): boolean => norm(b?.status) === 'cancelled';
+export const isCancelled = (b: any): boolean => norm(b?.status) === 'cancelled';
 
 /**
  * Collected amount of a booking.

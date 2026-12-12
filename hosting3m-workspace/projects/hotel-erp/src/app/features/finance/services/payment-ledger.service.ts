@@ -1,20 +1,30 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { inject, Injectable, Injector } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
-import { AuthService } from 'core-auth';
 import { lastValueFrom } from 'rxjs';
 import { ACCOUNTING_START, plainDay, todayInMexico } from '../logic/cash-ledger';
 
 export type CollectionMethod = 'cash' | 'transfer' | 'credit_card';
 export type TransferType = 'TRANSFER_CASH_TO_BANK' | 'TRANSFER_BANK_TO_CASH';
 
+/**
+ * Normalizes a gateway error payload (HTTP 200 + error:true) to a code. v5 answers a model whose
+ * operations were disabled (H010_rollback sets allowed_ops = '{}') with 403 "Operación no permitida",
+ * without a code: that also means "not served", so the app falls back to the phase 1 rule.
+ */
+export function gatewayErrorCode(res: any): string | undefined {
+  if (res?.code) return String(res.code);
+  if (res?.status === 403 && /^Operaci[oó]n no permitida/i.test(String(res?.message ?? ''))) return 'MODEL_NOT_ALLOWED';
+  return undefined;
+}
+
 /** True when the gateway says the model is not served (H010 / n8n allowlist not applied yet). */
 export function isModelUnavailable(error: unknown): boolean {
   if (error instanceof HttpErrorResponse) {
-    return error.status === 404 || error.error?.code === 'MODEL_NOT_ALLOWED';
+    return error.status === 404 || gatewayErrorCode(error.error) === 'MODEL_NOT_ALLOWED';
   }
-  return (error as any)?.code === 'MODEL_NOT_ALLOWED';
+  return gatewayErrorCode(error) === 'MODEL_NOT_ALLOWED';
 }
 
 /** Only the three methods the database accepts; anything else is stored as cash (the old default). */
@@ -34,14 +44,7 @@ export function normalizeMethod(method: unknown): CollectionMethod {
 export class PaymentLedgerService {
   private http = inject(HttpClient);
   private adminService = inject(AdminService);
-  // Resolved lazily: only the writers need the current user, and most consumers never write.
-  private injector = inject(Injector);
   private apiUrl = environment.apiUrl_crud;
-
-  private currentUserId(): number | null {
-    const id = this.injector.get(AuthService).currentUser()?.id;
-    return id === undefined || id === null ? null : Number(id);
-  }
 
   /**
    * Records one collection (negative amount = refund) dated today (Mexico City).
@@ -58,12 +61,11 @@ export class PaymentLedgerService {
           booking_id: Number(p.bookingId),
           paid_at: todayInMexico(),
           amount,
-          method: normalizeMethod(p.method),
-          created_by: this.currentUserId()
+          method: normalizeMethod(p.method)
         }
       }, { headers: this.adminService.getAuthHeaders() }));
       if (res?.error) {
-        if (res.code === 'MODEL_NOT_ALLOWED') return 'unavailable';
+        if (gatewayErrorCode(res) === 'MODEL_NOT_ALLOWED') return 'unavailable';
         throw new Error(res.message || 'Fallo DB: registrar cobro');
       }
       return 'recorded';
@@ -89,8 +91,7 @@ export class PaymentLedgerService {
         movement_date: date,
         type: m.type,
         amount,
-        note: (m.note ?? '').trim() || null,
-        created_by: this.currentUserId()
+        note: (m.note ?? '').trim() || null
       }
     }, { headers: this.adminService.getAuthHeaders() }));
     // Postgres errors reach the browser as HTTP 200 with error: true.

@@ -4,9 +4,9 @@ import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
 import { TenantService } from 'core-auth';
 import { lastValueFrom } from 'rxjs';
-import { isModelUnavailable } from './payment-ledger.service';
+import { gatewayErrorCode, isModelUnavailable } from './payment-ledger.service';
 import {
-  bookingCollected, bookingDay, bookingPending, DateRange, inRange,
+  isCancelled, bookingCollected, bookingDay, bookingPending, DateRange, inRange,
   isCapexExpense, isTandaExpense, LedgerSource, plainDay, PeriodFilter, PeriodOptions,
   periodRange, todayInMexico
 } from '../logic/cash-ledger';
@@ -144,7 +144,7 @@ export class ReportService {
       paidInCents = 0; advanceCents = 0; advanceCount = 0;
       for (const p of payments) {
         const b = byId.get(String(p.booking_id));
-        if (b && b.status === 'cancelled') continue;
+        if (b && isCancelled(b)) continue;
         if (!inRange(plainDay(p.paid_at), range)) continue;
         if (b) {
           if (income.billing === 'Facturado' && !b.is_invoiced) continue;
@@ -285,7 +285,7 @@ export class ReportService {
         this.http.post(`${this.apiUrl_crud}/${table}`, payload, { headers: this.adminService.getAuthHeaders() })
       );
       if (res?.error === true) {
-        if (res?.code === 'MODEL_NOT_ALLOWED') throw Object.assign(new Error(`Modelo no disponible: ${table}`), { code: 'MODEL_NOT_ALLOWED' });
+        if (gatewayErrorCode(res) === 'MODEL_NOT_ALLOWED') throw Object.assign(new Error(`Modelo no disponible: ${table}`), { code: 'MODEL_NOT_ALLOWED' });
         throw new Error(`Error cargando ${table}: ${res?.message ?? 'respuesta con error'}`);
       }
       const batch: any[] = Array.isArray(res?.data) ? res.data : [];

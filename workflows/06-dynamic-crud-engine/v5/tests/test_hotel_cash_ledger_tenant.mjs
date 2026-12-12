@@ -18,8 +18,8 @@ const run = (src, nodes, { input, json } = {}) => new Function('$', '$input', 'r
 
 // Allowed fields exactly as H010 registers them (id, created_at, date_source and derived are NOT client fields).
 const MODELS = {
-  hotel_booking_payments: { table: 'hotel_booking_payments', fields: ['id_company', 'booking_id', 'paid_at', 'amount', 'method', 'created_by'], ops: ['SELECT', 'INSERT', 'GETALL', 'GETONE'], roles: { select: 'ADMIN,EDITOR', insert: 'ADMIN,EDITOR', update: 'ADMIN', delete: 'ADMIN' } },
-  hotel_cash_movements: { table: 'hotel_cash_movements', fields: ['id_company', 'movement_date', 'type', 'account', 'amount', 'note', 'created_by'], ops: ['SELECT', 'INSERT', 'GETALL', 'GETONE'], roles: { select: 'ADMIN', insert: 'ADMIN', update: 'ADMIN', delete: 'ADMIN' } },
+  hotel_booking_payments: { table: 'hotel_booking_payments', fields: ['id_company', 'booking_id', 'paid_at', 'amount', 'method'], ops: ['SELECT', 'INSERT', 'GETALL', 'GETONE'], roles: { select: 'ADMIN,EDITOR', insert: 'ADMIN,EDITOR', update: 'ADMIN', delete: 'ADMIN' } },
+  hotel_cash_movements: { table: 'hotel_cash_movements', fields: ['id_company', 'movement_date', 'type', 'account', 'amount', 'note'], ops: ['SELECT', 'INSERT', 'GETALL', 'GETONE'], roles: { select: 'ADMIN', insert: 'ADMIN', update: 'ADMIN', delete: 'ADMIN' } },
 };
 
 const db = new PGlite();
@@ -59,9 +59,9 @@ rows = await exec(build('hotel_booking_payments', 'getone', { id: 2 }, 1));
 ok(rows.length === 0, 'payments: getone of another company\'s row returns nothing');
 
 console.log('== insert (tenant forced, protected columns not settable)');
-rows = await exec(build('hotel_booking_payments', 'insert', { fields: { id_company: 2, booking_id: 11, paid_at: '2026-04-01', amount: 55, method: 'cash', date_source: 'APPROXIMATED_CHECK_IN', created_at: '2020-01-01', id: 2 } }, 1));
+rows = await exec(build('hotel_booking_payments', 'insert', { fields: { id_company: 2, booking_id: 11, paid_at: '2026-04-01', amount: 55, method: 'cash', date_source: 'APPROXIMATED_CHECK_IN', created_at: '2020-01-01', id: 2, created_by: 77 } }, 1));
 ok(rows.length === 1 && rows[0].id_company === 1, 'payments: id_company comes from the token, not from the client');
-ok(rows[0].date_source === 'RECORDED' && rows[0].id !== 2 && new Date(rows[0].created_at).getFullYear() >= 2025, 'payments: date_source, created_at and id cannot be set by the client');
+ok(rows[0].date_source === 'RECORDED' && rows[0].created_by === null && rows[0].id !== 2 && new Date(rows[0].created_at).getFullYear() >= 2025, 'payments: date_source, created_at, created_by and id cannot be set by the client');
 ok((await exec(build('hotel_booking_payments', 'getall', {}, 2))).length === 1, 'payments: company 2 still has only its own row');
 rows = await exec(build('hotel_cash_movements', 'insert', { fields: { id_company: 2, movement_date: '2026-04-01', type: 'TRANSFER_CASH_TO_BANK', amount: 10, derived: true, id: 1 } }, 1));
 ok(rows.length === 1 && rows[0].id_company === 1 && rows[0].derived === false && rows[0].id !== 1, 'movements: tenant forced; derived and id cannot be set by the client');

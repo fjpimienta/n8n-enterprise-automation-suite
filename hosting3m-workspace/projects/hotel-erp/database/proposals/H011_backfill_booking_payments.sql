@@ -1,6 +1,6 @@
 -- H011_backfill_booking_payments.sql  (PROPOSAL: not applied anywhere)
 -- Backfills hotel_booking_payments (created by H010) from the existing bookings of ONE company, so every amount already collected is counted once, on one day.
--- It only INSERTS. It never updates or deletes a row, never touches hotel_bookings.amount_paid, and is idempotent (a booking that already has any payment is skipped).
+-- It only INSERTS. It never updates or deletes a row, never touches hotel_bookings.amount_paid, and is idempotent: each booking receives only the DIFFERENCE between its collected amount and the sum of its payments, so it can be re-run as a catch-up after the frontend deploy.
 --
 -- Which bookings: id_company = :company (REQUIRED, no default; the production hotel is company 1; the H001 test tenant is excluded simply because it is another id),
 -- status not 'cancelled' (cancelled money is treated as refunded, as the app does today) and payment_status 'paid' or 'partial'.
@@ -96,17 +96,23 @@ BEGIN
         SELECT b.id AS booking_id, b.id_company,
                CASE WHEN (b.check_in AT TIME ZONE 'UTC')::time = time '00:00' THEN (b.check_in AT TIME ZONE 'UTC')::date
                     ELSE (b.check_in AT TIME ZONE 'America/Mexico_City')::date END AS check_day,
-               b.created_at::date AS created_day,
-               CASE WHEN lower(btrim(coalesce(b.payment_status, ''))) = 'paid' THEN CASE WHEN coalesce(b.amount_paid, 0) > 0 THEN b.amount_paid ELSE coalesce(b.total_amount, 0) END
-                    ELSE coalesce(b.amount_paid, 0) END AS amount,
+               (b.created_at AT TIME ZONE 'America/Mexico_City')::date AS created_day,
+               (CASE WHEN lower(btrim(coalesce(b.payment_status, ''))) = 'paid' THEN CASE WHEN coalesce(b.amount_paid, 0) > 0 THEN b.amount_paid ELSE coalesce(b.total_amount, 0) END
+                    ELSE coalesce(b.amount_paid, 0) END)
+               - coalesce((SELECT sum(p.amount) FROM public.hotel_booking_payments p WHERE p.booking_id = b.id AND p.id_company = b.id_company), 0) AS amount,
                CASE WHEN btrim(coalesce(b.payment_method, '')) = '' THEN 'cash' ELSE lower(btrim(b.payment_method)) END AS method
           FROM public.hotel_bookings b
-         WHERE b.id_company = v_co AND lower(btrim(coalesce(b.status, ''))) <> 'cancelled' AND lower(btrim(coalesce(b.payment_status, ''))) IN ('paid', 'partial')
-           AND NOT EXISTS (SELECT 1 FROM public.hotel_booking_payments p WHERE p.booking_id = b.id AND p.id_company = b.id_company))
+         WHERE b.id_company = v_co AND lower(btrim(coalesce(b.status, ''))) <> 'cancelled' AND lower(btrim(coalesce(b.payment_status, ''))) IN ('paid', 'partial'))
     SELECT booking_id, id_company, round(amount, 2) AS amount, method,
            CASE WHEN check_day > (now() AT TIME ZONE 'America/Mexico_City')::date THEN least(created_day, check_day) ELSE check_day END AS paid_at,
            CASE WHEN check_day > (now() AT TIME ZONE 'America/Mexico_City')::date THEN 'APPROXIMATED_CREATED_AT' ELSE 'APPROXIMATED_CHECK_IN' END AS date_source
       FROM base WHERE round(amount, 2) <> 0;
+
+    -- Catch-up rule: a candidate is the DIFFERENCE between what the booking says was collected and the sum of its payments, so a booking that
+    -- already has payments (written by the new frontend, or by an earlier run) only receives what is missing. A negative difference cannot be
+    -- backfilled (payments immutable): it aborts for manual review.
+    SELECT count(*) INTO v_unmapped FROM h011_cand WHERE amount < 0;
+    IF v_unmapped <> 0 THEN RAISE EXCEPTION 'ABORT: % booking(s) have MORE payments than collected amount. Review them manually. Nothing was changed.', v_unmapped; END IF;
 
     SELECT count(*), coalesce(sum(amount), 0) INTO n, v_total FROM h011_cand;
     FOR r IN SELECT date_source, method, count(*) AS bookings, sum(amount) AS total FROM h011_cand GROUP BY 1, 2 ORDER BY 1, 2 LOOP
@@ -123,10 +129,11 @@ BEGIN
         RETURN;
     END IF;
 
-    INSERT INTO public.hotel_booking_payments (id_company, booking_id, paid_at, amount, method, date_source, created_by)
-    SELECT id_company, booking_id, paid_at, amount, method, date_source, NULL FROM h011_cand;
-    GET DIAGNOSTICS v_ins = ROW_COUNT;
-    SELECT coalesce(sum(p.amount), 0) INTO v_ins_sum FROM public.hotel_booking_payments p WHERE p.id_company = v_co AND p.date_source LIKE 'APPROXIMATED%';
+    WITH ins AS (
+        INSERT INTO public.hotel_booking_payments (id_company, booking_id, paid_at, amount, method, date_source, created_by)
+        SELECT id_company, booking_id, paid_at, amount, method, date_source, NULL FROM h011_cand
+        RETURNING amount)
+    SELECT count(*), coalesce(sum(amount), 0) INTO v_ins, v_ins_sum FROM ins;
     IF v_ins <> n OR v_ins_sum <> v_total THEN RAISE EXCEPTION 'ABORT: inserted % row(s) / % (expected % / %). Nothing was changed.', v_ins, v_ins_sum, n, v_total; END IF;
     SELECT count(*) INTO v_other1 FROM public.hotel_booking_payments WHERE id_company <> v_co;
     IF v_other1 <> v_other0 THEN RAISE EXCEPTION 'ABORT: payments of another company changed. Nothing was changed.'; END IF;

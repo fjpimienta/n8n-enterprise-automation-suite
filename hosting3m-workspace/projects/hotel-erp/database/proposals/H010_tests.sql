@@ -160,6 +160,14 @@ DO $$ BEGIN
     IF current_setting('h011.noop') <> 'true' OR (SELECT count(*) FROM hotel_booking_payments) <> 4 THEN RAISE EXCEPTION 'FAIL T-9c: second run must be a no-op'; END IF;
     RAISE NOTICE 'PASS T-9c: H011 is idempotent';
 END $$;
+-- catch-up: a booking with a partial payment already written by the new frontend receives only the missing difference
+INSERT INTO hotel_bookings (id, id_company, status, payment_status, total_amount, amount_paid, payment_method, check_in) VALUES (11, 1, 'confirmed', 'partial', 900, 500, 'cash', timestamptz '2026-06-01 18:00:00+00');
+INSERT INTO hotel_booking_payments (id_company, booking_id, paid_at, amount, method) VALUES (1, 11, date '2026-06-02', 200, 'cash');
+\ir H011_backfill_booking_payments.sql
+DO $$ BEGIN
+    IF (SELECT sum(amount) FROM hotel_booking_payments WHERE booking_id = 11) <> 500 OR (SELECT count(*) FROM hotel_booking_payments WHERE booking_id = 11 AND date_source = 'APPROXIMATED_CHECK_IN' AND amount = 300) <> 1 THEN RAISE EXCEPTION 'FAIL T-9f: catch-up must add only the missing 300'; END IF;
+    RAISE NOTICE 'PASS T-9f: H011 catch-up adds only the missing difference';
+END $$;
 \set apply false
 -- abort cases
 \set ON_ERROR_STOP off
@@ -223,8 +231,8 @@ DO $$ BEGIN RAISE NOTICE 'PASS T-10b: H012 aborts when the computed transfer dif
 \else
 DO $$ BEGIN RAISE EXCEPTION 'FAIL T-10b: H012 ignored a wrong expectation'; END $$;
 \endif
-\set expect_transfer 4300.00
-\set expect_adjustment 85600.00
+\set expect_transfer 4800.00
+\set expect_adjustment 85100.00
 \set apply true
 \ir H012_reconciliation_entries.sql
 DO $$
@@ -232,8 +240,8 @@ DECLARE b numeric; c numeric; n int;
 BEGIN
     SELECT count(*) INTO n FROM hotel_cash_movements WHERE id_company = 1 AND derived AND note LIKE 'H012 DERIVED%';
     IF n <> 2 THEN RAISE EXCEPTION 'FAIL T-10c: expected 2 derived rows (one transfer, one adjustment), got %', n; END IF;
-    IF NOT EXISTS (SELECT 1 FROM hotel_cash_movements WHERE type = 'TRANSFER_CASH_TO_BANK' AND amount = 4300 AND derived) THEN RAISE EXCEPTION 'FAIL T-10c: calibration transfer'; END IF;
-    IF NOT EXISTS (SELECT 1 FROM hotel_cash_movements WHERE type = 'ADJUSTMENT' AND account = 'BANK' AND amount = 85600 AND derived) THEN RAISE EXCEPTION 'FAIL T-10c: adjustment'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM hotel_cash_movements WHERE type = 'TRANSFER_CASH_TO_BANK' AND amount = 4800 AND derived) THEN RAISE EXCEPTION 'FAIL T-10c: calibration transfer'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM hotel_cash_movements WHERE type = 'ADJUSTMENT' AND account = 'BANK' AND amount = 85100 AND derived) THEN RAISE EXCEPTION 'FAIL T-10c: adjustment'; END IF;
     SELECT s.bank, s.cash INTO b, c FROM pg_temp.h012_balances(1, current_date) s;
     IF b <> 90000 OR c <> 2000 THEN RAISE EXCEPTION 'FAIL T-10c: balances after entries % / %', b, c; END IF;
     IF EXISTS (SELECT 1 FROM hotel_cash_movements WHERE id_company <> 1) THEN RAISE EXCEPTION 'FAIL T-10c: another company was touched'; END IF;

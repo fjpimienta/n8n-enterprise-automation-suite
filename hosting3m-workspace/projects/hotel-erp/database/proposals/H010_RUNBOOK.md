@@ -31,12 +31,13 @@ No fiscal calculation (IVA 16 %, ISH 2 %) and no existing column changes. The fr
 6. **n8n (Part 2):** follow the workflow runbook of the root `CLAUDE.md` (backup of production, comparison with `main` by fingerprint, import `v5-crud.json`, Save, Publish, download and compare). An unauthenticated request must answer 403; an authenticated `getall` of `hotel_booking_payments` must answer with rows of company 1 only.
 7. **Cloudflare:** add `hotel_booking_payments` and `hotel_cash_movements` to the WAF rule for `crud/v5/` (see section 4).
 8. **Frontend:** only now merge to `main` (parts 1 and 2 verified). Open "Caja y gastos": the totals must equal phase 1 (no ledger entries yet, so no per-account balances).
+8b. **H011 catch-up (required):** between step 5 and the frontend deploy the old screens kept changing `amount_paid` without payment rows. Right after the deploy run H011 again (dry run, then `apply=true`): it adds only the DIFFERENCE between each booking's collected amount and the sum of its payments. Then `drift_rows` must be 0 before step 9.
 9. **H012 reconciliation** (after the frontend works): `-v company=1 -v cutoff=2026-12-10 -v bank=42000.00 -v cash=9000.00 -v expect_transfer=471726.10 -v expect_adjustment=-13614.52` first as a dry run, then `-v apply=true`. The expected figures come from the owner's own production run; the script aborts if its computation differs. Afterwards the BANK/CASH cards show 42,000.00 / 9,000.00 at 2026-12-10, with the adjustment as its own visible line.
 
 ## 3. Verification and rollback
 
 - After each step run `H010_state_check.sql`; the drift view must stay at 0 rows after the frontend is live. A row there means a payment and `amount_paid` disagree (the payment is written first, so money is never lost).
-- **Rollback of data/gateway:** `H010_rollback.sql` (`-v apply=true`) sets `allowed_ops = '{}'` on both models: the gateway stops serving them and the frontend returns to the phase 1 rule. It never drops a table and never deletes a row. Re-import the n8n backup of step 6 to restore the previous allowlist.
+- **Rollback of data/gateway:** `H010_rollback.sql` (`-v apply=true`) sets `allowed_ops = '{}'` on both models: the gateway answers 403 "Operación no permitida" and the frontend treats that (like 404 / `MODEL_NOT_ALLOWED`) as "ledger not served" and returns to the phase 1 rule. It never drops a table and never deletes a row. Re-import the n8n backup of step 6 to restore the previous allowlist.
 - **Frontend rollback:** revert the merge on `main`; data written by the new code stays (immutable by design) and is ignored by the old code.
 
 ## 4. What the owner must change outside the repository
@@ -47,6 +48,10 @@ No fiscal calculation (IVA 16 %, ISH 2 %) and no existing column changes. The fr
 4. **Panel deploy:** nothing to change (same build); do not merge before parts 1 and 2.
 
 ## 5. Known limits
+
+- `created_by` is not a client field (it would be spoofable) and stays empty; a trustworthy actor column needs `Build Query` to stamp it from the token (follow-up).
+- A booking update that fails after its payment row is compensated with a negative row, so a retry cannot count the money twice; if the compensation also fails the drift warning shows the booking.
+- `hotel_cash_movements` can be read only by ADMIN, like the finance route (`roleGuard(['ADMIN'])`).
 
 - Backfilled payments are approximations (dated by check-in, or by creation for future check-ins): reported periods stay as before, but the *day* of an old collection is not known.
 - The abono screens (room detail, group payment) have no payment-method selector: they use the booking's method (default `cash`). A selector is a follow-up.

@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { AuthService } from 'core-auth';
 import { AdminService } from '@features/admin/services/admin.service';
 import { normalizeMethod, PaymentLedgerService } from './payment-ledger.service';
 
@@ -14,7 +13,6 @@ describe('PaymentLedgerService', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(),
         { provide: AdminService, useValue: { getAuthHeaders: () => ({}) } },
-        { provide: AuthService, useValue: { currentUser: () => ({ id: 9 }) } },
       ],
     });
     service = TestBed.inject(PaymentLedgerService);
@@ -33,8 +31,9 @@ describe('PaymentLedgerService', () => {
     await Promise.resolve();
     const req = http.expectOne(r => r.url.endsWith('/hotel_booking_payments'));
     expect(req.request.body.operation).toBe('insert');
-    expect(req.request.body.fields).toEqual(expect.objectContaining({ booking_id: 5, amount: 100.46, method: 'transfer', created_by: 9 }));
+    expect(req.request.body.fields).toEqual(expect.objectContaining({ booking_id: 5, amount: 100.46, method: 'transfer' }));
     expect('id_company' in req.request.body.fields).toBe(false);
+    expect('created_by' in req.request.body.fields).toBe(false);
     req.flush({ data: [{ id: 1 }] });
     expect(await p).toBe('recorded');
   });
@@ -53,6 +52,13 @@ describe('PaymentLedgerService', () => {
     await Promise.resolve();
     http.expectOne(() => true).flush({ code: 'MODEL_NOT_ALLOWED' }, { status: 404, statusText: 'Not Found' });
     expect(await p2).toBe('unavailable');
+  });
+
+  it('treats the 403 "Operación no permitida" of a rolled-back model as unavailable', async () => {
+    const p = service.recordPayment({ bookingId: 1, amount: 5, method: 'cash' });
+    await Promise.resolve();
+    http.expectOne(() => true).flush({ error: true, status: 403, message: 'Operación no permitida para este modelo.' });
+    expect(await p).toBe('unavailable');
   });
 
   it('throws other gateway errors (HTTP 200 + error:true)', async () => {

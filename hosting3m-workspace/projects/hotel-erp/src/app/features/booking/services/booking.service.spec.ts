@@ -108,4 +108,16 @@ describe('BookingService', () => {
     http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush({ data: [{ id: 8 }] });
     await p;
   });
+
+  it('registerPayment compensates the payment row when the booking update fails', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    ledger.recordPayment.mockClear();
+    const p = service.registerPayment({ id: 9, amount_paid: 0, total_amount: 10, status: 'confirmed', payment_method: 'cash' }, 5);
+    const assertion = expect(p).rejects.toThrow('boom');
+    await Promise.resolve(); await Promise.resolve();
+    http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush({ error: true, message: 'boom' });
+    await assertion;
+    expect(ledger.recordPayment).toHaveBeenNthCalledWith(1, { bookingId: 9, amount: 5, method: 'cash' });
+    expect(ledger.recordPayment).toHaveBeenNthCalledWith(2, { bookingId: 9, amount: -5, method: 'cash' });
+  });
 });

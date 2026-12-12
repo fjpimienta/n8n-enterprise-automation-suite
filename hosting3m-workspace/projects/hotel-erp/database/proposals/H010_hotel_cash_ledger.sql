@@ -179,11 +179,11 @@ BEGIN
                                     allowed_roles_update, allowed_roles_delete, joins, is_global, sp_requires_tenant, schema_json)
     VALUES
     ('hotel_booking_payments', 'hotel_booking_payments', 'id',
-     '["id_company", "booking_id", "paid_at", "amount", "method", "created_by"]'::jsonb,
+     '["id_company", "booking_id", "paid_at", "amount", "method"]'::jsonb,
      ARRAY['SELECT', 'INSERT', 'GETALL', 'GETONE'], '{"pre": [], "post": []}'::jsonb, 'ADMIN,EDITOR', 'ADMIN,EDITOR', 'ADMIN', 'ADMIN', '[]'::jsonb, false, true,
      '{"booking_id": {"type": "number", "label": "Reserva", "required": true}, "paid_at": {"type": "date", "label": "Fecha de cobro", "required": true}, "amount": {"type": "number", "label": "Monto", "required": true}, "method": {"type": "text", "label": "Metodo", "required": true}}'::jsonb),
     ('hotel_cash_movements', 'hotel_cash_movements', 'id',
-     '["id_company", "movement_date", "type", "account", "amount", "note", "created_by"]'::jsonb,
+     '["id_company", "movement_date", "type", "account", "amount", "note"]'::jsonb,
      ARRAY['SELECT', 'INSERT', 'GETALL', 'GETONE'], '{"pre": [], "post": []}'::jsonb, 'ADMIN', 'ADMIN', 'ADMIN', 'ADMIN', '[]'::jsonb, false, true,
      '{"movement_date": {"type": "date", "label": "Fecha", "required": true}, "type": {"type": "text", "label": "Tipo", "required": true}, "amount": {"type": "number", "label": "Monto", "required": true}}'::jsonb);
 
