@@ -323,16 +323,17 @@ export interface CashSummary {
   /** Movements whose payment method is unknown (they are in the total). */
   unmappedCount: number;
   /**
-   * Income collected for bookings dated after today. It is NOT in the balance, the
-   * operating result or the flows; it is reported apart. Only the part inside the period.
+   * Informational: part of the period's income that was collected in advance for
+   * bookings dated after today. It IS included in the balance, the operating result
+   * and the flows (the balance is a cash balance); this only tells how much it is.
    */
   futureAdvances: { amount: number; count: number };
 }
 
 /**
- * @param today Mexico City date. Income dated after it is excluded everywhere (balance,
- *   opening included) and reported in `futureAdvances`, so periods that end today or
- *   earlier are unaffected and closing(period) still equals opening(next period).
+ * @param today Mexico City date, used only to report `futureAdvances`: collected amounts
+ *   of bookings dated after it. They count like any other collected income, so
+ *   closing(period) equals opening(next period) in every view.
  */
 export function summarize(movements: Movement[], range: DateRange, today: string = todayInMexico()): CashSummary {
   let opening = 0, inside = 0, op = 0, capex = 0, cobrado = 0, pagado = 0, other = 0, unmapped = 0;
@@ -345,11 +346,6 @@ export function summarize(movements: Movement[], range: DateRange, today: string
     if (m.date < ACCOUNTING_START) continue;
     const c = cents(m.amount);
 
-    if (m.cls === 'INGRESO' && m.date > today) {
-      if (m.date >= range.start && m.date <= range.end) { advances += c; advancesCount++; }
-      continue;
-    }
-
     if (m.date <= range.end) {
       if (m.cls === 'TANDA_COBRO') cobrado += c;
       if (m.cls === 'TANDA_PAGO') pagado += -c;
@@ -359,6 +355,7 @@ export function summarize(movements: Movement[], range: DateRange, today: string
     if (m.date > range.end) continue;
 
     inside += c;
+    if (m.cls === 'INGRESO' && m.date > today) { advances += c; advancesCount++; }
     if (c >= 0) f[m.account].i += c; else f[m.account].o += -c;
     if (m.cls === 'INGRESO' || m.cls === 'OPEX') op += c;
     if (m.cls === 'CAPEX') capex += -c;

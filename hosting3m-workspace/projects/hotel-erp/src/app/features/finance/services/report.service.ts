@@ -47,8 +47,9 @@ export class ReportService {
    * shape the tables and the period cards; balances never use them (see
    * `summarize` in cash-ledger.ts).
    *
-   * - paid_in: collected amounts (amount_paid rules), not total_amount. Bookings dated
-   *   after `today` are excluded and reported in future_advances_* instead.
+   * - paid_in: collected amounts (amount_paid rules), not total_amount. It includes
+   *   collected advances of bookings dated after `today`; future_advances_* only reports
+   *   how much of paid_in they are.
    * - pending: partial = total - amount_paid, pending in full.
    * - operating_expenses: OPEX only. CAPEX and tanda payments are excluded.
    * - balance (Utilidad Operativa) = paid_in - operating_expenses.
@@ -104,7 +105,7 @@ export class ReportService {
       capex_expenses: 0,        // investments, shown apart
       financing_expenses: 0,    // tanda payments (non-operating)
       balance: 0,               // Utilidad Operativa = paid_in - operating_expenses
-      future_advances_amount: 0, // collected for bookings dated after today (not income yet)
+      future_advances_amount: 0, // part of paid_in collected for bookings dated after today (informational)
       future_advances_count: 0,
       transactions: filteredBookings,
       expenseTransactions: filteredExpenses,
@@ -119,8 +120,8 @@ export class ReportService {
       if (b.status === 'cancelled') return; // cancellations never count
       b.payment_status = String(b.payment_status || '').trim().toLowerCase();
       const collected = toCents(bookingCollected(b));
+      paidInCents += collected;
       if (collected > 0 && bookingDay(b.check_in) > today) { advanceCents += collected; advanceCount++; }
-      else paidInCents += collected;
       pendingCents += toCents(bookingPending(b));
     });
 
