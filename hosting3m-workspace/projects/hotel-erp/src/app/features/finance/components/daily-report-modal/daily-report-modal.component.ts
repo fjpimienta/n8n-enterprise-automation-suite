@@ -397,8 +397,8 @@ export class DailyReportModalComponent implements OnInit {
       footerText: [
         `Ingresos Cobrados: $${stats.paid_in.toFixed(2)}`,
         `Ingresos Pendientes: $${stats.pending.toFixed(2)}`,
-        ...(stats.future_advances_count > 0
-          ? [`Anticipos de reservas futuras (no incluidos): $${stats.future_advances_amount.toFixed(2)} (${stats.future_advances_count})`]
+        ...(stats.future_advances_amount > 0
+          ? [`Incluye anticipos de reservas futuras: $${stats.future_advances_amount.toFixed(2)} (${stats.future_advances_count})`]
           : []),
         `Gastos Operativos: $${stats.operating_expenses.toFixed(2)}`,
         `Amortización Tanda (financiamiento): $${stats.financing_expenses.toFixed(2)}`,

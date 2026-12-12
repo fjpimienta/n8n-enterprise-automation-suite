@@ -92,7 +92,7 @@ describe('ReportService', () => {
       expect(r.balance).toBe(1100);          // 1300 - 200
     });
 
-    it('excludes future-dated collections from paid_in and reports them apart', () => {
+    it('counts collected advances of future bookings in paid_in and reports how much they are', () => {
       const year = { start: '2026-01-01', end: '2026-12-31' };
       const rows = [
         { id: 1, check_in: '2026-12-10T15:00:00.000Z', payment_status: 'paid', amount_paid: 500, total_amount: 500 },
@@ -101,11 +101,11 @@ describe('ReportService', () => {
         { id: 4, check_in: '2026-12-19T15:00:00.000Z', payment_status: 'paid', status: 'cancelled', amount_paid: 700, total_amount: 700 },
       ];
       const r = service.calculateReportForRange(rows, [], year, undefined, undefined, 'Año', '2026-12-11');
-      expect(r.paid_in).toBe(500);
-      expect(r.balance).toBe(500);
+      expect(r.paid_in).toBe(1600);          // 500 + 800 + 300
+      expect(r.balance).toBe(1600);
       expect(r.future_advances_amount).toBe(1100);
       expect(r.future_advances_count).toBe(2);
-      // a period that ends today is unchanged
+      // a period that ends today does not contain them
       const untilToday = service.calculateReportForRange(rows, [], { start: '2026-01-01', end: '2026-12-11' }, undefined, undefined, 'x', '2026-12-11');
       expect(untilToday.paid_in).toBe(500);
       expect(untilToday.future_advances_count).toBe(0);
