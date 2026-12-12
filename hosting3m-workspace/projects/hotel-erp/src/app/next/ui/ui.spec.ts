@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { RoomCardCompactComponent } from './room-card-compact.component';
 import { RoomFilterBarComponent } from './room-filter-bar.component';
 import { KpiCardComponent } from './kpi-card.component';
-import { TodayPanelComponent } from './today-panel.component';
-import { MaintenancePanelComponent } from './maintenance-panel.component';
+import { AgendaPanelComponent } from './agenda-panel.component';
 import { NextSidebarComponent } from './next-sidebar.component';
 import { BottomNavComponent } from './bottom-nav.component';
 import { buildNav } from '../logic/nav';
@@ -60,13 +59,17 @@ describe('RoomCardCompactComponent', () => {
     expect(chip.getAttribute('title')).toBe('Llegada hoy');
   });
 
-  it('always renders the footer strip (reserved space for the date and the report button)', () => {
-    const withDate = render(RoomCardCompactComponent, { room: room({ status: 'occupied', displayDate: '2026-12-18T00:00:00.000Z' }) });
-    expect(withDate.nativeElement.querySelector('.h-room__foot')?.textContent).toContain('Sale 18 dic');
+  it('shows the guest and the date on one line, and the action button only when one is allowed', () => {
+    const f = render(RoomCardCompactComponent, { room: room({ status: 'occupied', isCheckoutDate: true, displayDate: '2026-12-18T00:00:00.000Z' }), guest: 'Ana Pérez', action: 'checkout' });
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelector('.h-room__who')?.textContent).toBe('Ana Pérez · Sale hoy');
+    const emitted: unknown[] = [];
+    f.componentInstance.act.subscribe(v => emitted.push(v));
+    (el.querySelector('.h-room__act') as HTMLButtonElement).click();
+    expect(emitted).toEqual([{ roomId: 1, action: 'checkout' }]);
+    expect(el.querySelector('.h-room__act')?.getAttribute('aria-label')).toBe('Check-out, habitación 101');
     TestBed.resetTestingModule();
-    const without = render(RoomCardCompactComponent, { room: room({ status: 'maintenance' }) });
-    expect(without.nativeElement.querySelector('.h-room__foot')).not.toBeNull();
-    expect(without.nativeElement.querySelector('.h-room__foot')?.textContent?.trim()).toBe('');
+    expect(render(RoomCardCompactComponent, { room: room({}) }).nativeElement.querySelector('.h-room__act')).toBeNull();
   });
 
   it('hides the report button for rooms already in maintenance', () => {
@@ -76,24 +79,18 @@ describe('RoomCardCompactComponent', () => {
 });
 
 describe('RoomFilterBarComponent', () => {
-  const options = [{ value: 'all', label: 'Todas', count: 18 }, { value: 'occupied', label: 'Ocupadas', count: null }];
-  it('renders counts, shows "—" for unknown and marks the active filter', () => {
-    const f = render(RoomFilterBarComponent, { options, active: 'all', query: '' });
-    const buttons = Array.from(f.nativeElement.querySelectorAll('.h-filter')) as HTMLButtonElement[];
-    expect(buttons[0].textContent).toContain('18');
-    expect(buttons[1].textContent).toContain('—');
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
-    expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
-  });
-  it('emits filter and query changes', () => {
-    const f = render(RoomFilterBarComponent, { options, active: 'all', query: '' });
+  it('emits layout and query changes and marks the active layout', () => {
+    const f = render(RoomFilterBarComponent, { layout: 'list', query: '' });
+    const [grid, list] = Array.from(f.nativeElement.querySelectorAll('.h-seg button')) as HTMLButtonElement[];
+    expect(list.getAttribute('aria-pressed')).toBe('true');
+    expect(grid.getAttribute('aria-pressed')).toBe('false');
     const seen: string[] = [];
-    f.componentInstance.filterChange.subscribe(v => seen.push(v));
+    f.componentInstance.layoutChange.subscribe(v => seen.push(v));
     f.componentInstance.queryChange.subscribe(v => seen.push('q:' + v));
-    (f.nativeElement.querySelectorAll('.h-filter')[1] as HTMLButtonElement).click();
+    grid.click();
     const input = f.nativeElement.querySelector('input') as HTMLInputElement;
     input.value = '30'; input.dispatchEvent(new Event('input'));
-    expect(seen).toEqual(['occupied', 'q:30']);
+    expect(seen).toEqual(['grid', 'q:30']);
     expect(f.nativeElement.querySelector('label[for="h-room-search"]')).not.toBeNull();
   });
 });
@@ -106,17 +103,62 @@ describe('KpiCardComponent', () => {
   });
 });
 
-describe('TodayPanelComponent and MaintenancePanelComponent', () => {
-  it('distinguishes unknown from an empty day', () => {
-    expect(render(TodayPanelComponent, { title: 'Llegadas', icon: 'login', items: null }).nativeElement.textContent).toContain('Sin datos');
-    TestBed.resetTestingModule();
-    expect(render(TodayPanelComponent, { title: 'Llegadas', icon: 'login', items: [], emptyText: 'Sin llegadas hoy' }).nativeElement.textContent).toContain('Sin llegadas hoy');
+describe('KpiCardComponent as a filter', () => {
+  it('is a toggle button with aria-pressed that emits on every press', () => {
+    const f = render(KpiCardComponent, { label: 'Salen hoy', value: '3', icon: 'logout', hint: 'Por liberar', filterable: true, pressed: true });
+    const btn = f.nativeElement.querySelector('button') as HTMLButtonElement;
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    expect(btn.getAttribute('aria-label')).toBe('Salen hoy: 3, Por liberar');
+    let presses = 0;
+    f.componentInstance.toggle.subscribe(() => presses++);
+    btn.click(); btn.click();
+    expect(presses).toBe(2);
   });
-  it('lists only room numbers for maintenance', () => {
-    const f = render(MaintenancePanelComponent, { rooms: [{ id: 5, number: '105' }] });
-    expect(f.nativeElement.querySelector('.h-chip')?.textContent?.trim()).toBe('105');
+  it('shows a known zero small and without hint, but keeps the dash for unknown', () => {
+    const zero = render(KpiCardComponent, { label: 'Llegan hoy', value: '0', icon: 'login', hint: 'Con reserva', filterable: true });
+    expect(zero.nativeElement.querySelector('.h-kpi--zero')).not.toBeNull();
+    expect(zero.nativeElement.querySelector('.h-kpi__hint')).toBeNull();
     TestBed.resetTestingModule();
-    expect(render(MaintenancePanelComponent, { rooms: null }).nativeElement.textContent).toContain('Sin datos');
+    const unknown = render(KpiCardComponent, { label: 'Llegan hoy', value: '—', icon: 'login', hint: 'Con reserva', filterable: true });
+    expect(unknown.nativeElement.querySelector('.h-kpi--zero')).toBeNull();
+  });
+});
+
+describe('AgendaPanelComponent', () => {
+  it('distinguishes unknown from an empty day', () => {
+    expect(render(AgendaPanelComponent, { items: null }).nativeElement.textContent).toContain('Sin datos');
+    TestBed.resetTestingModule();
+    expect(render(AgendaPanelComponent, { items: [] }).nativeElement.textContent).toContain('Nada pendiente por hoy');
+  });
+  it('lists room number and guest per row and emits the room id', () => {
+    const f = render(AgendaPanelComponent, { items: [{ roomId: 7, roomNumber: '107', guest: 'Ana Pérez', kind: 'departure' }, { roomId: 8, roomNumber: '108', guest: '', kind: 'cleaning' }] });
+    const rows = Array.from(f.nativeElement.querySelectorAll('.h-agenda__row')) as HTMLButtonElement[];
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('107');
+    expect(rows[0].textContent).toContain('Ana Pérez');
+    expect(rows[0].getAttribute('aria-label')).toBe('Sale: habitación 107, huésped Ana Pérez');
+    expect(rows[1].getAttribute('aria-label')).toBe('Limpiar: habitación 108');
+    const picked: number[] = [];
+    f.componentInstance.select.subscribe(v => picked.push(v));
+    rows[0].click();
+    expect(picked).toEqual([7]);
+  });
+});
+
+describe('AgendaPanelComponent limit', () => {
+  const items = Array.from({ length: 6 }, (_, i) => ({ roomId: i + 1, roomNumber: String(100 + i), guest: '', kind: 'cleaning' as const }));
+  it('shows the first rows and expands behind "Ver más"', () => {
+    const f = render(AgendaPanelComponent, { items, limit: 4 });
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelectorAll('.h-agenda__row').length).toBe(4);
+    const more = el.querySelector('.h-agenda__more') as HTMLButtonElement;
+    expect(more.textContent?.trim()).toBe('Ver 2 más');
+    more.click(); f.detectChanges();
+    expect(el.querySelectorAll('.h-agenda__row').length).toBe(6);
+    expect(el.querySelector('.h-agenda__more')?.textContent?.trim()).toBe('Ver menos');
+  });
+  it('has no toggle when everything fits', () => {
+    expect(render(AgendaPanelComponent, { items, limit: 10 }).nativeElement.querySelector('.h-agenda__more')).toBeNull();
   });
 });
 

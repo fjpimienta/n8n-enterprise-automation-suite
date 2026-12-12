@@ -3,37 +3,51 @@ import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
 import { StatusChipComponent } from './status-chip.component';
 import { CHIP_LABEL, formatDayMonth } from '../logic/es-mx';
 import { RoomView, chipKind } from '../logic/room-view';
+import { ROOM_ACTION_LABEL, RoomAction } from '../logic/room-actions';
 
 @Component({
   selector: 'app-room-card-compact',
   standalone: true,
   imports: [HIconComponent, StatusChipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'h-room-host' },
+  host: { class: 'h-room-host', '[class.h-room-host--list]': "layout() === 'list'" },
   template: `
-    <button type="button" class="h-room" [class]="'h-room h-room--' + kind()" [attr.aria-label]="ariaLabel()" (click)="select.emit(room().id)">
+    <button type="button" [class]="'h-room h-room--' + kind()" [attr.aria-label]="ariaLabel()" (click)="select.emit(room().id)">
       <span class="h-room__top">
         <span class="h-room__number">{{ room().room_number }}</span>
         <app-status-chip [kind]="kind()" />
       </span>
-      @if (room().description) { <span class="h-room__meta">{{ room().description }}</span> }
-      <span class="h-room__flags">
-        @if (showCleaning()) { <app-status-chip kind="cleaning" /> }
-        @if (showArrival()) { <app-status-chip kind="reserved" /> }
-        @if (room().hasPendingTicket === true && room().status !== 'maintenance') { <app-status-chip kind="maintenance" label="Falla reportada" /> }
-      </span>
-      <span class="h-room__foot">{{ dateLine() }}</span>
+      <span class="h-room__who">{{ guestLine() }}</span>
+      @if (layout() === 'list' && room().description) { <span class="h-room__meta">{{ room().description }}</span> }
+      @if (showCleaning() || showArrival() || (room().hasPendingTicket === true && room().status !== 'maintenance')) {
+        <span class="h-room__flags">
+          @if (showCleaning()) { <app-status-chip kind="cleaning" /> }
+          @if (showArrival()) { <app-status-chip kind="reserved" /> }
+          @if (room().hasPendingTicket === true && room().status !== 'maintenance') { <app-status-chip kind="maintenance" label="Falla reportada" /> }
+        </span>
+      }
     </button>
-    @if (room().status !== 'maintenance') {
-      <button type="button" class="h-room__report" [attr.aria-label]="'Reportar daño en la habitación ' + room().room_number" (click)="report.emit(room().id)">
-        <app-h-icon name="tool" [size]="18" />
-      </button>
-    }`
+    <span class="h-room__tools">
+      @if (action(); as a) {
+        <button type="button" class="h-room__act" [attr.aria-label]="actionLabel() + ', habitación ' + room().room_number" (click)="act.emit({ roomId: room().id, action: a })">{{ actionLabel() }}</button>
+      }
+      @if (room().status !== 'maintenance') {
+        <button type="button" class="h-room__report" [attr.aria-label]="'Reportar daño en la habitación ' + room().room_number" (click)="report.emit(room().id)">
+          <app-h-icon name="tool" [size]="18" />
+        </button>
+      }
+    </span>`
 })
 export class RoomCardCompactComponent {
   readonly room = input.required<RoomView>();
   readonly select = output<number>();
   readonly report = output<number>();
+  readonly act = output<{ roomId: number; action: RoomAction }>();
+  readonly layout = input<'grid' | 'list'>('grid');
+  /** Guest of the stay or of the next reservation, when known. */
+  readonly guest = input<string>('');
+  /** Direct action allowed for this room and role (see `quickAction`), or null. */
+  readonly action = input<RoomAction | null>(null);
 
   protected readonly kind = computed(() => chipKind(this.room()));
   protected readonly showCleaning = computed(() => this.kind() !== 'cleaning' && this.room().cleaning_status === 'dirty');
@@ -45,5 +59,11 @@ export class RoomCardCompactComponent {
     if (day === '—') return '';
     return r.status === 'occupied' ? (r.isCheckoutDate ? 'Sale hoy' : `Sale ${day}`) : `Próxima reserva ${day}`;
   });
-  protected readonly ariaLabel = computed(() => `Habitación ${this.room().room_number}, ${CHIP_LABEL[this.kind()]}`);
+  protected readonly actionLabel = computed(() => { const a = this.action(); return a ? ROOM_ACTION_LABEL[a] : ''; });
+  /** One short line: guest first, then the date text; empty rooms show only the date text. */
+  protected readonly guestLine = computed(() => {
+    const parts = [this.guest(), this.dateLine()].filter(p => p !== '');
+    return parts.join(' · ');
+  });
+  protected readonly ariaLabel = computed(() => `Habitación ${this.room().room_number}, ${CHIP_LABEL[this.kind()]}${this.guest() ? ', ' + this.guest() : ''}`);
 }

@@ -238,7 +238,7 @@ body.theme-hotel .h-group__head {
 }
 body.theme-hotel .h-group__head:focus-visible { outline: 3px solid var(--h-focus); outline-offset: 2px; }
 body.theme-hotel .h-group__count { color: var(--h-muted); font: 500 var(--h-fs-sm) var(--h-font-body); }
-body.theme-hotel .h-rooms { display: grid; gap: var(--h-space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+body.theme-hotel .h-rooms { display: grid; gap: var(--h-space-2); grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 body.theme-hotel .h-room {
   all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; flex: 1 1 auto;
   width: 100%; min-width: 0; gap: var(--h-space-2); padding: var(--h-space-3); cursor: pointer; min-height: 44px;
@@ -272,11 +272,12 @@ body.theme-hotel .h-banner { padding: var(--h-space-3) var(--h-space-4); border-
 body.theme-hotel .h-skeleton { height: 88px; border-radius: var(--h-radius-md); background: linear-gradient(90deg, var(--h-border), transparent, var(--h-border)); background-size: 200% 100%; animation: h-shimmer 1.4s linear infinite; }
 @keyframes h-shimmer { to { background-position: -200% 0; } }
 
-@media (min-width: 768px) { body.theme-hotel .h-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 768px) { body.theme-hotel .h-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } body.theme-hotel .h-kpis--filters { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (min-width: 1200px) {
   body.theme-hotel .h-home { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
   body.theme-hotel .h-home__wide { grid-column: 1 / -1; }
-  body.theme-hotel .h-home__side { display: grid; gap: var(--h-space-4); }
+  body.theme-hotel .h-home__main { grid-column: 1; grid-row: 2; }
+  body.theme-hotel .h-home__side { display: grid; gap: var(--h-space-4); grid-column: 2; grid-row: 2; position: sticky; top: var(--h-space-4); }
 }
 
 /* ---------- Login ---------- */
@@ -302,7 +303,63 @@ body.theme-hotel .h-room-host { display: flex; position: relative; min-width: 0;
 body.theme-hotel .h-home > * { min-width: 0; }
 body.theme-hotel .h-home__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--h-space-4); align-content: start; }
 body.theme-hotel .h-filters { max-width: 100%; }
-@media (max-width: 767.98px) { body.theme-hotel .h-kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* KPI cards are the room filters: horizontal scrolling row on phones, one row of six on larger screens. */
+@media (max-width: 767.98px) {
+  body.theme-hotel .h-kpis--filters { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: var(--h-space-2); padding-bottom: 4px; margin-inline: calc(var(--h-space-3) * -1); padding-inline: var(--h-space-3); }
+  body.theme-hotel .h-kpis--filters > app-kpi-card { flex: 0 0 136px; scroll-snap-align: start; display: flex; }
+}
+body.theme-hotel .h-kpis--filters > app-kpi-card { display: flex; min-width: 0; }
+body.theme-hotel .h-kpis--filters .h-kpi { display: grid; gap: 2px; align-content: start; flex: 1 1 auto; min-width: 0; padding: var(--h-space-3); }
+body.theme-hotel .h-kpi--filter {
+  all: unset; box-sizing: border-box; flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; align-content: start; cursor: pointer; padding: var(--h-space-3);
+  background: var(--h-surface); border: 1px solid var(--h-border); border-radius: var(--h-radius-md); box-shadow: var(--h-shadow-1); color: var(--h-ink);
+}
+body.theme-hotel .h-kpi--filter:hover { border-color: var(--h-green); }
+body.theme-hotel .h-kpi--filter:focus-visible { outline: 3px solid var(--h-focus); outline-offset: 2px; }
+body.theme-hotel .h-kpi--filter[aria-pressed='true'] { background: var(--h-forest); border-color: var(--h-forest); color: #fff; box-shadow: 0 0 0 2px var(--h-green); }
+body.theme-hotel .h-kpi--filter[aria-pressed='true'] .h-kpi__label, body.theme-hotel .h-kpi--filter[aria-pressed='true'] .h-kpi__hint { color: rgba(255, 255, 255, .85); }
+body.theme-hotel .h-kpi__value { margin-top: 0; }
+body.theme-hotel .h-kpi--zero { padding-block: var(--h-space-2); opacity: .8; }
+body.theme-hotel .h-kpi--zero .h-kpi__value { font-size: var(--h-fs-md); }
+
+/* Dense room tiles and list rows. The tools strip (direct action + report) sits on the bottom edge of a tile. */
+body.theme-hotel .h-room { gap: var(--h-space-1); padding: var(--h-space-2) var(--h-space-3) 44px; }
+body.theme-hotel .h-room__number { font-size: var(--h-fs-md); }
+body.theme-hotel .h-room__who { color: var(--h-muted); font-size: var(--h-fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.2em; }
+body.theme-hotel .h-room__tools { position: absolute; left: 6px; right: 6px; bottom: 4px; display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+body.theme-hotel .h-room__report { position: static; width: 36px; height: 36px; flex: 0 0 36px; }
+body.theme-hotel .h-room__act {
+  all: unset; box-sizing: border-box; flex: 1 1 auto; min-height: 36px; padding: 0 var(--h-space-2); display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--h-green); border-radius: var(--h-radius-sm); color: var(--h-ink); font: 600 var(--h-fs-xs)/1 var(--h-font-body); cursor: pointer; white-space: nowrap;
+}
+body.theme-hotel .h-room__act:hover { background: var(--h-green); color: var(--h-green-ink); }
+body.theme-hotel .h-room__act:focus-visible { outline: 3px solid var(--h-focus); outline-offset: 2px; }
+body.theme-hotel .h-rooms--list { grid-template-columns: minmax(0, 1fr); }
+body.theme-hotel .h-rooms--list .h-room { display: flex; flex-wrap: wrap; align-items: center; gap: var(--h-space-1) var(--h-space-3); min-height: 52px; padding: var(--h-space-2) 190px var(--h-space-2) var(--h-space-3); }
+body.theme-hotel .h-rooms--list .h-room__top { flex: 0 0 auto; flex-wrap: nowrap; gap: var(--h-space-2); }
+body.theme-hotel .h-rooms--list .h-room__who { flex: 1 1 120px; min-width: 0; }
+body.theme-hotel .h-rooms--list .h-room__tools { top: 50%; bottom: auto; left: auto; transform: translateY(-50%); }
+body.theme-hotel .h-rooms--list .h-room__act { flex: 0 0 auto; min-width: 104px; }
+@media (min-width: 1200px) { body.theme-hotel .h-rooms--list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 479.98px) { body.theme-hotel .h-rooms--list .h-room { padding-right: 150px; } body.theme-hotel .h-rooms--list .h-room__act { min-width: 84px; } }
+
+body.theme-hotel .h-seg { display: inline-flex; border: 1px solid var(--h-border); border-radius: var(--h-radius-sm); overflow: hidden; background: var(--h-surface); }
+body.theme-hotel .h-seg button { all: unset; box-sizing: border-box; width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--h-muted); }
+body.theme-hotel .h-seg button[aria-pressed='true'] { background: var(--h-forest); color: #fff; }
+body.theme-hotel .h-seg button:focus-visible { outline: 3px solid var(--h-focus); outline-offset: -3px; }
+
+/* "Para hoy": on phones it comes before the rooms (DOM order); on desktop it is the right column. */
+body.theme-hotel .h-agenda__row { width: 100%; justify-content: flex-start; gap: var(--h-space-3); border-radius: var(--h-radius-sm); }
+body.theme-hotel .h-agenda__kind { display: inline-flex; align-items: center; gap: 4px; min-width: 76px; font: 600 var(--h-fs-xs) var(--h-font-body); color: var(--h-muted); }
+body.theme-hotel .h-agenda__kind--departure { color: #2563EB; }
+body.theme-hotel .h-agenda__kind--arrival { color: #15803D; }
+body.theme-hotel .h-agenda__kind--cleaning { color: #B45309; }
+body.theme-hotel[data-bs-theme='dark'] .h-agenda__kind--departure { color: #93C5FD; }
+body.theme-hotel[data-bs-theme='dark'] .h-agenda__kind--arrival { color: #86EFAC; }
+body.theme-hotel[data-bs-theme='dark'] .h-agenda__kind--cleaning { color: #FCD34D; }
+body.theme-hotel .h-agenda .h-list li { min-height: 0; }
+body.theme-hotel .h-agenda .h-list { max-height: 60vh; overflow-y: auto; }
+body.theme-hotel .h-agenda__more { margin-top: var(--h-space-2); width: 100%; justify-content: center; }
 
 /* ---------- Housekeeping ("Limpieza") ---------- */
 body.theme-hotel .h-hk { display: grid; gap: var(--h-space-4); grid-template-columns: minmax(0, 1fr); max-width: 960px; }
