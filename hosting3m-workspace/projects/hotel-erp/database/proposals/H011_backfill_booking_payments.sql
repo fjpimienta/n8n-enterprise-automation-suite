@@ -96,7 +96,8 @@ BEGIN
         SELECT b.id AS booking_id, b.id_company,
                CASE WHEN (b.check_in AT TIME ZONE 'UTC')::time = time '00:00' THEN (b.check_in AT TIME ZONE 'UTC')::date
                     ELSE (b.check_in AT TIME ZONE 'America/Mexico_City')::date END AS check_day,
-               (b.created_at AT TIME ZONE 'America/Mexico_City')::date AS created_day,
+               -- created_at is timestamp WITHOUT time zone stored in UTC: label it UTC first, then convert to Mexico City, then take the day
+               ((b.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Mexico_City')::date AS created_day,
                (CASE WHEN lower(btrim(coalesce(b.payment_status, ''))) = 'paid' THEN CASE WHEN coalesce(b.amount_paid, 0) > 0 THEN b.amount_paid ELSE coalesce(b.total_amount, 0) END
                     ELSE coalesce(b.amount_paid, 0) END)
                - coalesce((SELECT sum(p.amount) FROM public.hotel_booking_payments p WHERE p.booking_id = b.id AND p.id_company = b.id_company), 0) AS amount,

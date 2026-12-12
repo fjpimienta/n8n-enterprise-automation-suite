@@ -168,6 +168,19 @@ DO $$ BEGIN
     IF (SELECT sum(amount) FROM hotel_booking_payments WHERE booking_id = 11) <> 500 OR (SELECT count(*) FROM hotel_booking_payments WHERE booking_id = 11 AND date_source = 'APPROXIMATED_CHECK_IN' AND amount = 300) <> 1 THEN RAISE EXCEPTION 'FAIL T-9f: catch-up must add only the missing 300'; END IF;
     RAISE NOTICE 'PASS T-9f: H011 catch-up adds only the missing difference';
 END $$;
+-- naive-UTC created_at must be labelled UTC before converting to Mexico City (regression: it was shifted by +6 hours)
+INSERT INTO hotel_bookings (id, id_company, status, payment_status, total_amount, amount_paid, payment_method, check_in, created_at) VALUES
+ (12, 1, 'confirmed', 'paid', 100, 100, 'cash', now() + interval '20 days', timestamp '2026-12-10 19:36:03'),   -- 13:36 in Mexico City, still the 10th
+ (13, 1, 'confirmed', 'paid', 200, 200, 'cash', now() + interval '20 days', timestamp '2026-12-11 04:00:00');   -- 22:00 on the 10th in Mexico City
+\ir H011_backfill_booking_payments.sql
+DO $$ BEGIN
+    IF (SELECT paid_at FROM hotel_booking_payments WHERE booking_id = 12) <> date '2026-12-10' THEN RAISE EXCEPTION 'FAIL T-9g: created 2026-12-10 19:36 UTC must be dated 2026-12-10 (got %)', (SELECT paid_at FROM hotel_booking_payments WHERE booking_id = 12); END IF;
+    IF (SELECT paid_at FROM hotel_booking_payments WHERE booking_id = 13) <> date '2026-12-10' THEN RAISE EXCEPTION 'FAIL T-9g: created 2026-12-11 04:00 UTC must be dated 2026-12-10 in Mexico City (got %)', (SELECT paid_at FROM hotel_booking_payments WHERE booking_id = 13); END IF;
+    IF (SELECT count(*) FROM hotel_booking_payments WHERE booking_id IN (12, 13) AND date_source = 'APPROXIMATED_CREATED_AT') <> 2 THEN RAISE EXCEPTION 'FAIL T-9g: both must be APPROXIMATED_CREATED_AT'; END IF;
+    RAISE NOTICE 'PASS T-9g: naive-UTC created_at is converted UTC -> Mexico City (19:36 UTC and 04:00 UTC next day are both the 10th)';
+END $$;
+DELETE FROM hotel_booking_payments WHERE booking_id IN (12, 13);   -- sandbox only: keep the later reconciliation figures unchanged
+DELETE FROM hotel_bookings WHERE id IN (12, 13);
 \set apply false
 -- abort cases
 \set ON_ERROR_STOP off
