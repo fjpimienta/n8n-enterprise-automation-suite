@@ -8,7 +8,7 @@ import { AuditEntry, AuditFilters, realEntries, serverWindow, singleCompanyOrNul
 
 export type AuditLoadResult =
   | { status: 'ok'; entries: AuditEntry[] }
-  | { status: 'unavailable' }   // H013 or the n8n model is not deployed yet
+  | { status: 'unavailable' }   // the audit model is not deployed yet (H013 and the gateway)
   | { status: 'forbidden' }     // not ADMIN (the gateway answers 403)
   | { status: 'mixed_companies' };
 

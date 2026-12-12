@@ -41,7 +41,7 @@ const PAGE = 100;
   </div></div>
 
   @if (state() === 'loading') { <div class="text-muted">Cargando…</div> }
-  @if (state() === 'unavailable') { <div class="alert alert-warning" data-test="unavailable">La bitácora aún no está habilitada en el servidor (base de datos o n8n pendientes).</div> }
+  @if (state() === 'unavailable') { <div class="alert alert-warning" data-test="unavailable">La bitácora aún no está habilitada en el servidor.</div> }
   @if (state() === 'forbidden') { <div class="alert alert-danger" data-test="forbidden">Solo el administrador puede ver la bitácora.</div> }
   @if (state() === 'mixed_companies') { <div class="alert alert-danger" data-test="mixed">La respuesta mezcla empresas; no se muestra por seguridad.</div> }
   @if (state() === 'error') { <div class="alert alert-danger" data-test="error">No se pudo leer la bitácora. {{ errorMessage() }}</div> }
