@@ -18,6 +18,7 @@ const NAV: NavGroup[] = [
   ] },
   { title: 'Finanzas', links: [
     { label: 'Caja y gastos', route: '/dashboard/finanzas', icon: 'wallet', adminOnly: true },
+    { label: 'Cierre de periodos', route: '/dashboard/cierres', icon: 'lock', adminOnly: true },
     { label: 'Bitácora', route: '/dashboard/bitacora', icon: 'list', adminOnly: true }
   ] }
 ];
@@ -38,6 +39,7 @@ const TITLES: Record<string, string> = {
   '/dashboard/personal': 'Personal',
   '/dashboard/inventario': 'Inventario',
   '/dashboard/finanzas': 'Caja y gastos',
+  '/dashboard/cierres': 'Cierre de periodos',
   '/dashboard/bitacora': 'Bitácora de auditoría'
 };
 

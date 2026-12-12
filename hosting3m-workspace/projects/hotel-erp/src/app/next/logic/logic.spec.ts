@@ -134,6 +134,8 @@ describe('nav', () => {
     expect(labels(false)).toEqual(['Panel', 'Limpieza', 'Mantenimiento', 'Reservas', 'Huéspedes']);
     expect(labels(true)).toContain('Caja y gastos');
     expect(labels(true)).toContain('Bitácora');
+    expect(labels(true)).toContain('Cierre de periodos');
+    expect(labels(false)).not.toContain('Cierre de periodos');
     expect(labels(false)).not.toContain('Bitácora');
     expect(buildNav(false).map(g => g.title)).toEqual(['Operaciones', 'Administración']);
   });
