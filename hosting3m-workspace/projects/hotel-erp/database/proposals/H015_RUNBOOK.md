@@ -1,6 +1,9 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > `main` se despliega automáticamente desde el panel de hosting (modo automático): si el frontend se despliega antes, la pantalla nueva falla en producción.
 
+> ⚠️ **NO VOLVER A EJECUTAR H010, H013 NI H014 DESPUÉS DE H015.** Sus precondiciones rechazan cualquier trigger desconocido y abortan (nunca dañan datos, pero fallan).
+> Sus `state_check` siguen funcionando: H015 usa sus propios nombres (`trg_hotel_h015_*`). Si hubiera que repetir uno de ellos, primero `H015_rollback.sql`.
+
 # H015 runbook: bank and cash reconciliation (opening balances, payment method corrections)
 
 Files: `H015_bank_cash_reconciliation.sql`, `H015_rollback.sql`, `H015_state_check.sql`, `H015_tests.sql`, `workflows/06-dynamic-crud-engine/v5/v5-crud.json`. **Nothing here was run against production.** It was tested only in a disposable `postgres:15.4` container (`H015_tests.sql`) and with the offline v5 tests (`npm test` in `workflows/06-dynamic-crud-engine/v5/tests`).
@@ -20,8 +23,6 @@ Preconditions (verified by the owner on 2026-12-12): H010 to H014 applied in pro
 
 **Not changed on purpose:** `hotel_bookings.payment_method`, payments, expenses, any existing row. A fingerprint of payments (without the two new columns), movements and the other `crud_models` rows is compared inside the transaction.
 
-**After H015, do not re-run H010, H013 or H014:** their preconditions refuse a table with an unknown trigger. Their state checks keep working (H015 uses its own trigger names, `trg_hotel_h015_*`).
-
 ## 2. Order (do not reorder)
 
 **Clock rule:** do not apply within a minute of :00, :15, :30 or :45 (scheduled n8n jobs).
@@ -40,7 +41,7 @@ Preconditions (verified by the owner on 2026-12-12): H010 to H014 applied in pro
 
 - Frontend: revert the commit.
 - n8n: re-import the backup of step 6 (Save, Publish).
-- Database: `H015_rollback.sql` (dry run by default, then `-v apply=true`). It drops ONLY the guard triggers and sets `allowed_ops = '{}'` on the two models. Tables, rows, columns, the view, the audit trigger and the append-only triggers stay (the history is evidence). The relaxed amount check is not restored.
+- Database: `H015_rollback.sql` (dry run by default, then `-v apply=true`). It first checks that no `OPENING` row with amount 0.00 exists (if one does, it **aborts before changing anything**, with a clear message). Then it drops ONLY the guard triggers, restores the original amount check of `hotel_cash_movements` (`amount <> 0`) and sets `allowed_ops = '{}'` on the two models. Tables, rows, columns, the view, the audit trigger and the append-only triggers stay (the history is evidence); everything that existed before H015 is back as it was.
 
 ## 4. Checks on the restored copy (use a test company, never company 1)
 

@@ -220,8 +220,22 @@ DO $$ BEGIN
     RAISE NOTICE 'PASS T-8: informational columns are validated and not gateway-writable; models ADMIN only, tracking read only, no UPDATE/DELETE';
 END $$;
 
--- T-9: rollback keeps every row and table, drops only the guards, disables the models
+-- T-9: rollback keeps every row and table, drops only the guards, disables the models, restores the original amount check
+-- T-9a: with an OPENING of 0.00 it aborts BEFORE changing anything
 \set apply true
+SAVEPOINT s_rb_zero;
+\set ON_ERROR_STOP off
+\ir H015_rollback.sql
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT s_rb_zero;
+DO $$ BEGIN
+    IF (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgname = 'trg_hotel_h015_opening_guard') <> 1 THEN RAISE EXCEPTION 'FAIL T-9a: rollback changed something despite the 0.00 opening'; END IF;
+    IF (SELECT count(*) FROM crud_models WHERE model_name IN ('hotel_cash_tracking', 'hotel_payment_method_corrections') AND allowed_ops <> '{}'::text[]) <> 2 THEN RAISE EXCEPTION 'FAIL T-9a: models disabled despite the abort'; END IF;
+    IF pg_get_constraintdef((SELECT oid FROM pg_constraint WHERE conname = 'hotel_cash_movements_amount_chk')) NOT LIKE '%OPENING%' THEN RAISE EXCEPTION 'FAIL T-9a: check restored despite the abort'; END IF;
+    RAISE NOTICE 'PASS T-9a: rollback aborts with a 0.00 opening and changes nothing (see the ABORT above)';
+END $$;
+-- T-9b: without it, the rollback completes
+UPDATE hotel_cash_movements SET amount = 5 WHERE type = 'OPENING' AND amount = 0;
 \ir H015_rollback.sql
 \set apply false
 DO $$ BEGIN
@@ -229,7 +243,11 @@ DO $$ BEGIN
     IF (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgname IN ('trg_hotel_h015_audit', 'trg_hotel_h015_immutable', 'trg_hotel_h015_no_truncate')) <> 3 THEN RAISE EXCEPTION 'FAIL T-9: evidence triggers dropped'; END IF;
     IF (SELECT count(*) FROM hotel_payment_method_corrections) <> 3 OR (SELECT count(*) FROM hotel_cash_movements WHERE type = 'OPENING') <> 2 OR (SELECT count(*) FROM hotel_cash_tracking) <> 1 THEN RAISE EXCEPTION 'FAIL T-9: rows lost'; END IF;
     IF (SELECT count(*) FROM crud_models WHERE model_name IN ('hotel_cash_tracking', 'hotel_payment_method_corrections') AND allowed_ops = '{}'::text[]) <> 2 THEN RAISE EXCEPTION 'FAIL T-9: models not disabled'; END IF;
-    RAISE NOTICE 'PASS T-9: rollback dropped only the guards, disabled the models and kept every row';
+    IF pg_get_constraintdef((SELECT oid FROM pg_constraint WHERE conname = 'hotel_cash_movements_amount_chk')) <> 'CHECK ((amount <> (0)::numeric))' THEN
+        RAISE EXCEPTION 'FAIL T-9: original amount check not restored (%)', pg_get_constraintdef((SELECT oid FROM pg_constraint WHERE conname = 'hotel_cash_movements_amount_chk')); END IF;
+    BEGIN INSERT INTO hotel_cash_movements (id_company, movement_date, type, account, amount) VALUES (1, '2027-02-01', 'ADJUSTMENT', 'CASH', 0); RAISE EXCEPTION 'FAIL T-9: zero amount accepted after the rollback';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    RAISE NOTICE 'PASS T-9b: rollback dropped only the guards, disabled the models, kept every row and restored the original amount check';
 END $$;
 
 ROLLBACK;
