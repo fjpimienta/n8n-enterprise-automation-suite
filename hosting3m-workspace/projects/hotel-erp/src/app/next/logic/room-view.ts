@@ -13,6 +13,8 @@ export interface RoomView {
   hasIncomingToday: boolean;
   /** `true`/`false` when the tickets radar answered, `null` when it did not (unknown). */
   hasPendingTicket: boolean | null;
+  /** Pending balance of the current `checked_in` stay in pesos (see `balance-due.ts`); absent/0 = owes nothing. */
+  balanceDue?: number;
 }
 
 function str(v: unknown): string {
@@ -66,7 +68,7 @@ export function chipKind(room: RoomView): ChipKind {
   return 'available';
 }
 
-export type RackFilter = 'all' | 'available' | 'arrivals' | 'departures' | 'occupied' | 'cleaning' | 'maintenance';
+export type RackFilter = 'all' | 'available' | 'arrivals' | 'departures' | 'occupied' | 'cleaning' | 'maintenance' | 'receivable';
 
 /** Same predicates as the classic Room Rack filters, so both UIs agree on every count. */
 export const RACK_FILTERS: { value: RackFilter; label: string; test: (r: RoomView) => boolean }[] = [
@@ -76,7 +78,8 @@ export const RACK_FILTERS: { value: RackFilter; label: string; test: (r: RoomVie
   { value: 'departures', label: 'Salen hoy', test: r => r.isCheckoutDate && r.status === 'occupied' },
   { value: 'occupied', label: 'Ocupadas', test: r => r.status === 'occupied' },
   { value: 'cleaning', label: 'Limpieza', test: r => r.cleaning_status === 'dirty' },
-  { value: 'maintenance', label: 'Mantenimiento', test: r => r.status === 'maintenance' || r.hasPendingTicket === true }
+  { value: 'maintenance', label: 'Mantenimiento', test: r => r.status === 'maintenance' || r.hasPendingTicket === true },
+  { value: 'receivable', label: 'Por cobrar', test: r => (r.balanceDue ?? 0) > 0 }
 ];
 
 export function filterPredicate(filter: RackFilter): (r: RoomView) => boolean {
