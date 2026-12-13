@@ -113,35 +113,9 @@ export class RoomDetailModalComponent implements OnInit {
     this.loadAssets(); // Recargar la lista para ver el nuevo activo
   }
 
+  /** The payment modal (amount + method) lives in the dashboard; this only asks it to open for the booking. */
   handlePaymentClick(booking: any) {
-    const total = Number(booking.total_amount) || 0;
-    const paid = Number(booking.amount_paid) || 0;
-    const remaining = total - paid;
-
-    const input = window.prompt(
-      `💰 REGISTRO DE ABONO\n\n` +
-      `Huésped: ${booking.hotel_guests_data?.full_name || 'N/A'}\n` +
-      `Total de la Estancia: $${total.toFixed(2)}\n` +
-      `Monto Pagado a la fecha: $${paid.toFixed(2)}\n` +
-      `Saldo Restante: $${remaining.toFixed(2)}\n\n` +
-      `Ingrese el monto que el huésped está abonando en este momento:`,
-      remaining.toString()
-    );
-
-    if (input === null) return;
-
-    const amountToPay = parseFloat(input);
-    if (isNaN(amountToPay) || amountToPay <= 0) {
-      alert('❌ Por favor, ingrese un monto válido mayor a $0.');
-      return;
-    }
-
-    if (amountToPay > remaining) {
-      const confirmOverpay = window.confirm(`El abono ($${amountToPay}) es mayor al saldo restante ($${remaining}). ¿Desea registrarlo como saldo a favor / propina?`);
-      if (!confirmOverpay) return;
-    }
-
-    this.onPay.emit({ booking, amount: amountToPay });
+    if (booking) this.onPay.emit({ booking });
   }
 
   isExpired(dateStr: string | undefined): boolean {
