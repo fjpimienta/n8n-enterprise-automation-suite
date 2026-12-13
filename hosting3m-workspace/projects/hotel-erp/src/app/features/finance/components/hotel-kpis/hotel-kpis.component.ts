@@ -49,6 +49,10 @@ type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
             </div>
           }
         </div>
+        <p class="small text-secondary mt-2 mb-0" data-testid="courtesy-line">
+          Noches de cortesía (solo cortesía, fuera del ADR): <strong>{{ r.current.courtesyOnlyNights }}</strong>
+          · Periodo anterior: {{ r.previous.courtesyOnlyNights }}
+        </p>
         <h3 class="h3 mt-4 mb-2">Rentas por hora</h3>
         <div class="row row-cards">
           @for (c of hourlyCards(); track c.label) {
@@ -101,7 +105,7 @@ type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
 
         <p class="text-secondary small mt-3">
           Rentas por hora: reservas con 0 &lt; total &lt; {{ hourlyThreshold }} (sin importar el nombre del huésped); no entran en
-          ocupación, ADR ni RevPAR. Noches: el resto de reservas confirmed, checked_in y checked_out, prorrateadas al periodo;
+          ocupación, ADR ni RevPAR. Cortesías (total 0): cuentan como noche vendida en ocupación y RevPAR; las noches con solo cortesías no entran al ADR, y una noche compartida con una reserva de pago sí. Noches: el resto de reservas confirmed, checked_in y checked_out, prorrateadas al periodo;
           una habitación vendida dos veces la misma noche cuenta una sola noche, y el ingreso suma todas las reservas. En Calidad de datos
           solo se marca una doble reserva si los horarios se traslapan o si una se capturó solo con fecha; estancias seguidas el mismo día no se marcan.
           Ingreso antes de IVA 16% e ISH 2% (total ÷ 1.18). Canceladas y pendientes no cuentan. Las habitaciones en
