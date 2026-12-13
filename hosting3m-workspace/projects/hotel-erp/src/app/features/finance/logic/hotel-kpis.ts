@@ -15,9 +15,14 @@ import { addDays, bookingDay, DateRange } from './cash-ledger';
  *    The quality panel flags such a night only when the stays really collide (`isDoubleBooking`), not when they are sequential.
  *  - Room revenue = sum of ALL night stays, total_amount / 1.18 (total_amount already includes IVA 16% and ISH 2%),
  *    spread in equal parts over the nights of each booking. Cents are rounded only at the end.
+ *  - Courtesy (owner decision, 2026-12-14): a night booking with total_amount = 0 (a readable 0, not a missing or
+ *    unreadable total). It is a sold room-night for occupancy and RevPAR. A room-night is "courtesy-only" when every
+ *    booking on it is a courtesy; those nights leave the ADR denominator. A night shared with a paying booking keeps
+ *    counting in the ADR, with that booking's revenue. Hourly rentals are not involved: 0 is never hourly, so a
+ *    zero-total same-day booking is a courtesy night (a same-day stay counts as one night).
  *  - Available room-nights = rooms in the active tenant x days of the period. Rooms in maintenance are NOT excluded
  *    (no status history exists, only the current status).
- *  - Occupancy = sold / available. ADR = night revenue / sold. RevPAR = night revenue / available. Hourly rentals are
+ *  - Occupancy = sold / available. ADR = night revenue / (sold - courtesy-only nights). RevPAR = night revenue / available. Hourly rentals are
  *    outside these three on purpose and reported apart (`hourly`), together with the total revenue.
  *  - An hourly rental belongs to the period of its check-in day.
  *
@@ -73,6 +78,10 @@ export interface HotelKpis {
   soldNights: number;
   /** Night revenue before IVA and ISH, in MXN (hourly rentals excluded). */
   revenue: number;
+  /** Sold room-nights made up only of courtesy bookings (total_amount = 0); they are outside the ADR denominator. */
+  courtesyOnlyNights: number;
+  /** Sold room-nights that count in the ADR: soldNights - courtesyOnlyNights. */
+  adrNights: number;
   /** Fraction 0..1 (can exceed 1 only if the room count is lower than the rooms actually sold). */
   occupancy: number;
   adr: number;
@@ -143,6 +152,13 @@ export function isDoubleBooking(a: NightStay, b: NightStay): DuplicateReason | n
   return a.ci < b.co && b.ci < a.co ? 'time-overlap' : null;
 }
 
+/** A readable total of exactly 0. A missing, empty or unreadable total is NOT a courtesy (it keeps its old treatment). */
+export function isCourtesy(totalAmount: unknown): boolean {
+  if (totalAmount === null || totalAmount === undefined || String(totalAmount).trim() === '') return false;
+  const n = Number(totalAmount);
+  return Number.isFinite(n) && n === 0;
+}
+
 const ref = (b: any): BookingRef => ({ id: b?.id ?? null, roomId: b?.room_id ?? null });
 const num = (v: number | string | null): number => { const n = Number(v); return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER; };
 const byRoomThenId = (a: BookingRef, b: BookingRef) => num(a.roomId) - num(b.roomId) || num(a.id) - num(b.id);
@@ -158,6 +174,8 @@ export function computeHotelKpis(bookings: any[], roomCount: number, range: Date
   let hourlyNet = 0;
   let hourlyGross = 0;
   const soldKeys = new Set<string>();
+  /** Room-nights that have at least one non-courtesy booking. */
+  const payingKeys = new Set<string>();
   const nightBookingsByKey = new Map<string, { roomId: number | string | null; night: string; stays: NightStay[] }>();
   const shortStays: BookingRef[] = [];
   const invertedCheckouts: BookingRef[] = [];
@@ -198,10 +216,12 @@ export function computeHotelKpis(bookings: any[], roomCount: number, range: Date
 
     // Without a room there is nothing to merge on: such a booking never collides with another one.
     const room = b.room_id ?? `booking#${b.id ?? index}`;
+    const courtesy = isCourtesy(b.total_amount);
     const stay: NightStay = { id: b.id ?? null, ci: instant(b.check_in), co: instant(b.check_out), dateOnly: isDateOnlyCheckIn(b.check_in) };
     for (let night = from; night < to; night = addDays(night, 1)) {
       const key = `${room}|${night}`;
       soldKeys.add(key);
+      if (!courtesy) payingKeys.add(key);
       const entry = nightBookingsByKey.get(key);
       if (entry) entry.stays.push(stay);
       else nightBookingsByKey.set(key, { roomId: b.room_id ?? null, night, stays: [stay] });
@@ -228,12 +248,13 @@ export function computeHotelKpis(bookings: any[], roomCount: number, range: Date
   invertedCheckouts.sort(byRoomThenId);
 
   const soldNights = soldKeys.size;
+  const adrNights = payingKeys.size; // payingKeys is a subset of soldKeys
   const revenue = Math.round(nightNetCents) / 100;
   const hourlyRevenue = Math.round(hourlyNet * 100) / 100;
   return {
-    availableNights, soldNights, revenue,
+    availableNights, soldNights, courtesyOnlyNights: soldNights - adrNights, adrNights, revenue,
     occupancy: safeDiv(soldNights, availableNights),
-    adr: safeDiv(revenue, soldNights),
+    adr: safeDiv(revenue, adrNights),
     revPar: safeDiv(revenue, availableNights),
     hourly: {
       count: hourlyCount,

@@ -1,4 +1,4 @@
-import { HOURLY_PRICE_THRESHOLD, compareHotelKpis, computeHotelKpis, daysInRange, isHourlyRental, pctChange, previousRange } from './hotel-kpis';
+import { HOURLY_PRICE_THRESHOLD, compareHotelKpis, isCourtesy, computeHotelKpis, daysInRange, isHourlyRental, pctChange, previousRange } from './hotel-kpis';
 
 const bk = (check_in: string, check_out: string, total_amount: number, status = 'confirmed') =>
   ({ check_in, check_out, total_amount, status });
@@ -267,15 +267,98 @@ describe('data quality', () => {
 });
 
 describe('courtesy (total 0)', () => {
-  it('stays a night with 0 revenue and lowers ADR, as before', () => {
+  it('is a sold night with 0 revenue that stays out of the ADR denominator', () => {
     const k = computeHotelKpis([R1_COURTESY], 20, nov);
     expect(k.hourly.count).toBe(0);
     expect(k.soldNights).toBe(1);
+    expect(k.courtesyOnlyNights).toBe(1);
     expect(k.revenue).toBe(0);
     expect(k.adr).toBe(0);
+    // R_DESCANSO_500 is a night (>= 400) on another room-night: ADR is its revenue over ITS nights only.
     const mix = computeHotelKpis([R1_COURTESY, R_DESCANSO_500], 20, nov);
     expect(mix.soldNights).toBe(2);
-    expect(mix.adr).toBeCloseTo(net(500) / 2, 2);
+    expect(mix.adrNights).toBe(1);
+    expect(mix.adr).toBeCloseTo(net(500), 2);
+  });
+});
+
+describe('courtesy-only nights (owner decision 2026-12-14)', () => {
+  const m = { start: '2026-11-01', end: '2026-11-30' };
+  const room = (room_id: number, id: number, check_in: string, check_out: string, total_amount: number | null | string, status = 'confirmed') =>
+    ({ id, room_id, check_in, check_out, total_amount, status });
+
+  it('a courtesy-only night is sold (occupancy, RevPAR) but not in the ADR', () => {
+    const k = computeHotelKpis([room(1, 1, '2026-11-10T20:00:00-06:00', '2026-11-11T12:00:00-06:00', 0)], 10, m);
+    expect(k.soldNights).toBe(1);
+    expect(k.courtesyOnlyNights).toBe(1);
+    expect(k.adrNights).toBe(0);
+    expect(k.occupancy).toBeCloseTo(1 / 300, 6);
+    expect(k.adr).toBe(0);
+    expect(k.revPar).toBe(0);
+  });
+
+  it('a courtesy sharing the night with a paying booking (1464/1470 case) keeps counting in the ADR', () => {
+    const k = computeHotelKpis([
+      room(5, 1464, '2026-11-10T09:00:00-06:00', '2026-11-10T09:00:00-06:00', 0),
+      room(5, 1470, '2026-11-10T20:00:00-06:00', '2026-11-11T12:00:00-06:00', 1180)
+    ], 10, m);
+    expect(k.soldNights).toBe(1);
+    expect(k.courtesyOnlyNights).toBe(0);
+    expect(k.adrNights).toBe(1);
+    expect(k.adr).toBe(1000);
+  });
+
+  it('several courtesies: nights are distinct room-nights; the paying night is the only ADR night', () => {
+    const k = computeHotelKpis([
+      room(1, 1, '2026-11-02T00:00:00Z', '2026-11-05T00:00:00Z', 0),      // 3 courtesy nights, room 1
+      room(2, 2, '2026-11-03T00:00:00Z', '2026-11-04T00:00:00Z', '0.00'), // 1 courtesy night, room 2
+      room(2, 3, '2026-11-03T00:00:00Z', '2026-11-04T00:00:00Z', 0),      // second courtesy, same room-night: still one
+      room(3, 4, '2026-11-03T00:00:00Z', '2026-11-04T00:00:00Z', 2360)
+    ], 10, m);
+    expect(k.soldNights).toBe(5);
+    expect(k.courtesyOnlyNights).toBe(4);
+    expect(k.adrNights).toBe(1);
+    expect(k.revenue).toBe(2000);
+    expect(k.adr).toBe(2000);
+    expect(k.revPar).toBeCloseTo(2000 / 300, 6);
+  });
+
+  it('courtesy nights are prorated to the period like any night', () => {
+    const k = computeHotelKpis([room(1, 1, '2026-10-30T00:00:00Z', '2026-11-03T00:00:00Z', 0)], 10, m); // 4 nights, 2 inside November
+    expect(k.soldNights).toBe(2);
+    expect(k.courtesyOnlyNights).toBe(2);
+  });
+
+  it('a month with no courtesies is unchanged: ADR = revenue / sold', () => {
+    const k = computeHotelKpis([room(1, 1, '2026-11-10T00:00:00Z', '2026-11-12T00:00:00Z', 2360)], 10, m);
+    expect(k.courtesyOnlyNights).toBe(0);
+    expect(k.adrNights).toBe(k.soldNights);
+    expect(k.adr).toBe(1000);
+  });
+
+  it('a missing or unreadable total is not a courtesy (old treatment kept)', () => {
+    for (const total of [null, undefined, '', 'abc']) {
+      const k = computeHotelKpis([room(1, 1, '2026-11-10T00:00:00Z', '2026-11-11T00:00:00Z', total as any)], 10, m);
+      expect(k.courtesyOnlyNights).toBe(0);
+      expect(k.adrNights).toBe(1);
+    }
+    expect(isCourtesy(0)).toBe(true);
+    expect(isCourtesy('0.00')).toBe(true);
+    expect(isCourtesy(-1)).toBe(false);
+    expect(isCourtesy(250)).toBe(false);
+  });
+
+  it('a zero-total hourly-looking rental (same day) is a courtesy night, never an hourly rental', () => {
+    const k = computeHotelKpis([room(1, 1, '2026-11-10T10:00:00-06:00', '2026-11-10T12:00:00-06:00', 0)], 10, m);
+    expect(k.hourly.count).toBe(0);
+    expect(k.soldNights).toBe(1);
+    expect(k.courtesyOnlyNights).toBe(1);
+  });
+
+  it('cancelled courtesies do not count', () => {
+    const k = computeHotelKpis([room(1, 1, '2026-11-10T00:00:00Z', '2026-11-11T00:00:00Z', 0, 'cancelled')], 10, m);
+    expect(k.soldNights).toBe(0);
+    expect(k.courtesyOnlyNights).toBe(0);
   });
 });
 
@@ -292,7 +375,9 @@ describe('a mixed month keeps the three indicators on night stays only', () => {
     expect(k.totalRevenueGross).toBe(nightGross + 900);
     expect(k.availableNights).toBe(600);
     expect(k.occupancy).toBeCloseTo(6 / 600, 10);
-    expect(k.adr).toBeCloseTo(k.revenue / 6, 6);
+    // the 11 Nov courtesy of room 1 is a courtesy-only night: sold (occupancy) but outside the ADR denominator
+    expect(k.courtesyOnlyNights).toBe(1);
+    expect(k.adr).toBeCloseTo(k.revenue / 5, 6);
     expect(k.revPar).toBeCloseTo(k.revenue / 600, 6);
   });
   it('reports every issue once', () => {
