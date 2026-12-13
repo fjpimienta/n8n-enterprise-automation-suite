@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
 import { StatusChipComponent } from './status-chip.component';
 import { CHIP_LABEL, formatDayMonth } from '../logic/es-mx';
+import { toLocalDateString } from '../../shared/services/data-utils.service';
+import { formatNextReservation } from '../logic/next-reservation';
 import { formatMoney } from '../logic/balance-due';
 import { RoomView, chipKind } from '../logic/room-view';
 import { ROOM_ACTION_LABEL, RoomAction } from '../logic/room-actions';
@@ -18,7 +20,17 @@ import { ROOM_ACTION_LABEL, RoomAction } from '../logic/room-actions';
         <span class="h-room__number">{{ room().room_number }}</span>
         <app-status-chip [kind]="kind()" />
       </span>
-      <span class="h-room__who" [class.h-room__who--upcoming]="isUpcoming()">{{ guestLine() }}</span>
+      @if (isUpcoming()) {
+        <span class="h-room__who h-room__who--upcoming" [attr.title]="next()?.title ?? null">
+          @if (next(); as n) {
+            <app-h-icon name="calendar" [size]="12" />
+            <span class="h-room__next-date">{{ n.date }}</span>
+            @if (n.guest) { <span class="h-room__next-guest">· {{ n.guest }}</span> }
+          }
+        </span>
+      } @else {
+        <span class="h-room__who">{{ guestLine() }}</span>
+      }
       @if (layout() === 'list' && room().description) { <span class="h-room__meta">{{ room().description }}</span> }
       @if (room().balanceDue) { <span class="h-room__meta">Debe {{ due() }}</span> }
       @if (showCleaning() || showArrival() || (room().hasPendingTicket === true && room().status !== 'maintenance')) {
@@ -64,12 +76,10 @@ export class RoomCardCompactComponent {
   });
   protected readonly actionLabel = computed(() => { const a = this.action(); return a ? ROOM_ACTION_LABEL[a] : ''; });
   /** One short line: guest first, then the date text; empty rooms show only the date text. */
-  protected readonly guestLine = computed(() => {
-    // A guest on a room that is not occupied belongs to its next reservation: the date comes first and the name is muted.
-    const parts = this.isUpcoming() ? [this.dateLine(), this.guest()] : [this.guest(), this.dateLine()];
-    return parts.filter(p => p !== '').join(' · ');
-  });
+  protected readonly guestLine = computed(() => [this.guest(), this.dateLine()].filter(p => p !== '').join(' · '));
+  /** Next reservation of a room that is not occupied (compact "18 dic · Ana Pérez"), or null when there is none. */
+  protected readonly next = computed(() => this.isUpcoming() ? formatNextReservation(this.room().displayDate, this.guest(), toLocalDateString()) : null);
   /** Not occupied: any name shown is that of the next reservation, never of someone staying in the room. */
   protected readonly isUpcoming = computed(() => this.room().status !== 'occupied');
-  protected readonly ariaLabel = computed(() => `Habitación ${this.room().room_number}, ${CHIP_LABEL[this.kind()]}${this.guest() ? (this.isUpcoming() ? ', próxima reserva de ' : ', ') + this.guest() : ''}`);
+  protected readonly ariaLabel = computed(() => `Habitación ${this.room().room_number}, ${CHIP_LABEL[this.kind()]}${this.isUpcoming() ? (this.next() ? ', ' + this.next()!.ariaLabel : '') : (this.guest() ? ', ' + this.guest() : '')}`);
 }
