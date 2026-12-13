@@ -215,7 +215,7 @@ body.theme-hotel .h-kpis { display: grid; gap: var(--h-space-3); grid-template-c
 body.theme-hotel .h-card { background: var(--h-surface); border: 1px solid var(--h-border); border-radius: var(--h-radius-md); box-shadow: var(--h-shadow-1); padding: var(--h-space-4); }
 body.theme-hotel .h-kpi__label { color: var(--h-muted); font: 500 var(--h-fs-sm)/1.2 var(--h-font-body); display: flex; align-items: center; gap: var(--h-space-2); }
 body.theme-hotel .h-kpi__value { font: 700 var(--h-fs-xl)/1.1 var(--h-font-head); margin-top: var(--h-space-2); }
-body.theme-hotel .h-kpi__hint { color: var(--h-muted); font-size: var(--h-fs-xs); margin-top: var(--h-space-1); }
+body.theme-hotel .h-kpi__hint { color: var(--h-muted); font-size: var(--h-fs-xs); margin-top: var(--h-space-1); overflow-wrap: anywhere; }
 body.theme-hotel .h-toolbar { display: flex; flex-wrap: wrap; gap: var(--h-space-2); align-items: center; }
 body.theme-hotel .h-search { position: relative; flex: 1 1 200px; }
 body.theme-hotel .h-search input {
@@ -272,7 +272,7 @@ body.theme-hotel .h-banner { padding: var(--h-space-3) var(--h-space-4); border-
 body.theme-hotel .h-skeleton { height: 88px; border-radius: var(--h-radius-md); background: linear-gradient(90deg, var(--h-border), transparent, var(--h-border)); background-size: 200% 100%; animation: h-shimmer 1.4s linear infinite; }
 @keyframes h-shimmer { to { background-position: -200% 0; } }
 
-@media (min-width: 768px) { body.theme-hotel .h-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } body.theme-hotel .h-kpis--filters { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 768px) { body.theme-hotel .h-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } body.theme-hotel .h-kpis--filters { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); } }
 @media (min-width: 1200px) {
   body.theme-hotel .h-home { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
   body.theme-hotel .h-home__wide { grid-column: 1 / -1; }
@@ -303,7 +303,7 @@ body.theme-hotel .h-room-host { display: flex; position: relative; min-width: 0;
 body.theme-hotel .h-home > * { min-width: 0; }
 body.theme-hotel .h-home__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--h-space-4); align-content: start; }
 body.theme-hotel .h-filters { max-width: 100%; }
-/* KPI cards are the room filters: horizontal scrolling row on phones, one row of six on larger screens. */
+/* KPI cards are the room filters: horizontal scrolling row on phones; on larger screens all cards fit one row when there is room (auto-fit) and wrap evenly when not. */
 @media (max-width: 767.98px) {
   body.theme-hotel .h-kpis--filters { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: var(--h-space-2); padding-bottom: 4px; margin-inline: calc(var(--h-space-3) * -1); padding-inline: var(--h-space-3); }
   body.theme-hotel .h-kpis--filters > app-kpi-card { flex: 0 0 136px; scroll-snap-align: start; display: flex; }

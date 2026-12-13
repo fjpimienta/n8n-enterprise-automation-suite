@@ -6,20 +6,10 @@
     <div class="h-home">
       <section class="h-home__wide" aria-label="Indicadores del día. Cada tarjeta filtra las habitaciones.">
         <div class="h-kpis h-kpis--filters">
-          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'available'" (toggle)="onCardToggle('available')"
-            label="Disponibles" icon="bed" [value]="availableValue()" hint="Listas para usar" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'departures'" (toggle)="onCardToggle('departures')"
-            label="Salen hoy" icon="logout" [value]="departuresValue()" hint="Por liberar" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'arrivals'" (toggle)="onCardToggle('arrivals')"
-            label="Llegan hoy" icon="login" [value]="arrivalsValue()" hint="Con reserva" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'cleaning'" (toggle)="onCardToggle('cleaning')"
-            label="Por limpiar" icon="brush" [value]="toCleanValue()" hint="Sucias" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'occupied'" (toggle)="onCardToggle('occupied')"
-            label="Ocupadas" icon="users" [value]="occupiedValue()" [hint]="occupiedNote()" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'maintenance'" (toggle)="onCardToggle('maintenance')"
-            label="Mantenimiento" icon="tool" [value]="ticketsValue()" hint="Con reporte" [busy]="bookingService.loadingRooms()" />
-          <app-kpi-card [filterable]="true" [pressed]="rackFilter() === 'receivable'" (toggle)="onCardToggle('receivable')"
-            label="Por cobrar" icon="wallet" [value]="receivableValue()" [hint]="receivableNote()" [busy]="bookingService.loadingRooms()" />
+          @for (card of summaryCards(); track card.key) {
+            <app-kpi-card [filterable]="true" [pressed]="rackFilter() === card.key" (toggle)="onCardToggle(card.key)"
+              [label]="card.label" [icon]="card.icon" [value]="card.value" [hint]="card.hint" [busy]="bookingService.loadingRooms()" />
+          }
         </div>
       </section>
 
@@ -29,7 +19,7 @@
 
       <div class="h-home__main">
         <app-room-filter-bar [layout]="rackLayout()" [query]="rackQuery()"
-          (layoutChange)="rackLayout.set($event)" (queryChange)="rackQuery.set($event)" (refresh)="refresh()" />
+          (layoutChange)="rackLayout.set($event)" (queryChange)="rackQuery.set($event)" (refresh)="onUserRefresh()" />
 
         @if (bookingService.loadingRooms()) {
         <div class="h-rooms" aria-busy="true" aria-label="Cargando habitaciones">

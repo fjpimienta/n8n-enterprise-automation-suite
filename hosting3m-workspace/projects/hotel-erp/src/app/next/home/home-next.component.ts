@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -17,7 +17,7 @@ import { ExpenseFormModalComponent } from '@features/finance/components/expense-
 import { MaintenanceTicketModalComponent } from '@features/dashboard/components/maintenance-ticket-modal/maintenance-ticket-modal.component';
 import { DashboardComponent } from '@features/dashboard/components/dashboard/dashboard.component';
 import { DateUtilsService } from '@shared/services/data-utils.service';
-import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
+import { HIconComponent, HIconName } from '../../shared/ui/h-icon/h-icon.component';
 import { KpiCardComponent } from '../ui/kpi-card.component';
 import { RoomCardCompactComponent } from '../ui/room-card-compact.component';
 import { RackLayout, RoomFilterBarComponent } from '../ui/room-filter-bar.component';
@@ -25,6 +25,7 @@ import { AgendaPanelComponent } from '../ui/agenda-panel.component';
 import { ShellStateService } from '../shell/shell-state.service';
 import { RackFilter, RoomView, filterCounts, filterPredicate, groupRooms, matchesQuery, toRoomViews } from '../logic/room-view';
 import { computeKpis, kpiText, occupiedCardHint } from '../logic/kpis';
+import { CardCounts, INITIAL_ORDER_STATE, OrderState, advanceOrder, unlockOrder } from '../logic/card-order';
 import { balanceByRoom, receivableHint, withBalances } from '../logic/balance-due';
 import { DEFAULT_FILTER, loadFilter, saveFilter } from '../logic/filter-memory';
 import { RoomAction, quickAction } from '../logic/room-actions';
@@ -79,6 +80,27 @@ export class HomeNextComponent extends DashboardComponent {
   readonly receivableNote = computed(() => { const t = this.kpis().receivableTotal; return t === null ? '' : receivableHint(t); });
   readonly ticketsValue = computed(() => kpiText(this.kpis().roomsWithOpenTicket));
 
+  /** Display order: frozen once loaded, recomputed only when the data first loads or the user presses "Actualizar". */
+  private readonly orderState = signal<OrderState>(INITIAL_ORDER_STATE);
+  private readonly cardCounts = computed<CardCounts>(() => {
+    const k = this.kpis();
+    return { available: k.availableRooms, departures: k.departuresToday, arrivals: k.arrivalsToday, cleaning: k.roomsToClean,
+      occupied: k.occupiedRooms, maintenance: k.roomsWithOpenTicket, receivable: k.roomsReceivable };
+  });
+  readonly summaryCards = computed(() => {
+    const meta: Record<RackFilter, { label: string; icon: HIconName; value: string; hint: string }> = {
+      all: { label: 'Todas', icon: 'grid', value: '', hint: '' },
+      available: { label: 'Disponibles', icon: 'bed', value: this.availableValue(), hint: 'Listas para usar' },
+      departures: { label: 'Salen hoy', icon: 'logout', value: this.departuresValue(), hint: 'Por liberar' },
+      arrivals: { label: 'Llegan hoy', icon: 'login', value: this.arrivalsValue(), hint: 'Con reserva' },
+      cleaning: { label: 'Por limpiar', icon: 'brush', value: this.toCleanValue(), hint: 'Sucias' },
+      occupied: { label: 'Ocupadas', icon: 'users', value: this.occupiedValue(), hint: this.occupiedNote() },
+      maintenance: { label: 'Mantenimiento', icon: 'tool', value: this.ticketsValue(), hint: 'Con reporte' },
+      receivable: { label: 'Por cobrar', icon: 'wallet', value: this.receivableValue(), hint: this.receivableNote() }
+    };
+    return this.orderState().order.map(key => ({ key, ...meta[key] }));
+  });
+
   readonly rackGroups = computed(() => {
     const test = filterPredicate(this.rackFilter());
     const query = this.rackQuery();
@@ -103,6 +125,16 @@ export class HomeNextComponent extends DashboardComponent {
         this.isExpenseModalOpen.set(true);
       }
     });
+    effect(() => {
+      const input = {
+        counts: this.cardCounts(),
+        loading: this.bookingService.loadingRooms() || this.adminService.loadingReservations(),
+        ready: this.roomViews().length > 0
+      };
+      const current = untracked(() => this.orderState());
+      const next = advanceOrder(current, input);
+      if (next !== current) this.orderState.set(next);
+    });
     // Restore the last filter once, only when both the user and the company are known (fail-closed, see filter-memory).
     effect(() => {
       const user = this.nextAuth.currentUser();
@@ -115,6 +147,12 @@ export class HomeNextComponent extends DashboardComponent {
 
   private storage(): Storage | null {
     try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
+  }
+
+  /** The "Actualizar" button: reload, and let the cards reorder once the new data arrives. */
+  onUserRefresh(): void {
+    this.orderState.update(unlockOrder);
+    this.refresh();
   }
 
   /** Card press: selects the filter, or clears it when it is already active. The choice is remembered per user and company. */
