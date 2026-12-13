@@ -36,7 +36,7 @@ Decision: the database owns the rule.
 **Clock rule:** do not apply within a minute of :00, :15, :30 or :45 (scheduled n8n jobs).
 
 0. **Backup.** `pg_dump` of the production database to a file outside the repo (`chmod 600`). Keep the fingerprint of the state checks.
-1. **State check (read-only):** `psql -X -v ON_ERROR_STOP=1 -v company=1 -v expect=before -f H016_state_check.sql` -> `before`. Also `H013_state_check.sql` and `H014_state_check.sql` with `-v expect=applied`.
+1. **State check (read-only):** `psql -X -v ON_ERROR_STOP=1 -v company=1 -v expect=before -f H016_state_check.sql` -> `before`. **Read the section "LIVE crud_models ROW OF hotel_expenses" of its output and compare it with the expected values printed there (the row is not versioned in the repo): if it differs, STOP and tell the owner before going on.** Also `H013_state_check.sql` and `H014_state_check.sql` with `-v expect=applied`.
 2. **Dry run:** `psql -X -v ON_ERROR_STOP=1 -f H016_expense_method_corrections.sql` (default mode, ends in ROLLBACK). Read every NOTICE: it says whether it would add `UNIQUE (id, id_company)`.
 3. **Rehearsal** on a restored copy of the backup (never on production): `-v rehearse=true`, then `-v apply=true`, then `H016_state_check.sql -v expect=applied`, then the checks of section 4 on that copy.
 4. **ROLLBACK dry run of the apply path on production:** repeat step 2 with `-v rehearse=true` (runs the full path inside the transaction and rolls back). It must end with `H016 REHEARSAL`.
@@ -60,5 +60,5 @@ Decision: the database owns the rule.
 
 ## 5. Pending (not part of H016)
 
-- TODO(verify): the live `crud_models` row of `hotel_expenses` (reported by the owner: ops SELECT/INSERT/UPDATE/DELETE/GETONE/GETALL; select `ADMIN,EDITOR`; insert `ADMIN,EDITOR`; update `ADMIN`; delete `ADMIN`; default filter `status != 'DELETED'`) is not versioned in the repo.
-- Decision for the owner: whether EDITOR may insert with an existing id at all. H016 closes the `payment_method` hole only; an upsert can still overwrite amount, description or status of an existing expense of the same company, as before.
+- TODO(verify, confirm in production BEFORE applying): the live `crud_models` row of `hotel_expenses` (reported by the owner: ops SELECT/INSERT/UPDATE/DELETE/GETONE/GETALL; select `ADMIN,EDITOR`; insert `ADMIN,EDITOR`; update `ADMIN`; delete `ADMIN`; default filter `status != 'DELETED'`) is not versioned in the repo.
+- **Separate pending item (owner decision 2026-12-13, NOT part of H016):** an EDITOR can still overwrite amount, description or status of an existing expense of the same company through the gateway upsert (insert with an existing id). It will be handled later as its own permissions change with its own tests. H016 closes the `payment_method` hole only.

@@ -14,7 +14,9 @@
 - v5 gateway (repo copy only): `npm test` in `workflows/06-dynamic-crud-engine/v5/tests` passes; the new `test_hotel_h016_models.mjs` runs the real H016 guard against the real `Build Query` upsert (EDITOR insert-with-existing-id and ADMIN update are refused; other columns still work; a spoofed `id_company` is ignored).
 - Frontend: 516 Vitest tests pass (32 new: logic, service, report service, component); `ng build hotel-erp --configuration=production` OK.
 
-## Open points for the owner
-- The live `crud_models` row of `hotel_expenses` is not versioned: the preconditions of H016 are checked by the script, but confirm them with the state check on production.
-- Whether EDITOR should be able to insert with an existing id at all (amount, description and status can still be overwritten that way).
-- The new model is readable by `ADMIN,EDITOR` on purpose (same effective method on every screen); say so if you prefer ADMIN only, then the daily report would show original methods to an EDITOR.
+## Decisions (owner, 2026-12-13)
+- The corrections model is readable by `ADMIN,EDITOR` (same as `hotel_expenses`) so an EDITOR's daily report shows the same effective method; insert stays ADMIN only.
+- The `hotel_expenses` `crud_models` row is not versioned: H016 keeps aborting without changes when the table does not match, and `H016_state_check.sql` and the runbook say to confirm that row in production before applying.
+
+## Pending, NOT part of H016 (separate item)
+- **EDITOR upsert on expenses.** The gateway insert is an upsert, so an EDITOR can still overwrite amount, description or status of an existing expense of the same company by inserting with an existing id. H016 only closes `payment_method`. Handle it later as its own permissions change, with its own tests.

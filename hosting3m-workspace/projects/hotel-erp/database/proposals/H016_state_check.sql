@@ -28,6 +28,12 @@ SELECT to_regclass('public.hotel_expense_method_corrections') IS NOT NULL AS cor
        (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgname IN ('trg_hotel_h016_audit', 'trg_hotel_h016_immutable', 'trg_hotel_h016_no_truncate')) AS evidence_triggers,
        (SELECT count(*) FROM public.crud_models WHERE model_name = 'hotel_expense_method_corrections') AS models,
        (SELECT count(*) FROM public.crud_models WHERE model_name = 'hotel_expense_method_corrections' AND allowed_ops <> '{}'::text[]) AS models_enabled;
+\echo === LIVE crud_models ROW OF hotel_expenses (NOT versioned in the repo: CONFIRM IT BEFORE APPLYING H016)
+\echo Expected (owner report, 2026-12-13): ops SELECT/INSERT/UPDATE/DELETE/GETONE/GETALL; select ADMIN,EDITOR; insert ADMIN,EDITOR; update ADMIN; delete ADMIN; default_filter status != 'DELETED'; sp_requires_tenant true.
+SELECT count(*) AS hotel_expenses_model_rows, string_agg(allowed_ops::text, ' | ') AS allowed_ops, string_agg(allowed_roles_select, ' | ') AS roles_select, string_agg(allowed_roles_insert, ' | ') AS roles_insert,
+       string_agg(allowed_roles_update, ' | ') AS roles_update, string_agg(allowed_roles_delete, ' | ') AS roles_delete, string_agg(to_jsonb(m) ->> 'default_filter', ' | ') AS default_filter,
+       string_agg(sp_requires_tenant::text, ' | ') AS sp_requires_tenant
+  FROM public.crud_models m WHERE model_name = 'hotel_expenses';
 \echo === DATA FOR THE COMPANY (skipped when the table does not exist)
 SELECT (to_regclass('public.hotel_expense_method_corrections') IS NOT NULL) AS has_tab \gset
 \if :has_tab
