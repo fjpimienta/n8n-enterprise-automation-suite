@@ -1,0 +1,66 @@
+@if (open()) {
+<div class="modal modal-blur fade show d-block xc-backdrop" tabindex="-1" (click)="close()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable xc-dialog" (click)="$event.stopPropagation()">
+    <div #dialog class="modal-content shadow-lg" role="dialog" aria-modal="true" aria-labelledby="xc-title">
+      <form (ngSubmit)="submit()" novalidate class="d-flex flex-column xc-form">
+        <div class="modal-header">
+          <h5 class="modal-title" id="xc-title">➕ Agregar cargo extra</h5>
+          <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="submitting()" (click)="close()"></button>
+        </div>
+
+        <div class="modal-body">
+          @if (subject()) { <div class="fw-bold mb-2">{{ subject() }}</div> }
+          <dl class="row small mb-3">
+            <dt class="col-7 fw-normal text-muted">Total actual</dt><dd class="col-5 text-end mb-1">{{ total() | currency }}</dd>
+            <dt class="col-7 fw-normal text-muted">Pagado a la fecha</dt><dd class="col-5 text-end mb-1">{{ paid() | currency }}</dd>
+            <dt class="col-7 fw-bold">Saldo con este cargo</dt><dd class="col-5 text-end fw-bold mb-0">{{ newBalance() | currency }}</dd>
+          </dl>
+
+          <fieldset class="mb-3" [disabled]="submitting() || !!successMessage()">
+            <legend class="form-label required fs-5 mb-1">Concepto</legend>
+            <div class="btn-group w-100 xc-concepts" role="radiogroup" aria-label="Concepto">
+              @for (c of concepts; track c.value) {
+              <input class="btn-check" type="radio" name="concept" [id]="'xc-c-' + c.value" [value]="c.value"
+                [checked]="concept() === c.value" (change)="concept.set(c.value); localError.set('')">
+              <label class="btn btn-outline-primary" [for]="'xc-c-' + c.value">{{ c.label }}</label>
+              }
+            </div>
+          </fieldset>
+
+          <label class="form-label required" for="xc-amount">Monto del cargo</label>
+          <div class="input-group mb-3">
+            <span class="input-group-text">$</span>
+            <input #amountInput id="xc-amount" name="amount" class="form-control form-control-lg" type="text" inputmode="decimal"
+              autocomplete="off" [ngModel]="amount()" (ngModelChange)="amount.set($event); localError.set('')"
+              [disabled]="submitting() || !!successMessage()" [attr.aria-invalid]="!!shownError()" aria-describedby="xc-feedback">
+          </div>
+
+          <label class="form-label required" for="xc-reason">Motivo</label>
+          <textarea id="xc-reason" name="reason" class="form-control mb-1" rows="2" [attr.maxlength]="maxReason"
+            placeholder="Ej. Se quedó 1 hora más" [ngModel]="reason()" (ngModelChange)="reason.set($event); localError.set('')"
+            [disabled]="submitting() || !!successMessage()"></textarea>
+          <div class="form-hint text-end mb-3">{{ reason().length }}/{{ maxReason }}</div>
+
+          <div id="xc-feedback" aria-live="polite">
+            @for (w of warnings(); track w.code) { <div class="alert alert-warning py-2 mb-2" role="status">⚠️ {{ w.message }}</div> }
+            @if (shownError()) { <div class="alert alert-danger py-2 mb-0" role="alert">{{ shownError() }}</div> }
+            @if (successMessage()) { <div class="alert alert-success py-2 mb-0" role="status">{{ successMessage() }}</div> }
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          @if (successMessage()) {
+          <button type="button" class="btn btn-link link-secondary" (click)="closed.emit()">Cobrar después</button>
+          <button type="button" class="btn btn-success ms-auto" (click)="collectNow.emit()">💰 Cobrar ahora</button>
+          } @else {
+          <button type="button" class="btn btn-link link-secondary" [disabled]="submitting()" (click)="close()">Cancelar</button>
+          <button type="submit" class="btn btn-primary ms-auto" [disabled]="submitting()">
+            @if (submitting()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando… } @else { Agregar cargo }
+          </button>
+          }
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+}

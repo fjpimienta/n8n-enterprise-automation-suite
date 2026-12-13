@@ -9,6 +9,7 @@ import { environment } from '@env/environment';
 import { Room, RoomGroup } from '@core/models/hotel.types';
 import { TenantService } from 'core-auth';
 import { hasTenant } from '../logic/payment-form';
+import { ExtraChargeValue, appendChargeNote, isChargeable, newTotalAfter, paymentStatusFor } from '../logic/extra-charge';
 
 @Injectable({ providedIn: 'root' })
 export class BookingService {
@@ -704,6 +705,48 @@ export class BookingService {
       if (res?.error) throw new Error(res.message || 'Fallo DB: Update Reserva');
     } catch (error) {
       console.error("Error al actualizar reserva:", error);
+      throw error;
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
+  /**
+   * Adds an extra charge: re-reads the booking (so a stale screen never overwrites a newer total), raises
+   * `total_amount`, recomputes `payment_status` and appends the reason to the notes. It collects nothing: the money
+   * goes through `registerPayment`, so the payment modal cap (amount <= balance) is never bypassed.
+   * `total_amount` changes are recorded by the audit trigger with the verified actor (H013).
+   */
+  public async addExtraCharge(bookingId: number | string, charge: ExtraChargeValue): Promise<{ id: number; total_amount: number; amount_paid: number; payment_status: string; notes: string }> {
+    if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+    this.isProcessing.set(true);
+    try {
+      const got: any = await lastValueFrom(
+        this.http.post(`${this.apiUrl_crud}/hotel_bookings`, { operation: 'getone', id: bookingId }, { headers: this.adminService.getAuthHeaders() })
+      );
+      if (got?.error) throw new Error(got.message || 'Fallo DB: Leer Reserva');
+      const row = Array.isArray(got?.data) ? got.data[0] : got?.data;
+      // Empty collections arrive as [{}]: no id means no booking (also refuses a row of another booking).
+      if (!row || row.id === undefined || String(row.id) !== String(bookingId)) throw new Error('No se encontró la reserva.');
+      if (!isChargeable(row.status)) throw new Error('La reserva ya está cerrada o cancelada: no admite cargos.');
+
+      const paid = Number(row.amount_paid) || 0;
+      const newTotal = newTotalAfter(row.total_amount, charge.amount);
+      const payment_status = paymentStatusFor(newTotal, paid);
+      const notes = appendChargeNote(row.notes, charge);
+
+      const res: any = await lastValueFrom(
+        this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
+          operation: 'update',
+          id: row.id, // PK at the root of the payload
+          fields: { total_amount: newTotal, payment_status, notes }
+        }, { headers: this.adminService.getAuthHeaders() })
+      );
+      // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
+      if (res?.error) throw new Error(res.message || 'Fallo DB: Agregar cargo extra');
+      return { id: Number(row.id), total_amount: newTotal, amount_paid: paid, payment_status, notes };
+    } catch (error) {
+      console.error('Error al agregar cargo extra:', error);
       throw error;
     } finally {
       this.isProcessing.set(false);

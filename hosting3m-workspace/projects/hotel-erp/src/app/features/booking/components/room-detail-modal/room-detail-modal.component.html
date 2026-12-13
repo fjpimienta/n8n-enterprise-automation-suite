@@ -155,6 +155,16 @@
                     </button>
                     }
 
+                    @if (canExtraCharge() && activeBooking()) {
+                    <button class="btn btn-outline-warning btn-lg d-flex align-items-center justify-content-between px-4 mb-2"
+                        (click)="onExtraCharge.emit(activeBooking())">
+                        <div class="text-start">
+                            <div class="fw-bold">➕ Agregar cargo extra</div>
+                            <div class="small opacity-75">Horas extra u otro cargo</div>
+                        </div>
+                    </button>
+                    }
+
                     <button
                         class="btn btn-outline-info btn-lg d-flex align-items-center justify-content-between px-4 mb-2"
                         (click)="onQuickExtend.emit()">
