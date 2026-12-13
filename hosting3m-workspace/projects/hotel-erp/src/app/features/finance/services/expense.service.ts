@@ -3,10 +3,13 @@ import { inject, Injectable, signal } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
 import { lastValueFrom } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Expense } from '../models/expense.model';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { TenantService } from 'core-auth';
-import { throwIfGatewayError } from '../logic/gateway-error';
+import { GatewayError, throwIfGatewayError } from '../logic/gateway-error';
+import { ExpenseCorrectionInput, validateExpenseCorrection } from '../logic/expense-method';
+import { gatewayErrorCode, isModelUnavailable } from './payment-ledger.service';
 
 @Injectable({
   providedIn: 'root'
@@ -101,6 +104,40 @@ export class ExpenseService {
       throwIfGatewayError(res, 'No se pudo guardar el gasto.');
     } catch (error) {
       console.error('Error creando gasto', error);
+      throw error;
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  /**
+   * Corrects the payment method of ONE expense (H016): append-only, audited, ADMIN only, refused in a closed period.
+   * The reason is mandatory (min 5 characters). The screen sends only expense, new method and reason: the company, the actor
+   * and the previous method come from the verified token and the database. A refusal (HTTP 200 with `error: true`, a 403 or a
+   * model not served) always becomes a GatewayError with a Spanish message, never a success. The expense row itself is not
+   * touched, so amount and description edits keep working as before.
+   */
+  async correctPaymentMethod(input: ExpenseCorrectionInput, currentMethod: unknown): Promise<void> {
+    if (!this.tenantService.activeTenantId()) throw new GatewayError('No hay empresa activa verificada. Vuelve a iniciar sesión.');
+    const v = validateExpenseCorrection(input, currentMethod);
+    if (!v.ok) throw new GatewayError(v.message);
+    const notServed = 'Esta función aún no está habilitada en el servidor.';
+    const adminOnly = 'Solo el administrador puede corregir el método de pago.';
+    this.loading.set(true);
+    try {
+      const res: any = await lastValueFrom(
+        this.http.post(`${this.apiUrl}/hotel_expense_method_corrections`,
+          { operation: 'insert', fields: { expense_id: v.value.expenseId, new_method: v.value.newMethod, reason: v.value.reason } },
+          { headers: this.adminService.getAuthHeaders() })
+      );
+      if (res?.error && (gatewayErrorCode(res) === 'MODEL_NOT_ALLOWED' || res.status === 403)) {
+        throw new GatewayError(res.status === 403 && gatewayErrorCode(res) !== 'MODEL_NOT_ALLOWED' ? adminOnly : notServed);
+      }
+      throwIfGatewayError(res, 'No se pudo corregir el método de pago.');
+    } catch (error) {
+      if (error instanceof GatewayError) throw error;
+      if (error instanceof HttpErrorResponse && error.status === 403) throw new GatewayError(adminOnly);
+      if (isModelUnavailable(error)) throw new GatewayError(notServed);
       throw error;
     } finally {
       this.loading.set(false);

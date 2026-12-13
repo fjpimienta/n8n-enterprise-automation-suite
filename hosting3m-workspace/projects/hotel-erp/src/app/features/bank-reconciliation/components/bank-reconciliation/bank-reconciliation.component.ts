@@ -3,6 +3,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { friendlyError, formatDay } from '@features/finance/logic/gateway-error';
 import { todayInMexico } from '@features/finance/logic/cash-ledger';
+import { ExpenseService } from '@features/finance/services/expense.service';
 import { TenantService } from 'core-auth';
 import {
   accountLabel, buildReconciliation, MAX_REASON, METHOD_LABELS, methodLabel, MIN_REASON
@@ -12,8 +13,10 @@ import type { ReconciliationLoad } from '../../services/reconciliation.service';
 import { ReconciliationService } from '../../services/reconciliation.service';
 
 type View = 'loading' | 'ok' | 'no_tenant' | 'unavailable' | 'forbidden' | 'not_configured' | 'mixed_companies' | 'error';
-type Form = 'opening' | 'transfer' | 'correction';
+type Form = 'opening' | 'transfer' | 'correction' | 'expense_correction';
 const PAYMENT_ROWS = 50;
+
+interface ExpenseRow { id: number | string; description: string; dateText: string; amountText: string; method: string | null; methodText: string; corrected: boolean; originalText: string }
 
 /**
  * Bank and cash reconciliation ("Conciliación banco y efectivo"). ADMIN only (route guard + gateway role + database rule).
@@ -128,6 +131,24 @@ const PAYMENT_ROWS = 50;
         </div></div>
       }
 
+      @if (form() === 'expense_correction' && expenseTarget(); as x) {
+        <div class="card mb-3" data-test="expense-correction-form"><div class="card-body">
+          <div class="fw-bold mb-2">Corregir método de pago del gasto #{{ x.id }}</div>
+          <div class="text-muted small mb-2">{{ x.dateText }} · {{ x.amountText }} · {{ x.description || 'Sin concepto' }} · hoy figura como {{ x.methodText }}. El gasto no se modifica: queda una corrección auditada con tu usuario.</div>
+          <div class="row g-2">
+            <div class="col-12 col-md-4"><label class="form-label">Método correcto</label>
+              <select class="form-select" [ngModel]="expNewMethod()" (ngModelChange)="expNewMethod.set($event)" data-test="exp-new-method">
+                <option value="">Elige…</option>
+                @for (m of expenseMethods; track m) { <option [value]="m">{{ m }}</option> }
+              </select></div>
+            <div class="col-12 col-md-8"><label class="form-label">Motivo (obligatorio, mínimo {{ minReason }} caracteres)</label>
+              <input class="form-control" [maxlength]="maxReason" [ngModel]="expReason()" (ngModelChange)="expReason.set($event)" data-test="exp-reason"></div>
+          </div>
+          <div class="mt-3"><button class="btn btn-danger me-2" [disabled]="isSubmitting()" (click)="submitExpenseCorrection()" data-test="save-expense-correction">{{ isSubmitting() ? 'Guardando…' : 'Corregir método' }}</button>
+            <button class="btn btn-outline-secondary" [disabled]="isSubmitting()" (click)="close()">Cancelar</button></div>
+        </div></div>
+      }
+
       @if (errorMessage()) { <div class="alert alert-danger" data-test="form-error">{{ errorMessage() }}</div> }
       @if (success()) { <div class="alert alert-success" data-test="success">{{ success() }}</div> }
 
@@ -140,7 +161,7 @@ const PAYMENT_ROWS = 50;
             } @empty { <tr><td colspan="5" class="text-center text-muted py-3">Sin movimientos registrados desde el inicio.</td></tr> }
           </tbody></table></div></div>
 
-      <div class="card"><div class="card-header"><h3 class="card-title">Cobros recientes (últimos {{ paymentRows }})</h3></div>
+      <div class="card mb-3"><div class="card-header"><h3 class="card-title">Cobros recientes (últimos {{ paymentRows }})</h3></div>
         <div class="table-responsive"><table class="table table-vcenter card-table" data-test="payments">
           <thead><tr><th>Fecha</th><th>Cobro</th><th>Reserva</th><th class="text-end">Monto</th><th>Método</th><th></th></tr></thead>
           <tbody>
@@ -150,12 +171,24 @@ const PAYMENT_ROWS = 50;
                 <td><button class="btn btn-sm btn-outline-secondary" (click)="startCorrection(p)" [attr.data-test]="'correct-' + p.id">Corregir método</button></td></tr>
             } @empty { <tr><td colspan="6" class="text-center text-muted py-3">Sin cobros desde el inicio del seguimiento.</td></tr> }
           </tbody></table></div></div>
+
+      <div class="card"><div class="card-header"><h3 class="card-title">Gastos recientes (últimos {{ paymentRows }})</h3></div>
+        <div class="table-responsive"><table class="table table-vcenter card-table" data-test="expenses">
+          <thead><tr><th>Fecha</th><th>Gasto</th><th>Concepto</th><th class="text-end">Monto</th><th>Método</th><th></th></tr></thead>
+          <tbody>
+            @for (x of expenseRows(); track x.id) {
+              <tr><td>{{ x.dateText }}</td><td>#{{ x.id }}</td><td>{{ x.description || '—' }}</td><td class="text-end">{{ x.amountText }}</td>
+                <td>{{ x.methodText }} @if (x.corrected) { <span class="badge bg-yellow-lt" data-test="expense-corrected">corregido (era {{ x.originalText }})</span> }</td>
+                <td><button class="btn btn-sm btn-outline-secondary" (click)="startExpenseCorrection(x)" [attr.data-test]="'correct-expense-' + x.id">Corregir método</button></td></tr>
+            } @empty { <tr><td colspan="6" class="text-center text-muted py-3">Sin gastos desde el inicio del seguimiento.</td></tr> }
+          </tbody></table></div></div>
     }
   }
 </div>`,
 })
 export class BankReconciliationComponent implements OnInit {
   private svc = inject(ReconciliationService);
+  private expenseService = inject(ExpenseService);
   private tenant = inject(TenantService);
 
   // WORKAROUND (observed 2026-12-12, Angular 21 unit-test builder + Vitest): with `readonly accounts = TRACKED_ACCOUNTS;` and
@@ -165,6 +198,8 @@ export class BankReconciliationComponent implements OnInit {
   // function fix it. Root cause not found. If this reappears, suspect how the builder compiles field initializers that read imports.
   readonly accounts: readonly Tracked[] = ['BANK', 'CASH'];
   readonly methods: PaymentMethod[] = ['cash', 'transfer', 'credit_card'];
+  // Literal on purpose (see the WORKAROUND note above): the three labels of hotel_expenses.payment_method.
+  readonly expenseMethods: string[] = ['Efectivo', 'Transferencia', 'Tarjeta Corp'];
   readonly minReason = MIN_REASON;
   readonly maxReason = MAX_REASON;
   readonly paymentRows = PAYMENT_ROWS;
@@ -188,6 +223,9 @@ export class BankReconciliationComponent implements OnInit {
   readonly target = signal<EffectivePayment | null>(null);
   readonly newMethod = signal('');
   readonly reason = signal('');
+  readonly expenseTarget = signal<ExpenseRow | null>(null);
+  readonly expNewMethod = signal('');
+  readonly expReason = signal('');
 
   readonly companyId = computed(() => this.tenant.activeTenantId());
   readonly companyName = computed(() => this.tenant.activeTenant()?.company_name || 'Empresa');
@@ -205,6 +243,12 @@ export class BankReconciliationComponent implements OnInit {
     ...p, dateText: formatDay(String(p.paid_at).slice(0, 10)), amountText: this.money(Number(p.amount)), methodText: methodLabel(p.method), originalText: methodLabel(p.originalMethod),
   })));
 
+  /** Display-ready expense rows; `payment_method` is already the effective method (ReportService applies the corrections). */
+  readonly expenseRows = computed<ExpenseRow[]>(() => this.rec().expenses.slice(0, PAYMENT_ROWS).map(e => ({
+    id: e.id, description: e.description ? String(e.description) : '', dateText: formatDay(String(e.expense_date).slice(0, 10)), amountText: this.money(Number(e.amount)),
+    method: e.payment_method ?? null, methodText: e.payment_method || 'Sin método', corrected: !!e.method_corrected, originalText: e.original_payment_method || 'Sin método',
+  })));
+
   ngOnInit(): void { void this.reload(); }
 
   async reload(): Promise<void> {
@@ -219,8 +263,10 @@ export class BankReconciliationComponent implements OnInit {
   }
 
   open(f: Form): void { this.resetMessages(); this.form.set(f); }
-  close(): void { this.form.set(null); this.target.set(null); this.resetMessages(); }
+  close(): void { this.form.set(null); this.target.set(null); this.expenseTarget.set(null); this.resetMessages(); }
   startCorrection(p: EffectivePayment): void { this.resetMessages(); this.target.set(p); this.newMethod.set(''); this.reason.set(''); this.form.set('correction'); }
+
+  startExpenseCorrection(x: ExpenseRow): void { this.resetMessages(); this.expenseTarget.set(x); this.expNewMethod.set(''); this.expReason.set(''); this.form.set('expense_correction'); }
 
   submitOpening(): Promise<void> {
     return this.run(async () => { await this.svc.saveOpening({ bank: this.openBank(), cash: this.openCash() }, this.missing(), this.start()); }, 'Saldos iniciales guardados.', () => { this.openBank.set(''); this.openCash.set(''); });
@@ -232,6 +278,12 @@ export class BankReconciliationComponent implements OnInit {
     const t = this.target();
     if (!t) return Promise.resolve();
     return this.run(async () => { await this.svc.correctPaymentMethod({ paymentId: t.id, newMethod: this.newMethod(), reason: this.reason() }, t.method); }, 'Método de pago corregido. Queda en la bitácora.', () => { this.target.set(null); });
+  }
+
+  submitExpenseCorrection(): Promise<void> {
+    const x = this.expenseTarget();
+    if (!x) return Promise.resolve();
+    return this.run(async () => { await this.expenseService.correctPaymentMethod({ expenseId: x.id, newMethod: this.expNewMethod(), reason: this.expReason() }, x.method); }, 'Método de pago del gasto corregido. Queda en la bitácora.', () => { this.expenseTarget.set(null); });
   }
 
   /** One write at a time. A refusal is an error message, never a success; the data is reloaded after a success or a partial failure. */
