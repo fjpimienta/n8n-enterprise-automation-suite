@@ -12,6 +12,7 @@ import { addDays, bookingDay, DateRange } from './cash-ledger';
  *    (exclusive). A same-day or inverted stay counts as one night (stay duration is unreliable in the data).
  *  - Bookings crossing the period boundary are prorated: only the nights inside the range count.
  *  - Sold room-nights = DISTINCT (room_id, night) pairs of night stays: a room sold twice the same night is one night.
+ *    The quality panel flags such a night only when the stays really collide (`isDoubleBooking`), not when they are sequential.
  *  - Room revenue = sum of ALL night stays, total_amount / 1.18 (total_amount already includes IVA 16% and ISH 2%),
  *    spread in equal parts over the nights of each booking. Cents are rounded only at the end.
  *  - Available room-nights = rooms in the active tenant x days of the period. Rooms in maintenance are NOT excluded
@@ -50,13 +51,15 @@ export interface HourlyRentals {
 }
 
 export interface BookingRef { id: number | string | null; roomId: number | string | null }
-export interface DuplicateNight { roomId: number | string | null; night: string; bookingIds: (number | string | null)[] }
+/** `time-overlap`: the stays overlap in real time. `date-only`: at least one of them was captured as a date (00:00 UTC). */
+export type DuplicateReason = 'time-overlap' | 'date-only';
+export interface DuplicateNight { roomId: number | string | null; night: string; bookingIds: (number | string | null)[]; reason: DuplicateReason }
 
 /** Informational only: nothing here changes the indicators. */
 export interface DataQuality {
   /** Night stays whose check-out is 0 to 5 minutes after the check-in (a check-out not after the check-in is listed apart). */
   shortStays: BookingRef[];
-  /** Room-nights covered by more than one night stay. */
+  /** Room-nights with a real double booking: two night stays that overlap in time (see `isDoubleBooking`). */
   duplicateNights: DuplicateNight[];
   /** Counted bookings (nights or hourly) whose check-out is not after the check-in. */
   invertedCheckouts: BookingRef[];
@@ -116,6 +119,30 @@ function instant(value: unknown): number {
   return Date.parse(/T.*(Z|[+-]\d{2}(:?\d{2})?)$/.test(t) || /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : `${t}Z`);
 }
 
+/** Exact instants the date-only values take: midnight UTC as stored, and the 15:00Z / 18:00Z the report service rewrites them to. */
+const DATE_ONLY_CHECK_IN = /T(00|15):00:00(\.0+)?(Z|\+00(:?00)?)?$/;
+
+/** A check-in captured as a plain date (no time of day). */
+function isDateOnlyCheckIn(value: unknown): boolean {
+  const s = String(value ?? '').trim().replace(' ', 'T');
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) || DATE_ONLY_CHECK_IN.test(s);
+}
+
+export interface NightStay { id: number | string | null; ci: number; co: number; dateOnly: boolean }
+
+/**
+ * Two night stays that share a room-night are a double booking only when they really collide:
+ *  - at least one was captured as a date (00:00 UTC): a date has no time of day, so both on the same night is a clash; or
+ *  - both have real times and overlap as instants (a.check_in < b.check_out and b.check_in < a.check_out).
+ * Sequential stays on the same calendar day (a short stay in the morning, a night stay in the evening) are NOT flagged.
+ * A stay without a readable, increasing check-in/check-out has no interval, so it cannot overlap in time.
+ */
+export function isDoubleBooking(a: NightStay, b: NightStay): DuplicateReason | null {
+  if (a.dateOnly || b.dateOnly) return 'date-only';
+  if (!(a.co > a.ci) || !(b.co > b.ci)) return null; // NaN or not increasing: no interval
+  return a.ci < b.co && b.ci < a.co ? 'time-overlap' : null;
+}
+
 const ref = (b: any): BookingRef => ({ id: b?.id ?? null, roomId: b?.room_id ?? null });
 const num = (v: number | string | null): number => { const n = Number(v); return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER; };
 const byRoomThenId = (a: BookingRef, b: BookingRef) => num(a.roomId) - num(b.roomId) || num(a.id) - num(b.id);
@@ -131,7 +158,7 @@ export function computeHotelKpis(bookings: any[], roomCount: number, range: Date
   let hourlyNet = 0;
   let hourlyGross = 0;
   const soldKeys = new Set<string>();
-  const nightBookingsByKey = new Map<string, { roomId: number | string | null; night: string; ids: (number | string | null)[] }>();
+  const nightBookingsByKey = new Map<string, { roomId: number | string | null; night: string; stays: NightStay[] }>();
   const shortStays: BookingRef[] = [];
   const invertedCheckouts: BookingRef[] = [];
 
@@ -171,19 +198,32 @@ export function computeHotelKpis(bookings: any[], roomCount: number, range: Date
 
     // Without a room there is nothing to merge on: such a booking never collides with another one.
     const room = b.room_id ?? `booking#${b.id ?? index}`;
+    const stay: NightStay = { id: b.id ?? null, ci: instant(b.check_in), co: instant(b.check_out), dateOnly: isDateOnlyCheckIn(b.check_in) };
     for (let night = from; night < to; night = addDays(night, 1)) {
       const key = `${room}|${night}`;
       soldKeys.add(key);
       const entry = nightBookingsByKey.get(key);
-      if (entry) entry.ids.push(b.id ?? null);
-      else nightBookingsByKey.set(key, { roomId: b.room_id ?? null, night, ids: [b.id ?? null] });
+      if (entry) entry.stays.push(stay);
+      else nightBookingsByKey.set(key, { roomId: b.room_id ?? null, night, stays: [stay] });
     }
   });
 
-  const duplicateNights: DuplicateNight[] = [...nightBookingsByKey.values()]
-    .filter(e => e.ids.length > 1)
-    .map(e => ({ roomId: e.roomId, night: e.night, bookingIds: [...e.ids].sort((x, y) => num(x) - num(y)) }))
-    .sort((a, b) => num(a.roomId) - num(b.roomId) || a.night.localeCompare(b.night));
+  const duplicateNights: DuplicateNight[] = [];
+  for (const e of nightBookingsByKey.values()) {
+    if (e.stays.length < 2) continue;
+    const involved = new Set<NightStay>();
+    let reason: DuplicateReason | null = null;
+    for (let i = 0; i < e.stays.length; i++) {
+      for (let j = i + 1; j < e.stays.length; j++) {
+        const r = isDoubleBooking(e.stays[i], e.stays[j]);
+        if (!r) continue;
+        involved.add(e.stays[i]); involved.add(e.stays[j]);
+        if (reason !== 'time-overlap') reason = r;
+      }
+    }
+    if (reason) duplicateNights.push({ roomId: e.roomId, night: e.night, bookingIds: [...involved].map(x => x.id).sort((x, y) => num(x) - num(y)), reason });
+  }
+  duplicateNights.sort((a, b) => num(a.roomId) - num(b.roomId) || a.night.localeCompare(b.night));
   shortStays.sort(byRoomThenId);
   invertedCheckouts.sort(byRoomThenId);
 
