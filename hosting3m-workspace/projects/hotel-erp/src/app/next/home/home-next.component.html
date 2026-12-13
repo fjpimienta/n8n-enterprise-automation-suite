@@ -58,7 +58,8 @@
 
     @if (viewMode() === 'checkin') {
     <app-checkin-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()"
-      (onClose)="viewMode.set('details')" (saved)="handleCheckinSave($event)">
+      [submitting]="checkinSubmitting()" [errorMessage]="checkinError()"
+      (onClose)="viewMode.set('details'); checkinError.set('')" (saved)="handleCheckinSave($event)">
     </app-checkin-form>
     }
 

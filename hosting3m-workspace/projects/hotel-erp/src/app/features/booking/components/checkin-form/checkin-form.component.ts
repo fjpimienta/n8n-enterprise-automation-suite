@@ -4,19 +4,29 @@ import { CommonModule } from '@angular/common';
 import { Room } from '@core/models/hotel.types';
 import { AdminService } from '@features/admin/services/admin.service';
 import { toLocalDateString } from '@shared/services/data-utils.service';
+import { TenantService } from 'core-auth';
+import {
+  DEFAULT_HOURLY_HOURS, HOURLY_PRESETS, HOURLY_SUGGESTED_PRICE, MAX_HOURLY_HOURS, StayMode, StayReport, defaultCheckOut,
+  defaultGuestName, dayOf, localToMs, normalizeHours, nowInMexico, stayTimestamps, validateStay, HOURLY_GUEST_NAME
+} from '../../logic/stay-capture';
 
 @Component({
   selector: 'app-checkin-form',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './checkin-form.component.html'
+  templateUrl: './checkin-form.component.html',
+  styleUrl: './checkin-form.component.css'
 })
 export class CheckinFormComponent implements OnInit {
   private adminService = inject(AdminService);
   private cdr = inject(ChangeDetectorRef);
+  private tenantService = inject(TenantService);
 
   room = input.required<Room | null>();
   reservation = input<any | null>(null);
+  /** Driven by the parent while the check-in is being written (its alert used to be the only feedback). */
+  submitting = input(false);
+  errorMessage = input('');
 
   @Output() saved = new EventEmitter<any>();
   @Output() onClose = new EventEmitter<void>();
@@ -26,6 +36,16 @@ export class CheckinFormComponent implements OnInit {
   discountAmount: number = 0;
   daysCount: number = 1;
 
+  // Hourly rentals / late capture (pure rules in logic/stay-capture.ts)
+  readonly presets = HOURLY_PRESETS;
+  readonly maxHours = MAX_HOURLY_HOURS;
+  /** CDMX "now" taken when the form opens and refreshed on submit; it is also the `max` of the arrival field. */
+  nowLocal = nowInMexico();
+  stayMode: StayMode = 'night';
+  hours = DEFAULT_HOURLY_HOURS;
+  /** Hourly check-out (`YYYY-MM-DDTHH:mm`), derived from the arrival and the hours. */
+  hourlyCheckOut = '';
+
   checkinForm = new FormGroup({
     full_name: new FormControl('', [Validators.required]),
     phone: new FormControl(''),
@@ -34,6 +54,7 @@ export class CheckinFormComponent implements OnInit {
     city: new FormControl(''),
     state: new FormControl(''),
     country: new FormControl('México'),
+    arrival_at: new FormControl(nowInMexico(), [Validators.required]),
     check_out: new FormControl('', [Validators.required]),
     total_amount: new FormControl(0, [Validators.required, Validators.min(0)]),
     initial_payment_type: new FormControl('pending'),
@@ -46,8 +67,14 @@ export class CheckinFormComponent implements OnInit {
   });
 
   ngOnInit() {
+    this.checkinForm.patchValue({ arrival_at: this.nowLocal }, { emitEvent: false });
     this.checkinForm.get('check_out')?.valueChanges.subscribe(() => {
       this.calculateStandardPrice();
+      this.cdr.detectChanges();
+    });
+
+    this.checkinForm.get('arrival_at')?.valueChanges.subscribe(() => {
+      this.syncStay();
       this.cdr.detectChanges();
     });
 
@@ -131,6 +158,7 @@ export class CheckinFormComponent implements OnInit {
   }
 
   calculateStandardPrice() {
+    if (this.stayMode === 'hourly') return; // hourly price is a suggestion, handled by setStayMode/syncStay
     const roomData = this.room();
     const checkOutDate = this.checkinForm.get('check_out')?.value;
 
@@ -164,6 +192,7 @@ export class CheckinFormComponent implements OnInit {
   }
 
   calculateDiscount(amountCharged: number) {
+    if (this.stayMode === 'hourly') amountCharged = this.standardPrice; // no discount concept for hourly rentals
     this.discountAmount = Math.max(0, this.standardPrice - amountCharged);
     const notesControl = this.checkinForm.get('notes');
     if (this.discountAmount > 0) {
@@ -173,6 +202,71 @@ export class CheckinFormComponent implements OnInit {
     }
     notesControl?.updateValueAndValidity({ emitEvent: false });
   }
+
+  get isHourly(): boolean { return this.stayMode === 'hourly'; }
+  /** The mode switch only exists for walk-ins: a reservation keeps its own nights. */
+  get canChooseMode(): boolean { return !this.activeRes; }
+
+  setStayMode(mode: StayMode) {
+    if (this.stayMode === mode || !this.canChooseMode) return;
+    const prevSuggested = this.standardPrice;
+    this.stayMode = mode;
+    const total = Number(this.checkinForm.get('total_amount')?.value) || 0;
+    const name = this.checkinForm.get('full_name')?.value;
+    if (mode === 'hourly') {
+      this.checkinForm.patchValue({ full_name: defaultGuestName('hourly', name) }, { emitEvent: false });
+      this.standardPrice = HOURLY_SUGGESTED_PRICE;
+      this.discountAmount = 0;
+      this.daysCount = 0;
+      if (total === 0 || total === prevSuggested) this.checkinForm.patchValue({ total_amount: HOURLY_SUGGESTED_PRICE });
+      this.syncStay();
+    } else {
+      if (String(name ?? '').trim() === HOURLY_GUEST_NAME) this.checkinForm.patchValue({ full_name: '' }, { emitEvent: false });
+      this.checkinForm.patchValue({ check_out: defaultCheckOut('night', this.arrival) }, { emitEvent: false });
+      this.calculateStandardPrice();
+      if (total === 0 || total === prevSuggested) this.checkinForm.patchValue({ total_amount: this.standardPrice });
+    }
+    this.cdr.detectChanges();
+  }
+
+  setHours(hours: unknown) {
+    this.hours = normalizeHours(hours);
+    this.syncStay();
+    this.cdr.detectChanges();
+  }
+
+  /** Arrival chosen in the form (CDMX wall clock). */
+  get arrival(): string { return String(this.checkinForm.get('arrival_at')?.value ?? ''); }
+
+  /** Keeps the hourly check-out in step with the arrival and the hours. */
+  private syncStay() {
+    if (this.stayMode !== 'hourly') return;
+    this.hourlyCheckOut = defaultCheckOut('hourly', this.arrival, this.hours);
+    // The date control must stay filled (it is required); the stored value is built from hourlyCheckOut.
+    this.checkinForm.patchValue({ check_out: dayOf(this.hourlyCheckOut) }, { emitEvent: false });
+  }
+
+  /** Live validation report (errors block the button, warnings only inform). */
+  get report(): StayReport {
+    const f = this.checkinForm.getRawValue();
+    return validateStay({
+      mode: this.stayMode,
+      arrival: this.arrival,
+      checkOut: this.isHourly ? this.hourlyCheckOut : String(f.check_out ?? ''),
+      hours: this.hours,
+      total: f.total_amount,
+      now: this.nowLocal,
+      checkOutEditable: !this.activeRes,
+      tenantId: this.tenantService.activeTenantId()
+    });
+  }
+
+  get arrivalIsLate(): boolean {
+    const a = localToMs(this.arrival), n = localToMs(this.nowLocal);
+    return !Number.isNaN(a) && !Number.isNaN(n) && n - a >= 30 * 60_000;
+  }
+
+  useHourlyMode() { this.setStayMode('hourly'); }
 
   private initDefaultValues() {
     const tomorrow = new Date();
@@ -185,6 +279,7 @@ export class CheckinFormComponent implements OnInit {
     const dateString = `${year}-${month}-${day}`;
 
     this.checkinForm.patchValue({
+      arrival_at: this.nowLocal,
       check_out: dateString,
       full_name: '',
       phone: '',
@@ -256,6 +351,15 @@ export class CheckinFormComponent implements OnInit {
   }
 
   confirmCheckin() {
+    if (this.submitting()) return;
+    // Fresh clock + full stay validation (arrival not in the future, check-out after arrival, tenant present).
+    this.nowLocal = nowInMexico();
+    const report = this.report;
+    if (!report.canSubmit) {
+      this.checkinForm.markAllAsTouched();
+      return;
+    }
+
     const formVal = this.checkinForm.getRawValue(); // Obtenemos valores incluso si están bloqueados
 
     if (!formVal.doc_id || formVal.doc_id.trim() === '') {
@@ -284,9 +388,13 @@ export class CheckinFormComponent implements OnInit {
     }
 
     if (this.checkinForm.valid) {
+      const stay = stayTimestamps(this.stayMode, this.arrival, this.isHourly ? this.hourlyCheckOut : String(finalVal.check_out));
       // Inyectamos el cálculo matemático forzado para que nunca viaje un 0 accidental
       const payload = {
         ...finalVal,
+        stay_mode: this.stayMode,
+        arrival_at: stay.check_in,
+        check_out: stay.check_out,
         amount_paid: finalVal.initial_payment_type === 'full' ? finalVal.total_amount :
           finalVal.initial_payment_type === 'pending' ? 0 : finalVal.amount_paid,
         payment_method: finalVal.initial_payment_type === 'pending' ? null : finalVal.payment_method,

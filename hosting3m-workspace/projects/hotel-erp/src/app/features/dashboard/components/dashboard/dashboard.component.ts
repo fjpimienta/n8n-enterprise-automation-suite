@@ -177,9 +177,19 @@ export class DashboardComponent {
   }
 
   /* 3. SECCIÓN: CHECK-IN Y CHECK-OUT */
+  /** Check-in form feedback: the form stays open (with its typed values) when the write fails. */
+  readonly checkinSubmitting = signal(false);
+  readonly checkinError = signal('');
+
   async handleCheckinSave(formData: any) {
     const room = this.hotelService.selectedRoom();
-    if (!room) return;
+    if (!room || this.checkinSubmitting()) return;
+    if (!hasTenant(this.tenantService.activeTenantId())) {
+      this.checkinError.set('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      return;
+    }
+    this.checkinSubmitting.set(true);
+    this.checkinError.set('');
 
     try {
       let bookingId = undefined;
@@ -217,7 +227,9 @@ export class DashboardComponent {
       this.completeActionSuccess(`✅ Check-in exitoso en Hab. ${room.room_number}`);
     } catch (error: any) {
       console.error('Error en Check-in:', error);
-      alert(`❌ Operación Rechazada por el Sistema:\n${error.message}`);
+      this.checkinError.set(`Operación rechazada por el sistema: ${error?.message || 'error desconocido'}`);
+    } finally {
+      this.checkinSubmitting.set(false);
     }
   }
 
