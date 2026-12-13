@@ -42,11 +42,13 @@ ${guardTrg}
 `);
 const build = (model, op, body, tenant, role = 'ADMIN') => {
   const m = MODELS[model];
-  const cfg = { table_name: m.table, model_name: model, operation: op, primary_key: m.pk, allowed_fields: m.fields, default_filter: null, joins: [] };
+  const cfg = { table_name: m.table, model_name: model, operation: op, primary_key: m.pk, allowed_fields: m.fields, default_filter: null, joins: [], allowed_roles_update: m.updateRoles ?? 'ADMIN' };
   return run(code('Build Query'), { 'Security Validation': node(cfg), WebhookCRUD: node({ body, headers: {} }), 'Extract Auth Context': node({ user: { role }, actor: 'tester@example.test', id_company: tenant }) });
 };
 const exec = async (q) => (await db.query(q.query, q.values)).rows;
 const tryExec = async (q) => { try { return { rows: await exec(q) }; } catch (e) { return { error: e.message }; } };
+// Like tryExec, but also reports a refusal thrown by Build Query itself (before any SQL runs).
+const tryGw = async (...args) => { try { return await tryExec(build(...args)); } catch (e) { return { error: e.message }; } };
 
 console.log('== Model Allowlist');
 const allow = (model) => run(code('Model Allowlist'), { WebhookCRUD: node({ params: { model } }) }, { input: { model_name: model } });
@@ -72,19 +74,28 @@ ok(throws(() => build('hotel_expense_method_corrections', 'insert', { fields: { 
 console.log('== the gateway upsert can not change payment_method (H016 guard), whatever the role');
 const norm = (message) => new Function('$', '$input', code('Normalize Data'))((n) => ({ first: () => ({ json: { operation: 'insert', model_name: 'hotel_expenses', hooks: {} } }) }), { all: () => [{ json: { message, error: { description: 'Failed query: INSERT INTO hotel_expenses' } } }] })[0].json;
 for (const role of ['EDITOR', 'ADMIN']) {
-  const r = await tryExec(build('hotel_expenses', 'insert', { fields: { id: 1, description: 'overwrite attempt', amount: 1, payment_method: 'Tarjeta Corp' } }, 1, role));
-  ok(r.error && /EXPENSE_METHOD_USE_CORRECTION/.test(r.error), `${role}: insert with an existing id and another method is refused`, r.error ?? JSON.stringify(r.rows));
+  const r = await tryGw('hotel_expenses', 'insert', { fields: { id: 1, description: 'overwrite attempt', amount: 1, payment_method: 'Tarjeta Corp' } }, 1, role);
+  // ADMIN reaches the database, where the H016 guard refuses; an EDITOR is already refused by Build Query (existing-row guard).
+  const expected = role === 'ADMIN' ? /EXPENSE_METHOD_USE_CORRECTION/ : /administrador/;
+  ok(r.error && expected.test(r.error), `${role}: insert with an existing id and another method is refused`, r.error ?? JSON.stringify(r.rows));
+  if (role === 'ADMIN') {
   const n = norm(r.error || '');
   ok(n.error === true && n.code === 'EXPENSE_METHOD_USE_CORRECTION' && /solo se cambia con una corrección/.test(n.message) && !/INSERT|\$\d/.test(JSON.stringify(n)), `${role}: the refusal reaches the client as error:true with a Spanish message and no SQL`);
+  }
 }
 let r = await tryExec(build('hotel_expenses', 'update', { id: 1, fields: { payment_method: 'Transferencia' } }, 1, 'ADMIN'));
 ok(r.error && /EXPENSE_METHOD_USE_CORRECTION/.test(r.error), 'ADMIN: a direct update of payment_method is refused', r.error ?? JSON.stringify(r.rows));
-r = await tryExec(build('hotel_expenses', 'insert', { fields: { id: 1, description: 'edited', amount: 150, payment_method: 'Efectivo' } }, 1, 'EDITOR'));
-ok(r.rows && r.rows[0].amount == 150 && r.rows[0].description === 'edited', 'EDITOR: an upsert with the SAME method still edits amount and description');
+// Existing-row guard (fix/v5-crud-expenses-editor-upsert): an EDITOR may not UPDATE hotel_expenses, so an insert with an existing id is refused before the
+// database. An ADMIN upsert with the same method still edits amount and description. Full matrix: test_hotel_expenses_editor_upsert.mjs.
+let g;
+try { build('hotel_expenses', 'insert', { fields: { id: 1, description: 'edited', amount: 150, payment_method: 'Efectivo' } }, 1, 'EDITOR'); g = null; } catch (e) { g = e.message; }
+ok(g && /administrador/.test(g) && (await db.query('SELECT amount FROM hotel_expenses WHERE id = 1')).rows[0].amount == 100, 'EDITOR: an upsert with an existing id is refused by Build Query and the row is unchanged', String(g));
+r = await tryExec(build('hotel_expenses', 'insert', { fields: { id: 1, description: 'edited', amount: 150, payment_method: 'Efectivo' } }, 1, 'ADMIN'));
+ok(r.rows && r.rows[0].amount == 150 && r.rows[0].description === 'edited', 'ADMIN: an upsert with the SAME method still edits amount and description');
 r = await tryExec(build('hotel_expenses', 'update', { id: 1, fields: { amount: 175 } }, 1, 'ADMIN'));
 ok(r.rows && r.rows[0].amount == 175 && r.rows[0].payment_method === 'Efectivo', 'ADMIN: an update of the amount alone still works and keeps the method');
-r = await tryExec(build('hotel_expenses', 'insert', { fields: { id: 2, description: 'cross tenant', amount: 1, payment_method: 'Efectivo' } }, 1, 'EDITOR'));
-ok(!r.error && (!r.rows || r.rows.length === 0 || r.rows[0].id_company !== 2) && (await db.query('SELECT description FROM hotel_expenses WHERE id = 2')).rows[0].description === 'company two', 'tenant: an upsert on an id of another company does not touch it');
+r = await tryGw('hotel_expenses', 'insert', { fields: { id: 2, description: 'cross tenant', amount: 1, payment_method: 'Efectivo' } }, 1, 'EDITOR');
+ok((!r.rows || r.rows.length === 0 || r.rows[0].id_company !== 2) && (await db.query('SELECT description FROM hotel_expenses WHERE id = 2')).rows[0].description === 'company two', 'tenant: an upsert on an id of another company does not touch it (refused or a no-op)', r.error ?? '');
 r = await tryExec(build('hotel_expenses', 'insert', { fields: { description: 'new one', amount: 5, payment_method: 'Tarjeta Corp' } }, 1, 'EDITOR'));
 ok(r.rows && r.rows[0].payment_method === 'Tarjeta Corp', 'a NEW expense still chooses its method on insert');
 
