@@ -352,7 +352,19 @@ body.theme-hotel .h-room__act {
   body.theme-hotel .h-room__act--quiet:focus-visible { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { body.theme-hotel .h-room__act--quiet { transition: none; } }
-body.theme-hotel .h-room__who--upcoming { font-style: italic; opacity: 1; }
+/* Next reservation of a free room: icon + date never shrink; only the guest name is cut with an ellipsis. */
+body.theme-hotel .h-room__who--upcoming { display: flex; align-items: center; gap: 4px; font-style: italic; }
+body.theme-hotel .h-room__who--upcoming app-h-icon { flex: 0 0 auto; display: inline-flex; }
+body.theme-hotel .h-room__next-date { flex: 0 0 auto; white-space: nowrap; }
+body.theme-hotel .h-room__next-guest { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Keyboard focus shows the whole line (the title only helps the mouse), and touch screens, which have no hover or
+   focus, always show it wrapped over up to two lines instead of cutting it. */
+body.theme-hotel .h-room-host:focus-within .h-room__who--upcoming { overflow: visible; }
+body.theme-hotel .h-room-host:focus-within .h-room__next-guest { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+@media (hover: none) {
+  body.theme-hotel .h-room__who--upcoming { align-items: flex-start; }
+  body.theme-hotel .h-room__next-guest { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+}
 body.theme-hotel .h-room__act:hover { background: var(--h-green); color: var(--h-green-ink); }
 body.theme-hotel .h-room__act:focus-visible { outline: 3px solid var(--h-focus); outline-offset: 2px; }
 body.theme-hotel .h-rooms--list { grid-template-columns: minmax(0, 1fr); }

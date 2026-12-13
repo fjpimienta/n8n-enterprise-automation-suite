@@ -182,13 +182,25 @@ describe('navigation components', () => {
 });
 
 describe('visual polish', () => {
-  it('shows the name of a free room muted, date first, never as an occupant', () => {
-    const f = render(RoomCardCompactComponent, { room: room({ status: 'available', displayDate: '2026-12-18T00:00:00.000Z' }), guest: 'Ana Pérez' });
+  it('shows a free room next reservation as "18 dic · name", date first, with title and icon but no label text', () => {
+    const f = render(RoomCardCompactComponent, { room: room({ status: 'available', displayDate: `${new Date().getFullYear()}-12-18T00:00:00.000Z` }), guest: 'Ana Pérez' });
     const who = f.nativeElement.querySelector('.h-room__who') as HTMLElement;
     expect(who.classList).toContain('h-room__who--upcoming');
-    expect(who.textContent?.trim().startsWith('Próxima reserva')).toBe(true);
-    expect(who.textContent).toContain('Ana Pérez');
-    expect(f.nativeElement.querySelector('button')?.getAttribute('aria-label')).toContain('próxima reserva de Ana Pérez');
+    expect(who.querySelector('.h-room__next-date')?.textContent).toBe('18 dic');
+    expect(who.querySelector('.h-room__next-guest')?.textContent?.trim()).toBe('· Ana Pérez');
+    expect(who.querySelector('app-h-icon')).not.toBeNull();
+    expect(who.textContent).not.toContain('Próxima reserva');
+    expect(who.getAttribute('title')).toBe('Próxima reserva: 18 dic · Ana Pérez');
+    expect(f.nativeElement.querySelector('button')?.getAttribute('aria-label')).toContain('próxima reserva de Ana Pérez, 18 dic');
+  });
+  it('shows only the date when the next reservation has no name, and nothing without a date', () => {
+    const f = render(RoomCardCompactComponent, { room: room({ status: 'available', displayDate: `${new Date().getFullYear()}-12-18` }) });
+    expect(f.nativeElement.querySelector('.h-room__next-guest')).toBeNull();
+    expect(f.nativeElement.querySelector('.h-room__next-date')?.textContent).toBe('18 dic');
+    TestBed.resetTestingModule();
+    const none = render(RoomCardCompactComponent, { room: room({ status: 'available' }), guest: 'Ana' });
+    expect(none.nativeElement.querySelector('.h-room__who')?.textContent?.trim()).toBe('');
+    expect(none.nativeElement.querySelector('.h-room__who')?.getAttribute('title')).toBeNull();
   });
   it('keeps the guest of an occupied room first and not muted', () => {
     const f = render(RoomCardCompactComponent, { room: room({ status: 'occupied', displayDate: '2026-12-18T00:00:00.000Z' }), guest: 'Luis' });
