@@ -50,6 +50,9 @@ export class RoomDetailModalComponent implements OnInit {
   @Output() onOpenChecklist = new EventEmitter<void>();
   @Output() onCancelRes = new EventEmitter<any>();
   @Output() onQuickExtend = new EventEmitter<void>();
+  /** Role gate decided by the host (UI only). */
+  canExtraCharge = input(false);
+  @Output() onExtraCharge = new EventEmitter<any>();
   @Output() onRegisterExpense = new EventEmitter<number>();
 
   ngOnInit() {

@@ -30,6 +30,8 @@ import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { friendlyError } from '@features/finance/logic/gateway-error';
 import { PaymentModalComponent, PaymentSubmit } from '@features/booking/components/payment-modal/payment-modal.component';
 import { hasTenant, methodLabel, pendingBalance, validatePayment } from '@features/booking/logic/payment-form';
+import { ExtraChargeModalComponent } from '@features/booking/components/extra-charge-modal/extra-charge-modal.component';
+import { ExtraChargeValue, canAddExtraCharge, conceptLabel, newBalanceAfter, validateExtraCharge } from '@features/booking/logic/extra-charge';
 
 @Component({
   selector: 'app-dashboard',
@@ -37,7 +39,7 @@ import { hasTenant, methodLabel, pendingBalance, validatePayment } from '@featur
   imports: [CommonModule, FormsModule, CheckinFormComponent, CheckoutFormComponent, RoomCardComponent,
     RoomFiltersComponent, RoomDetailModalComponent, UserFormModalComponent, UserListComponent, GuestFormModalComponent, GuestListComponent,
     SkeletonComponent, ReservationManagerComponent, RoomChecklistModalComponent, ExpenseFormModalComponent, MaintenanceTicketModalComponent,
-    MaintenanceMonitorModalComponent, PaymentModalComponent],
+    MaintenanceMonitorModalComponent, PaymentModalComponent, ExtraChargeModalComponent],
   templateUrl: './dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -348,6 +350,70 @@ export class DashboardComponent {
     } finally {
       this.paymentSubmitting.set(false);
     }
+  }
+
+  /* Extra charge (horas extra / otro): raises total_amount, then offers the payment modal for the new balance. */
+  readonly extraBooking = signal<any | null>(null);
+  readonly extraSubmitting = signal(false);
+  readonly extraError = signal('');
+  readonly extraSuccess = signal('');
+  /** Booking snapshot after the charge, handed to the payment modal by "Cobrar ahora". */
+  private extraCharged: any | null = null;
+
+  /** UI gating by role (the gateway enforces its own roles). */
+  get currentRole(): string { return String(this.authService.currentUser()?.role ?? ''); }
+  get canExtraCharge(): boolean { return canAddExtraCharge(this.currentRole); }
+
+  openExtraCharge(booking: Booking | any) {
+    if (!booking) return;
+    if (!hasTenant(this.tenantService.activeTenantId())) { alert('❌ No hay una empresa activa. Cierre sesión e ingrese de nuevo.'); return; }
+    if (!this.canExtraCharge) { alert('❌ Tu rol no puede agregar cargos extra.'); return; }
+    this.extraError.set('');
+    this.extraSuccess.set('');
+    this.extraCharged = null;
+    this.extraBooking.set(booking);
+  }
+
+  closeExtraCharge() {
+    if (this.extraSubmitting()) return;
+    this.extraBooking.set(null);
+    this.extraError.set('');
+    this.extraSuccess.set('');
+    this.extraCharged = null;
+  }
+
+  async submitExtraCharge(v: ExtraChargeValue) {
+    const booking = this.extraBooking();
+    if (!booking || this.extraSubmitting()) return;
+    // Re-validate right before the write: tenant and role can change while the modal is open.
+    const check = validateExtraCharge({ ...v, currentTotal: booking.total_amount, bookingStatus: booking.status, tenantId: this.tenantService.activeTenantId(), role: this.currentRole });
+    if (!check.ok) { this.extraError.set(check.error); return; }
+
+    this.extraSubmitting.set(true);
+    this.extraError.set('');
+    try {
+      const updated = await this.bookingService.addExtraCharge(booking.id, check.value);
+      this.extraCharged = { ...booking, total_amount: updated.total_amount, amount_paid: updated.amount_paid, payment_status: updated.payment_status, notes: updated.notes };
+      const currentActive = this.activeBooking();
+      if (currentActive && currentActive.id === booking.id) {
+        this.activeBooking.update(val => ({ ...val, total_amount: updated.total_amount, payment_status: updated.payment_status, notes: updated.notes }));
+      }
+      const balance = newBalanceAfter(updated.total_amount, updated.amount_paid, 0);
+      this.extraSuccess.set(`Cargo de $${check.value.amount.toFixed(2)} (${conceptLabel(check.value.concept)}) agregado. Saldo por cobrar: $${balance.toFixed(2)}.`);
+      this.bookingService.loadRooms();
+      this.refresh();
+    } catch (error) {
+      this.extraError.set(friendlyError(error, (error as Error)?.message || 'No se pudo agregar el cargo.'));
+    } finally {
+      this.extraSubmitting.set(false);
+    }
+  }
+
+  /** "Cobrar ahora": hands the updated booking to the payment modal (cap = new balance). */
+  collectExtraCharge() {
+    const charged = this.extraCharged;
+    this.closeExtraCharge();
+    if (charged) this.openPayment({ booking: charged }, 'Cobrar cargo extra');
   }
 
   /* Marca una habitación como limpia */

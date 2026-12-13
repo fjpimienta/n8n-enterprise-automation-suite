@@ -126,7 +126,7 @@
   (onReservations)="viewMode.set('reservation')" (onCheckout)="startCheckoutProcess()" (onPay)="openPayment($event)"
   (onMaintenance)="reportMaintenance()" (onFinishMaintenance)="handleFinishMaintenance()"
   (onOpenChecklist)="viewMode.set('checklist')" (onCancelRes)="handleCancelReservation($event)"
-  (onQuickExtend)="handleQuickExtend()"
+  (onQuickExtend)="handleQuickExtend()" [canExtraCharge]="canExtraCharge" (onExtraCharge)="openExtraCharge($event)"
   (onRegisterExpense)="handleRegisterExpense($event)"> </app-room-detail-modal>
 }
 
@@ -158,3 +158,8 @@
   [total]="+(paymentBooking()?.total_amount || 0)" [paid]="+(paymentBooking()?.amount_paid || 0)" [balance]="paymentBalance()"
   [tenantId]="tenantService.activeTenantId()" [submitting]="paymentSubmitting()" [errorMessage]="paymentError()"
   [successMessage]="paymentSuccess()" (submitted)="submitPayment($event)" (closed)="closePayment()"></app-payment-modal>
+
+<app-extra-charge-modal [open]="!!extraBooking()" [subject]="extraBooking()?.hotel_guests_data?.full_name || ''"
+  [total]="+(extraBooking()?.total_amount || 0)" [paid]="+(extraBooking()?.amount_paid || 0)" [bookingStatus]="extraBooking()?.status"
+  [tenantId]="tenantService.activeTenantId()" [role]="currentRole" [submitting]="extraSubmitting()" [errorMessage]="extraError()"
+  [successMessage]="extraSuccess()" (submitted)="submitExtraCharge($event)" (collectNow)="collectExtraCharge()" (closed)="closeExtraCharge()"></app-extra-charge-modal>
