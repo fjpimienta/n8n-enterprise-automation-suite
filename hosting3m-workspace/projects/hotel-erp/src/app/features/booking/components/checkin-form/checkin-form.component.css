@@ -1,0 +1,7 @@
+/* Tabler's .bg-light was fixed light in dark mode; the footer now follows the theme. */
+.checkin-footer { background: var(--tblr-bg-surface-secondary, rgba(0, 0, 0, 0.03)); }
+.hours-custom { width: 5rem; }
+.stay-mode .btn, .hours-custom { min-height: 2.5rem; }
+@media (max-width: 575.98px) {
+  .stay-mode .btn { padding-inline: .5rem; font-size: .85rem; }
+}
