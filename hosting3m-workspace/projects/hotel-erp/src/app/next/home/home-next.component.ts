@@ -25,6 +25,7 @@ import { AgendaPanelComponent } from '../ui/agenda-panel.component';
 import { ShellStateService } from '../shell/shell-state.service';
 import { RackFilter, RoomView, filterCounts, filterPredicate, groupRooms, matchesQuery, toRoomViews } from '../logic/room-view';
 import { computeKpis, kpiText, occupiedCardHint } from '../logic/kpis';
+import { balanceByRoom, receivableHint, withBalances } from '../logic/balance-due';
 import { DEFAULT_FILTER, loadFilter, saveFilter } from '../logic/filter-memory';
 import { RoomAction, quickAction } from '../logic/room-actions';
 import { can, DENIED_CLEANING_TEXT } from '../logic/permissions';
@@ -64,8 +65,8 @@ export class HomeNextComponent extends DashboardComponent {
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
   private filterRestored = false;
 
-  readonly roomViews = computed(() => toRoomViews(this.bookingService.roomsWithStatus()));
   private readonly reservationRows = computed(() => validReservations(this.adminService.reservations()));
+  readonly roomViews = computed(() => withBalances(toRoomViews(this.bookingService.roomsWithStatus()), balanceByRoom(this.reservationRows())));
   readonly kpis = computed(() => computeKpis({ rooms: this.roomViews(), reservationsKnown: this.reservationRows().length > 0 }));
 
   readonly availableValue = computed(() => kpiText(this.kpis().availableRooms));
@@ -74,6 +75,8 @@ export class HomeNextComponent extends DashboardComponent {
   readonly arrivalsValue = computed(() => kpiText(this.kpis().arrivalsToday));
   readonly departuresValue = computed(() => kpiText(this.kpis().departuresToday));
   readonly toCleanValue = computed(() => kpiText(this.kpis().roomsToClean));
+  readonly receivableValue = computed(() => kpiText(this.kpis().roomsReceivable));
+  readonly receivableNote = computed(() => { const t = this.kpis().receivableTotal; return t === null ? '' : receivableHint(t); });
   readonly ticketsValue = computed(() => kpiText(this.kpis().roomsWithOpenTicket));
 
   readonly rackGroups = computed(() => {
