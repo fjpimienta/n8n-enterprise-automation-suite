@@ -1,19 +1,24 @@
 import { addDays, bookingDay, DateRange } from './cash-ledger';
 
 /**
- * Hotel performance indicators (occupancy, ADR, RevPAR).
+ * Hotel performance indicators (occupancy, ADR, RevPAR), hourly rentals and data quality.
  *
- * Definitions (confirmed by the owner, 2026-12-12):
- *  - Sold room-nights: every night of a booking whose status is confirmed, checked_in or
- *    checked_out. Cancelled, no-show, pending and unknown statuses never count.
- *  - A night is identified by its date: it runs from the check-in day (inclusive) to the
- *    check-out day (exclusive). A same-day stay counts as one night.
+ * Definitions (owner decisions, 2026-12-12 and 2026-12-13):
+ *  - Hourly rental ("Descanso"): 0 < total_amount < HOURLY_PRICE_THRESHOLD. Decided by the price only, never by the
+ *    guest name. total_amount = 0 (courtesy) is NOT hourly: it stays a night with 0 revenue.
+ *  - Night stay: every other booking whose status is confirmed, checked_in or checked_out. Cancelled, no-show,
+ *    pending and unknown statuses never count, for nights or hourly rentals.
+ *  - A night is identified by its date: it runs from the check-in day (inclusive) to the check-out day
+ *    (exclusive). A same-day or inverted stay counts as one night (stay duration is unreliable in the data).
  *  - Bookings crossing the period boundary are prorated: only the nights inside the range count.
- *  - Room revenue = total_amount / 1.18 (total_amount already includes IVA 16% and ISH 2%),
- *    spread in equal parts over the nights of the booking. Cents are rounded only at the end.
- *  - Available room-nights = rooms in the active tenant x days of the period. Rooms in
- *    maintenance are NOT excluded (no status history exists, only the current status).
- *  - Occupancy = sold / available. ADR = revenue / sold. RevPAR = revenue / available.
+ *  - Sold room-nights = DISTINCT (room_id, night) pairs of night stays: a room sold twice the same night is one night.
+ *  - Room revenue = sum of ALL night stays, total_amount / 1.18 (total_amount already includes IVA 16% and ISH 2%),
+ *    spread in equal parts over the nights of each booking. Cents are rounded only at the end.
+ *  - Available room-nights = rooms in the active tenant x days of the period. Rooms in maintenance are NOT excluded
+ *    (no status history exists, only the current status).
+ *  - Occupancy = sold / available. ADR = night revenue / sold. RevPAR = night revenue / available. Hourly rentals are
+ *    outside these three on purpose and reported apart (`hourly`), together with the total revenue.
+ *  - An hourly rental belongs to the period of its check-in day.
  *
  * Dates are plain YYYY-MM-DD strings: never toISOString, never the browser time zone.
  * Tenant scope is enforced by the gateway from the token; this module only does arithmetic.
@@ -21,16 +26,60 @@ import { addDays, bookingDay, DateRange } from './cash-ledger';
 
 export const TAX_DIVISOR = 1.18;
 export const SOLD_STATUSES: ReadonlySet<string> = new Set(['confirmed', 'checked_in', 'checked_out']);
+/** Price (total_amount, taxes included) below which a positive-priced booking is an hourly rental. */
+export const HOURLY_PRICE_THRESHOLD = 400;
+/** Night stays shorter than this are reported as data-quality issues (a stay of a few seconds is a capture artefact). */
+export const SHORT_STAY_MINUTES = 5;
+
+/** True for 0 < total < HOURLY_PRICE_THRESHOLD. Zero (courtesy), negative and unreadable totals are not hourly. */
+export function isHourlyRental(totalAmount: unknown): boolean {
+  const total = Number(totalAmount) || 0;
+  return total > 0 && total < HOURLY_PRICE_THRESHOLD;
+}
+
+export interface HourlyRentals {
+  count: number;
+  /** Net of IVA and ISH (total / 1.18), like the night revenue. */
+  revenue: number;
+  /** total_amount as stored (taxes included). */
+  revenueGross: number;
+  /** revenue / count (net). */
+  averageTicket: number;
+  /** count / (rooms x days): rentals per available room per day. */
+  perRoomPerDay: number;
+}
+
+export interface BookingRef { id: number | string | null; roomId: number | string | null }
+export interface DuplicateNight { roomId: number | string | null; night: string; bookingIds: (number | string | null)[] }
+
+/** Informational only: nothing here changes the indicators. */
+export interface DataQuality {
+  /** Night stays whose check-out is 0 to 5 minutes after the check-in (a check-out not after the check-in is listed apart). */
+  shortStays: BookingRef[];
+  /** Room-nights covered by more than one night stay. */
+  duplicateNights: DuplicateNight[];
+  /** Counted bookings (nights or hourly) whose check-out is not after the check-in. */
+  invertedCheckouts: BookingRef[];
+  /** shortStays + duplicateNights + invertedCheckouts. */
+  total: number;
+}
 
 export interface HotelKpis {
   availableNights: number;
+  /** Distinct (room, night) pairs of night stays. */
   soldNights: number;
-  /** Room revenue before IVA and ISH, in MXN. */
+  /** Night revenue before IVA and ISH, in MXN (hourly rentals excluded). */
   revenue: number;
-  /** Fraction 0..1 (can exceed 1 only if data has overlapping bookings). */
+  /** Fraction 0..1 (can exceed 1 only if the room count is lower than the rooms actually sold). */
   occupancy: number;
   adr: number;
   revPar: number;
+  hourly: HourlyRentals;
+  /** Night revenue + hourly revenue, both net. */
+  totalRevenue: number;
+  /** Night + hourly with taxes included (total_amount), the figure closest to the cash ledger. */
+  totalRevenueGross: number;
+  quality: DataQuality;
 }
 
 export interface KpiComparison {
@@ -59,35 +108,103 @@ export function previousRange(range: DateRange): DateRange {
 
 const safeDiv = (a: number, b: number): number => (b > 0 ? a / b : 0);
 
+/** Instant in ms of a gateway timestamp (no zone means UTC, like `bookingDay`), or NaN. */
+function instant(value: unknown): number {
+  const s = String(value ?? '').trim();
+  if (!s) return NaN;
+  const t = s.replace(' ', 'T');
+  return Date.parse(/T.*(Z|[+-]\d{2}(:?\d{2})?)$/.test(t) || /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : `${t}Z`);
+}
+
+const ref = (b: any): BookingRef => ({ id: b?.id ?? null, roomId: b?.room_id ?? null });
+const num = (v: number | string | null): number => { const n = Number(v); return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER; };
+const byRoomThenId = (a: BookingRef, b: BookingRef) => num(a.roomId) - num(b.roomId) || num(a.id) - num(b.id);
+
 export function computeHotelKpis(bookings: any[], roomCount: number, range: DateRange): HotelKpis {
   const days = daysInRange(range);
   const availableNights = Math.max(0, Math.trunc(roomCount)) * days;
-  let soldNights = 0;
-  let revenueCents = 0;
   const periodEndExclusive = addDays(range.end, 1);
 
-  for (const b of bookings) {
-    if (!SOLD_STATUSES.has(String(b?.status ?? '').trim().toLowerCase())) continue;
+  let nightNetCents = 0;
+  let nightGross = 0;
+  let hourlyCount = 0;
+  let hourlyNet = 0;
+  let hourlyGross = 0;
+  const soldKeys = new Set<string>();
+  const nightBookingsByKey = new Map<string, { roomId: number | string | null; night: string; ids: (number | string | null)[] }>();
+  const shortStays: BookingRef[] = [];
+  const invertedCheckouts: BookingRef[] = [];
+
+  const checkDuration = (b: any, isNight: boolean): void => {
+    const start = instant(b.check_in);
+    const end = instant(b.check_out);
+    if (Number.isNaN(start) || Number.isNaN(end)) return;
+    if (end <= start) invertedCheckouts.push(ref(b));
+    else if (isNight && end - start < SHORT_STAY_MINUTES * 60000) shortStays.push(ref(b));
+  };
+
+  bookings.forEach((b, index) => {
+    if (!SOLD_STATUSES.has(String(b?.status ?? '').trim().toLowerCase())) return;
     const inDay = bookingDay(b.check_in);
+    if (!inDay) return;
+    const total = Number(b.total_amount) || 0;
+
+    if (isHourlyRental(total)) {
+      if (inDay < range.start || inDay > range.end) return;
+      hourlyCount++;
+      hourlyNet += total / TAX_DIVISOR;
+      hourlyGross += total;
+      checkDuration(b, false);
+      return;
+    }
+
     let outDay = bookingDay(b.check_out);
-    if (!inDay) continue;
     if (!outDay || outDay <= inDay) outDay = addDays(inDay, 1); // same-day stay = 1 night
-    const total = nightsBetween(inDay, outDay);
+    const totalNights = nightsBetween(inDay, outDay);
     const from = inDay > range.start ? inDay : range.start;
     const to = outDay < periodEndExclusive ? outDay : periodEndExclusive;
-    if (to <= from) continue;
+    if (to <= from) return;
     const inside = nightsBetween(from, to);
-    soldNights += inside;
-    const net = (Number(b.total_amount) || 0) / TAX_DIVISOR;
-    revenueCents += (net * 100 * inside) / total;
-  }
+    nightNetCents += (total / TAX_DIVISOR * 100 * inside) / totalNights;
+    nightGross += (total * inside) / totalNights;
+    checkDuration(b, true);
 
-  const revenue = Math.round(revenueCents) / 100;
+    // Without a room there is nothing to merge on: such a booking never collides with another one.
+    const room = b.room_id ?? `booking#${b.id ?? index}`;
+    for (let night = from; night < to; night = addDays(night, 1)) {
+      const key = `${room}|${night}`;
+      soldKeys.add(key);
+      const entry = nightBookingsByKey.get(key);
+      if (entry) entry.ids.push(b.id ?? null);
+      else nightBookingsByKey.set(key, { roomId: b.room_id ?? null, night, ids: [b.id ?? null] });
+    }
+  });
+
+  const duplicateNights: DuplicateNight[] = [...nightBookingsByKey.values()]
+    .filter(e => e.ids.length > 1)
+    .map(e => ({ roomId: e.roomId, night: e.night, bookingIds: [...e.ids].sort((x, y) => num(x) - num(y)) }))
+    .sort((a, b) => num(a.roomId) - num(b.roomId) || a.night.localeCompare(b.night));
+  shortStays.sort(byRoomThenId);
+  invertedCheckouts.sort(byRoomThenId);
+
+  const soldNights = soldKeys.size;
+  const revenue = Math.round(nightNetCents) / 100;
+  const hourlyRevenue = Math.round(hourlyNet * 100) / 100;
   return {
     availableNights, soldNights, revenue,
     occupancy: safeDiv(soldNights, availableNights),
     adr: safeDiv(revenue, soldNights),
-    revPar: safeDiv(revenue, availableNights)
+    revPar: safeDiv(revenue, availableNights),
+    hourly: {
+      count: hourlyCount,
+      revenue: hourlyRevenue,
+      revenueGross: Math.round(hourlyGross * 100) / 100,
+      averageTicket: safeDiv(hourlyRevenue, hourlyCount),
+      perRoomPerDay: safeDiv(hourlyCount, availableNights)
+    },
+    totalRevenue: Math.round((nightNetCents + hourlyNet * 100)) / 100,
+    totalRevenueGross: Math.round((nightGross + hourlyGross) * 100) / 100,
+    quality: { shortStays, duplicateNights, invertedCheckouts, total: shortStays.length + duplicateNights.length + invertedCheckouts.length }
   };
 }
 

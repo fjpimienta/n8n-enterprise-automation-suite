@@ -3,7 +3,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ReportService } from '@features/finance/services/report.service';
 import { DateRange, PeriodFilter, periodRange, todayInMexico } from '../../logic/cash-ledger';
-import { compareHotelKpis, pctChange } from '../../logic/hotel-kpis';
+import { compareHotelKpis, HOURLY_PRICE_THRESHOLD, pctChange } from '../../logic/hotel-kpis';
 
 type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
 
@@ -49,10 +49,62 @@ type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
             </div>
           }
         </div>
+        <h3 class="h3 mt-4 mb-2">Rentas por hora</h3>
+        <div class="row row-cards">
+          @for (c of hourlyCards(); track c.label) {
+            <div class="col-6 col-lg-3">
+              <div class="card"><div class="card-body">
+                <div class="subheader">{{ c.label }}</div>
+                <div class="h2 mb-1">{{ c.value }}</div>
+                <div class="small text-secondary">Anterior: {{ c.previous }}</div>
+              </div></div>
+            </div>
+          }
+        </div>
+        <div class="card mt-3"><div class="card-body d-flex flex-wrap gap-4">
+          <div><div class="subheader">Ingreso total (noches + horas), neto</div><div class="h2 mb-0">{{ mxn(r.current.totalRevenue) }}</div>
+            <div class="small text-secondary">Anterior: {{ mxn(r.previous.totalRevenue) }}</div></div>
+          <div><div class="subheader">Ingreso total con impuestos</div><div class="h2 mb-0">{{ mxn(r.current.totalRevenueGross) }}</div>
+            <div class="small text-secondary">Suma de total_amount prorrateado; la cifra más cercana a Caja</div></div>
+        </div></div>
+
+        <details class="card mt-3 hotel-kpis-quality">
+          <summary class="card-body d-flex align-items-center gap-2" style="cursor: pointer">
+            <span class="subheader mb-0">Calidad de datos</span>
+            <span class="badge" [class.bg-secondary-lt]="r.current.quality.total === 0" [class.bg-warning]="r.current.quality.total > 0">{{ r.current.quality.total }}</span>
+            <span class="small text-secondary">Solo informativo: no cambia los indicadores</span>
+          </summary>
+          <div class="card-body border-top">
+            @if (r.current.quality.total === 0) { <div class="text-secondary">Sin observaciones en este periodo.</div> }
+            @if (r.current.quality.duplicateNights.length) {
+              <div class="fw-bold">Noches con más de una reserva ({{ r.current.quality.duplicateNights.length }})</div>
+              <ul class="mb-3">
+                @for (d of r.current.quality.duplicateNights; track d.roomId + '|' + d.night) {
+                  <li>Hab. {{ d.roomId ?? '—' }} · {{ d.night }} · reservas {{ d.bookingIds.join(', ') }}</li>
+                }
+              </ul>
+            }
+            @if (r.current.quality.shortStays.length) {
+              <div class="fw-bold">Estancias de noche de menos de 5 minutos ({{ r.current.quality.shortStays.length }})</div>
+              <ul class="mb-3">
+                @for (b of r.current.quality.shortStays; track b.id) { <li>Reserva {{ b.id ?? '—' }} · Hab. {{ b.roomId ?? '—' }}</li> }
+              </ul>
+            }
+            @if (r.current.quality.invertedCheckouts.length) {
+              <div class="fw-bold">Salida que no es posterior a la entrada ({{ r.current.quality.invertedCheckouts.length }})</div>
+              <ul class="mb-0">
+                @for (b of r.current.quality.invertedCheckouts; track b.id) { <li>Reserva {{ b.id ?? '—' }} · Hab. {{ b.roomId ?? '—' }}</li> }
+              </ul>
+            }
+          </div>
+        </details>
+
         <p class="text-secondary small mt-3">
-          Ingreso de hospedaje antes de IVA 16% e ISH 2% (total ÷ 1.18). Noches vendidas: reservas confirmed, checked_in y
-          checked_out, prorrateadas al periodo; canceladas y pendientes no cuentan. Las habitaciones en mantenimiento
-          cuentan como disponibles.
+          Rentas por hora: reservas con 0 &lt; total &lt; {{ hourlyThreshold }} (sin importar el nombre del huésped); no entran en
+          ocupación, ADR ni RevPAR. Noches: el resto de reservas confirmed, checked_in y checked_out, prorrateadas al periodo;
+          una habitación vendida dos veces la misma noche cuenta una sola noche, y el ingreso suma todas las reservas.
+          Ingreso antes de IVA 16% e ISH 2% (total ÷ 1.18). Canceladas y pendientes no cuentan. Las habitaciones en
+          mantenimiento cuentan como disponibles.
         </p>
       }
     </div>
@@ -94,6 +146,21 @@ export class HotelKpisComponent implements OnInit {
       { label: 'RevPAR', value: mxn(r.current.revPar), previous: mxn(r.previous.revPar), delta: pctChange(r.current.revPar, r.previous.revPar), deltaUnit: '%' },
       { label: 'Noches vendidas / disponibles', value: `${r.current.soldNights} / ${r.current.availableNights}`,
         previous: `${r.previous.soldNights} / ${r.previous.availableNights}`, delta: pctChange(r.current.soldNights, r.previous.soldNights), deltaUnit: '%' }
+    ];
+  });
+
+  readonly hourlyThreshold = HOURLY_PRICE_THRESHOLD;
+  mxn = (v: number): string => v.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+
+  hourlyCards = computed(() => {
+    const r = this.result();
+    if (!r) return [];
+    const c = r.current.hourly, p = r.previous.hourly;
+    return [
+      { label: 'Rentas', value: String(c.count), previous: String(p.count) },
+      { label: 'Ingreso (neto)', value: this.mxn(c.revenue), previous: this.mxn(p.revenue) },
+      { label: 'Ticket promedio (neto)', value: this.mxn(c.averageTicket), previous: this.mxn(p.averageTicket) },
+      { label: 'Rentas por habitación por día', value: c.perRoomPerDay.toFixed(2), previous: p.perRoomPerDay.toFixed(2) }
     ];
   });
 
