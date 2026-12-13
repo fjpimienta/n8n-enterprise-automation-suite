@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { HIconComponent, HIconName } from '../../shared/ui/h-icon/h-icon.component';
+import { formatMoney } from '../logic/balance-due';
 import { AgendaItem, AgendaKind } from '../logic/today';
+
+/** Figures shown instead of empty space when nothing is pending today; `null` = unknown. */
+export interface AgendaSummary { receivableTotal: number | null; departuresTomorrow: number | null }
 
 const KIND_ICON: Record<AgendaKind, HIconName> = { departure: 'logout', arrival: 'login', cleaning: 'brush' };
 const KIND_LABEL: Record<AgendaKind, string> = { departure: 'Sale', arrival: 'Llega', cleaning: 'Limpiar' };
@@ -17,7 +21,13 @@ const KIND_LABEL: Record<AgendaKind, string> = { departure: 'Sale', arrival: 'Ll
       @if (items() === null) {
         <p class="h-empty">Sin datos</p>
       } @else if (items()!.length === 0) {
-        <p class="h-empty">Nada pendiente por hoy</p>
+        <p class="h-empty h-empty--compact">Nada pendiente por hoy</p>
+        @if (summary(); as s) {
+          <dl class="h-agenda__summary" aria-label="Resumen">
+            <div><dt>Por cobrar</dt><dd>{{ s.receivableTotal === null ? '—' : money(s.receivableTotal) }}</dd></div>
+            <div><dt>Salen mañana</dt><dd>{{ s.departuresTomorrow === null ? '—' : s.departuresTomorrow }}</dd></div>
+          </dl>
+        }
       } @else {
         <ul class="h-list">
           @for (it of visible(); track it.kind + it.roomId) {
@@ -43,6 +53,7 @@ export class AgendaPanelComponent {
   /** `null` = unknown (shown as "Sin datos", never as an empty day). */
   readonly items = input.required<AgendaItem[] | null>();
   readonly select = output<number>();
+  readonly summary = input<AgendaSummary | null>(null);
   /** Rows shown before "Ver más"; on phones the list must not push the rooms off the screen. */
   readonly limit = input<number>(Number.POSITIVE_INFINITY);
   protected readonly expanded = signal(false);
@@ -52,6 +63,7 @@ export class AgendaPanelComponent {
   });
   protected readonly hiddenCount = computed(() => Math.max(0, (this.items()?.length ?? 0) - this.limit()));
 
+  protected money(n: number): string { return formatMoney(n); }
   protected icon(kind: AgendaKind): HIconName { return KIND_ICON[kind]; }
   protected kindLabel(kind: AgendaKind): string { return KIND_LABEL[kind]; }
   protected label(it: AgendaItem): string {

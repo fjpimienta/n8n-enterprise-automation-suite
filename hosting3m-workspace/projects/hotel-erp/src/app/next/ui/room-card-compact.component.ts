@@ -18,7 +18,7 @@ import { ROOM_ACTION_LABEL, RoomAction } from '../logic/room-actions';
         <span class="h-room__number">{{ room().room_number }}</span>
         <app-status-chip [kind]="kind()" />
       </span>
-      <span class="h-room__who">{{ guestLine() }}</span>
+      <span class="h-room__who" [class.h-room__who--upcoming]="isUpcoming()">{{ guestLine() }}</span>
       @if (layout() === 'list' && room().description) { <span class="h-room__meta">{{ room().description }}</span> }
       @if (room().balanceDue) { <span class="h-room__meta">Debe {{ due() }}</span> }
       @if (showCleaning() || showArrival() || (room().hasPendingTicket === true && room().status !== 'maintenance')) {
@@ -31,7 +31,7 @@ import { ROOM_ACTION_LABEL, RoomAction } from '../logic/room-actions';
     </button>
     <span class="h-room__tools">
       @if (action(); as a) {
-        <button type="button" class="h-room__act" [attr.aria-label]="actionLabel() + ', habitación ' + room().room_number" (click)="act.emit({ roomId: room().id, action: a })">{{ actionLabel() }}</button>
+        <button type="button" class="h-room__act" [class.h-room__act--quiet]="a === 'checkin'" [attr.aria-label]="actionLabel() + ', habitación ' + room().room_number" (click)="act.emit({ roomId: room().id, action: a })">{{ actionLabel() }}</button>
       }
       @if (room().status !== 'maintenance') {
         <button type="button" class="h-room__report" [attr.aria-label]="'Reportar daño en la habitación ' + room().room_number" (click)="report.emit(room().id)">
@@ -65,8 +65,11 @@ export class RoomCardCompactComponent {
   protected readonly actionLabel = computed(() => { const a = this.action(); return a ? ROOM_ACTION_LABEL[a] : ''; });
   /** One short line: guest first, then the date text; empty rooms show only the date text. */
   protected readonly guestLine = computed(() => {
-    const parts = [this.guest(), this.dateLine()].filter(p => p !== '');
-    return parts.join(' · ');
+    // A guest on a room that is not occupied belongs to its next reservation: the date comes first and the name is muted.
+    const parts = this.isUpcoming() ? [this.dateLine(), this.guest()] : [this.guest(), this.dateLine()];
+    return parts.filter(p => p !== '').join(' · ');
   });
-  protected readonly ariaLabel = computed(() => `Habitación ${this.room().room_number}, ${CHIP_LABEL[this.kind()]}${this.guest() ? ', ' + this.guest() : ''}`);
+  /** Not occupied: any name shown is that of the next reservation, never of someone staying in the room. */
+  protected readonly isUpcoming = computed(() => this.room().status !== 'occupied');
+  protected readonly ariaLabel = computed(() => `Habitación ${this.room().room_number}, ${CHIP_LABEL[this.kind()]}${this.guest() ? (this.isUpcoming() ? ', próxima reserva de ' : ', ') + this.guest() : ''}`);
 }

@@ -180,3 +180,53 @@ describe('navigation components', () => {
     expect(fired).toBe(1);
   });
 });
+
+describe('visual polish', () => {
+  it('shows the name of a free room muted, date first, never as an occupant', () => {
+    const f = render(RoomCardCompactComponent, { room: room({ status: 'available', displayDate: '2026-12-18T00:00:00.000Z' }), guest: 'Ana Pérez' });
+    const who = f.nativeElement.querySelector('.h-room__who') as HTMLElement;
+    expect(who.classList).toContain('h-room__who--upcoming');
+    expect(who.textContent?.trim().startsWith('Próxima reserva')).toBe(true);
+    expect(who.textContent).toContain('Ana Pérez');
+    expect(f.nativeElement.querySelector('button')?.getAttribute('aria-label')).toContain('próxima reserva de Ana Pérez');
+  });
+  it('keeps the guest of an occupied room first and not muted', () => {
+    const f = render(RoomCardCompactComponent, { room: room({ status: 'occupied', displayDate: '2026-12-18T00:00:00.000Z' }), guest: 'Luis' });
+    const who = f.nativeElement.querySelector('.h-room__who') as HTMLElement;
+    expect(who.classList).not.toContain('h-room__who--upcoming');
+    expect(who.textContent?.trim().startsWith('Luis')).toBe(true);
+  });
+  it('marks only the check-in button as quiet, and keeps it focusable', () => {
+    const checkin = render(RoomCardCompactComponent, { room: room({}), action: 'checkin' });
+    const btn = checkin.nativeElement.querySelector('.h-room__act') as HTMLButtonElement;
+    expect(btn.classList).toContain('h-room__act--quiet');
+    expect(btn.disabled).toBe(false);
+    expect(btn.getAttribute('tabindex')).toBeNull();
+    TestBed.resetTestingModule();
+    const checkout = render(RoomCardCompactComponent, { room: room({ status: 'occupied' }), action: 'checkout' });
+    expect(checkout.nativeElement.querySelector('.h-room__act')?.classList).not.toContain('h-room__act--quiet');
+  });
+  it('highlights cards with items, mutes zeros, and leaves unknown plain', () => {
+    const cls = (value: string) => { const f = render(KpiCardComponent, { label: 'X', value, icon: 'login', hint: '', filterable: true }); const c = Array.from((f.nativeElement.querySelector('button') as HTMLElement).classList); TestBed.resetTestingModule(); return c; };
+    expect(cls('4')).toContain('h-kpi--active');
+    expect(cls('0')).toContain('h-kpi--zero');
+    expect(cls('0')).not.toContain('h-kpi--active');
+    expect(cls('—')).not.toContain('h-kpi--active');
+    expect(cls('—')).not.toContain('h-kpi--zero');
+  });
+  it('shows the por cobrar total and tomorrow departures when nothing is pending today', () => {
+    const f = render(AgendaPanelComponent, { items: [], summary: { receivableTotal: 1200, departuresTomorrow: 3 } });
+    const text = f.nativeElement.textContent as string;
+    expect(text).toContain('Nada pendiente por hoy');
+    expect(text).toContain('Por cobrar');
+    expect(text).toContain('1,200');
+    expect(text).toContain('Salen mañana');
+    expect(text).toContain('3');
+    TestBed.resetTestingModule();
+    const unknown = render(AgendaPanelComponent, { items: [], summary: { receivableTotal: null, departuresTomorrow: null } });
+    expect(unknown.nativeElement.querySelectorAll('dd')[0].textContent).toContain('—');
+    TestBed.resetTestingModule();
+    const busy = render(AgendaPanelComponent, { items: [{ roomId: 1, roomNumber: '1', guest: '', kind: 'cleaning' }], summary: { receivableTotal: 5, departuresTomorrow: 1 } });
+    expect(busy.nativeElement.querySelector('dl')).toBeNull();
+  });
+});

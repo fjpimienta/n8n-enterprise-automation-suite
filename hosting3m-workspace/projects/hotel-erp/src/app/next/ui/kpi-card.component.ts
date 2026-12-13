@@ -12,7 +12,7 @@ import { HIconComponent, HIconName } from '../../shared/ui/h-icon/h-icon.compone
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (filterable()) {
-      <button type="button" class="h-card h-kpi h-kpi--filter" [class.h-kpi--zero]="isZero()" [attr.aria-pressed]="pressed()"
+      <button type="button" class="h-card h-kpi h-kpi--filter" [class.h-kpi--zero]="isZero()" [class.h-kpi--active]="hasItems()" [attr.aria-pressed]="pressed()"
         [attr.aria-label]="ariaLabel()" (click)="toggle.emit()">
         <span class="h-kpi__label"><app-h-icon [name]="icon()" [size]="18" /> {{ label() }}</span>
         <span class="h-kpi__value" [attr.aria-busy]="busy()">{{ value() }}</span>
@@ -39,5 +39,7 @@ export class KpiCardComponent {
 
   /** A known zero is shown small; unknown ("—") keeps the normal size so it is never mistaken for zero. */
   protected readonly isZero = computed(() => this.value() === '0');
+  /** A known, non-zero count: the card is highlighted. Unknown ("—") is neither muted nor highlighted. */
+  protected readonly hasItems = computed(() => /^[0-9]*[1-9][0-9]*$/.test(this.value()));
   protected readonly ariaLabel = computed(() => `${this.label()}: ${this.value()}${this.hint() ? ', ' + this.hint() : ''}`);
 }
