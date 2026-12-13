@@ -10,6 +10,8 @@ Frequency: after every change to the backup job, and at least once per quarter. 
 
 > **Automated version for the scheduled, GPG-encrypted backups:** [`restore_test/restore_test.sh`](restore_test/restore_test.sh) picks the newest `hosting3m_db_*.dump.gpg` from `~/backups/hosting3m/auto`, verifies its SHA256, decrypts it into a private temp dir, restores it into a disposable container (`purpose=restore-test`, no network, no ports) and compares it with production read-only. Use `--skip-prod` for the local half only. The manual steps below remain valid for a fresh dump.
 
+> **n8n backups (`n8n_db` + `n8n_config`):** [`restore_test/restore_test_n8n.sh`](restore_test/restore_test_n8n.sh) does the same for the n8n side: it restores `n8n_db` into a disposable container, compares workflows, credentials (ids and types only), webhooks, users, projects and executions with production using counts and hashes (read-only), checks that the `.env` key and `n8n_data/config` agree, and proves with n8n's own cipher class (no n8n process, no network) that the restored credentials decrypt with that key. See the header of the script for options and exit codes.
+
 ## 0. Preconditions
 
 - Docker on the laptop; `ssh vps` works; at least 3x the dump size in free disk.
