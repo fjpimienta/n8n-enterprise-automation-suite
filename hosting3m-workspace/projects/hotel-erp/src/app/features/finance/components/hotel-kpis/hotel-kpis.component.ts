@@ -77,10 +77,10 @@ type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
           <div class="card-body border-top">
             @if (r.current.quality.total === 0) { <div class="text-secondary">Sin observaciones en este periodo.</div> }
             @if (r.current.quality.duplicateNights.length) {
-              <div class="fw-bold">Noches con más de una reserva ({{ r.current.quality.duplicateNights.length }})</div>
+              <div class="fw-bold">Dobles reservas en la misma habitación y noche ({{ r.current.quality.duplicateNights.length }})</div>
               <ul class="mb-3">
                 @for (d of r.current.quality.duplicateNights; track d.roomId + '|' + d.night) {
-                  <li>Hab. {{ d.roomId ?? '—' }} · {{ d.night }} · reservas {{ d.bookingIds.join(', ') }}</li>
+                  <li>Hab. {{ d.roomId ?? '—' }} · {{ d.night }} · reservas {{ d.bookingIds.join(', ') }} · {{ d.reason === 'time-overlap' ? 'horarios que se traslapan' : 'una de las dos se capturó solo con fecha' }}</li>
                 }
               </ul>
             }
@@ -102,7 +102,8 @@ type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
         <p class="text-secondary small mt-3">
           Rentas por hora: reservas con 0 &lt; total &lt; {{ hourlyThreshold }} (sin importar el nombre del huésped); no entran en
           ocupación, ADR ni RevPAR. Noches: el resto de reservas confirmed, checked_in y checked_out, prorrateadas al periodo;
-          una habitación vendida dos veces la misma noche cuenta una sola noche, y el ingreso suma todas las reservas.
+          una habitación vendida dos veces la misma noche cuenta una sola noche, y el ingreso suma todas las reservas. En Calidad de datos
+          solo se marca una doble reserva si los horarios se traslapan o si una se capturó solo con fecha; estancias seguidas el mismo día no se marcan.
           Ingreso antes de IVA 16% e ISH 2% (total ÷ 1.18). Canceladas y pendientes no cuentan. Las habitaciones en
           mantenimiento cuentan como disponibles.
         </p>

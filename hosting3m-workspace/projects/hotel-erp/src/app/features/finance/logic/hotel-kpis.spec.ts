@@ -72,10 +72,10 @@ const R13_A = row(1513, 13, 300, '2026-11-12T20:00:00Z', '2026-11-12T20:00:09Z')
 const R13_B = row(1514, 13, 300, '2026-11-12T22:00:00Z', '2026-11-12T22:00:05Z');
 const R12_HOURLY = row(1553, 12, 300, '2026-11-21T19:00:00Z', '2026-11-21T19:00:03Z');
 const R12_NIGHT = row(1555, 12, 500, '2026-11-21T23:00:00Z', '2026-11-22T17:00:00Z');
-const R1_SHORT = row(1571, 1, 500, '2026-11-26T16:00:00Z', '2026-11-26T22:00:00Z');   // 500 for 6 hours: a night stay by price
+const R1_SHORT = row(1571, 1, 500, '2026-11-26T16:00:00Z', '2026-11-26T22:00:00Z');   // 10:00-16:00 local, 500: a night stay by price
 const R1_NIGHT = row(1575, 1, 500, '2026-11-27T03:00:00Z', '2026-11-27T17:00:00Z');   // 21:00 local on the 26th, out on the 27th
-const R16_A = row(1572, 16, 500, '2026-11-26T20:00:00Z', '2026-11-27T17:00:00Z');
-const R16_B = row(1574, 16, 500, '2026-11-27T02:00:00Z', '2026-11-27T17:00:00Z');
+const R16_A = row(1572, 16, 500, '2026-11-26T16:00:00Z', '2026-11-26T20:00:00Z');     // 10:00-14:00 local
+const R16_B = row(1574, 16, 500, '2026-11-27T02:00:00Z', '2026-11-27T17:00:00Z');     // 20:00 local, out on the 27th
 const R19_SECONDS = row(1512, 19, 650, '2026-11-12T20:00:00Z', '2026-11-12T20:00:09Z'); // 9 seconds
 const R1_COURTESY = row(1470, 1, 0, '2026-11-11T16:00:00Z', '2026-11-12T17:00:00Z');
 const R_DESCANSO_500 = row(1486, 7, 500, '2026-11-14T20:00:00Z', '2026-11-15T17:00:00Z', 'checked_out', 'Descanso');
@@ -144,19 +144,81 @@ describe('hourly rentals (room 13 on 12 Nov, room 12 on 21 Nov)', () => {
   });
 });
 
+// The timestamps of these pairs are a reconstruction from the owner's description (sequential vs colliding), not an export.
+const P1464 = row(1464, 1, 500, '2026-11-11T14:00:00Z', '2026-11-11T14:05:00Z');      // 08:00-08:05 local: a 5 minute stay in the morning
+const P1470 = row(1470, 1, 0, '2026-11-12T04:00:00Z', '2026-11-12T17:00:00Z');        // 22:00 local on the 11th: the night (courtesy)
+const P1512 = row(1512, 19, 650, '2026-11-12T20:00:00Z', '2026-11-12T20:00:09Z');     // 14:00 local, 9 seconds
+const P1518 = row(1518, 19, 800, '2026-11-13T03:00:00Z', '2026-11-13T17:00:00Z');     // 21:00 local on the 12th: the night
+const P1521 = row(1521, 5, 1500, '2026-11-18T20:00:00Z', '2026-11-21T17:00:00Z', 'checked_in');   // 14:00 on the 18th, out on the 21st
+const P1524 = row(1524, 5, 1000, '2026-11-20T20:00:00Z', '2026-11-22T17:00:00Z', 'checked_in');   // extension saved as a second check-in on the 20th
+const P1558 = row(1558, 11, 600, '2026-11-17T00:00:00Z', '2026-11-18T00:00:00Z');                  // captured as dates (midnight UTC)
+const P1559 = row(1559, 11, 600, '2026-11-17T21:00:00Z', '2026-11-18T17:00:00Z');                  // 15:00 local with a real time, same night
+
 describe('the same room-night sold twice is counted once', () => {
-  it('room 1 on 26 Nov (6 h at 500 and overnight at 500): one sold night, both revenues, flagged', () => {
+  it('room 1 on 26 Nov (6 h at 500, then overnight at 500): one sold night, both revenues, NOT flagged', () => {
     const k = computeHotelKpis([R1_SHORT, R1_NIGHT], 20, nov);
     expect(k.soldNights).toBe(1);
     expect(k.revenue).toBe(Math.round((1000 / 1.18) * 100) / 100);
     expect(k.adr).toBe(k.revenue);
     expect(k.occupancy).toBeCloseTo(1 / 600, 10);
-    expect(k.quality.duplicateNights).toEqual([{ roomId: 1, night: '2026-11-26', bookingIds: [1571, 1575] }]);
+    expect(k.quality.duplicateNights).toEqual([]);
   });
-  it('room 16 on 26 Nov (two 500): one sold night, flagged', () => {
+  it('room 16 on 26 Nov (1572 in the morning, 1574 overnight): one sold night, NOT flagged', () => {
     const k = computeHotelKpis([R16_A, R16_B], 20, nov);
     expect(k.soldNights).toBe(1);
-    expect(k.quality.duplicateNights).toEqual([{ roomId: 16, night: '2026-11-26', bookingIds: [1572, 1574] }]);
+    expect(k.quality.duplicateNights).toEqual([]);
+  });
+  it('1464/1470 (5 minutes in the morning, then the night): one sold night, NOT flagged', () => {
+    const k = computeHotelKpis([P1464, P1470], 20, nov);
+    expect(k.soldNights).toBe(1);
+    expect(k.quality.duplicateNights).toEqual([]);
+  });
+  it('1512/1518 (9 seconds, then the night): NOT flagged as a double booking, 1512 stays a short stay', () => {
+    const k = computeHotelKpis([P1512, P1518], 20, nov);
+    expect(k.quality.duplicateNights).toEqual([]);
+    expect(k.quality.shortStays).toEqual([{ id: 1512, roomId: 19 }]);
+  });
+  it('1521/1524 (a stay extended as a second booking that starts inside the first): flagged as a time overlap', () => {
+    const k = computeHotelKpis([P1521, P1524], 20, nov);
+    expect(k.quality.duplicateNights).toEqual([{ roomId: 5, night: '2026-11-20', bookingIds: [1521, 1524], reason: 'time-overlap' }]);
+    expect(k.soldNights).toBe(4); // nights 18, 19, 20, 21: the shared night 20 counts once
+  });
+  it('1558/1559 (one captured as a date, both on the same night): flagged as date-only', () => {
+    const k = computeHotelKpis([P1558, P1559], 20, nov);
+    expect(k.quality.duplicateNights).toEqual([{ roomId: 11, night: '2026-11-17', bookingIds: [1558, 1559], reason: 'date-only' }]);
+    expect(k.soldNights).toBe(1);
+  });
+  it('the report service rewrite (00:00Z to 15:00Z / 18:00Z) keeps the date-only rule', () => {
+    const a = { ...P1558, check_in: '2026-11-17T15:00:00.000Z', check_out: '2026-11-18T18:00:00.000Z' };
+    expect(computeHotelKpis([a, P1559], 20, nov).quality.duplicateNights.map(d => d.reason)).toEqual(['date-only']);
+  });
+  it('two real stays that only touch (check-out equals the next check-in) do not overlap', () => {
+    const a = row(1, 3, 500, '2026-11-12T14:00:00Z', '2026-11-12T18:00:00Z');
+    const b = row(2, 3, 500, '2026-11-12T18:00:00Z', '2026-11-13T17:00:00Z');
+    expect(computeHotelKpis([a, b], 20, nov).quality.duplicateNights).toEqual([]);
+  });
+  it('two real stays that overlap by one second are flagged', () => {
+    const a = row(1, 3, 500, '2026-11-12T14:00:00Z', '2026-11-12T18:00:01Z');
+    const b = row(2, 3, 500, '2026-11-12T18:00:00Z', '2026-11-13T17:00:00Z');
+    expect(computeHotelKpis([a, b], 20, nov).quality.duplicateNights.map(d => d.bookingIds)).toEqual([[1, 2]]);
+  });
+  it('a stay without a usable interval (inverted, missing check-out) never overlaps in time', () => {
+    const night = row(2, 3, 500, '2026-11-12T18:00:00Z', '2026-11-13T17:00:00Z');
+    expect(computeHotelKpis([row(1, 3, 650, '2026-11-12T20:00:00Z', '2026-11-12T20:00:00Z'), night], 20, nov).quality.duplicateNights).toEqual([]);
+    expect(computeHotelKpis([row(1, 3, 650, '2026-11-12T20:00:00Z', '2026-11-12T19:00:00Z'), night], 20, nov).quality.duplicateNights).toEqual([]);
+    expect(computeHotelKpis([{ ...row(1, 3, 650, '2026-11-12T20:00:00Z', ''), check_out: null }, night], 20, nov).quality.duplicateNights).toEqual([]);
+  });
+  it('a 9 second stay inside another real stay of the room does overlap it; outside it, it does not', () => {
+    const night = row(2, 3, 500, '2026-11-12T18:00:00Z', '2026-11-13T17:00:00Z');
+    expect(computeHotelKpis([row(1, 3, 650, '2026-11-12T20:00:00Z', '2026-11-12T20:00:09Z'), night], 20, nov).quality.duplicateNights.map(d => d.bookingIds)).toEqual([[1, 2]]);
+    expect(computeHotelKpis([row(1, 3, 650, '2026-11-12T14:00:00Z', '2026-11-12T14:00:09Z'), night], 20, nov).quality.duplicateNights).toEqual([]);
+  });
+  it('with three stays on a night, only the colliding ones are listed', () => {
+    const morning = row(1, 3, 500, '2026-11-12T14:00:00Z', '2026-11-12T16:00:00Z');
+    const evening = row(2, 3, 500, '2026-11-13T02:00:00Z', '2026-11-13T17:00:00Z');
+    const clash = row(3, 3, 500, '2026-11-13T04:00:00Z', '2026-11-13T17:00:00Z');
+    const d = computeHotelKpis([morning, evening, clash], 20, nov).quality.duplicateNights;
+    expect(d).toEqual([{ roomId: 3, night: '2026-11-12', bookingIds: [2, 3], reason: 'time-overlap' }]);
   });
   it('different rooms on the same night are different room-nights', () => {
     const k = computeHotelKpis([R1_NIGHT, R16_B], 20, nov);
@@ -234,7 +296,7 @@ describe('a mixed month keeps the three indicators on night stays only', () => {
     expect(k.revPar).toBeCloseTo(k.revenue / 600, 6);
   });
   it('reports every issue once', () => {
-    expect(k.quality.duplicateNights.map(d => d.bookingIds)).toEqual([[1571, 1575], [1572, 1574]]);
+    expect(k.quality.duplicateNights).toEqual([]);   // every shared room-night here is sequential
     expect(k.quality.shortStays).toEqual([{ id: 1512, roomId: 19 }]);
     expect(k.quality.total).toBe(k.quality.shortStays.length + k.quality.duplicateNights.length + k.quality.invertedCheckouts.length);
   });
