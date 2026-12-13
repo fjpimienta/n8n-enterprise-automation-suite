@@ -8,6 +8,7 @@ import { PaymentLedgerService } from '@features/finance/services/payment-ledger.
 import { environment } from '@env/environment';
 import { Room, RoomGroup } from '@core/models/hotel.types';
 import { TenantService } from 'core-auth';
+import { hasTenant } from '../logic/payment-form';
 
 @Injectable({ providedIn: 'root' })
 export class BookingService {
@@ -319,6 +320,10 @@ export class BookingService {
   /** Procesa el check-in: puede ser walk-in o reserva previa */
   public async processCheckin(formData: any, room: Room, existingBookingId?: number): Promise<void> {
     const crudUrl = this.apiUrl_crud;
+    // Fail-closed: no active company, no write (the gateway also scopes by the token).
+    if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+    // Real arrival chosen in the form (CDMX, explicit offset); falls back to "now" for callers that do not send it.
+    const arrivalAt: string = formData.arrival_at || new Date().toISOString();
     this.isProcessing.set(true);
 
     try {
@@ -345,7 +350,7 @@ export class BookingService {
             id: existingBookingId,
             fields: {
               status: 'checked_in',
-              check_in: new Date().toISOString(),
+              check_in: arrivalAt,
               total_amount: totalAmount,
               amount_paid: amountPaid,
               payment_status: paymentStatus,
@@ -361,7 +366,7 @@ export class BookingService {
       // --- ESCENARIO B: WALK-IN ---
       else {
         // 🚨 PREVENCIÓN DE OVERLAPPING: Validar que el walk-in no choque con reservas futuras confirmadas
-        const isFree = await this.isRoomFree(room.id, new Date().toISOString(), formData.check_out);
+        const isFree = await this.isRoomFree(room.id, arrivalAt, formData.check_out);
         if (!isFree) {
           throw new Error(`La habitación ya tiene una reserva confirmada que choca con la fecha de salida seleccionada (${formData.check_out}). Por favor acorte la estancia o asigne otra habitación.`);
         }
@@ -399,7 +404,7 @@ export class BookingService {
             fields: {
               room_id: room.id,
               guest_id: guestId,
-              check_in: new Date().toISOString(),
+              check_in: arrivalAt,
               check_out: formData.check_out,
               total_amount: totalAmount,
               amount_paid: amountPaid,

@@ -60,7 +60,55 @@
 
             <div class="hr-text">Detalles de Estancia & Finanzas</div>
 
+            @if (canChooseMode) {
+            <div class="mb-3">
+              <label class="form-label d-block" id="stay-mode-label">Tipo de estancia</label>
+              <div class="btn-group w-100 stay-mode" role="radiogroup" aria-labelledby="stay-mode-label">
+                <input class="btn-check" type="radio" name="stay_mode_ui" id="mode-night" [checked]="!isHourly" (change)="setStayMode('night')">
+                <label class="btn btn-outline-primary" for="mode-night">🌙 Noche</label>
+                <input class="btn-check" type="radio" name="stay_mode_ui" id="mode-hourly" [checked]="isHourly" (change)="setStayMode('hourly')">
+                <label class="btn btn-outline-primary" for="mode-hourly">⏱️ Por hora (Descanso)</label>
+              </div>
+            </div>
+            }
+
             <div class="row">
+              <div class="col-12 col-md-6">
+                <div class="mb-3">
+                  <label class="form-label required" for="arrival-at">Fecha y hora real de llegada</label>
+                  <input id="arrival-at" type="datetime-local" class="form-control" formControlName="arrival_at" [max]="nowLocal"
+                    [class.is-invalid]="report.errors.length && (report.errors[0].code === 'bad_arrival' || report.errors[0].code === 'future_arrival')"
+                    [class.border-warning]="arrivalIsLate" aria-describedby="arrival-help">
+                  <small id="arrival-help" class="form-hint" [class.text-warning]="arrivalIsLate">
+                    @if (arrivalIsLate) { ⚠️ Captura tardía: se guardará esta llegada, no la hora de captura. }
+                    @else { Por defecto es ahora. Si el huésped llegó antes, cambie la hora. }
+                  </small>
+                </div>
+              </div>
+
+              @if (isHourly) {
+              <div class="col-12 col-md-6">
+                <div class="mb-3">
+                  <label class="form-label required" id="hours-label">Duración</label>
+                  <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div class="btn-group" role="radiogroup" aria-labelledby="hours-label">
+                      @for (h of presets; track h) {
+                      <input class="btn-check" type="radio" name="hours_ui" [id]="'hours-' + h" [checked]="hours === h" (change)="setHours(h)">
+                      <label class="btn btn-outline-primary" [for]="'hours-' + h">{{ h }} h</label>
+                      }
+                    </div>
+                    <input type="number" class="form-control hours-custom" min="1" [max]="maxHours" step="1" [value]="hours"
+                      (input)="setHours($any($event.target).value)" aria-label="Otras horas">
+                  </div>
+                  <small class="form-hint">Salida: <strong>{{ hourlyCheckOut | slice:11:16 }}</strong>
+                    @if (hourlyCheckOut.slice(0, 10) !== arrival.slice(0, 10)) { (día siguiente) }</small>
+                </div>
+              </div>
+              }
+            </div>
+
+            <div class="row">
+              @if (!isHourly) {
               <div class="col-md-4">
                 <div class="mb-3">
                   <label class="form-label required">Check-out (Salida)</label>
@@ -70,10 +118,11 @@
                   </small>
                 </div>
               </div>
+              }
 
               <div class="col-md-4">
                 <div class="mb-3">
-                  <label class="form-label">Precio Sugerido</label>
+                  <label class="form-label">{{ isHourly ? 'Precio sugerido (por hora)' : 'Precio Sugerido' }}</label>
                   <div class="input-group">
                     <span class="input-group-text border-end-0">$</span>
                     <input type="text" class="form-control" [value]="standardPrice | number:'1.2-2'" readonly
@@ -94,6 +143,23 @@
                   </small>
                 </div>
               </div>
+            </div>
+
+            <div aria-live="polite">
+              @for (e of report.errors; track e.code) {
+              <div class="alert alert-danger py-2 mb-2" role="alert">{{ e.message }}</div>
+              }
+              @for (w of report.warnings; track w.code) {
+              <div class="alert alert-warning py-2 mb-2" role="status">
+                {{ w.message }}
+                @if (w.code === 'cheap_night' && canChooseMode) {
+                <button type="button" class="btn btn-sm btn-warning ms-2" (click)="useHourlyMode()">Cambiar a Por hora</button>
+                }
+              </div>
+              }
+              @if (errorMessage()) {
+              <div class="alert alert-danger py-2 mb-2" role="alert">{{ errorMessage() }}</div>
+              }
             </div>
 
             <div class="hr-text mt-4 mb-3">Acuerdo de Pago</div>
@@ -172,13 +238,14 @@
             </div>
           </div>
 
-          <div class="card-footer d-flex bg-light">
-            <button type="button" class="btn btn-outline-secondary px-4 shadow-sm" (click)="closeCheckinModal()">
+          <div class="card-footer d-flex checkin-footer">
+            <button type="button" class="btn btn-outline-secondary px-4 shadow-sm" [disabled]="submitting()" (click)="closeCheckinModal()">
               Cancelar
             </button>
 
-            <button type="submit" class="btn btn-primary ms-auto" [disabled]="checkinForm.invalid">
-              Confirmar Check-in
+            <button type="submit" class="btn btn-primary ms-auto" [disabled]="checkinForm.invalid || submitting() || !report.canSubmit">
+              @if (submitting()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Registrando… }
+              @else { Confirmar Check-in }
             </button>
           </div>
         </form>
