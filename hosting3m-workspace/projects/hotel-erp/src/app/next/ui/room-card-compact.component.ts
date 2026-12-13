@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
 import { StatusChipComponent } from './status-chip.component';
 import { CHIP_LABEL, formatDayMonth } from '../logic/es-mx';
+import { formatMoney } from '../logic/balance-due';
 import { RoomView, chipKind } from '../logic/room-view';
 import { ROOM_ACTION_LABEL, RoomAction } from '../logic/room-actions';
 
@@ -19,6 +20,7 @@ import { ROOM_ACTION_LABEL, RoomAction } from '../logic/room-actions';
       </span>
       <span class="h-room__who">{{ guestLine() }}</span>
       @if (layout() === 'list' && room().description) { <span class="h-room__meta">{{ room().description }}</span> }
+      @if (room().balanceDue) { <span class="h-room__meta">Debe {{ due() }}</span> }
       @if (showCleaning() || showArrival() || (room().hasPendingTicket === true && room().status !== 'maintenance')) {
         <span class="h-room__flags">
           @if (showCleaning()) { <app-status-chip kind="cleaning" /> }
@@ -49,6 +51,7 @@ export class RoomCardCompactComponent {
   /** Direct action allowed for this room and role (see `quickAction`), or null. */
   readonly action = input<RoomAction | null>(null);
 
+  protected readonly due = computed(() => formatMoney(this.room().balanceDue ?? 0));
   protected readonly kind = computed(() => chipKind(this.room()));
   protected readonly showCleaning = computed(() => this.kind() !== 'cleaning' && this.room().cleaning_status === 'dirty');
   protected readonly showArrival = computed(() => this.kind() !== 'reserved' && this.room().hasIncomingToday && this.room().status === 'available');

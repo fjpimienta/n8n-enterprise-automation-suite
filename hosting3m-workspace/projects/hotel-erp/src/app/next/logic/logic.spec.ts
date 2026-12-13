@@ -61,7 +61,7 @@ describe('chips, filters and groups', () => {
   it('counts per filter with the classic predicates', () => {
     const c = filterCounts(views);
     expect(c).toMatchObject({ all: 6, available: 2, arrivals: 1, departures: 1, occupied: 1, cleaning: 1, maintenance: 1 });
-    expect(RACK_FILTERS.length).toBe(7);
+    expect(RACK_FILTERS.length).toBe(8);
   });
   it('sorts rooms numerically and keeps known groups first', () => {
     const groups = groupRooms(toRoomViews([room({ id: 1, room_number: '10' }), room({ id: 2, room_number: '9' }), room({ id: 3, room_number: '5', type: 'KING' }), room({ id: 4, room_number: '1', type: 'suite' })]));
