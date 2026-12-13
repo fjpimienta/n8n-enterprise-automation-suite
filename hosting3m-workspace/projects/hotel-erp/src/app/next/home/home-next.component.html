@@ -122,7 +122,7 @@
 @if (hotelService.selectedRoom() && viewMode() === 'details') {
 <app-room-detail-modal [room]="hotelService.selectedRoom()" [activeBooking]="activeBooking()"
   (onClose)="hotelService.clearSelection()" (onCheckin)="viewMode.set('checkin')" (onMarkAsClean)="markRoomAsClean()"
-  (onReservations)="viewMode.set('reservation')" (onCheckout)="startCheckoutProcess()" (onPay)="markAsPaid($event)"
+  (onReservations)="viewMode.set('reservation')" (onCheckout)="startCheckoutProcess()" (onPay)="openPayment($event)"
   (onMaintenance)="reportMaintenance()" (onFinishMaintenance)="handleFinishMaintenance()"
   (onOpenChecklist)="viewMode.set('checklist')" (onCancelRes)="handleCancelReservation($event)"
   (onQuickExtend)="handleQuickExtend()"
@@ -152,3 +152,8 @@
 <app-maintenance-ticket-modal [room]="maintenanceRoom()" (onClose)="maintenanceRoom.set(null)"
   (onSave)="maintenanceRoom.set(null); refresh()"> </app-maintenance-ticket-modal>
 }
+
+<app-payment-modal [open]="!!paymentBooking()" [title]="paymentTitle()" [subject]="paymentBooking()?.hotel_guests_data?.full_name || ''"
+  [total]="+(paymentBooking()?.total_amount || 0)" [paid]="+(paymentBooking()?.amount_paid || 0)" [balance]="paymentBalance()"
+  [tenantId]="tenantService.activeTenantId()" [submitting]="paymentSubmitting()" [errorMessage]="paymentError()"
+  [successMessage]="paymentSuccess()" (submitted)="submitPayment($event)" (closed)="closePayment()"></app-payment-modal>

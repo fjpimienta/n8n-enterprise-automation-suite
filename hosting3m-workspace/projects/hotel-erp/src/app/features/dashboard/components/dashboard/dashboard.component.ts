@@ -28,6 +28,8 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { lastValueFrom } from 'rxjs';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { friendlyError } from '@features/finance/logic/gateway-error';
+import { PaymentModalComponent, PaymentSubmit } from '@features/booking/components/payment-modal/payment-modal.component';
+import { hasTenant, methodLabel, pendingBalance, validatePayment } from '@features/booking/logic/payment-form';
 
 @Component({
   selector: 'app-dashboard',
@@ -35,7 +37,7 @@ import { friendlyError } from '@features/finance/logic/gateway-error';
   imports: [CommonModule, FormsModule, CheckinFormComponent, CheckoutFormComponent, RoomCardComponent,
     RoomFiltersComponent, RoomDetailModalComponent, UserFormModalComponent, UserListComponent, GuestFormModalComponent, GuestListComponent,
     SkeletonComponent, ReservationManagerComponent, RoomChecklistModalComponent, ExpenseFormModalComponent, MaintenanceTicketModalComponent,
-    MaintenanceMonitorModalComponent],
+    MaintenanceMonitorModalComponent, PaymentModalComponent],
   templateUrl: './dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -265,39 +267,74 @@ export class DashboardComponent {
     this.viewMode.set('details');
   }
 
-  /* Registra un abono o liquida una reserva */
-  async markAsPaid(eventPayload: { booking: Booking | any, amount: number }) {
-    if (!eventPayload || !eventPayload.booking || !eventPayload.amount) return;
+  /* Payment modal state (abono): one modal for the room "Registrar abono" button and for stay extensions. */
+  readonly paymentBooking = signal<any | null>(null);
+  readonly paymentTitle = signal('Registrar abono');
+  readonly paymentSubmitting = signal(false);
+  readonly paymentError = signal('');
+  readonly paymentSuccess = signal('');
+  readonly paymentBalance = computed(() => {
+    const b = this.paymentBooking();
+    return b ? pendingBalance(b.total_amount, b.amount_paid) : 0;
+  });
 
+  /** Opens the payment modal for a booking. Blocked (fail-closed) when there is no active company. */
+  openPayment(eventPayload: { booking: Booking | any }, title = 'Registrar abono') {
+    const booking = eventPayload?.booking;
+    if (!booking) return;
+    if (!hasTenant(this.tenantService.activeTenantId())) {
+      alert('❌ No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      return;
+    }
+    this.paymentError.set('');
+    this.paymentSuccess.set('');
+    this.paymentTitle.set(title);
+    this.paymentBooking.set(booking);
+  }
+
+  closePayment() {
+    if (this.paymentSubmitting()) return;
+    const done = !!this.paymentSuccess();
+    this.paymentBooking.set(null);
+    this.paymentError.set('');
+    this.paymentSuccess.set('');
+    if (done && this.activeBooking()?.payment_status === 'paid') {
+      this.hotelService.clearSelection();
+      this.viewMode.set('details');
+    }
+  }
+
+  /* Registra un abono con su método de pago (el ledger lo manda a Caja: efectivo -> caja, tarjeta/transferencia -> banco) */
+  async submitPayment(v: PaymentSubmit) {
+    const booking = this.paymentBooking();
+    if (!booking || this.paymentSubmitting()) return;
+    // Re-validate right before the write: the tenant can change while the modal is open.
+    const check = validatePayment({ amount: v.amount, balance: this.paymentBalance(), method: v.method, tenantId: this.tenantService.activeTenantId() });
+    if (!check.ok) { this.paymentError.set(check.error); return; }
+
+    this.paymentSubmitting.set(true);
+    this.paymentError.set('');
     try {
-      await this.bookingService.registerPayment(eventPayload.booking, eventPayload.amount);
+      await this.bookingService.registerPayment(booking, check.value.amount, false, check.value.method);
 
-      const currentPaid = Number(eventPayload.booking.amount_paid) || 0;
-      const newPaid = currentPaid + eventPayload.amount;
-      const totalAmount = Number(eventPayload.booking.total_amount) || 0;
+      const newPaid = (Number(booking.amount_paid) || 0) + check.value.amount;
+      const totalAmount = Number(booking.total_amount) || 0;
       const newStatus = newPaid >= totalAmount ? 'paid' : 'partial';
 
       const currentActive = this.activeBooking();
-      if (currentActive && currentActive.id === eventPayload.booking.id) {
-        this.activeBooking.update(val => ({
-          ...val,
-          payment_status: newStatus,
-          amount_paid: newPaid
-        }));
+      if (currentActive && currentActive.id === booking.id) {
+        this.activeBooking.update(val => ({ ...val, payment_status: newStatus, amount_paid: newPaid }));
       }
 
-      alert(`✅ Abono de $${eventPayload.amount} registrado exitosamente.`);
+      this.paymentSuccess.set(`Abono de $${check.value.amount.toFixed(2)} (${methodLabel(check.value.method)}) registrado.`);
 
       if (this.showReportModal) this.generateDailyReport();
       this.bookingService.loadRooms();
-
-      if (newStatus === 'paid') {
-        this.hotelService.clearSelection();
-        this.viewMode.set('details');
-      }
-
+      this.refresh();
     } catch (error) {
-      alert(`❌ ${friendlyError(error, 'Error al registrar el abono.')}`);
+      this.paymentError.set(friendlyError(error, 'Error al registrar el abono.'));
+    } finally {
+      this.paymentSubmitting.set(false);
     }
   }
 
@@ -703,6 +740,11 @@ export class DashboardComponent {
       this.hotelService.clearSelection();
       this.viewMode.set('details');
       this.refresh();
+
+      // Same payment modal as "Registrar abono": collect the extra nights now (optional, "Cancelar" leaves the debt pending).
+      if (newDebt > 0) {
+        this.openPayment({ booking: { ...booking, total_amount: newTotal, amount_paid: currentPaid, payment_status: newPaymentStatus } }, 'Cobrar estancia ampliada');
+      }
 
     } catch (error) {
       console.error('Error al extender:', error);
