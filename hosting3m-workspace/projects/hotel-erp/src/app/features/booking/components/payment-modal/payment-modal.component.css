@@ -1,0 +1,13 @@
+.pay-backdrop { background: rgba(0, 0, 0, 0.5); z-index: 1060; }
+.pay-dialog { max-width: 440px; }
+.pay-form { min-height: 0; }
+.pay-methods .btn { flex: 1 1 0; white-space: nowrap; padding-inline: .5rem; }
+.pay-methods .btn-check:focus-visible + .btn { outline: 2px solid var(--tblr-primary, #206bc4); outline-offset: 2px; }
+.pay-summary dd, .pay-summary dt { margin-bottom: .25rem; }
+/* Tabler's modal-content already follows data-bs-theme; keep the summary readable in dark mode. */
+[data-bs-theme="dark"] .pay-backdrop { background: rgba(0, 0, 0, 0.7); }
+@media (max-width: 575.98px) {
+  .pay-dialog { margin: 0; max-width: none; min-height: 100%; align-items: flex-end; }
+  .pay-dialog .modal-content { border-radius: 1rem 1rem 0 0; }
+  .pay-methods .btn { padding-block: .75rem; }
+}

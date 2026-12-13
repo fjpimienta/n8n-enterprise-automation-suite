@@ -221,3 +221,8 @@
     </div>
   </div>
 </div>
+
+<app-payment-modal [open]="!!groupPay()" title="Abono grupal" [subject]="groupPay() ? groupPay()!.name + ' · ' + groupPay()!.count + ' habitación(es)' : ''"
+  [total]="groupPay()?.total || 0" [paid]="groupPay()?.paid || 0" [balance]="groupPay()?.balance || 0"
+  [tenantId]="tenantService.activeTenantId()" [submitting]="groupPaySubmitting()" [errorMessage]="groupPayError()"
+  [successMessage]="groupPaySuccess()" (submitted)="submitGroupPayment($event)" (closed)="closeGroupPayment()"></app-payment-modal>

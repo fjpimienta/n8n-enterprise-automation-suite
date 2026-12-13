@@ -5,6 +5,9 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { HotelService } from '@features/dashboard/services/hotel.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { PdfExportService } from 'ui-pdf-export';
+import { TenantService } from 'core-auth';
+import { PaymentModalComponent, PaymentSubmit } from '../payment-modal/payment-modal.component';
+import { hasTenant, methodLabel, validatePayment } from '../../logic/payment-form';
 import { BRAND } from '../../../../brand/brand';
 import { pdfFooterFields } from '../../../../brand/payment-footer';
 import { friendlyError } from '@features/finance/logic/gateway-error';
@@ -12,7 +15,7 @@ import { friendlyError } from '@features/finance/logic/gateway-error';
 @Component({
   selector: 'app-reservation-manager',
   standalone: true,
-  imports: [CommonModule, ReservationFormComponent],
+  imports: [CommonModule, ReservationFormComponent, PaymentModalComponent],
   templateUrl: './reservation-manager.component.html'
 })
 export class ReservationManagerComponent implements OnInit, OnDestroy {
@@ -20,12 +23,19 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   public hotelService = inject(HotelService);
   private bookingService = inject(BookingService);
   private pdfService = inject(PdfExportService);
+  public tenantService = inject(TenantService);
 
   @Output() onSaved = new EventEmitter<void>();
   @Output() onClose = new EventEmitter<void>();
 
   selectedIds = signal<Set<number>>(new Set());
   selectedReservation = signal<any | null>(null);
+
+  // Group payment (shared payment modal)
+  readonly groupPay = signal<{ name: string; count: number; total: number; paid: number; balance: number } | null>(null);
+  readonly groupPaySubmitting = signal(false);
+  readonly groupPayError = signal('');
+  readonly groupPaySuccess = signal('');
 
   // Estados de interfaz
   isLoading = signal(true);
@@ -286,32 +296,38 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // 2. Solicitar monto a abonar al grupo
-    const input = window.prompt(
-      `💰 ABONO GRUPAL / CONFIRMACIÓN MULTIPLE\n\n` +
-      `Huésped/Grupo: ${clientName}\n` +
-      `Habitaciones seleccionadas: ${selectedRes.length}\n` +
-      `Total de la Estancia: $${totalDeuda.toFixed(2)}\n` +
-      `Saldo Restante: $${saldoRestante.toFixed(2)}\n\n` +
-      `Ingrese el monto total que abonará el grupo en este momento:`,
-      saldoRestante.toString()
-    );
-
-    if (input === null) return;
-
-    const amountToPay = parseFloat(input);
-    if (isNaN(amountToPay) || amountToPay <= 0) {
-      alert('❌ Monto inválido. Debe ser mayor a $0.');
+    // 2. Open the shared payment modal (amount + method) for the group.
+    if (!hasTenant(this.tenantService.activeTenantId())) {
+      alert('❌ No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
       return;
     }
+    this.groupPay.set({ name: clientName, count: selectedRes.length, total: totalDeuda, paid: totalPagado, balance: saldoRestante });
+    this.groupPayError.set('');
+    this.groupPaySuccess.set('');
+  }
 
-    if (amountToPay > saldoRestante) {
-      const confirmOverpay = window.confirm(`El abono ($${amountToPay}) supera el saldo ($${saldoRestante}). ¿Desea registrarlo de todos modos?`);
-      if (!confirmOverpay) return;
-    }
+  closeGroupPayment(): void {
+    if (this.groupPaySubmitting()) return;
+    const done = !!this.groupPaySuccess();
+    this.groupPay.set(null);
+    this.groupPayError.set('');
+    this.groupPaySuccess.set('');
+    if (done) this.selectedIds.set(new Set());
+  }
 
-    this.isLoading.set(true);
-    let remainingAbono = amountToPay;
+  async submitGroupPayment(v: PaymentSubmit): Promise<void> {
+    const ctx = this.groupPay();
+    if (!ctx || this.groupPaySubmitting()) return;
+    const check = validatePayment({ amount: v.amount, balance: ctx.balance, method: v.method, tenantId: this.tenantService.activeTenantId() });
+    if (!check.ok) { this.groupPayError.set(check.error); return; }
+    // Same selection as when the modal opened (cancelled/checked-out rows stay out).
+    const selectedRes = this.adminService.reservations().filter((r: any) =>
+      this.selectedIds().has(r.id) && r.status !== 'cancelled' && r.status !== 'checked_out');
+    if (!selectedRes.length) { this.groupPayError.set('Las reservas seleccionadas ya no están activas.'); return; }
+
+    this.groupPaySubmitting.set(true);
+    this.groupPayError.set('');
+    let remainingAbono = check.value.amount;
 
     try {
       // 3. 🧠 Distribución Financiera en Cascada (Waterfall) - Solo procesa reservas válidas
@@ -327,19 +343,18 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
         }
 
         // 4. Procesar pago en el servicio (forceConfirm = true para activar todo el grupo)
-        await this.bookingService.registerPayment(res, paymentForThisRoom, true);
+        await this.bookingService.registerPayment(res, paymentForThisRoom, true, check.value.method);
       }
 
-      alert('✅ Pago distribuido y habitaciones confirmadas exitosamente.');
-      this.selectedIds.set(new Set()); // Limpiamos selección post-éxito
+      this.groupPaySuccess.set(`Pago de $${check.value.amount.toFixed(2)} (${methodLabel(check.value.method)}) distribuido y habitaciones confirmadas.`);
       this.adminService.loadReservations();
       this.hotelService.clearSelection();
 
     } catch (e) {
       console.error(e);
-      alert(`❌ ${friendlyError(e, 'Ocurrió un error al procesar el pago grupal.')}`);
+      this.groupPayError.set(friendlyError(e, 'Ocurrió un error al procesar el pago grupal.'));
     } finally {
-      this.isLoading.set(false);
+      this.groupPaySubmitting.set(false);
     }
   }
 
