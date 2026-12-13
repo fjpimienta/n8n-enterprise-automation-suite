@@ -8,6 +8,8 @@ Frequency: after every change to the backup job, and at least once per quarter. 
 
 > The daily local mirror (`backup_postgres_vps_to_local.sh`) is **not** a valid restore test: it can keep objects the dump does not contain. Always restore into a fresh container.
 
+> **Automated version for the scheduled, GPG-encrypted backups:** [`restore_test/restore_test.sh`](restore_test/restore_test.sh) picks the newest `hosting3m_db_*.dump.gpg` from `~/backups/hosting3m/auto`, verifies its SHA256, decrypts it into a private temp dir, restores it into a disposable container (`purpose=restore-test`, no network, no ports) and compares it with production read-only. Use `--skip-prod` for the local half only. The manual steps below remain valid for a fresh dump.
+
 ## 0. Preconditions
 
 - Docker on the laptop; `ssh vps` works; at least 3x the dump size in free disk.
