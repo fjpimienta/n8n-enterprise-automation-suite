@@ -54,4 +54,4 @@ Preconditions (verified by the owner on 2026-12-12): H010 to H014 applied in pro
 
 - Card commission: columns exist and are NULL; the fee base (5% of the price = 25, or of the amount charged = 26.25) is an accountant decision. Until then the gateway does not accept the two fields.
 - Tax switch (prices with or without IVA/ISH): see `docs/changes/2026-12-12_bank-cash-reconciliation.md` for every calculation that assumes "prices include tax".
-- Mandatory reason on expense payment method corrections: separate small change.
+- Mandatory reason on expense payment method corrections: see `H016_RUNBOOK.md` (separate proposal, not applied).

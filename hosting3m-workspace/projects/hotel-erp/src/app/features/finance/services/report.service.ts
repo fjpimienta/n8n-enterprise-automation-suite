@@ -5,6 +5,7 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { TenantService } from 'core-auth';
 import { lastValueFrom } from 'rxjs';
 import { gatewayErrorCode, isModelUnavailable } from './payment-ledger.service';
+import { withEffectiveExpenseMethods } from '../logic/expense-method';
 import {
   isCancelled, bookingCollected, bookingDay, bookingPending, DateRange, inRange,
   isCapexExpense, isTandaExpense, LedgerSource, plainDay, PeriodFilter, PeriodOptions,
@@ -217,8 +218,14 @@ export class ReportService {
     });
   }
 
+  /**
+   * Expenses with their EFFECTIVE payment method (H016): the newest correction of the method wins and the original stays in
+   * `original_payment_method`. When the corrections model is not served yet the expenses come back unchanged. Every screen that
+   * reads expenses through here (ledger, daily report, reconciliation) therefore agrees on the method.
+   */
   async getRawExpensesForReport(_start?: string, _end?: string): Promise<any[]> {
-    return this.fetchAllPages('hotel_expenses');
+    const [expenses, corrections] = await Promise.all([this.fetchAllPages('hotel_expenses'), this.fetchOptionalPages('hotel_expense_method_corrections')]);
+    return withEffectiveExpenseMethods(expenses, corrections);
   }
 
   /**

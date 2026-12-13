@@ -3,6 +3,7 @@ import { GatewayError } from '@features/finance/logic/gateway-error';
 import { TenantService } from 'core-auth';
 import { BankReconciliationComponent } from './bank-reconciliation.component';
 import { ReconciliationService } from '../../services/reconciliation.service';
+import { ExpenseService } from '@features/finance/services/expense.service';
 
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
 const START = '2026-06-01'; // already started (and not before the ledger's own start), whatever the real date is
@@ -15,8 +16,8 @@ const okLoad = (over: any = {}) => ({
 });
 
 describe('BankReconciliationComponent', () => {
-  const setup = async (load: any, svcOver: any = {}) => {
-    const calls: any = { saveOpening: [], registerTransfer: [], correctPaymentMethod: [] };
+  const setup = async (load: any, svcOver: any = {}, expOver: any = {}) => {
+    const calls: any = { saveOpening: [], registerTransfer: [], correctPaymentMethod: [], correctExpenseMethod: [] };
     const svc = {
       load: vi.fn(async () => (typeof load === 'function' ? load() : load)),
       saveOpening: vi.fn(async (...a: any[]) => { calls.saveOpening.push(a); }),
@@ -24,8 +25,10 @@ describe('BankReconciliationComponent', () => {
       correctPaymentMethod: vi.fn(async (...a: any[]) => { calls.correctPaymentMethod.push(a); }),
       ...svcOver,
     };
+    const expenseSvc = { correctPaymentMethod: vi.fn(async (...a: any[]) => { calls.correctExpenseMethod.push(a); }), ...expOver };
     TestBed.configureTestingModule({ imports: [BankReconciliationComponent], providers: [
       { provide: ReconciliationService, useValue: svc },
+      { provide: ExpenseService, useValue: expenseSvc },
       { provide: TenantService, useValue: { activeTenantId: () => 1, activeTenant: () => ({ company_name: 'Hotel' }) } }] });
     const fixture = TestBed.createComponent(BankReconciliationComponent);
     fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
@@ -33,7 +36,7 @@ describe('BankReconciliationComponent', () => {
     const q = (t: string) => el.querySelector(`[data-test="${t}"]`) as HTMLElement | null;
     const click = async (t: string) => { q(t)!.click(); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
     const type = async (t: string, v: string) => { const i = q(t) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
-    return { fixture, el, q, click, type, svc, calls };
+    return { fixture, el, q, click, type, svc, calls, expenseSvc };
   };
 
   it('shows the active company, the start date and the derived balances', async () => {
@@ -131,5 +134,76 @@ describe('BankReconciliationComponent', () => {
     const { q } = await setup(okLoad({ start: '2999-01-01' }));
     expect(q('not-started')).toBeTruthy();
     expect(q('balance-BANK')).toBeNull();
+  });
+  describe('expense payment method correction (H016)', () => {
+    const withExpenses = () => okLoad({ source: { ...okLoad().source, expenses: [
+      { id: 21, id_company: 1, description: 'Papel', amount: 80, status: 'APPROVED', expense_date: TODAY, payment_method: 'Transferencia', original_payment_method: 'Efectivo', method_corrected: true },
+      { id: 22, id_company: 1, description: 'Cloro', amount: 30, status: 'APPROVED', expense_date: TODAY, payment_method: 'Efectivo', original_payment_method: 'Efectivo', method_corrected: false },
+      { id: 23, id_company: 1, description: 'Borrado', amount: 99, status: 'DELETED', expense_date: TODAY, payment_method: 'Efectivo' },
+      { id: 24, id_company: 1, description: 'Anterior', amount: 10, status: 'APPROVED', expense_date: '2020-01-01', payment_method: 'Efectivo' },
+    ] } });
+    const pick = async (q: any, id: string, value: string) => { const sel = q(id) as HTMLSelectElement; sel.value = value; sel.dispatchEvent(new Event('change')); };
+
+    it('lists approved expenses since the start with the effective method and the original when corrected', async () => {
+      const { q } = await setup(withExpenses());
+      expect(q('correct-expense-21')).toBeTruthy();
+      expect(q('correct-expense-22')).toBeTruthy();
+      expect(q('correct-expense-23')).toBeNull(); // deleted
+      expect(q('correct-expense-24')).toBeNull(); // before the tracking start
+      const table = q('expenses')!.textContent!;
+      expect(table).toContain('Transferencia');
+      expect(table).toContain('corregido (era Efectivo)');
+    });
+
+    it('sends the expense, the new method and the reason, and the current (effective) method', async () => {
+      const { q, click, type, calls } = await setup(withExpenses());
+      await click('correct-expense-22');
+      expect(q('expense-correction-form')).toBeTruthy();
+      await pick(q, 'exp-new-method', 'Tarjeta Corp');
+      await type('exp-reason', 'Se pagó con la tarjeta');
+      await click('save-expense-correction');
+      expect(calls.correctExpenseMethod[0][0]).toEqual({ expenseId: 22, newMethod: 'Tarjeta Corp', reason: 'Se pagó con la tarjeta' });
+      expect(calls.correctExpenseMethod[0][1]).toBe('Efectivo');
+      expect(q('success')!.textContent).toContain('corregido');
+    });
+
+    it('a refusal for a missing or short reason is shown in Spanish and never as success', async () => {
+      const msg = 'El motivo es obligatorio (mínimo 5 caracteres).';
+      const { q, click, type, fixture, svc } = await setup(withExpenses(), {}, { correctPaymentMethod: vi.fn(async () => { throw new GatewayError(msg); }) });
+      await click('correct-expense-22');
+      await pick(q, 'exp-new-method', 'Transferencia');
+      await type('exp-reason', 'abc');
+      await click('save-expense-correction');
+      fixture.detectChanges();
+      expect(q('form-error')!.textContent).toContain(msg);
+      expect(q('success')).toBeNull();
+      expect((q('save-expense-correction') as HTMLButtonElement).disabled).toBe(false); // can retry
+      expect(svc.load).toHaveBeenCalledTimes(2); // refreshed, nothing assumed
+    });
+
+    it('shows PERIOD_CLOSED for an expense of a closed period as an error', async () => {
+      const msg = 'El periodo hasta 31/10/2026 está cerrado. Reabre el mes para modificar.';
+      const { q, click, type, fixture } = await setup(withExpenses(), {}, { correctPaymentMethod: vi.fn(async () => { throw new GatewayError(msg, 'PERIOD_CLOSED', '2026-10-31'); }) });
+      await click('correct-expense-21');
+      await pick(q, 'exp-new-method', 'Efectivo');
+      await type('exp-reason', 'Era efectivo');
+      await click('save-expense-correction');
+      fixture.detectChanges();
+      expect(q('form-error')!.textContent).toContain(msg);
+      expect(q('success')).toBeNull();
+    });
+
+    it('does not submit twice while the write is running', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>(r => (release = r));
+      const { q, click, type, expenseSvc, fixture } = await setup(withExpenses(), {}, { correctPaymentMethod: vi.fn(async () => { await gate; }) });
+      await click('correct-expense-22');
+      await pick(q, 'exp-new-method', 'Transferencia');
+      await type('exp-reason', 'Era transferencia');
+      const first = click('save-expense-correction');
+      await click('save-expense-correction');
+      release(); await first; await fixture.whenStable();
+      expect(expenseSvc.correctPaymentMethod).toHaveBeenCalledTimes(1);
+    });
   });
 });

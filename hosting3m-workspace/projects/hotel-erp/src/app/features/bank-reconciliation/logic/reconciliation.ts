@@ -107,6 +107,8 @@ export interface Reconciliation {
   ready: boolean;
   /** Payments from the start date, newest first, with their effective method. */
   payments: EffectivePayment[];
+  /** Approved expenses from the start date, newest first. `payment_method` is the effective one when the rows come from ReportService. */
+  expenses: any[];
 }
 
 const onOrAfter = (day: string, start: string): boolean => !!day && day >= start;
@@ -134,18 +136,26 @@ export function openingStatus(cashMovements: any[], start: string): Record<Track
   return out;
 }
 
+/** Approved expenses on or after the start date, newest first (deleted and pending ones are never shown or counted, as in the ledger). */
+export function expensesSince(expenses: any[], start: string): any[] {
+  return (expenses ?? [])
+    .filter(e => e && e.id != null && norm(e.status) === 'approved' && onOrAfter(plainDay(e.expense_date), start))
+    .sort((a, b) => plainDay(b.expense_date).localeCompare(plainDay(a.expense_date)) || Number(b.id) - Number(a.id));
+}
+
 export function buildReconciliation(src: LedgerSource, corrections: any[], start: string, today: string = todayInMexico()): Reconciliation {
   const payments = withEffectiveMethods(src.payments ?? [], corrections)
     .filter(p => onOrAfter(plainDay(p.paid_at), start))
     .sort((a, b) => plainDay(b.paid_at).localeCompare(plainDay(a.paid_at)) || Number(b.id) - Number(a.id));
+  const expenses = expensesSince(src.expenses, start);
   const openings = openingStatus(src.cashMovements ?? [], start);
   const ready = openings.BANK.captured && openings.CASH.captured;
-  if (today < start) return { phase: 'not_started', start, end: today, summary: null, openings, ready, payments };
+  if (today < start) return { phase: 'not_started', start, end: today, summary: null, openings, ready, payments, expenses };
 
   const scoped = sinceStart({ ...src, payments: withEffectiveMethods(src.payments ?? [], corrections) }, start);
   const range: DateRange = { start, end: today };
   const summary = summarize(buildMovements(scoped), range, today);
-  return { phase: 'running', start, end: today, summary, openings, ready, payments };
+  return { phase: 'running', start, end: today, summary, openings, ready, payments, expenses };
 }
 
 /* ------------------------------------------------------------------ */
