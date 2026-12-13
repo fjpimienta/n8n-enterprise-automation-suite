@@ -21,7 +21,7 @@ import { HIconComponent, HIconName } from '../../shared/ui/h-icon/h-icon.compone
 import { KpiCardComponent } from '../ui/kpi-card.component';
 import { RoomCardCompactComponent } from '../ui/room-card-compact.component';
 import { RackLayout, RoomFilterBarComponent } from '../ui/room-filter-bar.component';
-import { AgendaPanelComponent } from '../ui/agenda-panel.component';
+import { AgendaPanelComponent, AgendaSummary } from '../ui/agenda-panel.component';
 import { ShellStateService } from '../shell/shell-state.service';
 import { RackFilter, RoomView, filterCounts, filterPredicate, groupRooms, matchesQuery, toRoomViews } from '../logic/room-view';
 import { computeKpis, kpiText, occupiedCardHint } from '../logic/kpis';
@@ -30,7 +30,7 @@ import { balanceByRoom, receivableHint, withBalances } from '../logic/balance-du
 import { DEFAULT_FILTER, loadFilter, saveFilter } from '../logic/filter-memory';
 import { RoomAction, quickAction } from '../logic/room-actions';
 import { can, DENIED_CLEANING_TEXT } from '../logic/permissions';
-import { roomGuests, todayAgenda, validReservations } from '../logic/today';
+import { departuresTomorrow, roomGuests, todayAgenda, validReservations } from '../logic/today';
 
 /**
  * `next` home ("Panel de operación"). Extends the classic page so every flow (check-in, check-out,
@@ -115,6 +115,12 @@ export class HomeNextComponent extends DashboardComponent {
   /** `null` while reservations are unknown, so the panel says "Sin datos" instead of an empty day. */
   readonly agendaItems = computed(() => this.kpis().departuresToday === null ? null
     : todayAgenda(this.roomViews(), this.reservationRows(), this.dates.todayStr));
+
+  /** Figures for the "Para hoy" panel when nothing is pending; reservations unknown (empty list) shows "—" for the count. */
+  readonly agendaSummary = computed<AgendaSummary>(() => ({
+    receivableTotal: this.kpis().receivableTotal,
+    departuresTomorrow: this.kpis().departuresToday === null ? null : departuresTomorrow(this.reservationRows(), this.dates.todayStr)
+  }));
 
   constructor() {
     super();

@@ -14,7 +14,7 @@
       </section>
 
       <aside class="h-home__side" aria-label="Para hoy">
-        <app-agenda-panel [items]="agendaItems()" [limit]="agendaLimit" (select)="onRackSelect($event)" />
+        <app-agenda-panel [items]="agendaItems()" [summary]="agendaSummary()" [limit]="agendaLimit" (select)="onRackSelect($event)" />
       </aside>
 
       <div class="h-home__main">

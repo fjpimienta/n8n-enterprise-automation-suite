@@ -267,6 +267,11 @@ body.theme-hotel .h-list li { display: flex; align-items: center; gap: var(--h-s
 body.theme-hotel .h-list__room { font: 700 var(--h-fs-md) var(--h-font-head); min-width: 44px; }
 body.theme-hotel .h-list__guest { color: var(--h-muted); font-size: var(--h-fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.theme-hotel .h-section-title { font: 600 var(--h-fs-md)/1.2 var(--h-font-head); margin: 0 0 var(--h-space-3); display: flex; align-items: center; gap: var(--h-space-2); }
+body.theme-hotel .h-empty--compact { padding-block: var(--h-space-2); }
+body.theme-hotel .h-agenda__summary { display: grid; gap: var(--h-space-2); margin: 0; padding-top: var(--h-space-2); border-top: 1px solid var(--h-border); }
+body.theme-hotel .h-agenda__summary > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--h-space-3); }
+body.theme-hotel .h-agenda__summary dt { color: var(--h-muted); font-size: var(--h-fs-sm); font-weight: 400; }
+body.theme-hotel .h-agenda__summary dd { margin: 0; font: 700 var(--h-fs-md) var(--h-font-head); }
 body.theme-hotel .h-empty { color: var(--h-muted); font-size: var(--h-fs-sm); padding: var(--h-space-4) 0; text-align: center; }
 body.theme-hotel .h-banner { padding: var(--h-space-3) var(--h-space-4); border-radius: var(--h-radius-sm); background: var(--h-chip-cleaning-bg); color: var(--h-chip-cleaning-fg); font-size: var(--h-fs-sm); }
 body.theme-hotel .h-skeleton { height: 88px; border-radius: var(--h-radius-md); background: linear-gradient(90deg, var(--h-border), transparent, var(--h-border)); background-size: 200% 100%; animation: h-shimmer 1.4s linear infinite; }
@@ -319,8 +324,14 @@ body.theme-hotel .h-kpi--filter:focus-visible { outline: 3px solid var(--h-focus
 body.theme-hotel .h-kpi--filter[aria-pressed='true'] { background: var(--h-forest); border-color: var(--h-forest); color: #fff; box-shadow: 0 0 0 2px var(--h-green); }
 body.theme-hotel .h-kpi--filter[aria-pressed='true'] .h-kpi__label, body.theme-hotel .h-kpi--filter[aria-pressed='true'] .h-kpi__hint { color: rgba(255, 255, 255, .85); }
 body.theme-hotel .h-kpi__value { margin-top: 0; }
-body.theme-hotel .h-kpi--zero { padding-block: var(--h-space-2); opacity: .8; }
-body.theme-hotel .h-kpi--zero .h-kpi__value { font-size: var(--h-fs-md); }
+/* Muted when empty (colour tokens, not opacity, so contrast holds in both themes); highlighted when it has items. */
+body.theme-hotel .h-kpi--zero { padding-block: var(--h-space-2); box-shadow: none; background: transparent; border-style: dashed; }
+body.theme-hotel .h-kpi--zero .h-kpi__value { font-size: var(--h-fs-md); font-weight: 500; color: var(--h-muted); }
+body.theme-hotel .h-kpi--zero .h-kpi__label { color: var(--h-muted); font-weight: 400; }
+body.theme-hotel .h-kpi--active { border-color: var(--h-green); box-shadow: var(--h-shadow-1), inset 3px 0 0 var(--h-green); }
+body.theme-hotel .h-kpi--active .h-kpi__label { color: var(--h-ink); font-weight: 600; }
+body.theme-hotel .h-kpi--filter[aria-pressed='true'] .h-kpi__value { color: #fff; }
+body.theme-hotel .h-kpi--zero[aria-pressed='true'] { background: var(--h-forest); border-style: solid; }
 
 /* Dense room tiles and list rows. The tools strip (direct action + report) sits on the bottom edge of a tile. */
 body.theme-hotel .h-room { gap: var(--h-space-1); padding: var(--h-space-2) var(--h-space-3) 44px; }
@@ -332,6 +343,16 @@ body.theme-hotel .h-room__act {
   all: unset; box-sizing: border-box; flex: 1 1 auto; min-height: 36px; padding: 0 var(--h-space-2); display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--h-green); border-radius: var(--h-radius-sm); color: var(--h-ink); font: 600 var(--h-fs-xs)/1 var(--h-font-body); cursor: pointer; white-space: nowrap;
 }
+/* Check-in repeats on every free room: with a mouse it appears on hover or focus; it stays focusable (opacity, not display)
+   so keyboard users reach it, and touch devices (no hover) always see it. */
+@media (hover: hover) and (pointer: fine) {
+  body.theme-hotel .h-room__act--quiet { opacity: 0; transition: opacity .12s ease; }
+  body.theme-hotel .h-room-host:hover .h-room__act--quiet,
+  body.theme-hotel .h-room-host:focus-within .h-room__act--quiet,
+  body.theme-hotel .h-room__act--quiet:focus-visible { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { body.theme-hotel .h-room__act--quiet { transition: none; } }
+body.theme-hotel .h-room__who--upcoming { font-style: italic; opacity: 1; }
 body.theme-hotel .h-room__act:hover { background: var(--h-green); color: var(--h-green-ink); }
 body.theme-hotel .h-room__act:focus-visible { outline: 3px solid var(--h-focus); outline-offset: 2px; }
 body.theme-hotel .h-rooms--list { grid-template-columns: minmax(0, 1fr); }
