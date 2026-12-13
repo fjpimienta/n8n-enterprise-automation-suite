@@ -3,7 +3,7 @@ import { DEFAULT_FILTER, filterStorageKey, loadFilter, saveFilter, StorageLike }
 import { quickAction } from './room-actions';
 import { computeKpis, occupiedCardHint } from './kpis';
 import { RACK_FILTERS, filterPredicate, toRoomViews } from './room-view';
-import { roomGuests, todayAgenda, validReservations } from './today';
+import { departuresTomorrow, nextDay, roomGuests, todayAgenda, validReservations } from './today';
 
 const room = (o: Record<string, unknown>) => ({ id: 1, room_number: '101', type: 'doble', status: 'available', cleaning_status: 'clean', hasPendingTicket: false, ...o });
 const memory = (): StorageLike & { data: Map<string, string> } => {
@@ -137,5 +137,28 @@ describe('direct room actions', () => {
     expect(quickAction(r({ cleaning_status: 'dirty' }), 'EDITOR')).toBe('clean');
     expect(quickAction(r({ cleaning_status: 'dirty' }), 'CUSTOMER')).toBeNull();
     expect(quickAction(r({ cleaning_status: 'dirty' }), null)).toBeNull();
+  });
+});
+
+describe('Para hoy summary helpers', () => {
+  it('nextDay rolls over months and years and rejects bad input', () => {
+    expect(nextDay('2026-12-12')).toBe('2026-12-13');
+    expect(nextDay('2026-12-31')).toBe('2027-01-01');
+    expect(nextDay('2028-02-28')).toBe('2028-02-29');
+    expect(nextDay('2026-02-28')).toBe('2026-03-01');
+    expect(nextDay('mañana')).toBeNull();
+  });
+  it('counts rooms whose checked_in stay ends tomorrow, one per room', () => {
+    const rows = [
+      { room_id: 1, status: 'checked_in', check_out: '2026-12-13T00:00:00.000Z' },
+      { room_id: 1, status: 'checked_in', check_out: '2026-12-13 12:00:00' },
+      { room_id: 2, status: 'checked_in', check_out: '2026-12-12' },
+      { room_id: 3, status: 'confirmed', check_out: '2026-12-13' },
+      { room_id: 4, status: 'CHECKED_IN', check_out: '2026-12-13' },
+      { room_id: 5, status: 'checked_in', check_out: null }
+    ];
+    expect(departuresTomorrow(rows, '2026-12-12')).toBe(2);
+    expect(departuresTomorrow([], '2026-12-12')).toBe(0);
+    expect(departuresTomorrow(rows, 'bad')).toBe(0);
   });
 });

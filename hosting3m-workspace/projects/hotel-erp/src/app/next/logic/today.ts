@@ -65,6 +65,25 @@ export function todayAgenda(rooms: readonly RoomView[], reservations: readonly R
   ];
 }
 
+/** The calendar day after "YYYY-MM-DD", from local calendar fields (never `toISOString()`), or null when unreadable. */
+export function nextDay(day: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Rooms whose current `checked_in` stay ends tomorrow. One per room: a second `checked_in` row for the same room is ignored. */
+export function departuresTomorrow(reservations: readonly ReservationLike[], today: string): number {
+  const tomorrow = nextDay(today);
+  if (tomorrow === null) return 0;
+  const rooms = new Set<number>();
+  for (const r of reservations) {
+    if (status(r) === 'checked_in' && datePart(r.check_out) === tomorrow && Number(r.room_id) > 0) rooms.add(Number(r.room_id));
+  }
+  return rooms.size;
+}
+
 /**
  * Guest line for each room tile: the checked-in guest of an occupied room, otherwise the guest of the nearest
  * pending/confirmed reservation that starts today or later. Rooms without a named guest are left out.

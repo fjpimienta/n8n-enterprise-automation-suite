@@ -19,7 +19,9 @@ const NAV: NavGroup[] = [
   { title: 'Finanzas', links: [
     { label: 'Caja y gastos', route: '/dashboard/finanzas', icon: 'wallet', adminOnly: true },
     { label: 'Indicadores', route: '/dashboard/indicadores', icon: 'chart-bar', adminOnly: true },
-    { label: 'Conciliación', route: '/dashboard/conciliacion', icon: 'wallet', adminOnly: true },
+    { label: 'Conciliación', route: '/dashboard/conciliacion', icon: 'wallet', adminOnly: true }
+  ] },
+  { title: 'Control', links: [
     { label: 'Cierre de periodos', route: '/dashboard/cierres', icon: 'lock', adminOnly: true },
     { label: 'Bitácora', route: '/dashboard/bitacora', icon: 'list', adminOnly: true }
   ] }

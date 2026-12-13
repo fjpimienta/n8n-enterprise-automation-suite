@@ -139,6 +139,14 @@ describe('nav', () => {
     expect(labels(false)).not.toContain('Bitácora');
     expect(buildNav(false).map(g => g.title)).toEqual(['Operaciones', 'Administración']);
   });
+  it('groups period close and the audit log under Control, after Finanzas', () => {
+    const groups = buildNav(true);
+    expect(groups.map(g => g.title)).toEqual(['Operaciones', 'Administración', 'Finanzas', 'Control']);
+    expect(groups[2].links.map(l => l.label)).toEqual(['Caja y gastos', 'Indicadores', 'Conciliación']);
+    expect(groups[3].links.map(l => l.label)).toEqual(['Cierre de periodos', 'Bitácora']);
+    expect(groups[3].links.map(l => l.route)).toEqual(['/dashboard/cierres', '/dashboard/bitacora']);
+    expect(buildNav(false).flatMap(g => g.links.map(l => l.label))).not.toContain('Bitácora');
+  });
   it('titles pages', () => {
     expect(pageTitle('/dashboard')).toBe('Panel de operación');
     expect(pageTitle('/dashboard/reservas?x=1')).toBe('Reservas');
