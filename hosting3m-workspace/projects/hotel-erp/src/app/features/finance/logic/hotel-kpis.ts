@@ -121,7 +121,7 @@ export function previousRange(range: DateRange): DateRange {
 const safeDiv = (a: number, b: number): number => (b > 0 ? a / b : 0);
 
 /** Instant in ms of a gateway timestamp (no zone means UTC, like `bookingDay`), or NaN. */
-function instant(value: unknown): number {
+export function instant(value: unknown): number {
   const s = String(value ?? '').trim();
   if (!s) return NaN;
   const t = s.replace(' ', 'T');
@@ -132,7 +132,7 @@ function instant(value: unknown): number {
 const DATE_ONLY_CHECK_IN = /T(00|15):00:00(\.0+)?(Z|\+00(:?00)?)?$/;
 
 /** A check-in captured as a plain date (no time of day). */
-function isDateOnlyCheckIn(value: unknown): boolean {
+export function isDateOnlyCheckIn(value: unknown): boolean {
   const s = String(value ?? '').trim().replace(' ', 'T');
   return /^\d{4}-\d{2}-\d{2}$/.test(s) || DATE_ONLY_CHECK_IN.test(s);
 }
