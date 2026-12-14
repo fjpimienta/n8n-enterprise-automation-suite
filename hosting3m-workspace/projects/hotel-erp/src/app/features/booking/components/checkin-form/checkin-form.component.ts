@@ -5,6 +5,8 @@ import { Room } from '@core/models/hotel.types';
 import { AdminService } from '@features/admin/services/admin.service';
 import { toLocalDateString } from '@shared/services/data-utils.service';
 import { TenantService } from 'core-auth';
+import { checkinSummary } from '../../logic/stay-account';
+import { formatMoney } from '../../../../next/logic/balance-due';
 import {
   DEFAULT_HOURLY_HOURS, HOURLY_PRESETS, HOURLY_SUGGESTED_PRICE, MAX_HOURLY_HOURS, StayMode, StayReport, defaultCheckOut,
   defaultGuestName, dayOf, localToMs, normalizeHours, nowInMexico, stayTimestamps, validateStay, HOURLY_GUEST_NAME
@@ -201,6 +203,16 @@ export class CheckinFormComponent implements OnInit {
       notesControl?.removeValidators(Validators.required);
     }
     notesControl?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  readonly money = formatMoney;
+
+  /** Total, what will be paid once confirmed, balance left and what this step collects (only the increase). */
+  get summary() {
+    const f = this.checkinForm.getRawValue();
+    const type = f.initial_payment_type;
+    const paidAfter = type === 'full' ? f.total_amount : type === 'pending' ? 0 : f.amount_paid;
+    return checkinSummary(f.total_amount, paidAfter, this.activeRes?.amount_paid);
   }
 
   get isHourly(): boolean { return this.stayMode === 'hourly'; }
