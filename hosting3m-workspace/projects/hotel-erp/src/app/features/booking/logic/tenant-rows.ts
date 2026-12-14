@@ -2,6 +2,12 @@
  * Fail-closed tenant filter for rows the gateway returns. The gateway already scopes by the token; the screen refuses to
  * show (or act on) any row that does not carry the ACTIVE company. A missing `id_company` is refused too.
  */
+/** True when the session has a usable active company (a positive number). */
+export function hasActiveTenant(tenant: unknown): boolean {
+  const n = Number(tenant);
+  return tenant !== null && tenant !== undefined && tenant !== '' && Number.isFinite(n) && n > 0;
+}
+
 export function inTenant(row: unknown, activeTenant: unknown): boolean {
   const active = Number(activeTenant);
   if (!Number.isFinite(active) || active <= 0) return false;
