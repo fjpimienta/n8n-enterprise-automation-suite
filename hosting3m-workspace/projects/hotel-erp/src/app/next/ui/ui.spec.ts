@@ -208,15 +208,13 @@ describe('visual polish', () => {
     expect(who.classList).not.toContain('h-room__who--upcoming');
     expect(who.textContent?.trim().startsWith('Luis')).toBe(true);
   });
-  it('marks only the check-in button as quiet, and keeps it focusable', () => {
+  it('shows the check-in button always (no hover-only class) and keeps it focusable', () => {
     const checkin = render(RoomCardCompactComponent, { room: room({}), action: 'checkin' });
     const btn = checkin.nativeElement.querySelector('.h-room__act') as HTMLButtonElement;
-    expect(btn.classList).toContain('h-room__act--quiet');
+    expect(btn.textContent?.trim()).toBe('Check-in');
+    expect(btn.classList).not.toContain('h-room__act--quiet');
     expect(btn.disabled).toBe(false);
     expect(btn.getAttribute('tabindex')).toBeNull();
-    TestBed.resetTestingModule();
-    const checkout = render(RoomCardCompactComponent, { room: room({ status: 'occupied' }), action: 'checkout' });
-    expect(checkout.nativeElement.querySelector('.h-room__act')?.classList).not.toContain('h-room__act--quiet');
   });
   it('highlights cards with items, mutes zeros, and leaves unknown plain', () => {
     const cls = (value: string) => { const f = render(KpiCardComponent, { label: 'X', value, icon: 'login', hint: '', filterable: true }); const c = Array.from((f.nativeElement.querySelector('button') as HTMLElement).classList); TestBed.resetTestingModule(); return c; };

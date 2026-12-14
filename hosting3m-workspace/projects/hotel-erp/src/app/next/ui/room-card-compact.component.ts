@@ -43,7 +43,7 @@ import { ROOM_ACTION_LABEL, RoomAction } from '../logic/room-actions';
     </button>
     <span class="h-room__tools">
       @if (action(); as a) {
-        <button type="button" class="h-room__act" [class.h-room__act--quiet]="a === 'checkin'" [attr.aria-label]="actionLabel() + ', habitación ' + room().room_number" (click)="act.emit({ roomId: room().id, action: a })">{{ actionLabel() }}</button>
+        <button type="button" class="h-room__act" [attr.aria-label]="actionLabel() + ', habitación ' + room().room_number" (click)="act.emit({ roomId: room().id, action: a })">{{ actionLabel() }}</button>
       }
       @if (room().status !== 'maintenance') {
         <button type="button" class="h-room__report" [attr.aria-label]="'Reportar daño en la habitación ' + room().room_number" (click)="report.emit(room().id)">

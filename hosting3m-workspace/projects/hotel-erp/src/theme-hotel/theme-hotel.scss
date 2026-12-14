@@ -343,15 +343,6 @@ body.theme-hotel .h-room__act {
   all: unset; box-sizing: border-box; flex: 1 1 auto; min-height: 36px; padding: 0 var(--h-space-2); display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--h-green); border-radius: var(--h-radius-sm); color: var(--h-ink); font: 600 var(--h-fs-xs)/1 var(--h-font-body); cursor: pointer; white-space: nowrap;
 }
-/* Check-in repeats on every free room: with a mouse it appears on hover or focus; it stays focusable (opacity, not display)
-   so keyboard users reach it, and touch devices (no hover) always see it. */
-@media (hover: hover) and (pointer: fine) {
-  body.theme-hotel .h-room__act--quiet { opacity: 0; transition: opacity .12s ease; }
-  body.theme-hotel .h-room-host:hover .h-room__act--quiet,
-  body.theme-hotel .h-room-host:focus-within .h-room__act--quiet,
-  body.theme-hotel .h-room__act--quiet:focus-visible { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) { body.theme-hotel .h-room__act--quiet { transition: none; } }
 /* Next reservation of a free room: icon + date never shrink; only the guest name is cut with an ellipsis. */
 body.theme-hotel .h-room__who--upcoming { display: flex; align-items: center; gap: 4px; font-style: italic; }
 body.theme-hotel .h-room__who--upcoming app-h-icon { flex: 0 0 auto; display: inline-flex; }
