@@ -93,7 +93,7 @@ export function buildRows(
   const n = clampDays(days);
   const end = windowEnd(start, n);
   const visible = trimToWindow(bookings, activeTenant, start, n);
-  const myRooms = rooms.filter(r => r && Number(r.id) > 0 && (r.id_company == null || r.id_company === '' || inTenant(r, activeTenant)));
+  const myRooms = rooms.filter(r => r && Number(r.id) > 0 && inTenant(r, activeTenant)) // fail-closed: a room without id_company is dropped too;
   return myRooms.map(room => {
     const mine = visible
       .filter(b => Number(b.room_id) === Number(room.id))

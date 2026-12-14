@@ -10,7 +10,7 @@ import { CalendarComponent } from './calendar.component';
 const b = (o: Record<string, unknown> = {}) => ({ id: 1, id_company: 1, room_id: 10, status: 'confirmed', total_amount: 1000, amount_paid: 1000, check_in: '2999-03-10', check_out: '2999-03-12', hotel_guests_data: { full_name: 'Ana' }, ...o });
 
 function setup(role: string | null, bookings: any[]) {
-  const booking = { rooms: signal<any[]>([{ id: 10, room_number: '101', type: 'KING', price_night: 800 }, { id: 11, room_number: '102', type: 'KING', price_night: 800 }]), loadRooms: vi.fn(), moveReservation: vi.fn(async (..._a: unknown[]): Promise<void> => undefined) };
+  const booking = { rooms: signal<any[]>([{ id: 10, id_company: 1, room_number: '101', type: 'KING', price_night: 800 }, { id: 11, id_company: 1, room_number: '102', type: 'KING', price_night: 800 }]), loadRooms: vi.fn(), moveReservation: vi.fn(async (..._a: unknown[]): Promise<void> => undefined) };
   const svc = { bookings: signal(bookings), state: signal<'ok' | 'loading'>('ok'), errorMessage: signal(''), truncated: signal(false), load: vi.fn(async () => undefined) };
   const router = { navigate: vi.fn() };
   TestBed.configureTestingModule({
@@ -101,7 +101,7 @@ describe('CalendarComponent', () => {
 
   it('warns about a different price without blocking', () => {
     const { c, el, f, booking } = setup('EDITOR', [b()]);
-    booking.rooms.set([{ id: 10, room_number: '101', price_night: 800 }, { id: 11, room_number: '102', price_night: 1500 }]);
+    booking.rooms.set([{ id: 10, id_company: 1, room_number: '101', price_night: 800 }, { id: 11, id_company: 1, room_number: '102', price_night: 1500 }]);
     f.detectChanges();
     c.startMove(c.rows()[0].bars[0]); c.setMoveRoom(11); f.detectChanges();
     expect(el.querySelector('[data-test=warning]')!.textContent).toContain('otra tarifa');

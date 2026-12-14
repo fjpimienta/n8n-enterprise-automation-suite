@@ -2,7 +2,7 @@ import { buildRows, clampDays, trimToWindow, windowDays, windowEnd, windowFilter
 
 const T = 1;
 const b = (o: Record<string, unknown> = {}) => ({ id: 1, id_company: T, room_id: 10, status: 'confirmed', total_amount: 1000, amount_paid: 1000, check_in: '2026-12-16', check_out: '2026-12-18', hotel_guests_data: { full_name: 'Ana' }, ...o });
-const rooms = [{ id: 10, room_number: '101' }, { id: 11, room_number: '102' }];
+const rooms = [{ id: 10, id_company: 1, room_number: '101' }, { id: 11, id_company: 1, room_number: '102' }];
 const S = '2026-12-14';
 
 describe('window', () => {
@@ -67,9 +67,12 @@ describe('buildRows', () => {
     const rows = buildRows(rooms, [b(), b({ id: 2, check_in: '2026-12-18', check_out: '2026-12-20' })], T, S, 14);
     expect(rows[0].bars.map(x => x.lane)).toEqual([0, 0]);
   });
-  it('hides rooms of another company but keeps every room of the active one', () => {
-    const rows = buildRows([...rooms, { id: 12, id_company: 2 }, { id: 13, id_company: 1 }], [], T, S, 14);
+  it('keeps only rooms of the active company: another company and a missing id_company are dropped', () => {
+    const rows = buildRows([...rooms, { id: 12, id_company: 2 }, { id: 13, id_company: 1 }, { id: 14 }, { id: 15, id_company: null }, { id: 16, id_company: '' }], [], T, S, 14);
     expect(rows.map(r => r.room.id)).toEqual([10, 11, 13]);
+  });
+  it('without an active company no room is shown', () => {
+    expect(buildRows(rooms, [b()], null, S, 14)).toEqual([]);
   });
   it('a row of another company never produces a bar', () => {
     expect(buildRows(rooms, [b({ id_company: 2 })], T, S, 14).every(r => r.bars.length === 0)).toBe(true);
