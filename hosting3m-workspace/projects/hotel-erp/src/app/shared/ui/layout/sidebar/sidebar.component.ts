@@ -40,7 +40,8 @@ export class SidebarComponent {
       items: [
         { label: 'Dashboard', route: '/dashboard', icon: 'layout-dashboard' },
         { label: 'Mantenimiento', route: '/dashboard/mantenimiento', icon: 'tool' },
-        { label: 'Reservas', route: '/dashboard/reservas', icon: 'calendar' }
+        { label: 'Reservas', route: '/dashboard/reservas', icon: 'calendar' },
+        { label: 'Calendario', route: '/dashboard/calendario', icon: 'calendar' }
       ]
     },
     {

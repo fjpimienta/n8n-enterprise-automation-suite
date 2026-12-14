@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Room } from '@core/models/hotel.types';
 import { BookingService } from '@features/booking/services/booking.service';
 import { DateUtilsService } from '@shared/services/data-utils.service';
+import { AuthService } from 'core-auth';
+import { CHECKOUT_HINT, canModifyReservation, defaultCheckOutDay, validateReservationDates } from '../../logic/reservation-rules';
 
 @Component({
   selector: 'app-reservation-form',
@@ -14,6 +16,7 @@ import { DateUtilsService } from '@shared/services/data-utils.service';
 })
 export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agregamos "implements OnInit"
   private bookingService = inject(BookingService);
+  private auth = inject(AuthService, { optional: true });
 
   reservations = input.required<any[]>();
   reservationToEdit = input<any | null>(null);
@@ -25,6 +28,9 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
   // Estados de carga (Signals)
   isSaving = signal<boolean>(false);
   isSearching = signal<boolean>(false);
+  /** Explicit error of the last save attempt (shown in the form; nothing was written). */
+  errorMessage = signal<string>('');
+  get checkoutHint(): string { return CHECKOUT_HINT; }
 
   dates = { start: '', end: '' };
   availableRooms: Room[] = [];
@@ -46,6 +52,33 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
 
   customTotal: number = 0;
   requiresInvoice: boolean = false;       // Nuevo control para requerir factura
+
+  /** Entry date changed: a missing or non-later check-out becomes the next day (displayed as 12:00). */
+  setStart(value: string) {
+    this.dates.start = value;
+    if (value && (!this.dates.end || this.dates.end <= value)) this.dates.end = defaultCheckOutDay(value);
+    this.availableRooms = [];
+    this.selectedRoomForRes = null;
+    this.errorMessage.set('');
+  }
+
+  /** Why the dates cannot be saved ('' when they can, or when they are still empty). */
+  get dateError(): string {
+    if (!this.dates.start || !this.dates.end) return '';
+    const r = validateReservationDates(this.dates.start, this.dates.end);
+    return r.ok ? '' : r.error;
+  }
+
+  /** Editing is refused by role/date (non-ADMIN on a past reservation): the text to show, or ''. */
+  get modifyError(): string {
+    const res = this.reservationToEdit();
+    if (!res) return '';
+    const d = canModifyReservation(this.auth?.currentUser()?.role, res.check_out, undefined, this.dates.end || res.check_out);
+    return d.ok ? '' : d.error;
+  }
+
+  /** Dates valid and the role allowed: the save/search buttons may be enabled. */
+  get canSubmitDates(): boolean { return !!this.dates.start && !!this.dates.end && !this.dateError && !this.modifyError; }
 
   recalculateTotal() {
     if (this.reservationToEdit()) return;
@@ -130,6 +163,7 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
       alert('Seleccione fechas de entrada y salida');
       return;
     }
+    if (this.dateError) return; // shown inline
 
     this.isSearching.set(true); // 3. ENCENDEMOS EL LOADING
 
@@ -173,7 +207,10 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
       alert('Ingrese el nombre del huésped');
       return;
     }
+    if (this.isSaving()) return;
+    if (!this.canSubmitDates) { this.errorMessage.set(this.dateError || this.modifyError || 'Indique fechas de entrada y salida válidas.'); return; }
 
+    this.errorMessage.set('');
     this.isSaving.set(true);
     const noches = this.getNights(this.dates.start, this.dates.end);
 
@@ -257,7 +294,7 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
       }
     } catch (e) {
       console.error(e);
-      alert('Ocurrió un error al procesar las reservas.');
+      this.errorMessage.set(e instanceof Error && e.message ? e.message : 'Ocurrió un error al procesar las reservas.');
     } finally {
       this.isSaving.set(false);
     }

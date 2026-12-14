@@ -1,11 +1,13 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy, effect, EventEmitter, Output } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy, effect, untracked, EventEmitter, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { ReservationFormComponent } from '../reservation-form/reservation-form.component';
 import { AdminService } from '@features/admin/services/admin.service';
 import { HotelService } from '@features/dashboard/services/hotel.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { PdfExportService } from 'ui-pdf-export';
-import { TenantService } from 'core-auth';
+import { AuthService, TenantService } from 'core-auth';
+import { canModifyReservation } from '../../logic/reservation-rules';
 import { PaymentModalComponent, PaymentSubmit } from '../payment-modal/payment-modal.component';
 import { hasTenant, methodLabel, validatePayment } from '../../logic/payment-form';
 import { BRAND } from '../../../../brand/brand';
@@ -24,6 +26,10 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   private bookingService = inject(BookingService);
   private pdfService = inject(PdfExportService);
   public tenantService = inject(TenantService);
+  private auth = inject(AuthService, { optional: true });
+  private route = inject(ActivatedRoute, { optional: true });
+  /** `?res=<id>` (from the calendar): the reservation to open once the list is loaded. */
+  private pendingOpenId = Number(this.route?.snapshot.queryParamMap.get('res')) || 0;
 
   @Output() onSaved = new EventEmitter<void>();
   @Output() onClose = new EventEmitter<void>();
@@ -124,6 +130,14 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     }, { allowSignalWrites: true });
   }
 
+  private readonly openFromLink = effect(() => {
+    if (!this.pendingOpenId) return;
+    const found = this.adminService.reservations().find((r: any) => Number(r.id) === this.pendingOpenId);
+    if (!found) return;
+    this.pendingOpenId = 0;
+    untracked(() => this.editReservation(found));
+  });
+
   ngOnInit() {
     this.isLoading.set(true);
     this.initCacheCleared = false;
@@ -159,7 +173,14 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     if (this.currentPage() > 1) this.currentPage.update(p => p - 1);
   }
 
+  /** Role/date gate of edit, move and extend (non-ADMIN cannot touch a reservation whose check-out is before today). */
+  modifyDecision(res: any) { return canModifyReservation(this.auth?.currentUser()?.role, res?.check_out); }
+  canModify(res: any): boolean { return this.modifyDecision(res).ok; }
+  modifyTitle(res: any): string { const d = this.modifyDecision(res); return d.ok ? 'Editar' : d.error; }
+
   editReservation(res: any) {
+    const decision = this.modifyDecision(res);
+    if (!decision.ok) { alert(decision.error); return; }
     const room = this.bookingService.rooms().find(r => r.id === res.room_id);
     if (room) {
       this.hotelService.selectRoom(room);
@@ -423,7 +444,11 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     this.hotelService.selectRoom(null as any);
   }
 
+  cancelTitle(res: any): string { const d = this.modifyDecision(res); return d.ok ? 'Cancelar Reserva' : d.error; }
+
   async cancelReservation(reservation: any) {
+    const allowed = this.modifyDecision(reservation);
+    if (!allowed.ok) { alert(allowed.error); return; }
     const confirm = window.confirm(`¿Cancelar la reserva de ${reservation.hotel_guests_data?.full_name || 'este huésped'}?`);
     if (!confirm) return;
 
@@ -439,7 +464,7 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
 
       this.adminService.loadReservations();
     } catch (error) {
-      alert('❌ Error al cancelar.');
+      alert('❌ ' + (error instanceof Error && error.message ? error.message : 'Error al cancelar.'));
     }
   }
 

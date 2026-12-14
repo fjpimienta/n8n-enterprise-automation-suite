@@ -16,17 +16,23 @@
         <div class="row g-2 mb-3">
             <div class="col-12 col-xl-6">
                 <label class="form-label required mb-1 small">Entrada</label>
-                <input type="date" class="form-control form-control-sm" [(ngModel)]="dates.start" [min]="minDate"
-                    (change)="availableRooms = []; selectedRoomForRes = null"
+                <input type="date" class="form-control form-control-sm" [ngModel]="dates.start" [min]="minDate"
+                    (ngModelChange)="setStart($event)"
                     [disabled]="reservationToEdit()?.status === 'checked_in'">
             </div>
             <div class="col-12 col-xl-6">
                 <label class="form-label required mb-1 small">Salida</label>
                 <input type="date" class="form-control form-control-sm" [(ngModel)]="dates.end"
-                    [min]="dates.start || minDate">
+                    [min]="dates.start || minDate" [class.is-invalid]="!!dateError" (change)="errorMessage.set('')">
+                <div class="form-hint small text-muted mt-1">{{ checkoutHint }}</div>
             </div>
+            @if (dateError || modifyError || errorMessage()) {
+            <div class="col-12">
+                <div class="alert alert-danger py-2 mb-0" role="alert">{{ dateError || modifyError || errorMessage() }}</div>
+            </div>
+            }
             <div class="col-12 mt-2">
-                <button class="btn btn-primary btn-sm w-100 py-2 shadow-sm" [disabled]="isSearching()"
+                <button class="btn btn-primary btn-sm w-100 py-2 shadow-sm" [disabled]="isSearching() || !!dateError"
                     (click)="searchRooms()">
                     @if(isSearching()) { <span class="spinner-border spinner-border-sm me-2"></span> Buscando... }
                     @else { <i class="ti ti-search me-1"></i> Buscar Disponibilidad }
@@ -134,7 +140,7 @@
             <div class="mb-2">
                 @if (reservationToEdit()) {
                 <button class="btn btn-primary w-100 shadow-sm d-flex flex-column align-items-center py-2"
-                    [disabled]="isSaving() || !guest.name" (click)="confirmReservation('confirmed')">
+                    [disabled]="isSaving() || !guest.name || !canSubmitDates" (click)="confirmReservation('confirmed')">
                     @if(isSaving()) {
                     <span class="spinner-border spinner-border-sm mb-1"></span>
                     <span class="small">Guardando...</span>
@@ -148,7 +154,7 @@
                     <div class="col-6">
                         <button
                             class="btn btn-outline-warning w-100 shadow-sm d-flex flex-column align-items-center py-2 h-100"
-                            [disabled]="isSaving() || !guest.name" (click)="confirmReservation('pending')"
+                            [disabled]="isSaving() || !guest.name || !canSubmitDates" (click)="confirmReservation('pending')"
                             title="Bloqueo temporal en el calendario">
                             @if(isSaving()) {
                             <span class="spinner-border spinner-border-sm mb-1"></span>
@@ -162,7 +168,7 @@
                     </div>
                     <div class="col-6">
                         <button class="btn btn-success w-100 shadow-sm d-flex flex-column align-items-center py-2 h-100"
-                            [disabled]="isSaving() || !guest.name" (click)="confirmReservation('confirmed')"
+                            [disabled]="isSaving() || !guest.name || !canSubmitDates" (click)="confirmReservation('confirmed')"
                             title="Reserva oficial pagada">
                             @if(isSaving()) {
                             <span class="spinner-border spinner-border-sm mb-1"></span>

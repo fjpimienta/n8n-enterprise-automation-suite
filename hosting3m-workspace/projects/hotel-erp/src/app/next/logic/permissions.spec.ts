@@ -32,6 +32,10 @@ describe('permissions table', () => {
   it('only ADMIN may leave a guest with a pending balance', () => {
     expect(['ADMIN', 'EDITOR', 'CUSTOMER', null].map(r => can(r, 'leaveWithDebt'))).toEqual([true, false, false, false]);
   });
+  it('ADMIN and EDITOR edit reservations; only ADMIN edits past ones', () => {
+    expect(['ADMIN', 'EDITOR', 'CUSTOMER', null].map(r => can(r, 'editReservation'))).toEqual([true, true, false, false]);
+    expect(['ADMIN', 'EDITOR', 'CUSTOMER', null].map(r => can(r, 'editPastReservation'))).toEqual([true, false, false, false]);
+  });
   it('only ADMIN may see repair cost', () => {
     expect(['ADMIN', 'EDITOR', 'CUSTOMER', null].map(r => can(r, 'viewRepairCost'))).toEqual([true, false, false, false]);
   });

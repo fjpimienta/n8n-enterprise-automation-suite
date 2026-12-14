@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { lastValueFrom } from 'rxjs';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
@@ -7,9 +7,17 @@ import { ReportService } from '@features/finance/services/report.service';
 import { PaymentLedgerService } from '@features/finance/services/payment-ledger.service';
 import { environment } from '@env/environment';
 import { Room, RoomGroup } from '@core/models/hotel.types';
-import { TenantService } from 'core-auth';
+import { AuthService, TenantService } from 'core-auth';
 import { hasTenant, validatePayment } from '../logic/payment-form';
 import { inTenant } from '../logic/tenant-rows';
+import { fetchAllPages } from '../../admin/logic/paged-fetch';
+import { StayRow, findConflicts } from '../logic/overlap';
+import { canModifyReservation, validateReservationDates } from '../logic/reservation-rules';
+import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
+import { validateMove } from '../logic/move-rules';
+import { can } from '../../../next/logic/permissions';
+import { PeriodCloseService } from '../../period-close/services/period-close.service';
+import { currentClosedThrough } from '../../period-close/logic/period-close';
 import { pickActiveStay, pickReleasableStay } from '../logic/active-booking';
 import { bookingBalance } from '../../../next/logic/balance-due';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
@@ -32,6 +40,9 @@ export class BookingService {
   private readonly checkoutsInFlight = new Set<string>();
   private http = inject(HttpClient);
   private tenantService = inject(TenantService);
+  /** Optional so the service still builds where no session exists; without a user every role check fails closed. */
+  private auth = inject(AuthService, { optional: true });
+  private injector = inject(Injector);
   private apiUrl_crud = environment.apiUrl_crud;
   public adminService = inject(AdminService);
   public reportService = inject(ReportService);
@@ -382,7 +393,7 @@ export class BookingService {
       // --- ESCENARIO B: WALK-IN ---
       else {
         // 🚨 PREVENCIÓN DE OVERLAPPING: Validar que el walk-in no choque con reservas futuras confirmadas
-        const isFree = await this.isRoomFree(room.id, arrivalAt, formData.check_out);
+        const isFree = await this.isRoomFree(room.id, arrivalAt, formData.check_out, { total: totalAmount });
         if (!isFree) {
           throw new Error(`La habitación ya tiene una reserva confirmada que choca con la fecha de salida seleccionada (${formData.check_out}). Por favor acorte la estancia o asigne otra habitación.`);
         }
@@ -574,6 +585,10 @@ export class BookingService {
     this.loadRooms();
   }
 
+  /**
+   * Rooms of `allRooms` free between two dates, by the shared overlap rule (`overlap.ts`). Reads every booking of the
+   * active company page by page (the gateway caps one answer) and ignores rows of another company.
+   */
   public async checkAvailability(
     checkIn: string,
     checkOut: string,
@@ -583,39 +598,11 @@ export class BookingService {
     this.reportService.loadingReports.set(true);
 
     try {
-      const payload = {
-        operation: 'getall',
-        table_name: 'hotel_bookings'
-      };
-
-      const res: any = await lastValueFrom(
-        this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/hotel_bookings`, payload, {
-          headers: this.adminService.getAuthHeaders()
-        })
-      );
-
-      const bookings = res.data || [];
-      const start = new Date(checkIn).setHours(0, 0, 0, 0);
-      const end = new Date(checkOut).setHours(0, 0, 0, 0);
-
-      const occupiedRoomIds = bookings
-        .filter((b: any) => {
-          if (excludeId && Number(b.id) === Number(excludeId)) {
-            return false;
-          }
-
-          // 🚀 FIX: Ignorar reservas canceladas o que ya hicieron check_out. 
-          // Esto significa que 'checked_in', 'pending' y 'confirmed' SÍ bloquearán la disponibilidad.
-          if (b.status === 'cancelled' || b.status === 'checked_out') return false;
-
-          const bStart = new Date(b.check_in).setHours(0, 0, 0, 0);
-          const bEnd = new Date(b.check_out).setHours(0, 0, 0, 0);
-          return (start < bEnd && end > bStart);
-        })
-        .map((b: any) => b.room_id);
-
-      return allRooms.filter(room => !occupiedRoomIds.includes(room.id));
-
+      const dates = validateReservationDates(checkIn, checkOut);
+      if (!dates.ok) return [];
+      const bookings = await this.fetchBookings({});
+      const candidate = { check_in: checkIn, check_out: checkOut };
+      return allRooms.filter(room => findConflicts({ ...candidate, room_id: room.id }, bookings, { ignoreId: excludeId }).length === 0);
     } finally {
       this.reportService.loadingReports.set(false);
     }
@@ -626,7 +613,11 @@ export class BookingService {
     let guestIdToUse: number | null = null;
 
     try {
-      const isFree = await this.isRoomFree(roomId, formData.check_in, formData.check_out);
+      if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      const dates = validateReservationDates(formData.check_in, formData.check_out);
+      if (!dates.ok) throw new Error(dates.error);
+
+      const isFree = await this.isRoomFree(roomId, formData.check_in, formData.check_out, { total: formData.total_amount });
 
       if (!isFree) {
         alert('⚠️ ¡ALERTA! La habitación ya fue ocupada o reservada mientras confirmabas.\n\nEl sistema evitó crear un duplicado.');
@@ -709,9 +700,34 @@ export class BookingService {
     }
   }
 
+  /**
+   * Edits, moves or extends a reservation. Before writing it re-reads the booking (company check), checks the role
+   * (non-ADMIN cannot touch a reservation whose check-out is before today, nor move it into the past), that the
+   * check-out is after the check-in and that the room is free for the new dates (the reservation itself and cancelled
+   * or closed stays do not count). Nothing is written when a check fails.
+   */
   public async updateReservation(formData: any): Promise<void> {
     this.isProcessing.set(true);
     try {
+      if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      const current = await this.fetchBooking(formData.id);
+
+      const allowed = canModifyReservation(this.auth?.currentUser()?.role, current.check_out, undefined, formData.check_out);
+      if (!allowed.ok) throw new Error(allowed.error);
+
+      const dates = validateReservationDates(formData.check_in, formData.check_out);
+      if (!dates.ok) throw new Error(dates.error);
+
+      const roomId = Number(formData.room_id ?? current.room_id);
+      const occupies = !['cancelled', 'checked_out'].includes(String(current.status ?? '').toLowerCase().trim());
+      if (occupies) {
+        const conflicts = await this.findRoomConflicts(roomId, formData.check_in, formData.check_out, { excludeId: formData.id, total: formData.total_amount });
+        if (conflicts.length) {
+          const c = conflicts[0];
+          throw new Error(`La habitación ya tiene la reserva #${c.id} del ${bookingDay(c.check_in)} al ${bookingDay(c.check_out)}, que choca con estas fechas.`);
+        }
+      }
+
       // 🧠 LÓGICA DE EVOLUCIÓN FINANCIERA PARA EXTENSIONES
       const currentPaid = Number(formData.amount_paid) || 0;
       const newTotal = Number(formData.total_amount) || 0;
@@ -745,6 +761,61 @@ export class BookingService {
       if (res?.error) throw new Error(res.message || 'Fallo DB: Update Reserva');
     } catch (error) {
       console.error("Error al actualizar reserva:", error);
+      throw error;
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
+  /**
+   * Moves a pending or confirmed reservation to another room and/or date. It re-reads the booking (company check),
+   * re-runs the move rules on the fresh row (status, role and past-date gate, valid dates, closed periods) and the shared
+   * overlap rule against the target room, and then writes ONLY room_id, check_in and check_out: amounts, payment status
+   * and notes are never touched. For an ADMIN the service itself reads the last closed day (`PeriodCloseService`); if it
+   * cannot be read the move is refused. Nothing is written when a check fails.
+   */
+  /** Last closed day (ADMIN only). `undefined` when it could not be read: the move rules then refuse (fail-closed). */
+  private async readClosedThrough(): Promise<string | null | undefined> {
+    try {
+      const r = await this.injector.get(PeriodCloseService).load();
+      return r.status === 'ok' ? currentClosedThrough(r.entries) : undefined;
+    } catch { return undefined; }
+  }
+
+  public async moveReservation(
+    bookingId: number | string,
+    target: { room_id: number; check_in: string; check_out: string }
+  ): Promise<void> {
+    this.isProcessing.set(true);
+    try {
+      if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      const current = await this.fetchBooking(bookingId);
+
+      const role = this.auth?.currentUser()?.role;
+      const error = validateMove({
+        booking: current, role, today: todayInMexico(),
+        newRoomId: Number(target.room_id), newCheckIn: target.check_in, newCheckOut: target.check_out,
+        closedThrough: can(role, 'editPastReservation') ? await this.readClosedThrough() : null
+      });
+      if (error) throw new Error(error);
+
+      const conflicts = await this.findRoomConflicts(Number(target.room_id), target.check_in, target.check_out, { excludeId: bookingId, total: current.total_amount });
+      if (conflicts.length) {
+        const c = conflicts[0];
+        throw new Error(`La habitación ya tiene la reserva #${c.id} del ${bookingDay(c.check_in)} al ${bookingDay(c.check_out)}, que choca con estas fechas.`);
+      }
+
+      const res: any = await lastValueFrom(
+        this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
+          operation: 'update',
+          id: bookingId, // PK at the root of the payload
+          fields: { room_id: Number(target.room_id), check_in: target.check_in, check_out: target.check_out }
+        }, { headers: this.adminService.getAuthHeaders() })
+      );
+      // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
+      if (res?.error) throw new Error(res.message || 'Fallo DB: Mover Reserva');
+    } catch (error) {
+      console.error('Error al mover reserva:', error);
       throw error;
     } finally {
       this.isProcessing.set(false);
@@ -892,38 +963,45 @@ export class BookingService {
     }
   }
 
-  private async isRoomFree(roomId: number, checkIn: string, checkOut: string): Promise<boolean> {
-    const payload = {
-      operation: 'getall',
-      table_name: 'hotel_bookings',
-      fields: { room_id: roomId }
-    };
-
-    const res: any = await lastValueFrom(
-      this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/hotel_bookings`, payload, {
-        headers: this.adminService.getAuthHeaders()
-      })
-    );
-
-    const bookings = res.data || [];
-    const newStart = new Date(checkIn).setHours(0, 0, 0, 0);
-    const newEnd = new Date(checkOut).setHours(0, 0, 0, 0);
-
-    const hasConflict = bookings.some((b: any) => {
-      if (b.status === 'cancelled' || b.status === 'checked_out') return false;
-
-      const bStart = new Date(b.check_in).setHours(0, 0, 0, 0);
-      const bEnd = new Date(b.check_out).setHours(0, 0, 0, 0);
-
-      return (newStart < bEnd && newEnd > bStart);
-    });
-
-    return !hasConflict;
+  /** Bookings of the active company (one page after another, stable order by id); rows of another company are dropped. */
+  private async fetchBookings(filters: Record<string, unknown>): Promise<any[]> {
+    const tenant = this.tenantService.activeTenantId();
+    if (!hasTenant(tenant)) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+    const { rows } = await fetchAllPages<any>(async (offset, limit) => {
+      const res: any = await lastValueFrom(
+        this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/hotel_bookings`, {
+          operation: 'getall', table_name: 'hotel_bookings', filters: { ...filters, id_company: tenant }, limit, offset, sort_by: 'id'
+        }, { headers: this.adminService.getAuthHeaders() })
+      );
+      if (res?.error === true) throw new Error(res.message || 'Fallo DB: Leer Reservas');
+      return Array.isArray(res?.data) ? res.data : [];
+    }, { accept: r => Number(r?.id) > 0 && inTenant(r, tenant) });
+    return rows;
   }
 
+  /** Bookings of `roomId` that collide with the given stay (shared overlap rule; `excludeId` is the one being edited). */
+  public async findRoomConflicts(roomId: number, checkIn: string, checkOut: string, options: { excludeId?: unknown; total?: unknown } = {}): Promise<any[]> {
+    const bookings = await this.fetchBookings({ room_id: roomId });
+    const candidate: StayRow = { room_id: roomId, check_in: checkIn, check_out: checkOut, total_amount: options.total };
+    return findConflicts(candidate, bookings, { ignoreId: options.excludeId });
+  }
+
+  private async isRoomFree(roomId: number, checkIn: string, checkOut: string, options: { excludeId?: unknown; total?: unknown } = {}): Promise<boolean> {
+    return (await this.findRoomConflicts(roomId, checkIn, checkOut, options)).length === 0;
+  }
+
+  /**
+   * Cancels a reservation. Re-reads it first (company check) and applies the same role gate as edit/move/extend:
+   * a non-ADMIN cannot cancel a reservation whose check-out is before today. Nothing is written when the check fails.
+   */
   public async cancelReservation(bookingId: number): Promise<void> {
     this.isProcessing.set(true);
     try {
+      if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      const current = await this.fetchBooking(bookingId);
+      const allowed = canModifyReservation(this.auth?.currentUser()?.role, current.check_out);
+      if (!allowed.ok) throw new Error(allowed.error);
+
       const res: any = await lastValueFrom(
         this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
           operation: 'update',

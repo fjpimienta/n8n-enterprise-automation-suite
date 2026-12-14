@@ -10,14 +10,17 @@
  *
  * `leaveWithDebt` (owner decision 2026-12-14): only ADMIN may let a guest check out with a pending balance; everyone else must collect it.
  *
+ * `editReservation` / `editPastReservation` (owner decision 2026-12-14): ADMIN and EDITOR edit, move or extend reservations;
+ * only ADMIN may touch one whose check-out is before today.
+ *
  * Owner decisions (2026-11-28): only ADMIN resolves a fault and sees repair cost; ADMIN and EDITOR mark a room clean.
  */
-export type NextAction = 'resolveTicket' | 'finishCleaning' | 'viewRepairCost' | 'addExtraCharge' | 'leaveWithDebt';
+export type NextAction = 'resolveTicket' | 'finishCleaning' | 'viewRepairCost' | 'addExtraCharge' | 'leaveWithDebt' | 'editReservation' | 'editPastReservation';
 
 /** Role (upper-case) to the actions it may perform. A role that is not listed may do nothing. */
 export const ROLE_ACTIONS: ReadonlyMap<string, ReadonlySet<NextAction>> = new Map<string, ReadonlySet<NextAction>>([
-  ['ADMIN', new Set<NextAction>(['resolveTicket', 'finishCleaning', 'viewRepairCost', 'addExtraCharge', 'leaveWithDebt'])],
-  ['EDITOR', new Set<NextAction>(['finishCleaning', 'addExtraCharge'])]
+  ['ADMIN', new Set<NextAction>(['resolveTicket', 'finishCleaning', 'viewRepairCost', 'addExtraCharge', 'leaveWithDebt', 'editReservation', 'editPastReservation'])],
+  ['EDITOR', new Set<NextAction>(['finishCleaning', 'addExtraCharge', 'editReservation'])]
 ]);
 
 /** Trimmed, upper-cased role; `''` for anything that is not text. */
