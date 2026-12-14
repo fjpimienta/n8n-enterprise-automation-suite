@@ -32,6 +32,8 @@ import { balanceByRoom, receivableHint, withBalances } from '../logic/balance-du
 import { DEFAULT_FILTER, loadFilter, saveFilter } from '../logic/filter-memory';
 import { RoomAction, quickAction } from '../logic/room-actions';
 import { can, DENIED_CLEANING_TEXT } from '../logic/permissions';
+import { onlyTenant } from '@features/booking/logic/tenant-rows';
+import { checkoutTimeLabel } from '@features/booking/logic/stay-account';
 import { departuresTomorrow, roomGuests, todayAgenda, validReservations } from '../logic/today';
 
 /**
@@ -70,8 +72,12 @@ export class HomeNextComponent extends DashboardComponent {
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
   private filterRestored = false;
 
-  private readonly reservationRows = computed(() => validReservations(this.adminService.reservations()));
-  readonly roomViews = computed(() => withBalances(toRoomViews(this.bookingService.roomsWithStatus()), balanceByRoom(this.reservationRows())));
+  /** Fail-closed: rows that do not carry the active company are never shown (the gateway already scopes by the token). */
+  private readonly reservationRows = computed(() => onlyTenant(validReservations(this.adminService.reservations()), this.tenantService.activeTenantId()));
+  /** Debts of guests who left owing money (ADMIN-authorised check-out) stay in "Por cobrar" until they are paid. */
+  readonly roomViews = computed(() => withBalances(
+    toRoomViews(onlyTenant(this.bookingService.roomsWithStatus(), this.tenantService.activeTenantId())),
+    balanceByRoom(this.reservationRows(), { includeDeparted: true })));
   readonly kpis = computed(() => computeKpis({ rooms: this.roomViews(), reservationsKnown: this.reservationRows().length > 0 }));
 
   readonly availableValue = computed(() => kpiText(this.kpis().availableRooms));
@@ -114,6 +120,19 @@ export class HomeNextComponent extends DashboardComponent {
 
   private readonly guests = computed(() => roomGuests(this.roomViews(), this.reservationRows(), this.dates.todayStr));
   guestOf(roomId: number): string { return this.guests().get(roomId) ?? ''; }
+
+  /** Check-out time of each occupied room: the real time when stored, otherwise the "12:00" convention. */
+  private readonly departureTimes = computed(() => {
+    const out = new Map<number, string>();
+    for (const r of this.reservationRows()) {
+      const row = r as { room_id?: unknown; status?: unknown; check_out?: unknown };
+      if (String(row.status ?? '').toLowerCase().trim() !== 'checked_in') continue;
+      const id = Number(row.room_id);
+      if (id > 0 && !out.has(id)) out.set(id, checkoutTimeLabel(row.check_out));
+    }
+    return out;
+  });
+  departureOf(roomId: number): string { return this.departureTimes().get(roomId) ?? ''; }
   actionOf(room: RoomView): RoomAction | null { return quickAction(room, this.nextAuth.currentUser()?.role); }
 
   /** `null` while reservations are unknown, so the panel says "Sin datos" instead of an empty day. */

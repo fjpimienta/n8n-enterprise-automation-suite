@@ -23,6 +23,21 @@ describe('bookingBalance', () => {
   });
 });
 
+describe('balanceByRoom with departed debts', () => {
+  it('ignores checked_out stays by default (unchanged)', () => {
+    expect(balanceByRoom([{ room_id: 3, status: 'checked_out', total_amount: '800', amount_paid: '0' }]).size).toBe(0);
+  });
+  it('counts debts of guests who left owing money when asked', () => {
+    const m = balanceByRoom([
+      { room_id: 3, status: 'checked_out', total_amount: '800', amount_paid: '300' },
+      { room_id: 3, status: 'checked_in', total_amount: '500', amount_paid: '0' },
+      { room_id: 4, status: 'checked_out', total_amount: '800', amount_paid: '800' }
+    ], { includeDeparted: true });
+    expect(m.get(3)).toBe(1000);
+    expect(m.has(4)).toBe(false);
+  });
+});
+
 describe('balanceByRoom', () => {
   it('counts only checked_in stays with a debt', () => {
     const m = balanceByRoom([

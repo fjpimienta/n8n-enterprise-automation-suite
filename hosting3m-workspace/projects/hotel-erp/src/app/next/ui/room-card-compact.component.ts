@@ -62,6 +62,8 @@ export class RoomCardCompactComponent {
   readonly guest = input<string>('');
   /** Direct action allowed for this room and role (see `quickAction`), or null. */
   readonly action = input<RoomAction | null>(null);
+  /** Check-out time of an occupied room ("HH:mm"), or '' when unknown. */
+  readonly departureTime = input<string>('');
 
   protected readonly due = computed(() => formatMoney(this.room().balanceDue ?? 0));
   protected readonly kind = computed(() => chipKind(this.room()));
@@ -72,7 +74,9 @@ export class RoomCardCompactComponent {
     if (!r.displayDate) return '';
     const day = formatDayMonth(r.displayDate);
     if (day === '—') return '';
-    return r.status === 'occupied' ? (r.isCheckoutDate ? 'Sale hoy' : `Sale ${day}`) : `Próxima reserva ${day}`;
+    if (r.status !== 'occupied') return `Próxima reserva ${day}`;
+    const t = this.departureTime();
+    return (r.isCheckoutDate ? 'Sale hoy' : `Sale ${day}`) + (t ? ` ${t}` : '');
   });
   protected readonly actionLabel = computed(() => { const a = this.action(); return a ? ROOM_ACTION_LABEL[a] : ''; });
   /** One short line: guest first, then the date text; empty rooms show only the date text. */

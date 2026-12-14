@@ -34,17 +34,25 @@ export function bookingBalance(total: unknown, paid: unknown): number {
  * Debt per room id, only for rooms whose current `checked_in` stay owes money. When a room has more than one
  * `checked_in` row the first one wins, like `roomsWithStatus` does.
  */
-export function balanceByRoom(reservations: readonly StayLike[]): Map<number, number> {
+export function balanceByRoom(reservations: readonly StayLike[], options: { includeDeparted?: boolean } = {}): Map<number, number> {
   const seen = new Set<number>();
   const out = new Map<number, number>();
   for (const res of reservations) {
     if (!res || typeof res !== 'object') continue;
-    if (typeof res.status !== 'string' || res.status.toLowerCase().trim() !== 'checked_in') continue;
+    const status = typeof res.status === 'string' ? res.status.toLowerCase().trim() : '';
+    if (options.includeDeparted && status === 'checked_out') {
+      // A guest who left owing money (ADMIN-authorised check-out): the debt stays on the room's "Por cobrar" until paid.
+      const roomId = Number(res.room_id);
+      const due = bookingBalance(res.total_amount, res.amount_paid);
+      if (Number.isFinite(roomId) && roomId > 0 && due > 0) out.set(roomId, Math.round(((out.get(roomId) ?? 0) + due) * 100) / 100);
+      continue;
+    }
+    if (status !== 'checked_in') continue;
     const roomId = Number(res.room_id);
     if (!Number.isFinite(roomId) || roomId <= 0 || seen.has(roomId)) continue;
     seen.add(roomId);
     const due = bookingBalance(res.total_amount, res.amount_paid);
-    if (due > 0) out.set(roomId, due);
+    if (due > 0) out.set(roomId, Math.round(((out.get(roomId) ?? 0) + due) * 100) / 100);
   }
   return out;
 }
