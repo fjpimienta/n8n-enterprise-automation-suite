@@ -29,6 +29,7 @@ import { lastValueFrom } from 'rxjs';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { friendlyError } from '@features/finance/logic/gateway-error';
 import { PaymentModalComponent, PaymentSubmit } from '@features/booking/components/payment-modal/payment-modal.component';
+import { can } from '../../../../next/logic/permissions';
 import { hasTenant, methodLabel, pendingBalance, validatePayment } from '@features/booking/logic/payment-form';
 import { ExtraChargeModalComponent } from '@features/booking/components/extra-charge-modal/extra-charge-modal.component';
 import { ExtraChargeValue, canAddExtraCharge, conceptLabel, newBalanceAfter, validateExtraCharge } from '@features/booking/logic/extra-charge';
@@ -235,36 +236,32 @@ export class DashboardComponent {
     }
   }
 
-  /* Inicia el proceso de check-out */
+  /**
+   * Starts the check-out: finds the current stay (`checked_in`) of the selected room and opens the check-out screen,
+   * which shows the final account and handles any pending balance. There is no payment pre-check here any more.
+   * A room still `occupied` whose stay was already closed today (a check-out that failed halfway) reopens the same
+   * screen so the release can be finished.
+   */
   async startCheckoutProcess() {
     const room = this.hotelService.selectedRoom();
     if (!room) return;
 
     try {
-      // Buscamos la reserva activa
-      const booking = await this.bookingService.getActiveBooking(room.id);
-
-      if (booking) {
-        this.activeBooking.set(booking);
-
-        // Validación de negocio: No dejar salir si no pagó
-        if (booking.payment_status !== 'paid') {
-          // Si quieres ser estricto, muestra alerta y no cambies de vista
-          alert(`⚠️ Saldo pendiente: $${booking.total_amount}. Registre el pago antes de salir.`);
-          // Opcional: Podrías retornar aquí si quieres bloquear el flujo
-          return;
-        }
-
-        // Si todo ok, cambiamos la vista para mostrar el componente hijo
-        this.viewMode.set('checkout_validation');
+      const booking = (await this.bookingService.getActiveBooking(room.id)) ?? (room.status === 'occupied' ? await this.bookingService.getReleasableStay(room.id) : null);
+      if (!booking) {
+        alert('No se encontró una estancia activa en esta habitación. Actualice el panel e intente de nuevo.');
+        return;
       }
+      this.activeBooking.set(booking);
+      this.viewMode.set('checkout_validation');
     } catch (error) {
       console.error('Error al iniciar checkout:', error);
+      alert('No se pudo cargar la estancia. Intente de nuevo.');
     }
   }
 
+  /** The check-out screen shows its own success state; this runs when the user closes it. */
   onCheckoutSuccess() {
-    alert('✅ Check-out completado exitosamente.');
     this.viewMode.set('details');
     this.hotelService.clearSelection();
     this.refresh(); // Recargamos el grid de habitaciones
@@ -362,6 +359,8 @@ export class DashboardComponent {
 
   /** UI gating by role (the gateway enforces its own roles). */
   get currentRole(): string { return String(this.authService.currentUser()?.role ?? ''); }
+  /** Only ADMIN may let a guest check out owing money (UI gate, like the other `can()` rules). */
+  get canLeaveWithDebt(): boolean { return can(this.currentRole, 'leaveWithDebt'); }
   get canExtraCharge(): boolean { return canAddExtraCharge(this.currentRole); }
 
   openExtraCharge(booking: Booking | any) {

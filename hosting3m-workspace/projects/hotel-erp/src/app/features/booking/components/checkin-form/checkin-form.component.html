@@ -208,6 +208,12 @@
               </div>
             </div>
 
+            <div class="alert mb-3 py-2" [class.alert-success]="summary.balance === 0" [class.alert-warning]="summary.balance > 0" role="status" aria-label="Saldo del check-in">
+              <div class="d-flex justify-content-between"><span>Total</span><strong>{{ money(summary.total) }}</strong></div>
+              <div class="d-flex justify-content-between"><span>Pagado al confirmar</span><strong>{{ money(summary.paidAfter) }}</strong></div>
+              <div class="d-flex justify-content-between"><span>Saldo</span><strong>{{ money(summary.balance) }}</strong></div>
+            </div>
+
             <div class="row mb-3">
               <div class="col-6">
                 <label class="form-check form-switch">
@@ -245,6 +251,7 @@
 
             <button type="submit" class="btn btn-primary ms-auto" [disabled]="checkinForm.invalid || submitting() || !report.canSubmit">
               @if (submitting()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Registrando… }
+              @else if (summary.collectNow > 0) { Check-in y cobrar {{ money(summary.collectNow) }} }
               @else { Confirmar Check-in }
             </button>
           </div>

@@ -1,15 +1,71 @@
 <div class="modal-backdrop fade show"></div>
-<div class="modal modal-blur fade show d-block" tabindex="-1">
-    <div class="modal-dialog modal-sm modal-dialog-centered">
+<div class="modal modal-blur fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-label="Check-out">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content shadow-lg border-0">
+            @if (result(); as r) {
+            <!-- Success state -->
+            <div class="modal-header bg-success-lt">
+                <h5 class="modal-title">✅ Check-out completado</h5>
+            </div>
+            <div class="modal-body" role="status">
+                <p class="mb-2">Hab. <strong>{{ room()?.room_number }}</strong> queda <strong>por limpiar</strong>.</p>
+                @if (r.alreadyOut) {
+                <p class="text-muted mb-2">La salida ya estaba registrada; se terminó de liberar la habitación.</p>
+                }
+                @if (r.collected > 0) {
+                <p class="mb-2">Cobrado ahora: <strong>{{ money(r.collected) }}</strong></p>
+                }
+                @if (r.balanceLeft > 0) {
+                <div class="alert alert-warning mb-0">Saldo pendiente: <strong>{{ money(r.balanceLeft) }}</strong>. Aparece en «Por cobrar».</div>
+                }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary ms-auto" (click)="onDone()">Cerrar</button>
+            </div>
+            } @else {
             <form [formGroup]="checkoutForm" (ngSubmit)="confirmFullCheckout()">
                 <div class="modal-header bg-warning-lt">
-                    <h5 class="modal-title">📋 Revisión de Salida</h5>
-                    <button type="button" class="btn-close" (click)="onCancel()"></button>
+                    <h5 class="modal-title">📋 Salida · Hab. {{ room()?.room_number }}</h5>
+                    <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="submitting()" (click)="onCancel()"></button>
                 </div>
 
                 <div class="modal-body">
-                    <p class="text-muted mb-3">Verifique la devolución de los artículos:</p>
+                    <!-- Final account -->
+                    <div class="card card-sm mb-3" aria-label="Cuenta final">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between"><span class="text-muted">Total de la estancia</span><strong>{{ money(account().total) }}</strong></div>
+                            <div class="d-flex justify-content-between"><span class="text-muted">Pagado</span><strong>{{ money(account().paid) }}</strong></div>
+                            <div class="d-flex justify-content-between border-top mt-2 pt-2">
+                                <span>Saldo</span>
+                                <strong [class.text-danger]="account().balance > 0" [class.text-success]="account().balance === 0">{{ money(account().balance) }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (account().balance > 0) {
+                    <fieldset class="mb-3" [disabled]="submitting()">
+                        <legend class="form-label">Hay un saldo pendiente de {{ money(account().balance) }}</legend>
+                        <label class="form-check mb-1">
+                            <input class="form-check-input" type="radio" name="mode" [checked]="mode() === 'collect'" (change)="setMode('collect')">
+                            <span class="form-check-label">Cobrar ahora ({{ money(account().balance) }})</span>
+                        </label>
+                        @if (mode() === 'collect') {
+                        <select class="form-select form-select-sm mb-2" aria-label="Método de pago" [value]="method()" (change)="setMethod($any($event.target).value)">
+                            @for (m of methods; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+                        </select>
+                        }
+                        @if (canLeaveWithDebt()) {
+                        <label class="form-check mb-1">
+                            <input class="form-check-input" type="radio" name="mode" [checked]="mode() === 'debt'" (change)="setMode('debt')">
+                            <span class="form-check-label">Salir con adeudo (administrador)</span>
+                        </label>
+                        } @else {
+                        <p class="text-muted small mb-0">Solo un administrador puede dejar saldo pendiente.</p>
+                        }
+                    </fieldset>
+                    }
+
+                    <p class="text-muted mb-2">Verifique la devolución de los artículos:</p>
 
                     <label class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" formControlName="tvRemote">
@@ -31,25 +87,25 @@
                         <textarea class="form-control" rows="2" formControlName="notes"
                             placeholder="Todo en orden..."></textarea>
                     </div>
+
+                    @if (error()) {
+                    <div class="alert alert-danger py-2 mb-0" role="alert">{{ error() }}</div>
+                    }
                 </div>
 
                 <div class="modal-footer">
-                    <button class="btn btn-outline-secondary px-4 shadow-sm" (click)="onCancel()">
+                    <button type="button" class="btn btn-outline-secondary px-4 shadow-sm" [disabled]="submitting()" (click)="onCancel()">
                         Cancelar
                     </button>
-                    <button type="submit" class="btn btn-primary ms-auto" [disabled]="checkoutForm.invalid">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-logout me-1"
-                            width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-                            fill="none" stroke-linecap="round" stroke-linejoin="round">
-                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                            <path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" />
-                            <path d="M9 12h12l-3 -3" />
-                            <path d="M18 15l3 -3" />
-                        </svg>
-                        Finalizar Salida
+                    <button type="submit" class="btn btn-primary ms-auto"
+                        [disabled]="checkoutForm.invalid || submitting() || !decision().ok">
+                        @if (submitting()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Procesando… }
+                        @else if (mode() === 'collect' && account().balance > 0) { Cobrar {{ money(account().balance) }} y finalizar salida }
+                        @else { Finalizar Salida }
                     </button>
                 </div>
             </form>
+            }
         </div>
     </div>
 </div>

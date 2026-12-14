@@ -44,7 +44,7 @@
           @if (!isCollapsed(group.key)) {
           <div class="h-rooms" [class.h-rooms--list]="rackLayout() === 'list'">
             @for (room of group.rooms; track room.id) {
-            <app-room-card-compact [room]="room" [layout]="rackLayout()" [guest]="guestOf(room.id)" [action]="actionOf(room)"
+            <app-room-card-compact [room]="room" [layout]="rackLayout()" [guest]="guestOf(room.id)" [departureTime]="room.status === 'occupied' ? departureOf(room.id) : ''" [action]="actionOf(room)"
               (select)="onRackSelect($event)" (report)="onRackReport($event)" (act)="onRackAction($event)" />
             }
           </div>
@@ -64,7 +64,7 @@
     }
 
     @if (viewMode() === 'checkout_validation') {
-    <app-checkout-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()"
+    <app-checkout-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()" [canLeaveWithDebt]="canLeaveWithDebt"
       (saved)="onCheckoutSuccess()" (canceled)="onCheckoutCancel()">
     </app-checkout-form>
     }

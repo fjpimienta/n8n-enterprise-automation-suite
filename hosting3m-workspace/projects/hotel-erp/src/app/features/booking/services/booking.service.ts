@@ -8,11 +8,28 @@ import { PaymentLedgerService } from '@features/finance/services/payment-ledger.
 import { environment } from '@env/environment';
 import { Room, RoomGroup } from '@core/models/hotel.types';
 import { TenantService } from 'core-auth';
-import { hasTenant } from '../logic/payment-form';
+import { hasTenant, validatePayment } from '../logic/payment-form';
+import { inTenant } from '../logic/tenant-rows';
+import { pickActiveStay, pickReleasableStay } from '../logic/active-booking';
+import { bookingBalance } from '../../../next/logic/balance-due';
+import { CollectionMethod } from '../../finance/services/payment-ledger.service';
 import { ExtraChargeValue, appendChargeNote, isChargeable, newTotalAfter, paymentStatusFor } from '../logic/extra-charge';
+
+/** What the check-out did with the money, for the success screen. */
+export interface CheckoutResult { collected: number; balanceLeft: number; alreadyOut: boolean }
+
+export interface CheckoutOptions {
+  /** Collect the whole pending balance now (same screen). */
+  collect?: { method: CollectionMethod };
+  /** Let the guest leave owing the balance. Only honoured when `allowDebt` is true (the caller checked the ADMIN role). */
+  leaveWithDebt?: boolean;
+  allowDebt?: boolean;
+}
 
 @Injectable({ providedIn: 'root' })
 export class BookingService {
+  /** Check-outs being written, by booking id: a second click or a retry while one is running is refused. */
+  private readonly checkoutsInFlight = new Set<string>();
   private http = inject(HttpClient);
   private tenantService = inject(TenantService);
   private apiUrl_crud = environment.apiUrl_crud;
@@ -234,40 +251,33 @@ export class BookingService {
       });
   }
 
+  /**
+   * The current stay (`checked_in`) of a room, or null. It never falls back to another row: a retry could otherwise
+   * act on a future reservation or a past stay. Rows of another company are ignored (fail-closed).
+   */
   public async getActiveBooking(roomId: number): Promise<any> {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const todayStr = `${year}-${month}-${day}`;
-
-    const payload = {
-      operation: 'getall',
-      fields: { room_id: roomId }
-    };
-
+    const tenant = this.tenantService.activeTenantId();
+    if (!hasTenant(tenant)) return null;
     const res = await lastValueFrom(
-      this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/hotel_bookings`, payload, {
+      this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/hotel_bookings`, { operation: 'getall', fields: { room_id: roomId } }, {
         headers: this.adminService.getAuthHeaders()
       })
     );
+    return pickActiveStay(res?.data, tenant);
+  }
 
-    if (res.data && res.data.length > 0) {
-      const currentStay = res.data.find((b: any) =>
-        b.status === 'checked_in' || b.status === 'confirmed' && b.id
-      );
-
-      const actualStay = res.data.find((b: any) => {
-        if (!b.check_in || !b.check_out) return false;
-        const checkIn = b.check_in.split(/[ T]/)[0];
-        const checkOut = b.check_out.split(/[ T]/)[0];
-        return todayStr >= checkIn && todayStr < checkOut;
-      });
-
-      const result = currentStay || actualStay || res.data[0];
-      return (result && result.id) ? result : null;
-    }
-    return null;
+  /** A stay already marked `checked_out` today in a room that is still `occupied` (a check-out that failed halfway). */
+  public async getReleasableStay(roomId: number): Promise<any> {
+    const tenant = this.tenantService.activeTenantId();
+    if (!hasTenant(tenant)) return null;
+    const res = await lastValueFrom(
+      this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/hotel_bookings`, { operation: 'getall', fields: { room_id: roomId } }, {
+        headers: this.adminService.getAuthHeaders()
+      })
+    );
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return pickReleasableStay(res?.data, tenant, today);
   }
 
   /** Busca una reserva activa o una confirmada/pendiente válida para hoy */
@@ -339,12 +349,17 @@ export class BookingService {
       if (existingBookingId) {
         // Cash ledger: record only what is collected NOW (the new amount_paid minus what the
         // booking already had), BEFORE the booking is updated. Same method as the form.
-        const paidBefore = await this.fetchAmountPaid(existingBookingId);
-        const delta = Math.round((amountPaid - paidBefore) * 100) / 100;
+        const current = await this.fetchBooking(existingBookingId);
+        const currentStatus = String(current.status ?? '').toLowerCase().trim();
+        // Retry after a partial failure: the reservation is already checked in, so its payment and update are done.
+        const alreadyIn = currentStatus === 'checked_in';
+        if (!alreadyIn && !['pending', 'confirmed'].includes(currentStatus)) throw new Error(`La reserva no se puede registrar: su estado es «${currentStatus || 'desconocido'}».`);
+        const paidBefore = Number(current.amount_paid) || 0;
+        const delta = alreadyIn ? 0 : Math.round((amountPaid - paidBefore) * 100) / 100;
         const recorded = delta !== 0
           && (await this.paymentLedger.recordPayment({ bookingId: existingBookingId, amount: delta, method: formData.payment_method })) === 'recorded';
         const reverseTransition = () => recorded ? this.reversePayment(existingBookingId, delta, formData.payment_method) : Promise.resolve();
-        await this.withReversal(reverseTransition, async () => {
+        if (!alreadyIn) await this.withReversal(reverseTransition, async () => {
         const resUpd: any = await lastValueFrom(
           this.http.post(`${crudUrl}/hotel_bookings`, {
             operation: 'update',
@@ -445,75 +460,100 @@ export class BookingService {
     }
   }
 
-  public async processCheckout(room: Room, bookingId: any, inventoryReport: string, checks: any): Promise<void> {
+  /**
+   * Check-out in one step: re-reads the booking, optionally collects the whole balance (same payment flow and ledger as
+   * `registerPayment`), marks the booking `checked_out` and leaves the room "Por limpiar" (`dirty`).
+   *
+   * Safe to retry: every step reads the current state first and skips what is already done (a booking already
+   * `checked_out` only finishes the room; a balance already collected is not collected twice). A second call for the
+   * same booking while one is running is refused. Leaving with a balance needs `leaveWithDebt` AND `allowDebt`
+   * (the caller checked the ADMIN role); otherwise nothing is written.
+   */
+  public async processCheckout(room: Room, bookingId: any, inventoryReport: string, checks: any, options: CheckoutOptions = {}): Promise<CheckoutResult> {
     const crudUrl = this.apiUrl_crud;
+    if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
 
-    // 🛠️ 1. SANITIZACIÓN DE ID: Por si el frontend envía el objeto completo por error
-    const validId = typeof bookingId === 'object' ? bookingId.id : bookingId;
+    // Sanitise the id: the caller may send the whole object by mistake.
+    const validId = typeof bookingId === 'object' ? bookingId?.id : bookingId;
+    if (!validId) throw new Error('No se detectó un ID de reserva válido para hacer el Check-out.');
 
-    if (!validId) {
-      throw new Error("❌ No se detectó un ID de reserva válido para hacer el Check-out.");
-    }
-
-    // 🛠️ 2. SANITIZACIÓN DE INVENTARIO: Evitar valores undefined que rompan el JSON de n8n
-    const safeChecks = checks || { tvRemote: true, acRemote: true, keys: true };
-
-    // 3. ACTUALIZAR LA RESERVA A CHECKED_OUT
-    const resOut: any = await lastValueFrom(
-      this.http.post(`${crudUrl}/hotel_bookings`, {
-        operation: 'update',
-        id: validId,
-        fields: {
-          status: 'checked_out',
-          check_out: new Date().toISOString(),
-          notes: inventoryReport || '',
-          inventory_tv_ok: safeChecks.tvRemote,
-          inventory_ac_ok: safeChecks.acRemote,
-          inventory_keys_ok: safeChecks.keys
-        }
-      }, { headers: this.adminService.getAuthHeaders() })
-    );
-
-    // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS (Detiene todo si PostgreSQL falla)
-    if (resOut?.error) {
-      throw new Error(`Fallo DB al cerrar reserva: ${resOut.message}`);
-    }
-
-    // 4. RADAR DE TICKETS DE MANTENIMIENTO
-    let hasPendingTickets = false;
+    const key = String(validId);
+    if (this.checkoutsInFlight.has(key)) throw new Error('El check-out de esta reserva ya se está procesando.');
+    this.checkoutsInFlight.add(key);
     try {
-      const ticketsRes: any = await lastValueFrom(
-        this.http.post(`${crudUrl}/hotel_maintenance_tickets`, {
-          operation: 'getall',
-          filters: { room_id: room.id, status: 'PENDING' }
+      const safeChecks = checks || { tvRemote: true, acRemote: true, keys: true };
+
+      // 1. Current state of the booking (never trust the screen's copy).
+      const row = await this.fetchBooking(validId);
+      if (Number(row.room_id) !== Number(room.id)) throw new Error('La reserva no corresponde a esta habitación.');
+      const status = String(row.status ?? '').toLowerCase().trim();
+      const alreadyOut = status === 'checked_out';
+      if (!alreadyOut && status !== 'checked_in') throw new Error(`La reserva no está en estancia (estado: «${status || 'desconocido'}»).`);
+
+      // 2. Money: collect the balance now, or leave it pending (ADMIN only), or refuse.
+      let collected = 0;
+      let balance = bookingBalance(row.total_amount, row.amount_paid);
+      if (!alreadyOut && balance > 0) {
+        if (options.collect) {
+          const check = validatePayment({ amount: balance, balance, method: options.collect.method, tenantId: this.tenantService.activeTenantId() });
+          if (!check.ok) throw new Error(check.error);
+          await this.registerPayment(row, check.value.amount, false, check.value.method);
+          collected = check.value.amount;
+          balance = 0;
+        } else if (!(options.leaveWithDebt && options.allowDebt)) {
+          throw new Error(`Hay un saldo pendiente de $${balance.toFixed(2)}: cóbrelo o, si es administrador, autorice la salida con adeudo.`);
+        }
+      }
+
+      // 3. Booking -> checked_out (skipped when a previous attempt already did it).
+      if (!alreadyOut) {
+        const resOut: any = await lastValueFrom(
+          this.http.post(`${crudUrl}/hotel_bookings`, {
+            operation: 'update',
+            id: validId,
+            fields: {
+              status: 'checked_out',
+              check_out: new Date().toISOString(),
+              notes: inventoryReport || '',
+              inventory_tv_ok: safeChecks.tvRemote,
+              inventory_ac_ok: safeChecks.acRemote,
+              inventory_keys_ok: safeChecks.keys
+            }
+          }, { headers: this.adminService.getAuthHeaders() })
+        );
+        // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS (Detiene todo si PostgreSQL falla)
+        if (resOut?.error) throw new Error(`Fallo DB al cerrar reserva: ${resOut.message}`);
+      }
+
+      // 4. Maintenance radar, then the room: "Por limpiar" (dirty), or maintenance when a fault is pending.
+      let hasPendingTickets = false;
+      try {
+        const ticketsRes: any = await lastValueFrom(
+          this.http.post(`${crudUrl}/hotel_maintenance_tickets`, {
+            operation: 'getall',
+            filters: { room_id: room.id, status: 'PENDING' }
+          }, { headers: this.adminService.getAuthHeaders() })
+        );
+        const pendingTickets = Array.isArray(ticketsRes?.data) ? ticketsRes.data : (Array.isArray(ticketsRes) ? ticketsRes : []);
+        hasPendingTickets = pendingTickets.some((t: any) => Number(t.room_id) === Number(room.id) && t.status === 'PENDING');
+      } catch (error) {
+        console.warn('Advertencia: No se pudo verificar el estado de mantenimiento.', error);
+      }
+
+      const resRoom: any = await lastValueFrom(
+        this.http.post(`${crudUrl}/hotel_rooms`, {
+          operation: 'update',
+          id: room.id,
+          fields: { status: hasPendingTickets ? 'maintenance' : 'available', cleaning_status: 'dirty' }
         }, { headers: this.adminService.getAuthHeaders() })
       );
+      if (resRoom?.error) throw new Error(`Fallo DB al actualizar habitación: ${resRoom.message}`);
 
-      const pendingTickets = Array.isArray(ticketsRes?.data) ? ticketsRes.data : (Array.isArray(ticketsRes) ? ticketsRes : []);
-      hasPendingTickets = pendingTickets.some((t: any) => Number(t.room_id) === Number(room.id) && t.status === 'PENDING');
-    } catch (error) {
-      console.warn('Advertencia: No se pudo verificar el estado de mantenimiento.', error);
+      this.loadRooms();
+      return { collected, balanceLeft: balance, alreadyOut };
+    } finally {
+      this.checkoutsInFlight.delete(key);
     }
-
-    // 5. ACTUALIZAR EL ESTADO DE LA HABITACIÓN
-    const nextStatus = hasPendingTickets ? 'maintenance' : 'available';
-
-    const resRoom: any = await lastValueFrom(
-      this.http.post(`${crudUrl}/hotel_rooms`, {
-        operation: 'update',
-        id: room.id,
-        fields: {
-          status: nextStatus,
-          cleaning_status: 'dirty' // Siempre queda sucia
-        }
-      }, { headers: this.adminService.getAuthHeaders() })
-    );
-
-    if (resRoom?.error) {
-      throw new Error(`Fallo DB al actualizar habitación: ${resRoom.message}`);
-    }
-
-    this.loadRooms();
   }
 
   public async updateCleaningStatus(roomId: number, status: 'dirty' | 'clean' | 'inspected'): Promise<void> {
@@ -803,14 +843,17 @@ export class BookingService {
     }
   }
 
-  /** amount_paid the booking has right now (0 when it cannot be read: the full amount then counts as new). */
-  private async fetchAmountPaid(bookingId: number): Promise<number> {
+  /** Current row of a booking. Refuses an empty answer, another booking and a row of another company (fail-closed). */
+  private async fetchBooking(bookingId: number | string): Promise<any> {
     const res: any = await lastValueFrom(
       this.http.post(`${this.apiUrl_crud}/hotel_bookings`, { operation: 'getone', id: bookingId }, { headers: this.adminService.getAuthHeaders() })
     );
     if (res?.error) throw new Error(res.message || 'Fallo DB: Leer Reserva');
     const row = Array.isArray(res?.data) ? res.data[0] : res?.data;
-    return Number(row?.amount_paid) || 0;
+    // Empty collections arrive as [{}]: no id means no booking.
+    if (!row || row.id === undefined || String(row.id) !== String(bookingId)) throw new Error('No se encontró la reserva.');
+    if (!inTenant(row, this.tenantService.activeTenantId())) throw new Error('La reserva no pertenece a la empresa activa.');
+    return row;
   }
 
   /**
