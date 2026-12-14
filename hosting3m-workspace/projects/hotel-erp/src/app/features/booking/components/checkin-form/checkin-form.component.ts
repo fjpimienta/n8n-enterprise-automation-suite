@@ -212,9 +212,11 @@ export class CheckinFormComponent implements OnInit {
     const f = this.checkinForm.getRawValue();
     const type = f.initial_payment_type;
     const paidAfter = type === 'full' ? f.total_amount : type === 'pending' ? 0 : f.amount_paid;
-    return checkinSummary(f.total_amount, paidAfter, this.activeRes?.amount_paid);
+    return checkinSummary(f.total_amount, paidAfter, this.activeRes?.amount_paid, this.alreadyPaid);
   }
 
+  /** The reservation is already marked paid: nothing is collected at check-in (legacy rows may have amount_paid < total). */
+  get alreadyPaid(): boolean { return !!this.activeRes && String(this.activeRes.payment_status ?? '').toLowerCase().trim() === 'paid'; }
   get isHourly(): boolean { return this.stayMode === 'hourly'; }
   /** The mode switch only exists for walk-ins: a reservation keeps its own nights. */
   get canChooseMode(): boolean { return !this.activeRes; }
@@ -332,7 +334,7 @@ export class CheckinFormComponent implements OnInit {
     const paid = res.amount_paid || 0;
     let paymentType = 'pending';
 
-    if (paid >= total && total > 0) paymentType = 'full';
+    if ((paid >= total && total > 0) || String(res.payment_status ?? '').toLowerCase().trim() === 'paid') paymentType = 'full';
     else if (paid > 0) paymentType = 'partial';
 
     this.checkinForm.patchValue({
@@ -407,7 +409,8 @@ export class CheckinFormComponent implements OnInit {
         stay_mode: this.stayMode,
         arrival_at: stay.check_in,
         check_out: stay.check_out,
-        amount_paid: finalVal.initial_payment_type === 'full' ? finalVal.total_amount :
+        amount_paid: this.alreadyPaid ? (Number(this.activeRes.amount_paid) || 0)
+          : finalVal.initial_payment_type === 'full' ? finalVal.total_amount :
           finalVal.initial_payment_type === 'pending' ? 0 : finalVal.amount_paid,
         payment_method: finalVal.initial_payment_type === 'pending' ? null : finalVal.payment_method,
         guest_id: this.activeRes?.guest_id || null,
