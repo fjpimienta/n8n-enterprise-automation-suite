@@ -5,6 +5,8 @@ import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { Company, Guest, Room, User } from '@core/models/hotel.types';
 import { environment } from '@env/environment';
 import { TenantService } from 'core-auth';
+import { hasActiveTenant, inTenant } from '@features/booking/logic/tenant-rows';
+import { MAX_PAGES, PAGE_LIMIT, fetchAllPages } from '../logic/paged-fetch';
 
 @Injectable({
   providedIn: 'root',
@@ -68,47 +70,57 @@ export class AdminService {
   }
 
   /* Reservations */
-  public loadReservations() {
+  /**
+   * Loads EVERY reservation of the active company, page by page (limit 2000, offset, stable sort by id), because the
+   * gateway answers at most one page and would silently drop the oldest-created rows. Rows that are not real
+   * (the `[{}]` empty marker) or that do not carry the active company are dropped (fail-closed). The list is replaced
+   * only when all pages were read: a failed page keeps the previous list and warns.
+   */
+  public async loadReservations(): Promise<void> {
+    const tenant = this.tenantService.activeTenantId();
+    if (!hasActiveTenant(tenant)) {
+      this.reservations.set([]);
+      this.loadingReservations.set(false);
+      return;
+    }
     this.loadingReservations.set(true);
 
-    const payload = {
-      entity: 'hotel_bookings',
-      table_name: 'hotel_bookings',
-      operation: 'getall',
-      action: 'list',
-      filters: {
-        id_company: this.tenantService.activeTenantId()
-      }
+    const readPage = async (offset: number, limit: number): Promise<any[]> => {
+      const payload = {
+        entity: 'hotel_bookings',
+        table_name: 'hotel_bookings',
+        operation: 'getall',
+        action: 'list',
+        filters: { id_company: tenant },
+        limit,
+        offset,
+        sort_by: 'id'
+      };
+      const res: any = await lastValueFrom(
+        this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/hotel_bookings`, payload, { headers: this.getAuthHeaders() })
+          // Up to 5 attempts, 4 s apart: gives n8n time to wake up.
+          .pipe(retry({ count: 5, delay: 4000 }))
+      );
+      if (res?.error === true) throw new Error(res.message || 'Fallo DB: Leer Reservas');
+      // The data may arrive nested, depending on how n8n answers.
+      const raw = res?.data?.data || res?.data || res || [];
+      return Array.isArray(raw) ? raw : [];
     };
 
-    this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/hotel_bookings`, payload, {
-      headers: this.getAuthHeaders()
-    })
-      .pipe(
-        // 🚀 FIX: Aumentamos a 5 intentos, con 4 segundos de descanso entre cada uno.
-        // Esto le da a n8n hasta 20+ segundos de margen para despertar.
-        retry({ count: 5, delay: 4000 })
-      )
-      .subscribe({
-        next: (res: any) => {
-          // 🚀 FIX: Aseguramos apagar el spinner INMEDIATAMENTE al recibir cualquier respuesta
-          this.loadingReservations.set(false);
-
-          // Extraemos la data de forma segura, incluso si n8n manda la estructura anidada
-          const rawData = res?.data?.data || res?.data || res || [];
-
-          if (Array.isArray(rawData) && rawData.length > 0) {
-            this.reservations.set(rawData);
-          } else {
-            this.reservations.set([]);
-          }
-        },
-        error: (err) => {
-          console.error('❌ Error cargando reservas (agotó los 5 reintentos):', err);
-          this.loadingReservations.set(false);
-          alert('El servidor está experimentando un retraso inusual al despertar. Por favor, recarga la página (F5).');
-        }
+    try {
+      const result = await fetchAllPages<any>(readPage, {
+        accept: row => !!row && typeof row === 'object' && Number(row.id) > 0 && inTenant(row, tenant)
       });
+      if (result.truncated) {
+        console.warn(`[hotel-erp] Reservas: se alcanzó el tope de ${MAX_PAGES} páginas de ${PAGE_LIMIT} filas; puede haber reservas sin cargar.`);
+      }
+      this.reservations.set(result.rows);
+    } catch (err) {
+      console.error('❌ Error cargando reservas (agotó los reintentos):', err);
+      alert('El servidor está experimentando un retraso inusual al despertar. Por favor, recarga la página (F5).');
+    } finally {
+      this.loadingReservations.set(false);
+    }
   }
 
   /* Users */
