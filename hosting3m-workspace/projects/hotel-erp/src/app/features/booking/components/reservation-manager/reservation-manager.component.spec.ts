@@ -74,7 +74,7 @@ describe('ReservationManagerComponent opened from the calendar (?res=)', () => {
       providers: [
         { provide: AdminService, useValue: { reservations, loadReservations: vi.fn() } },
         { provide: HotelService, useValue: { selectedRoom: signal(null), selectRoom, clearSelection: vi.fn() } },
-        { provide: BookingService, useValue: { rooms: () => [{ id: 5 }], loadRooms: vi.fn() } },
+        { provide: BookingService, useValue: { rooms: () => [{ id: 5 }], loadRooms: vi.fn(), checkAvailability: vi.fn(async () => []) } },
         { provide: PdfExportService, useValue: {} },
         { provide: TenantService, useValue: { activeTenantId: () => 1 } },
         { provide: AuthService, useValue: { currentUser: () => ({ role: 'EDITOR' }) } },
