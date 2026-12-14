@@ -19,7 +19,7 @@ import { can } from '../../../next/logic/permissions';
 import { PeriodCloseService } from '../../period-close/services/period-close.service';
 import { currentClosedThrough } from '../../period-close/logic/period-close';
 import { pickActiveStay, pickReleasableStay } from '../logic/active-booking';
-import { bookingBalance } from '../../../next/logic/balance-due';
+import { balanceOf } from '../../../next/logic/balance-due';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
 import { ExtraChargeValue, appendChargeNote, isChargeable, newTotalAfter, paymentStatusFor } from '../logic/extra-charge';
 
@@ -365,6 +365,8 @@ export class BookingService {
         // Retry after a partial failure: the reservation is already checked in, so its payment and update are done.
         const alreadyIn = currentStatus === 'checked_in';
         if (!alreadyIn && !['pending', 'confirmed'].includes(currentStatus)) throw new Error(`La reserva no se puede registrar: su estado es «${currentStatus || 'desconocido'}».`);
+        // A reservation already marked paid stays paid (legacy rows can carry amount_paid < total_amount).
+        if (String(current.payment_status ?? '').toLowerCase().trim() === 'paid') paymentStatus = 'paid';
         const paidBefore = Number(current.amount_paid) || 0;
         const delta = alreadyIn ? 0 : Math.round((amountPaid - paidBefore) * 100) / 100;
         const recorded = delta !== 0
@@ -503,7 +505,7 @@ export class BookingService {
 
       // 2. Money: collect the balance now, or leave it pending (ADMIN only), or refuse.
       let collected = 0;
-      let balance = bookingBalance(row.total_amount, row.amount_paid);
+      let balance = balanceOf(row); // a paid reservation is never asked to pay again
       if (!alreadyOut && balance > 0) {
         if (options.collect) {
           const check = validatePayment({ amount: balance, balance, method: options.collect.method, tenantId: this.tenantService.activeTenantId() });

@@ -47,3 +47,20 @@ describe('checkoutTimeLabel', () => {
   });
   it('is empty when unreadable', () => { expect(checkoutTimeLabel('')).toBe(''); expect(checkoutTimeLabel('nope')).toBe(''); });
 });
+
+describe('stayAccount and checkinSummary use the one balance rule', () => {
+  it('a paid reservation with amount_paid < total owes nothing, so the check-out collects nothing', () => {
+    const a = stayAccount({ payment_status: 'paid', status: 'checked_in', total_amount: '1000', amount_paid: '300' });
+    expect(a).toMatchObject({ total: 1000, paid: 300, balance: 0, status: 'paid' });
+    expect(decideCheckout({ balance: a.balance, mode: null, method: null, canLeaveWithDebt: false, tenantId: 1 })).toEqual({ ok: true, collect: null, debt: 0 });
+  });
+  it('cancelled owes nothing; partial and pending keep their balance', () => {
+    expect(stayAccount({ status: 'cancelled', total_amount: 500, amount_paid: 0 }).balance).toBe(0);
+    expect(stayAccount({ payment_status: 'partial', total_amount: 1000, amount_paid: 400 })).toMatchObject({ balance: 600, status: 'partial' });
+    expect(stayAccount({ payment_status: 'pending', total_amount: 1000, amount_paid: 0 })).toMatchObject({ balance: 1000, status: 'pending' });
+  });
+  it('check-in of an already paid reservation collects nothing and shows no balance', () => {
+    expect(checkinSummary(1000, 1000, 300, true)).toEqual({ total: 1000, paidAfter: 1000, balance: 0, collectNow: 0 });
+    expect(checkinSummary(1000, 1000, 300)).toMatchObject({ balance: 0, collectNow: 700 }); // not marked paid: unchanged
+  });
+});

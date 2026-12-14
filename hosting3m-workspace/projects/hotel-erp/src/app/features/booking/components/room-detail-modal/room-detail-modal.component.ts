@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { balanceOf } from '../../../../next/logic/balance-due';
 import { Component, EventEmitter, inject, input, OnInit, Output, ChangeDetectorRef, signal, computed } from '@angular/core';
 import { AssetFormModalComponent } from '@features/admin/components/asset-form-modal/asset-form-modal.component';
 import { AssetService } from '@features/admin/services/asset.service';
@@ -20,6 +21,7 @@ export class RoomDetailModalComponent implements OnInit {
 
   room = input.required<any>();
   activeBooking = input<any>();
+  readonly balanceOf = balanceOf;
 
   activeTab: string = 'assets';
   roomAssets: any[] = [];

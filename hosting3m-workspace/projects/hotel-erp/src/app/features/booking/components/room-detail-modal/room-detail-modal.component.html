@@ -148,8 +148,7 @@
                         <div class="text-start">
                             <div class="fw-bold">💰 Registrar Abono</div>
                             <div class="small opacity-75">
-                                Saldo Restante: ${{ (activeBooking()?.total_amount - (activeBooking()?.amount_paid ||
-                                0)) | number:'1.2-2' }}
+                                Saldo Restante: ${{ balanceOf(activeBooking()) | number:'1.2-2' }}
                             </div>
                         </div>
                     </button>
