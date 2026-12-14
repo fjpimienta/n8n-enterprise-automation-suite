@@ -8,14 +8,17 @@ import { BookingService } from './booking.service';
 import { AdminService } from '@features/admin/services/admin.service';
 import { ReportService } from '@features/finance/services/report.service';
 import { PaymentLedgerService } from '@features/finance/services/payment-ledger.service';
+import { PeriodCloseService } from '@features/period-close/services/period-close.service';
 
 describe('BookingService', () => {
   let role: string | null;
+  let periodLoad: () => Promise<any>;
   let service: BookingService;
   let http: HttpTestingController;
 
   beforeEach(() => {
     role = 'ADMIN';
+    periodLoad = async () => ({ status: 'ok', entries: [] });
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -28,6 +31,7 @@ describe('BookingService', () => {
         } },
         { provide: ReportService, useValue: { loadingReports: { set: () => {} } } },
         { provide: PaymentLedgerService, useValue: { recordPayment: vi.fn(async () => 'recorded') } },
+        { provide: PeriodCloseService, useValue: { load: () => periodLoad() } },
         { provide: TenantService, useValue: { activeTenantId: () => 1 } },
         { provide: AuthService, useValue: { currentUser: () => (role ? { role } : null) } },
       ],
@@ -392,5 +396,96 @@ describe('BookingService', () => {
     await respond('/hotel_bookings', 'getone', { data: [booking({ check_out: '2999-01-01' })] });
     await respond('/hotel_bookings', 'update', { error: true, message: 'boom' });
     await assertion;
+  });
+
+  // --- Move: only room_id / check_in / check_out, for pending and confirmed ---
+  describe('moveReservation', () => {
+    const FUT = { check_in: '2999-03-10', check_out: '2999-03-12' };
+    const target = { room_id: 6, check_in: '2999-03-20', check_out: '2999-03-22' };
+    /** getone -> (rooms bookings getall) -> update */
+    const run = async (current: any, roomBookings: any[], opts: { write: boolean; to?: any } = { write: true }) => {
+      const p = service.moveReservation(70, opts.to ?? target);
+      const settled = p.then(() => null, (e: Error) => e);
+      await respond('/hotel_bookings', 'getone', { data: [current] });
+      if ((await Promise.race([settled, new Promise(r => setTimeout(r, 30)).then(() => 'pending')])) === 'pending') {
+        await respond('/hotel_bookings', 'getall', { data: roomBookings });
+        if (opts.write) await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+      }
+      return settled;
+    };
+
+    it('writes ONLY room_id, check_in and check_out, with the id at the root', async () => {
+      const p = service.moveReservation(70, target);
+      await respond('/hotel_bookings', 'getone', { data: [booking(FUT)] });
+      await respond('/hotel_bookings', 'getall', { data: [] });
+      const upd = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+      await p;
+      expect(upd).toEqual({ operation: 'update', id: 70, fields: { room_id: 6, check_in: '2999-03-20', check_out: '2999-03-22' } });
+      expect(service.isProcessing()).toBe(false);
+    });
+
+    it('refuses a busy target room and writes nothing', async () => {
+      const err = await run(booking(FUT), [booking({ id: 71, room_id: 6, check_in: '2999-03-21', check_out: '2999-03-23' })], { write: false });
+      expect((err as Error).message).toMatch(/#71/);
+      http.expectNone(r => (r.body as any)?.operation === 'update');
+    });
+
+    it('only pending and confirmed can move', async () => {
+      for (const status of ['checked_in', 'checked_out', 'cancelled']) {
+        const err = await run(booking({ ...FUT, status }), [], { write: false });
+        expect((err as Error).message).toMatch(/pendientes o confirmadas/);
+      }
+      http.expectNone(r => (r.body as any)?.operation === 'update');
+    });
+
+    it('an EDITOR cannot move a past reservation or move one into the past', async () => {
+      role = 'EDITOR';
+      let err = await run(booking({ check_in: '2026-01-01', check_out: '2026-01-03' }), [], { write: false });
+      expect((err as Error).message).toMatch(/administrador/);
+      err = await run(booking(FUT), [], { write: false, to: { room_id: 6, check_in: '2026-01-05', check_out: '2026-01-07' } });
+      expect((err as Error).message).toMatch(/administrador/);
+    });
+
+    it('an EDITOR can move a future reservation', async () => {
+      role = 'EDITOR';
+      expect(await run(booking(FUT), [])).toBeNull();
+    });
+
+    it('an ADMIN is refused when the move touches a closed day', async () => {
+      periodLoad = async () => ({ status: 'ok', entries: [{ id: 1, action: 'CLOSE', closed_through: '3000-01-31' }] });
+      const err = await run(booking(FUT), [], { write: false });
+      expect((err as Error).message).toMatch(/periodo cerrado/);
+    });
+
+    it('an ADMIN is refused when the closed periods cannot be read (fail-closed)', async () => {
+      for (const load of [async () => ({ status: 'unavailable' }), async () => ({ status: 'forbidden' }), async () => { throw new Error('net'); }]) {
+        periodLoad = load as any;
+        const err = await run(booking(FUT), [], { write: false });
+        expect((err as Error).message).toMatch(/cierre de periodos/);
+      }
+      http.expectNone(r => (r.body as any)?.operation === 'update');
+    });
+
+    it('fails closed for another company, without a role and without a company', async () => {
+      let err = await run(booking({ ...FUT, id_company: 2 }), [], { write: false });
+      expect((err as Error).message).toMatch(/empresa activa/);
+      role = null;
+      err = await run(booking(FUT), [], { write: false });
+      expect(err).toBeInstanceOf(Error);
+      role = 'ADMIN';
+      (TestBed.inject(TenantService) as any).activeTenantId = () => null;
+      await expect(service.moveReservation(70, target)).rejects.toThrow(/empresa activa/);
+      http.expectNone(() => true);
+    });
+
+    it('rejects on HTTP 200 with error:true (Silent Error Shield) and resets isProcessing', async () => {
+      const p = service.moveReservation(70, target);
+      const assertion = expect(p).rejects.toThrow('boom');
+      await respond('/hotel_bookings', 'getone', { data: [booking(FUT)] });
+      await respond('/hotel_bookings', 'getall', { data: [] });
+      await respond('/hotel_bookings', 'update', { error: true, message: 'boom' });
+      await assertion;
+      expect(service.isProcessing()).toBe(false);
+    });
   });
 });

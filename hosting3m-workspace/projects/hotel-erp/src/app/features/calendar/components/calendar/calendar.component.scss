@@ -1,0 +1,17 @@
+/* Theme tokens, legend and status colors (light and dark). */
+:host{--cal-surface:var(--tblr-bg-surface, var(--h-surface, #fff)); --cal-border:var(--tblr-border-color, var(--h-border, #e4e0d3)); --cal-ink:var(--tblr-body-color, var(--h-ink, #1c1917)); --cal-muted:var(--tblr-secondary, var(--h-muted, #5c5a52)); --cal-weekend:rgba(120,120,120,.08); --cal-today:rgba(31,107,74,.14); --cal-col:46px; --cal-room-w:96px; --st-pending-bg:#fef3c7; --st-pending-fg:#78350f; --st-confirmed-bg:#dcfce7; --st-confirmed-fg:#14532d;
+  --st-checked_in-bg:#dbeafe; --st-checked_in-fg:#1e3a8a; display:block; color:var(--cal-ink);
+}
+:host-context([data-bs-theme='dark']){--cal-weekend:rgba(255,255,255,.05); --cal-today:rgba(91,192,141,.2); --st-pending-bg:#78350f; --st-pending-fg:#fef3c7; --st-confirmed-bg:#14532d; --st-confirmed-fg:#dcfce7;
+  --st-checked_in-bg:#1e3a8a; --st-checked_in-fg:#dbeafe;
+}
+.cal-from{width:9.5rem;}
+.cal-days-select{width:6.5rem;}
+.cal-legend{display:flex; flex-wrap:wrap; gap:.25rem 1rem; color:var(--cal-muted);}
+.cal-dot{display:inline-block; width:.75rem; height:.75rem; border-radius:3px; margin-right:.35rem; vertical-align:-1px; border:1px solid var(--cal-border);}
+.st-pending{background:var(--st-pending-bg); color:var(--st-pending-fg);}
+.st-confirmed{background:var(--st-confirmed-bg); color:var(--st-confirmed-fg);}
+.st-checked_in{background:var(--st-checked_in-bg); color:var(--st-checked_in-fg);}
+.cal-balance{color:#b42318; font-weight:700; margin-right:.25rem;}
+:host-context([data-bs-theme='dark']) .cal-balance{color:#fda29b;}
+@media (max-width:575.98px){:host{--cal-col:44px; --cal-room-w:76px;}}

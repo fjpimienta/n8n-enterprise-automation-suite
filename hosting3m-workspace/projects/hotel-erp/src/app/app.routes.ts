@@ -10,6 +10,7 @@ import { HotelKpisComponent } from '@features/finance/components/hotel-kpis/hote
 import { AuditLogComponent } from '@features/audit/components/audit-log/audit-log.component';
 import { BankReconciliationComponent } from '@features/bank-reconciliation/components/bank-reconciliation/bank-reconciliation.component';
 import { PeriodCloseComponent } from '@features/period-close/components/period-close/period-close.component';
+import { CalendarComponent } from '@features/calendar/components/calendar/calendar.component';
 import { InventoryManagerComponent } from '@features/admin/components/inventory-manager/inventory-manager.component';
 
 // 🚀 IMPORTAMOS LOS GUARDS DESDE LA LIBRERÍA
@@ -26,6 +27,7 @@ export const routes: Routes = [
       { path: '', component: HomePageComponent },
       { path: 'mantenimiento', component: MaintenanceMonitorModalComponent },
       { path: 'reservas', component: ReservationManagerComponent },
+      { path: 'calendario', component: CalendarComponent },
       { path: 'huespedes', component: GuestListComponent },
       { path: 'personal', component: UserListComponent, canActivate: [roleGuard(['ADMIN'])] },
       { path: 'inventario', component: InventoryManagerComponent, canActivate: [roleGuard(['ADMIN'])] },

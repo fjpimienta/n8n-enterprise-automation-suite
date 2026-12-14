@@ -129,9 +129,13 @@ describe('today lists', () => {
 });
 
 describe('nav', () => {
+  it('lists the calendar for every role and titles its page', () => {
+    expect(buildNav(false).flatMap(g => g.links).find(l => l.label === 'Calendario')).toMatchObject({ route: '/dashboard/calendario', adminOnly: false });
+    expect(pageTitle('/dashboard/calendario')).toBe('Calendario');
+  });
   it('hides ADMIN-only entries for non-admins and keeps all groups for admins', () => {
     const labels = (admin: boolean) => buildNav(admin).flatMap(g => g.links.map(l => l.label));
-    expect(labels(false)).toEqual(['Panel', 'Limpieza', 'Mantenimiento', 'Reservas', 'Huéspedes']);
+    expect(labels(false)).toEqual(['Panel', 'Limpieza', 'Mantenimiento', 'Reservas', 'Calendario', 'Huéspedes']);
     expect(labels(true)).toContain('Caja y gastos');
     expect(labels(true)).toContain('Bitácora');
     expect(labels(true)).toContain('Cierre de periodos');

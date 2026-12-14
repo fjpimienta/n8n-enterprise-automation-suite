@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { lastValueFrom } from 'rxjs';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
@@ -13,7 +13,11 @@ import { inTenant } from '../logic/tenant-rows';
 import { fetchAllPages } from '../../admin/logic/paged-fetch';
 import { StayRow, findConflicts } from '../logic/overlap';
 import { canModifyReservation, validateReservationDates } from '../logic/reservation-rules';
-import { bookingDay } from '../../finance/logic/cash-ledger';
+import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
+import { validateMove } from '../logic/move-rules';
+import { can } from '../../../next/logic/permissions';
+import { PeriodCloseService } from '../../period-close/services/period-close.service';
+import { currentClosedThrough } from '../../period-close/logic/period-close';
 import { pickActiveStay, pickReleasableStay } from '../logic/active-booking';
 import { bookingBalance } from '../../../next/logic/balance-due';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
@@ -38,6 +42,7 @@ export class BookingService {
   private tenantService = inject(TenantService);
   /** Optional so the service still builds where no session exists; without a user every role check fails closed. */
   private auth = inject(AuthService, { optional: true });
+  private injector = inject(Injector);
   private apiUrl_crud = environment.apiUrl_crud;
   public adminService = inject(AdminService);
   public reportService = inject(ReportService);
@@ -756,6 +761,61 @@ export class BookingService {
       if (res?.error) throw new Error(res.message || 'Fallo DB: Update Reserva');
     } catch (error) {
       console.error("Error al actualizar reserva:", error);
+      throw error;
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
+  /**
+   * Moves a pending or confirmed reservation to another room and/or date. It re-reads the booking (company check),
+   * re-runs the move rules on the fresh row (status, role and past-date gate, valid dates, closed periods) and the shared
+   * overlap rule against the target room, and then writes ONLY room_id, check_in and check_out: amounts, payment status
+   * and notes are never touched. For an ADMIN the service itself reads the last closed day (`PeriodCloseService`); if it
+   * cannot be read the move is refused. Nothing is written when a check fails.
+   */
+  /** Last closed day (ADMIN only). `undefined` when it could not be read: the move rules then refuse (fail-closed). */
+  private async readClosedThrough(): Promise<string | null | undefined> {
+    try {
+      const r = await this.injector.get(PeriodCloseService).load();
+      return r.status === 'ok' ? currentClosedThrough(r.entries) : undefined;
+    } catch { return undefined; }
+  }
+
+  public async moveReservation(
+    bookingId: number | string,
+    target: { room_id: number; check_in: string; check_out: string }
+  ): Promise<void> {
+    this.isProcessing.set(true);
+    try {
+      if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      const current = await this.fetchBooking(bookingId);
+
+      const role = this.auth?.currentUser()?.role;
+      const error = validateMove({
+        booking: current, role, today: todayInMexico(),
+        newRoomId: Number(target.room_id), newCheckIn: target.check_in, newCheckOut: target.check_out,
+        closedThrough: can(role, 'editPastReservation') ? await this.readClosedThrough() : null
+      });
+      if (error) throw new Error(error);
+
+      const conflicts = await this.findRoomConflicts(Number(target.room_id), target.check_in, target.check_out, { excludeId: bookingId, total: current.total_amount });
+      if (conflicts.length) {
+        const c = conflicts[0];
+        throw new Error(`La habitación ya tiene la reserva #${c.id} del ${bookingDay(c.check_in)} al ${bookingDay(c.check_out)}, que choca con estas fechas.`);
+      }
+
+      const res: any = await lastValueFrom(
+        this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
+          operation: 'update',
+          id: bookingId, // PK at the root of the payload
+          fields: { room_id: Number(target.room_id), check_in: target.check_in, check_out: target.check_out }
+        }, { headers: this.adminService.getAuthHeaders() })
+      );
+      // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
+      if (res?.error) throw new Error(res.message || 'Fallo DB: Mover Reserva');
+    } catch (error) {
+      console.error('Error al mover reserva:', error);
       throw error;
     } finally {
       this.isProcessing.set(false);
