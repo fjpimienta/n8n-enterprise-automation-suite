@@ -825,7 +825,7 @@ export class DashboardComponent {
 
     } catch (error) {
       console.error('Error al extender:', error);
-      alert('❌ Ocurrió un error al intentar extender la estancia.');
+      alert('❌ ' + (error instanceof Error && error.message ? error.message : 'Ocurrió un error al intentar extender la estancia.'));
     }
   }
 }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TenantService } from 'core-auth';
+import { AuthService, TenantService } from 'core-auth';
 import { of } from 'rxjs';
 
 import { BookingService } from './booking.service';
@@ -10,10 +10,12 @@ import { ReportService } from '@features/finance/services/report.service';
 import { PaymentLedgerService } from '@features/finance/services/payment-ledger.service';
 
 describe('BookingService', () => {
+  let role: string | null;
   let service: BookingService;
   let http: HttpTestingController;
 
   beforeEach(() => {
+    role = 'ADMIN';
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -24,9 +26,10 @@ describe('BookingService', () => {
           generateInternalId: () => 'INT-1',
           generateDummyEmail: () => 'x@example.invalid',
         } },
-        { provide: ReportService, useValue: {} },
+        { provide: ReportService, useValue: { loadingReports: { set: () => {} } } },
         { provide: PaymentLedgerService, useValue: { recordPayment: vi.fn(async () => 'recorded') } },
         { provide: TenantService, useValue: { activeTenantId: () => 1 } },
+        { provide: AuthService, useValue: { currentUser: () => (role ? { role } : null) } },
       ],
     });
     service = TestBed.inject(BookingService);
@@ -42,7 +45,6 @@ describe('BookingService', () => {
   // Silent Error Shield: HTTP 200 + error:true must reject (issue #1039).
   const cases: Array<[string, () => Promise<unknown>, string]> = [
     ['updateCleaningStatus', () => service.updateCleaningStatus(1, 'clean'), '/hotel_rooms'],
-    ['updateReservation', () => service.updateReservation({ id: 1, amount_paid: 0, total_amount: 10 }), '/hotel_bookings'],
     ['registerPayment', () => service.registerPayment({ id: 1, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5), '/hotel_bookings'],
     ['cancelReservation', () => service.cancelReservation(1), '/hotel_bookings'],
     ['confirmPendingReservation', () => service.confirmPendingReservation(1), '/hotel_bookings'],
@@ -243,5 +245,103 @@ describe('BookingService', () => {
     const assertion = expect(p).rejects.toThrow(/no se puede registrar/);
     await respond('/hotel_bookings', 'getone', { data: [stayRow({ status: 'cancelled' })] });
     await assertion;
+  });
+
+  // --- Reservation validation (feat/hotel-erp-reservation-validation) ---
+  const booking = (o: Record<string, unknown> = {}) => ({ id: 70, id_company: 1, room_id: 5, status: 'confirmed', total_amount: '1000', amount_paid: '0', check_in: '2026-12-20', check_out: '2026-12-22', ...o });
+  const edit = (o: Record<string, unknown> = {}) => ({ id: 70, room_id: 5, check_in: '2026-12-20', check_out: '2026-12-23', total_amount: 1500, amount_paid: 0, notes: '', ...o });
+  /** Runs updateReservation answering: getone -> room bookings (getall) -> optionally the update. */
+  const runUpdate = async (data: any, current: any, roomBookings: any[], expectWrite: boolean) => {
+    const p = service.updateReservation(data);
+    const settled = p.then(() => null, (e: Error) => e);
+    await respond('/hotel_bookings', 'getone', { data: [current] });
+    if (!(await Promise.race([settled, new Promise(r => setTimeout(r, 20)).then(() => 'pending')]) !== 'pending')) {
+      // not rejected yet: it continues to the room bookings
+      await respond('/hotel_bookings', 'getall', { data: roomBookings });
+      if (expectWrite) await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    }
+    return settled;
+  };
+
+  it('updateReservation writes when dates are valid and the room is free (ignoring itself and cancelled ones)', async () => {
+    const err = await runUpdate(edit(), booking(), [booking(), booking({ id: 71, status: 'cancelled', check_out: '2026-12-25' })], true);
+    expect(err).toBeNull();
+  });
+
+  it('updateReservation rejects an overlap with another reservation and writes nothing', async () => {
+    const err: any = await runUpdate(edit(), booking(), [booking(), booking({ id: 71, check_in: '2026-12-22', check_out: '2026-12-25' }), booking({ id: 72, check_in: '2026-12-22', check_out: '2026-12-24' })], false);
+    // 12-22 -> 12-25 only touches the extended night 12-22..12-23: it clashes
+    expect(err?.message).toMatch(/reserva #71|reserva #72/);
+    http.expectNone(r => (r.body as any)?.operation === 'update');
+  });
+
+  it('updateReservation rejects a check-out that is not after the check-in, before any write', async () => {
+    const p = service.updateReservation(edit({ check_out: '2026-12-20' }));
+    const assertion = expect(p).rejects.toThrow('La salida debe ser posterior a la entrada.');
+    await respond('/hotel_bookings', 'getone', { data: [booking()] });
+    await assertion;
+    http.expectNone(r => (r.body as any)?.operation === 'update');
+  });
+
+  it('updateReservation: an EDITOR cannot touch a reservation whose check-out is before today', async () => {
+    role = 'EDITOR';
+    const p = service.updateReservation(edit({ check_in: '2026-12-01', check_out: '2026-12-05' }));
+    const assertion = expect(p).rejects.toThrow(/administrador/);
+    await respond('/hotel_bookings', 'getone', { data: [booking({ check_in: '2026-12-01', check_out: '2026-12-03' })] });
+    await assertion;
+    http.expectNone(r => (r.body as any)?.operation === 'update');
+  });
+
+  it('updateReservation: an EDITOR may extend a current or future reservation; ADMIN may edit past ones', async () => {
+    role = 'EDITOR';
+    expect(await runUpdate(edit(), booking(), [booking()], true)).toBeNull();
+    role = 'ADMIN';
+    const past = booking({ check_in: '2026-01-01', check_out: '2026-01-03' });
+    expect(await runUpdate(edit({ check_in: '2026-01-01', check_out: '2026-01-04' }), past, [past], true)).toBeNull();
+  });
+
+  it('updateReservation fails closed without a role, without a company and for another company', async () => {
+    role = null;
+    let p = service.updateReservation(edit());
+    let assertion = expect(p).rejects.toThrow(/no puede modificar/);
+    await respond('/hotel_bookings', 'getone', { data: [booking()] });
+    await assertion;
+    role = 'ADMIN';
+    p = service.updateReservation(edit());
+    assertion = expect(p).rejects.toThrow(/empresa activa/);
+    await respond('/hotel_bookings', 'getone', { data: [booking({ id_company: 2 })] });
+    await assertion;
+    (TestBed.inject(TenantService) as any).activeTenantId = () => null;
+    await expect(service.updateReservation(edit())).rejects.toThrow(/empresa activa/);
+    http.expectNone(() => true);
+  });
+
+  it('updateReservation moving to a room that is busy is refused (the room check uses the NEW room)', async () => {
+    const p = service.updateReservation(edit({ room_id: 6 }));
+    const assertion = expect(p).rejects.toThrow(/reserva #90/);
+    await respond('/hotel_bookings', 'getone', { data: [booking()] });
+    const body = await respond('/hotel_bookings', 'getall', { data: [booking({ id: 90, room_id: 6, check_in: '2026-12-21', check_out: '2026-12-24' })] });
+    expect(body.filters).toMatchObject({ room_id: 6, id_company: 1 });
+    await assertion;
+  });
+
+  it('checkAvailability uses the shared rule: busy rooms are left out, other tenants and closed stays are ignored', async () => {
+    const rooms = [{ id: 5 }, { id: 6 }, { id: 7 }] as any[];
+    const p = service.checkAvailability('2026-12-21', '2026-12-23', rooms);
+    await respond('/hotel_bookings', 'getall', { data: [
+      booking({ id: 1, room_id: 5 }),
+      booking({ id: 2, room_id: 6, id_company: 2 }),
+      booking({ id: 3, room_id: 7, status: 'checked_out' })
+    ] });
+    expect((await p).map(r => r.id)).toEqual([6, 7]);
+  });
+
+  it('checkAvailability returns nothing for invalid dates', async () => {
+    expect(await service.checkAvailability('2026-12-23', '2026-12-21', [{ id: 5 }] as any[])).toEqual([]);
+  });
+
+  it('createFutureReservation rejects an invalid date range before reading or writing anything', async () => {
+    await expect(service.createFutureReservation({ full_name: 'X', check_in: '2026-12-10', check_out: '2026-12-10' }, 5)).rejects.toThrow('La salida debe ser posterior a la entrada.');
+    http.expectNone(() => true);
   });
 });
