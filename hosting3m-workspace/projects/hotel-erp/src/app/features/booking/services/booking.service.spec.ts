@@ -46,7 +46,6 @@ describe('BookingService', () => {
   const cases: Array<[string, () => Promise<unknown>, string]> = [
     ['updateCleaningStatus', () => service.updateCleaningStatus(1, 'clean'), '/hotel_rooms'],
     ['registerPayment', () => service.registerPayment({ id: 1, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5), '/hotel_bookings'],
-    ['cancelReservation', () => service.cancelReservation(1), '/hotel_bookings'],
     ['confirmPendingReservation', () => service.confirmPendingReservation(1), '/hotel_bookings'],
   ];
 
@@ -343,5 +342,55 @@ describe('BookingService', () => {
   it('createFutureReservation rejects an invalid date range before reading or writing anything', async () => {
     await expect(service.createFutureReservation({ full_name: 'X', check_in: '2026-12-10', check_out: '2026-12-10' }, 5)).rejects.toThrow('La salida debe ser posterior a la entrada.');
     http.expectNone(() => true);
+  });
+
+  // --- Cancel: same role gate as edit/move/extend ---
+  it('cancelReservation writes status cancelled for an ADMIN, even on a past reservation', async () => {
+    const p = service.cancelReservation(70);
+    await respond('/hotel_bookings', 'getone', { data: [booking({ check_in: '2026-01-01', check_out: '2026-01-03' })] });
+    const upd = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    await p;
+    expect(upd).toMatchObject({ id: 70, fields: { status: 'cancelled' } });
+  });
+
+  it('cancelReservation: an EDITOR may cancel a current or future reservation', async () => {
+    role = 'EDITOR';
+    const p = service.cancelReservation(70);
+    await respond('/hotel_bookings', 'getone', { data: [booking({ check_out: '2999-01-01' })] });
+    await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    await expect(p).resolves.toBeUndefined();
+  });
+
+  it('cancelReservation: an EDITOR cannot cancel a reservation whose check-out is before today, and nothing is written', async () => {
+    role = 'EDITOR';
+    const p = service.cancelReservation(70);
+    const assertion = expect(p).rejects.toThrow(/administrador/);
+    await respond('/hotel_bookings', 'getone', { data: [booking({ check_in: '2026-01-01', check_out: '2026-01-03' })] });
+    await assertion;
+    http.expectNone(r => (r.body as any)?.operation === 'update');
+  });
+
+  it('cancelReservation fails closed without a role, for another company and without a company', async () => {
+    role = null;
+    let p = service.cancelReservation(70);
+    let assertion = expect(p).rejects.toThrow(/no puede modificar/);
+    await respond('/hotel_bookings', 'getone', { data: [booking({ check_out: '2999-01-01' })] });
+    await assertion;
+    role = 'ADMIN';
+    p = service.cancelReservation(70);
+    assertion = expect(p).rejects.toThrow(/empresa activa/);
+    await respond('/hotel_bookings', 'getone', { data: [booking({ id_company: 2 })] });
+    await assertion;
+    (TestBed.inject(TenantService) as any).activeTenantId = () => null;
+    await expect(service.cancelReservation(70)).rejects.toThrow(/empresa activa/);
+    http.expectNone(() => true);
+  });
+
+  it('cancelReservation rejects on HTTP 200 with error:true (Silent Error Shield)', async () => {
+    const p = service.cancelReservation(70);
+    const assertion = expect(p).rejects.toThrow('boom');
+    await respond('/hotel_bookings', 'getone', { data: [booking({ check_out: '2999-01-01' })] });
+    await respond('/hotel_bookings', 'update', { error: true, message: 'boom' });
+    await assertion;
   });
 });

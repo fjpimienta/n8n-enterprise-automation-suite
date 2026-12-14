@@ -432,7 +432,11 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     this.hotelService.selectRoom(null as any);
   }
 
+  cancelTitle(res: any): string { const d = this.modifyDecision(res); return d.ok ? 'Cancelar Reserva' : d.error; }
+
   async cancelReservation(reservation: any) {
+    const allowed = this.modifyDecision(reservation);
+    if (!allowed.ok) { alert(allowed.error); return; }
     const confirm = window.confirm(`¿Cancelar la reserva de ${reservation.hotel_guests_data?.full_name || 'este huésped'}?`);
     if (!confirm) return;
 
@@ -448,7 +452,7 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
 
       this.adminService.loadReservations();
     } catch (error) {
-      alert('❌ Error al cancelar.');
+      alert('❌ ' + (error instanceof Error && error.message ? error.message : 'Error al cancelar.'));
     }
   }
 

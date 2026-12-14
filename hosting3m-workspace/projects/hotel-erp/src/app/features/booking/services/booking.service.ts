@@ -930,9 +930,18 @@ export class BookingService {
     return (await this.findRoomConflicts(roomId, checkIn, checkOut, options)).length === 0;
   }
 
+  /**
+   * Cancels a reservation. Re-reads it first (company check) and applies the same role gate as edit/move/extend:
+   * a non-ADMIN cannot cancel a reservation whose check-out is before today. Nothing is written when the check fails.
+   */
   public async cancelReservation(bookingId: number): Promise<void> {
     this.isProcessing.set(true);
     try {
+      if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      const current = await this.fetchBooking(bookingId);
+      const allowed = canModifyReservation(this.auth?.currentUser()?.role, current.check_out);
+      if (!allowed.ok) throw new Error(allowed.error);
+
       const res: any = await lastValueFrom(
         this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
           operation: 'update',

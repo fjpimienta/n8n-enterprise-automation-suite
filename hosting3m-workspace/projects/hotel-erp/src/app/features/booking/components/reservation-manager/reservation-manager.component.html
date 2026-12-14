@@ -117,7 +117,7 @@
                     </button>
                   </td>
                   <td class="text-end">
-                    <button class="btn btn-icon btn-ghost-danger btn-sm" title="Cancelar Reserva"
+                    <button class="btn btn-icon btn-ghost-danger btn-sm" [title]="cancelTitle(res)" [disabled]="!canModify(res)"
                       (click)="cancelReservation(res)">
                       <i class="ti ti-trash"></i>
                     </button>
