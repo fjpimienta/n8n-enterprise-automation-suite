@@ -1,0 +1,4 @@
+/* Action and move dialogs; a bottom sheet on phones. */
+.cal-backdrop{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1040;}
+.cal-dialog{position:fixed; z-index:1050; left:50%; top:50%; transform:translate(-50%, -50%); width:min(30rem, calc(100vw - 1.5rem)); max-height:calc(100vh - 2rem); overflow:auto; background:var(--cal-surface); color:var(--cal-ink); border:1px solid var(--cal-border); border-radius:12px; padding:1.1rem; box-shadow:0 12px 40px rgba(0, 0, 0, .35);}
+@media (max-width:575.98px){.cal-dialog{top:auto; bottom:0; left:0; transform:none; width:100%; border-radius:12px 12px 0 0;}}

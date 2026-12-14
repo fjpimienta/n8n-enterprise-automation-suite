@@ -1,5 +1,6 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy, effect, EventEmitter, Output } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy, effect, untracked, EventEmitter, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { ReservationFormComponent } from '../reservation-form/reservation-form.component';
 import { AdminService } from '@features/admin/services/admin.service';
 import { HotelService } from '@features/dashboard/services/hotel.service';
@@ -26,6 +27,9 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   private pdfService = inject(PdfExportService);
   public tenantService = inject(TenantService);
   private auth = inject(AuthService, { optional: true });
+  private route = inject(ActivatedRoute, { optional: true });
+  /** `?res=<id>` (from the calendar): the reservation to open once the list is loaded. */
+  private pendingOpenId = Number(this.route?.snapshot.queryParamMap.get('res')) || 0;
 
   @Output() onSaved = new EventEmitter<void>();
   @Output() onClose = new EventEmitter<void>();
@@ -125,6 +129,14 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
       }
     }, { allowSignalWrites: true });
   }
+
+  private readonly openFromLink = effect(() => {
+    if (!this.pendingOpenId) return;
+    const found = this.adminService.reservations().find((r: any) => Number(r.id) === this.pendingOpenId);
+    if (!found) return;
+    this.pendingOpenId = 0;
+    untracked(() => this.editReservation(found));
+  });
 
   ngOnInit() {
     this.isLoading.set(true);
