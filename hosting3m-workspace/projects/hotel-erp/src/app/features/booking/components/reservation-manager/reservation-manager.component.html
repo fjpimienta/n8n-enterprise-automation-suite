@@ -112,12 +112,12 @@
                     </span>
                   </td>
                   <td class="text-end">
-                    <button class="btn btn-icon btn-ghost-secondary" (click)="editReservation(res)" title="Editar">
+                    <button class="btn btn-icon btn-ghost-secondary" (click)="editReservation(res)" [title]="modifyTitle(res)" [disabled]="!canModify(res)">
                       <i class="ti ti-edit"></i>
                     </button>
                   </td>
                   <td class="text-end">
-                    <button class="btn btn-icon btn-ghost-danger btn-sm" title="Cancelar Reserva"
+                    <button class="btn btn-icon btn-ghost-danger btn-sm" [title]="cancelTitle(res)" [disabled]="!canModify(res)"
                       (click)="cancelReservation(res)">
                       <i class="ti ti-trash"></i>
                     </button>
@@ -164,7 +164,7 @@
                     [class.bg-primary-lt]="res.status === 'checked_in'">
                     {{ res.status }}
                   </span>
-                  <button class="btn btn-icon btn-sm btn-ghost-secondary" (click)="editReservation(res)">
+                  <button class="btn btn-icon btn-sm btn-ghost-secondary" (click)="editReservation(res)" [title]="modifyTitle(res)" [disabled]="!canModify(res)">
                     <i class="ti ti-edit fs-4"></i>
                   </button>
                 </div>

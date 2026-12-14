@@ -30,6 +30,7 @@ import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { friendlyError } from '@features/finance/logic/gateway-error';
 import { PaymentModalComponent, PaymentSubmit } from '@features/booking/components/payment-modal/payment-modal.component';
 import { can } from '../../../../next/logic/permissions';
+import { canModifyReservation } from '@features/booking/logic/reservation-rules';
 import { hasTenant, methodLabel, pendingBalance, validatePayment } from '@features/booking/logic/payment-form';
 import { ExtraChargeModalComponent } from '@features/booking/components/extra-charge-modal/extra-charge-modal.component';
 import { ExtraChargeValue, canAddExtraCharge, conceptLabel, newBalanceAfter, validateExtraCharge } from '@features/booking/logic/extra-charge';
@@ -718,6 +719,10 @@ export class DashboardComponent {
   async handleCancelReservation(booking: any) {
     if (!booking || !booking.id) return;
 
+    // Same role gate as edit/move/extend: a non-ADMIN cannot cancel a reservation whose check-out is before today.
+    const allowed = canModifyReservation(this.currentRole, booking.check_out);
+    if (!allowed.ok) { alert(allowed.error); return; }
+
     // Validación estricta por seguridad
     const guestName = booking.hotel_guests_data?.full_name || booking.guest_name || 'este huésped';
     const confirm = window.confirm(`¿Estás seguro de cancelar la reserva de ${guestName}?\n\nEsta acción liberará la habitación y no se puede deshacer.`);
@@ -728,7 +733,7 @@ export class DashboardComponent {
       await this.bookingService.cancelReservation(booking.id);
       this.completeActionSuccess('🚫 Reserva cancelada exitosamente.');
     } catch (error) {
-      alert('❌ Ocurrió un error al intentar cancelar la reserva.');
+      alert('❌ ' + (error instanceof Error && error.message ? error.message : 'Ocurrió un error al intentar cancelar la reserva.'));
     }
   }
 
@@ -825,7 +830,7 @@ export class DashboardComponent {
 
     } catch (error) {
       console.error('Error al extender:', error);
-      alert('❌ Ocurrió un error al intentar extender la estancia.');
+      alert('❌ ' + (error instanceof Error && error.message ? error.message : 'Ocurrió un error al intentar extender la estancia.'));
     }
   }
 }
