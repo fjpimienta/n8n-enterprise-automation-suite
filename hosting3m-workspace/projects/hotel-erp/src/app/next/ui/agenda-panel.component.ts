@@ -17,8 +17,19 @@ const KIND_LABEL: Record<AgendaKind, string> = { departure: 'Sale', arrival: 'Ll
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="h-card h-agenda" aria-label="Para hoy">
-      <h2 class="h-section-title"><app-h-icon name="calendar" [size]="18" /> Para hoy</h2>
-      @if (items() === null) {
+      @if (collapsible()) {
+        <button type="button" class="h-agenda__toggle" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+          <app-h-icon name="calendar" [size]="18" />
+          <span class="h-agenda__toggle-title">Para hoy</span>
+          <span class="h-agenda__toggle-line">{{ oneLine() }}</span>
+          <app-h-icon name="chevron-down" [size]="18" [style.transform]="open() ? 'rotate(180deg)' : 'none'" />
+        </button>
+      } @else {
+        <h2 class="h-section-title"><app-h-icon name="calendar" [size]="18" /> Para hoy</h2>
+      }
+      @if (collapsible() && !open()) {
+        <!-- collapsed: only the one-line summary above -->
+      } @else if (items() === null) {
         <p class="h-empty">Sin datos</p>
       } @else if (items()!.length === 0) {
         <p class="h-empty h-empty--compact">Nada pendiente por hoy</p>
@@ -56,7 +67,18 @@ export class AgendaPanelComponent {
   readonly summary = input<AgendaSummary | null>(null);
   /** Rows shown before "Ver más"; on phones the list must not push the rooms off the screen. */
   readonly limit = input<number>(Number.POSITIVE_INFINITY);
+  /** Phones: start collapsed to a one-line summary so the rooms appear higher; tap to open. */
+  readonly collapsible = input<boolean>(false);
+  protected readonly open = signal(false);
   protected readonly expanded = signal(false);
+  protected readonly oneLine = computed(() => {
+    const list = this.items();
+    if (list === null) return 'Sin datos';
+    if (list.length === 0) return 'Nada pendiente';
+    const n = (k: AgendaKind) => list.filter(i => i.kind === k).length;
+    const d = n('departure'), a = n('arrival'), c = n('cleaning');
+    return [d && `${d} ${d === 1 ? 'sale' : 'salen'}`, a && `${a} ${a === 1 ? 'llega' : 'llegan'}`, c && `${c} por limpiar`].filter(Boolean).join(' · ');
+  });
   protected readonly visible = computed(() => {
     const list = this.items() ?? [];
     return this.expanded() ? list : list.slice(0, this.limit());

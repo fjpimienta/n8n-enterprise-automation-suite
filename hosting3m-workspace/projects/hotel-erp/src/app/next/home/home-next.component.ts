@@ -65,6 +65,8 @@ export class HomeNextComponent extends DashboardComponent {
   readonly rackLayout = signal<RackLayout>(this.smallScreen ? 'list' : 'grid');
   /** On phones "Para hoy" shows the most urgent rows first and the rest behind "Ver más". */
   readonly agendaLimit = this.smallScreen ? 4 : Number.POSITIVE_INFINITY;
+  /** On phones "Para hoy" starts collapsed to one line. */
+  readonly agendaCollapsible = this.smallScreen;
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
   private filterRestored = false;
 

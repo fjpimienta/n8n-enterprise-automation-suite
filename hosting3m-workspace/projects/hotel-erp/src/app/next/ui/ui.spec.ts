@@ -145,6 +145,23 @@ describe('AgendaPanelComponent', () => {
   });
 });
 
+describe('AgendaPanelComponent collapsible', () => {
+  const items = [{ roomId: 1, roomNumber: '1', guest: 'A', kind: 'departure' as const }, { roomId: 2, roomNumber: '2', guest: 'B', kind: 'departure' as const }, { roomId: 3, roomNumber: '3', guest: '', kind: 'cleaning' as const }];
+  it('starts collapsed to a one-line summary and opens on tap', () => {
+    const f = render(AgendaPanelComponent, { items, collapsible: true });
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.h-agenda__row').length).toBe(0);
+    expect(el.querySelector('.h-agenda__toggle-line')?.textContent?.trim()).toBe('2 salen · 1 por limpiar');
+    (el.querySelector('.h-agenda__toggle') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el.querySelectorAll('.h-agenda__row').length).toBe(3);
+  });
+  it('is unchanged when not collapsible', () => {
+    const f = render(AgendaPanelComponent, { items });
+    expect(f.nativeElement.querySelector('.h-agenda__toggle')).toBeNull();
+    expect(f.nativeElement.querySelectorAll('.h-agenda__row').length).toBe(3);
+  });
+});
 describe('AgendaPanelComponent limit', () => {
   const items = Array.from({ length: 6 }, (_, i) => ({ roomId: i + 1, roomNumber: String(100 + i), guest: '', kind: 'cleaning' as const }));
   it('shows the first rows and expands behind "Ver más"', () => {

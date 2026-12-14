@@ -383,6 +383,10 @@ body.theme-hotel[data-bs-theme='dark'] .h-agenda__kind--arrival { color: #86EFAC
 body.theme-hotel[data-bs-theme='dark'] .h-agenda__kind--cleaning { color: #FCD34D; }
 body.theme-hotel .h-agenda .h-list li { min-height: 0; }
 body.theme-hotel .h-agenda .h-list { max-height: 60vh; overflow-y: auto; }
+body.theme-hotel .h-agenda__toggle { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; gap: var(--h-space-2); cursor: pointer; color: var(--h-ink); }
+body.theme-hotel .h-agenda__toggle-title { font: 600 var(--h-fs-md)/1.2 var(--h-font-head); flex: 0 0 auto; }
+body.theme-hotel .h-agenda__toggle-line { flex: 1 1 auto; min-width: 0; color: var(--h-muted); font-size: var(--h-fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.theme-hotel .h-agenda__toggle:focus-visible { outline: 3px solid var(--h-focus); outline-offset: 2px; }
 body.theme-hotel .h-agenda__more { margin-top: var(--h-space-2); width: 100%; justify-content: center; }
 
 /* ---------- Housekeeping ("Limpieza") ---------- */
