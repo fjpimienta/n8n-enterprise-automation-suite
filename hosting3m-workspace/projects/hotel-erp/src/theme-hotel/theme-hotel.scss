@@ -343,15 +343,6 @@ body.theme-hotel .h-room__act {
   all: unset; box-sizing: border-box; flex: 1 1 auto; min-height: 36px; padding: 0 var(--h-space-2); display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--h-green); border-radius: var(--h-radius-sm); color: var(--h-ink); font: 600 var(--h-fs-xs)/1 var(--h-font-body); cursor: pointer; white-space: nowrap;
 }
-/* Check-in repeats on every free room: with a mouse it appears on hover or focus; it stays focusable (opacity, not display)
-   so keyboard users reach it, and touch devices (no hover) always see it. */
-@media (hover: hover) and (pointer: fine) {
-  body.theme-hotel .h-room__act--quiet { opacity: 0; transition: opacity .12s ease; }
-  body.theme-hotel .h-room-host:hover .h-room__act--quiet,
-  body.theme-hotel .h-room-host:focus-within .h-room__act--quiet,
-  body.theme-hotel .h-room__act--quiet:focus-visible { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) { body.theme-hotel .h-room__act--quiet { transition: none; } }
 /* Next reservation of a free room: icon + date never shrink; only the guest name is cut with an ellipsis. */
 body.theme-hotel .h-room__who--upcoming { display: flex; align-items: center; gap: 4px; font-style: italic; }
 body.theme-hotel .h-room__who--upcoming app-h-icon { flex: 0 0 auto; display: inline-flex; }
@@ -392,6 +383,10 @@ body.theme-hotel[data-bs-theme='dark'] .h-agenda__kind--arrival { color: #86EFAC
 body.theme-hotel[data-bs-theme='dark'] .h-agenda__kind--cleaning { color: #FCD34D; }
 body.theme-hotel .h-agenda .h-list li { min-height: 0; }
 body.theme-hotel .h-agenda .h-list { max-height: 60vh; overflow-y: auto; }
+body.theme-hotel .h-agenda__toggle { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; gap: var(--h-space-2); cursor: pointer; color: var(--h-ink); }
+body.theme-hotel .h-agenda__toggle-title { font: 600 var(--h-fs-md)/1.2 var(--h-font-head); flex: 0 0 auto; }
+body.theme-hotel .h-agenda__toggle-line { flex: 1 1 auto; min-width: 0; color: var(--h-muted); font-size: var(--h-fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.theme-hotel .h-agenda__toggle:focus-visible { outline: 3px solid var(--h-focus); outline-offset: 2px; }
 body.theme-hotel .h-agenda__more { margin-top: var(--h-space-2); width: 100%; justify-content: center; }
 
 /* ---------- Housekeeping ("Limpieza") ---------- */
