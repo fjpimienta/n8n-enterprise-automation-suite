@@ -77,7 +77,7 @@
     }
 
     @if (viewMode() === 'checkout_validation') {
-    <app-checkout-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()"
+    <app-checkout-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()" [canLeaveWithDebt]="canLeaveWithDebt"
       (saved)="onCheckoutSuccess()" (canceled)="onCheckoutCancel()">
     </app-checkout-form>
     }

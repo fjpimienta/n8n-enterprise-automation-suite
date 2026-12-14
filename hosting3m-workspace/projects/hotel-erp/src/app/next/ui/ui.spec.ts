@@ -233,6 +233,10 @@ describe('visual polish', () => {
     expect(btn.disabled).toBe(false);
     expect(btn.getAttribute('tabindex')).toBeNull();
   });
+  it('shows the check-out time of an occupied room next to "Sale hoy"', () => {
+    const f = render(RoomCardCompactComponent, { room: room({ status: 'occupied', isCheckoutDate: true, displayDate: '2026-12-14' }), guest: 'Luis', departureTime: '12:00' });
+    expect((f.nativeElement.querySelector('.h-room__who') as HTMLElement).textContent).toContain('Sale hoy 12:00');
+  });
   it('highlights cards with items, mutes zeros, and leaves unknown plain', () => {
     const cls = (value: string) => { const f = render(KpiCardComponent, { label: 'X', value, icon: 'login', hint: '', filterable: true }); const c = Array.from((f.nativeElement.querySelector('button') as HTMLElement).classList); TestBed.resetTestingModule(); return c; };
     expect(cls('4')).toContain('h-kpi--active');

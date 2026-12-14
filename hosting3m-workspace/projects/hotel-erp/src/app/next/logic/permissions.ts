@@ -8,13 +8,15 @@
  * `addExtraCharge`: ADMIN and EDITOR (Recepcionista), the two roles the app has, which are also the ones that already edit bookings
  * (extend stay, edit reservation). TODO(verify): `allowed_roles_update` of `hotel_bookings` in the live `crud_models`.
  *
+ * `leaveWithDebt` (owner decision 2026-12-14): only ADMIN may let a guest check out with a pending balance; everyone else must collect it.
+ *
  * Owner decisions (2026-11-28): only ADMIN resolves a fault and sees repair cost; ADMIN and EDITOR mark a room clean.
  */
-export type NextAction = 'resolveTicket' | 'finishCleaning' | 'viewRepairCost' | 'addExtraCharge';
+export type NextAction = 'resolveTicket' | 'finishCleaning' | 'viewRepairCost' | 'addExtraCharge' | 'leaveWithDebt';
 
 /** Role (upper-case) to the actions it may perform. A role that is not listed may do nothing. */
 export const ROLE_ACTIONS: ReadonlyMap<string, ReadonlySet<NextAction>> = new Map<string, ReadonlySet<NextAction>>([
-  ['ADMIN', new Set<NextAction>(['resolveTicket', 'finishCleaning', 'viewRepairCost', 'addExtraCharge'])],
+  ['ADMIN', new Set<NextAction>(['resolveTicket', 'finishCleaning', 'viewRepairCost', 'addExtraCharge', 'leaveWithDebt'])],
   ['EDITOR', new Set<NextAction>(['finishCleaning', 'addExtraCharge'])]
 ]);
 

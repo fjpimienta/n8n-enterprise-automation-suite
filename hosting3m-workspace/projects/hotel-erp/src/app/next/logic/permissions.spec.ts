@@ -29,6 +29,9 @@ describe('permissions table', () => {
     expect(copy.get('MAINTENANCE')!.has('resolveTicket')).toBe(true);
     expect(ROLE_ACTIONS.has('MAINTENANCE')).toBe(false); // the shipped table is unchanged
   });
+  it('only ADMIN may leave a guest with a pending balance', () => {
+    expect(['ADMIN', 'EDITOR', 'CUSTOMER', null].map(r => can(r, 'leaveWithDebt'))).toEqual([true, false, false, false]);
+  });
   it('only ADMIN may see repair cost', () => {
     expect(['ADMIN', 'EDITOR', 'CUSTOMER', null].map(r => can(r, 'viewRepairCost'))).toEqual([true, false, false, false]);
   });
