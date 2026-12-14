@@ -2,7 +2,7 @@
  * Final account of a stay and the rules of the one-step check-out. Pure: no Angular, no HTTP, no tax math
  * (IVA 16% / ISH 2% stay where they are; here `total_amount` is used as stored).
  */
-import { bookingBalance } from '../../../next/logic/balance-due';
+import { BalanceBooking, balanceOf, bookingBalance } from '../../../next/logic/balance-due';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
 import { hasTenant, isKnownMethod } from './payment-form';
 
@@ -16,10 +16,10 @@ const money = (v: unknown): number => {
 };
 
 /** Total, paid and pending balance of a booking row (numerics arrive as strings). */
-export function stayAccount(booking: { total_amount?: unknown; amount_paid?: unknown } | null | undefined): StayAccount {
+export function stayAccount(booking: BalanceBooking | null | undefined): StayAccount {
   const total = money(booking?.total_amount);
   const paid = money(booking?.amount_paid);
-  const balance = bookingBalance(total, paid);
+  const balance = balanceOf(booking); // paid / cancelled bookings owe nothing, whatever amount_paid says
   const status: AccountStatus = total <= 0 ? 'courtesy' : balance <= 0 ? 'paid' : paid > 0 ? 'partial' : 'pending';
   return { total, paid, balance, status };
 }
@@ -63,8 +63,10 @@ export interface CheckinSummary { total: number; paidAfter: number; balance: num
  * Figures of the check-in form: what the stay costs, what will be paid once it is confirmed, the balance left and
  * what is collected in this step (only the increase over what the booking already had).
  */
-export function checkinSummary(total: unknown, paidAfter: unknown, paidBefore: unknown): CheckinSummary {
+export function checkinSummary(total: unknown, paidAfter: unknown, paidBefore: unknown, alreadyPaid = false): CheckinSummary {
   const t = money(total);
+  // A reservation already marked paid owes nothing and collects nothing here, even if amount_paid < total (legacy data).
+  if (alreadyPaid) return { total: t, paidAfter: t, balance: 0, collectNow: 0 };
   const after = Math.max(0, money(paidAfter));
   const before = Math.max(0, money(paidBefore));
   return { total: t, paidAfter: after, balance: bookingBalance(t, after), collectNow: Math.max(0, Math.round((after - before) * 100) / 100) };

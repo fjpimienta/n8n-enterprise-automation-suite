@@ -31,7 +31,8 @@ import { friendlyError } from '@features/finance/logic/gateway-error';
 import { PaymentModalComponent, PaymentSubmit } from '@features/booking/components/payment-modal/payment-modal.component';
 import { can } from '../../../../next/logic/permissions';
 import { canModifyReservation } from '@features/booking/logic/reservation-rules';
-import { hasTenant, methodLabel, pendingBalance, validatePayment } from '@features/booking/logic/payment-form';
+import { balanceOf } from '../../../../next/logic/balance-due';
+import { hasTenant, methodLabel, validatePayment } from '@features/booking/logic/payment-form';
 import { ExtraChargeModalComponent } from '@features/booking/components/extra-charge-modal/extra-charge-modal.component';
 import { ExtraChargeValue, canAddExtraCharge, conceptLabel, newBalanceAfter, validateExtraCharge } from '@features/booking/logic/extra-charge';
 
@@ -287,7 +288,7 @@ export class DashboardComponent {
   readonly paymentSuccess = signal('');
   readonly paymentBalance = computed(() => {
     const b = this.paymentBooking();
-    return b ? pendingBalance(b.total_amount, b.amount_paid) : 0;
+    return b ? balanceOf(b) : 0;
   });
 
   /** Opens the payment modal for a booking. Blocked (fail-closed) when there is no active company. */
