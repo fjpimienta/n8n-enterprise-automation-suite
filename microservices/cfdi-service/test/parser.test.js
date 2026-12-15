@@ -180,6 +180,12 @@ test('rejects invoices without a valid single stamp', () => {
   assertRejects(mutate(DIESEL, stamp, stamp + stamp), 'NOT_STAMPED');
 });
 
+test('accepts an escaped & in the RFC', () => {
+  const res = parseCfdi(mutate(DIESEL, 'Rfc="OES010209154"', 'Rfc="O&amp;S010209154"'));
+  assert.equal(res.ok, true, res.message);
+  assert.equal(res.data.emisor.rfc, 'O&S010209154');
+});
+
 test('rejects invalid RFC', () => {
   assertRejects(mutate(DIESEL, 'Rfc="OES010209154"', 'Rfc="OES01020915"'), 'INVALID_RFC');
   assertRejects(mutate(DIESEL, 'Rfc="XAXX010101000"', 'Rfc="XAXX01010100!"'), 'INVALID_RFC');
