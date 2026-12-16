@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 import { BUSINESS } from './business';
 import { SITE } from './site.config';
 import { CONTACT_SERVICES } from './contact';
+import { ARTICLES, ArticleMeta } from '../data/articles';
 import { JORNADA_FAQ, JORNADA_PAGE } from '../data/jornada';
 import { PROFILE } from '../data/profile';
 
@@ -114,6 +115,27 @@ export function buildJornadaJsonLd(): Record<string, unknown> {
   };
 }
 
+/** schema.org Article for one of the own articles (route data `article`), published by the business. */
+export function buildArticleJsonLd(article: ArticleMeta): Record<string, unknown> {
+  const url = `${SITE.url}/${article.slug}`;
+  const business = { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    '@id': `${url}#article`,
+    headline: article.title,
+    description: article.description,
+    url,
+    mainEntityOfPage: url,
+    inLanguage: 'es-MX',
+    datePublished: article.datePublished,
+    dateModified: article.dateModified,
+    image: (OG_IMAGES[article.ogImage] ?? OG_IMAGE).url,
+    author: business,
+    publisher: business,
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly router = inject(Router);
@@ -129,7 +151,8 @@ export class SeoService {
       // The router emits NavigationEnd before its TitleStrategy updates <title>, so read the new route's title from the
       // snapshot; Title.getTitle() would still return the previous page's title (the home title on every prerendered page).
       const title = this.titleStrategy.buildTitle(snapshot) ?? this.title.getTitle();
-      this.apply(e.urlAfterRedirects, title, data['description'] as string | undefined, data['jsonLd'] as string | undefined, data['ogImage'] as string | undefined);
+      const article = ARTICLES[data['article'] as string] as ArticleMeta | undefined;
+      this.apply(e.urlAfterRedirects, title, data['description'] as string | undefined, data['jsonLd'] as string | undefined, data['ogImage'] as string | undefined, article);
     });
   }
 
@@ -137,7 +160,7 @@ export class SeoService {
     return route.firstChild ? this.deepest(route.firstChild) : route;
   }
 
-  private apply(url: string, title: string, description: string | undefined, jsonLd: string | undefined, ogImage: string | undefined): void {
+  private apply(url: string, title: string, description: string | undefined, jsonLd: string | undefined, ogImage: string | undefined, article?: ArticleMeta): void {
     const image = (ogImage && OG_IMAGES[ogImage]) || OG_IMAGE;
     const path = url.split(/[?#]/)[0];
     const canonical = `${SITE.url}${path === '/' ? '/' : path.replace(/\/$/, '')}`;
@@ -157,7 +180,7 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     this.meta.updateTag({ name: 'twitter:image', content: image.url });
     this.meta.updateTag({ name: 'twitter:image:alt', content: image.alt });
-    this.setJsonLd(jsonLd);
+    this.setJsonLd(jsonLd, article);
   }
 
   private setLink(rel: string, href: string): void {
@@ -170,9 +193,9 @@ export class SeoService {
     link.setAttribute('href', href);
   }
 
-  private setJsonLd(kind: string | undefined): void {
+  private setJsonLd(kind: string | undefined, article?: ArticleMeta): void {
     this.document.getElementById(JSON_LD_ID)?.remove();
-    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : kind === 'jornada' ? buildJornadaJsonLd() : null;
+    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : kind === 'jornada' ? buildJornadaJsonLd() : kind === 'article' && article ? buildArticleJsonLd(article) : null;
     if (!payload) return;
     const script = this.document.createElement('script');
     script.id = JSON_LD_ID;

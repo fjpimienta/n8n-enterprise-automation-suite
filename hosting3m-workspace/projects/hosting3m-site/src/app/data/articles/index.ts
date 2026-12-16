@@ -1,0 +1,32 @@
+/**
+ * Own articles (static, prerendered). Only the metadata lives here, because SeoService builds the Article JSON-LD from it;
+ * each article body lives in its own file and is loaded with its page.
+ */
+export interface ArticleMeta {
+  readonly slug: string;
+  readonly title: string;
+  /** Shorter browser/search title (about 60 characters with the site name). */
+  readonly seoTitle: string;
+  readonly description: string;
+  /** ISO dates (YYYY-MM-DD). Update `dateModified` and the sitemap `lastmod` together when the article changes. */
+  readonly datePublished: string;
+  readonly dateModified: string;
+  /** `datePublished` as shown on the page (es-MX). */
+  readonly datePublishedLabel: string;
+  readonly ogImage: string;
+}
+
+// MARKETING-REVIEW: article title and description
+export const ARTICLES: Readonly<Record<string, ArticleMeta>> = {
+  'registro-electronico-de-jornada-laboral-2027': {
+    slug: 'registro-electronico-de-jornada-laboral-2027',
+    title: 'Registro electrónico de jornada laboral: qué cambia el 1 de enero de 2027',
+    seoTitle: 'Registro electrónico de jornada laboral en 2027',
+    description:
+      'Qué dice la nueva fracción XXXIV del artículo 132 de la LFT, desde cuándo aplica, cómo baja la jornada semanal hasta 40 horas y qué conviene preparar en tu empresa.',
+    datePublished: '2026-12-16',
+    dateModified: '2026-12-16',
+    datePublishedLabel: '16 de diciembre de 2026',
+    ogImage: 'jornada',
+  },
+};

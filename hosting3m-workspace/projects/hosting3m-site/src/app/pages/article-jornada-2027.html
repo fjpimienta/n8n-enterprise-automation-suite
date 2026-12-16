@@ -1,0 +1,58 @@
+<article class="section-light" aria-labelledby="article-title">
+  <div class="container-page max-w-3xl">
+    <p class="eyebrow mb-2 text-teal md:mb-3">Hosting3M · Notas</p>
+    <h1 id="article-title" class="h-display mb-3 text-[2rem] leading-tight md:text-5xl">{{ meta.title }}</h1>
+    <p class="mb-6 font-mono text-[13px] text-soft">
+      Publicado el <time [attr.datetime]="meta.datePublished">{{ meta.datePublishedLabel }}</time>
+    </p>
+    <p class="mb-8 text-base leading-relaxed text-body md:text-[1.1875rem]">{{ intro }}</p>
+
+    @for (section of sections; track section.heading; let i = $index) {
+      <section class="mb-8" [attr.aria-labelledby]="'art-sec-' + i">
+        <h2 [id]="'art-sec-' + i" class="h-display mb-3 text-2xl md:text-3xl">{{ section.heading }}</h2>
+        @for (block of section.blocks; track $index) {
+          @switch (block.type) {
+            @case ('p') { <p class="mb-3 text-base leading-relaxed text-body md:text-lg">{{ block.text }}</p> }
+            @case ('quote') {
+              <blockquote class="mb-3 border-l-4 border-teal pl-4 text-base italic leading-relaxed text-cta-ink md:text-lg">«{{ block.text }}»</blockquote>
+            }
+            @case ('ul') {
+              <ul class="mb-3 list-disc space-y-1 pl-5 text-base leading-relaxed text-cta-ink md:text-lg">
+                @for (item of block.items; track item) { <li>{{ item }}</li> }
+              </ul>
+            }
+            @case ('ol') {
+              <ol class="mb-3 list-decimal space-y-1 pl-5 text-base leading-relaxed text-cta-ink md:text-lg">
+                @for (item of block.items; track item) { <li>{{ item }}</li> }
+              </ol>
+            }
+            @case ('table') {
+              <table class="mb-3 w-full max-w-md border-collapse text-left text-base">
+                <caption class="mb-2 text-left text-sm text-soft">{{ block.caption }}</caption>
+                <thead><tr>@for (c of block.columns; track c) { <th scope="col" class="border-b border-cream-line py-2 pr-4 font-bold">{{ c }}</th> }</tr></thead>
+                <tbody>
+                  @for (row of block.rows; track $index) {
+                    <tr>@for (cell of row; track $index) { <td class="border-b border-cream-line py-2 pr-4 text-body">{{ cell }}</td> }</tr>
+                  }
+                </tbody>
+              </table>
+            }
+          }
+        }
+      </section>
+    }
+
+    <div class="mb-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <a routerLink="/jornada" class="btn-primary" data-testid="article-jornada">{{ cta.page.label }}</a>
+      <a [href]="cta.price.href" target="_blank" rel="noopener noreferrer" class="btn-secondary" data-testid="article-price">{{ cta.price.label }}</a>
+    </div>
+
+    <p class="mb-4 text-sm text-soft">{{ note }}</p>
+    <h2 class="mb-2 text-base font-bold text-cta-ink">Fuentes</h2>
+    <ul class="list-disc pl-5 text-sm text-body">
+      @for (s of sources; track s.url) {
+        <li><a [href]="s.url" target="_blank" rel="noopener noreferrer" class="text-teal underline">{{ s.label }}</a></li>
+      }
+    </ul>
+  </div>
+</article>

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ARTICLES } from './data/articles';
 
 const SITE_NAME = 'Hosting3M';
 
@@ -37,6 +38,17 @@ export const routes: Routes = [
         'Registro electrónico de jornada laboral para empresas en México: marcas desde el celular, hora del servidor, ubicación validada y reportes en PDF y CSV.',
     },
     loadComponent: () => import('./pages/jornada').then((m) => m.Jornada),
+  },
+  {
+    path: ARTICLES['registro-electronico-de-jornada-laboral-2027'].slug,
+    title: `${ARTICLES['registro-electronico-de-jornada-laboral-2027'].seoTitle} | ${SITE_NAME}`,
+    data: {
+      jsonLd: 'article',
+      article: 'registro-electronico-de-jornada-laboral-2027',
+      ogImage: 'jornada',
+      description: ARTICLES['registro-electronico-de-jornada-laboral-2027'].description,
+    },
+    loadComponent: () => import('./pages/article-jornada-2027').then((m) => m.ArticleJornada2027),
   },
   {
     path: 'fjpimienta',

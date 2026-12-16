@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ContactForm } from '../sections/contact-form';
+import { ArticleJornada2027 } from './article-jornada-2027';
 import { Jornada } from './jornada';
 import { Portfolio } from './portfolio';
 import { Profile } from './profile';
@@ -140,5 +141,29 @@ describe('Jornada page (/jornada)', () => {
     fixture.detectChanges();
     expect(el.querySelector<HTMLSelectElement>('#cf-service')!.value).toBe('Jornada (solicitud de información)');
     expect(el.querySelector<HTMLTextAreaElement>('#cf-message')!.value).toBe('Quiero información y el precio de Jornada para mi empresa.');
+  });
+});
+
+describe('Article: registro electrónico de jornada 2027', () => {
+  function render() {
+    TestBed.configureTestingModule(providers());
+    const fixture = TestBed.createComponent(ArticleJornada2027);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('quotes the law, shows the weekly-limit table, links to /jornada and cites the official decree', () => {
+    const el = render();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('qué cambia el 1 de enero de 2027');
+    expect(el.querySelector('blockquote')?.textContent).toContain('Registrar de manera electrónica la jornada laboral de cada persona trabajadora');
+    expect(Array.from(el.querySelectorAll('tbody tr')).map((r) => r.lastElementChild?.textContent?.trim())).toEqual(['48', '46', '44', '42', '40']);
+    expect(text).toContain('250 a 5,000');
+    expect(el.querySelector('[data-testid="article-jornada"]')!.getAttribute('href')).toBe('/jornada');
+    const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs).toContain('https://www.diputados.gob.mx/LeyesBiblio/ref/lft/LFT_ref52_01may26.pdf');
+    expect(text).toContain('no sustituye la asesoría');
+    expect(text).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|TODO_/);
+    expect(el.querySelector('[style]')).toBeNull();
   });
 });
