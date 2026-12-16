@@ -88,6 +88,7 @@ export const JORNADA_PAGE = {
     'La reforma a la Ley Federal del Trabajo agrega la fracción XXXIV al artículo 132: a partir del 1 de enero de 2027, los patrones deben llevar un registro electrónico de la jornada de sus trabajadores.',
     'La misma reforma reduce poco a poco el límite semanal: 48 horas hasta el 31 de diciembre de 2026 y 46 horas desde el 1 de enero de 2027.',
   ], // MARKETING-REVIEW (legal wording: confirm with the owner)
+  articleLink: 'Lee la nota completa: qué cambia el 1 de enero de 2027',
   legalNote: 'Información general; no sustituye la asesoría de un especialista laboral.', // MARKETING-REVIEW
   featuresTitle: 'Qué hace hoy',
   features: [

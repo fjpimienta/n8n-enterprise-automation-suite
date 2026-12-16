@@ -2,7 +2,8 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { JORNADA_FAQ } from '../data/jornada';
-import { OG_IMAGE, OG_IMAGES, SeoService, buildJornadaJsonLd, buildJsonLd } from './seo';
+import { ARTICLES } from '../data/articles';
+import { OG_IMAGE, OG_IMAGES, SeoService, buildArticleJsonLd, buildJornadaJsonLd, buildJsonLd } from './seo';
 
 @Component({ template: '' })
 class Blank {}
@@ -96,5 +97,18 @@ describe('Jornada structured data and share image', () => {
     await router.navigateByUrl('/');
     expect(ogImage()).toBe(OG_IMAGE.url);
     expect(ld()['@graph'][0]['@type']).toBe('LocalBusiness');
+  });
+});
+
+describe('Article JSON-LD', () => {
+  it('describes the article with its dates, the business as author and publisher, and the Jornada image', () => {
+    const meta = ARTICLES['registro-electronico-de-jornada-laboral-2027'];
+    const ld = buildArticleJsonLd(meta);
+    expect(ld['@type']).toBe('Article');
+    expect(ld['headline']).toBe(meta.title);
+    expect(ld['url']).toBe('https://hosting3m.com/registro-electronico-de-jornada-laboral-2027');
+    expect([ld['datePublished'], ld['dateModified']]).toEqual(['2026-12-16', '2026-12-16']);
+    expect(ld['image']).toBe(OG_IMAGES['jornada'].url);
+    expect((ld['author'] as Record<string, string>)['@id']).toBe('https://hosting3m.com/#business');
   });
 });
