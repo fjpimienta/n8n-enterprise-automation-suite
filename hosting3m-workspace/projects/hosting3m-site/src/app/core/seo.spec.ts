@@ -1,7 +1,8 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { OG_IMAGE, SeoService, buildJsonLd } from './seo';
+import { JORNADA_FAQ } from '../data/jornada';
+import { OG_IMAGE, OG_IMAGES, SeoService, buildJornadaJsonLd, buildJsonLd } from './seo';
 
 @Component({ template: '' })
 class Blank {}
@@ -58,5 +59,42 @@ describe('og:title', () => {
     await router.navigateByUrl('/portfolio');
     expect(ogTitle()).toBe('Portafolio | Hosting3M');
     expect(document.title).toBe('Portafolio | Hosting3M');
+  });
+});
+
+describe('Jornada structured data and share image', () => {
+  it('describes the software and its FAQ with no price, rating or client data', () => {
+    const graph = buildJornadaJsonLd()['@graph'] as Record<string, unknown>[];
+    const app = graph.find((n) => n['@type'] === 'SoftwareApplication')!;
+    expect(app['name']).toBe('Jornada');
+    expect(app['url']).toBe('https://hosting3m.com/jornada');
+    expect(app).not.toHaveProperty('offers');
+    expect(app).not.toHaveProperty('aggregateRating');
+    const faq = graph.find((n) => n['@type'] === 'FAQPage')!;
+    const questions = faq['mainEntity'] as { name: string; acceptedAnswer: { text: string } }[];
+    expect(questions.map((q) => q.name)).toEqual(JORNADA_FAQ.map((f) => f.q));
+    expect(questions.map((q) => q.acceptedAnswer.text)).toEqual(JORNADA_FAQ.map((f) => f.a));
+    expect(JSON.stringify(graph)).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|TODO_|gmail/);
+  });
+
+  it('uses the Jornada image and graph on /jornada and goes back to the defaults elsewhere', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', pathMatch: 'full', component: Blank, title: 'Inicio', data: { jsonLd: 'home' } },
+          { path: 'jornada', component: Blank, title: 'Jornada', data: { jsonLd: 'jornada', ogImage: 'jornada' } },
+        ]),
+      ],
+    });
+    TestBed.inject(SeoService).init();
+    const router = TestBed.inject(Router);
+    const ogImage = () => document.head.querySelector('meta[property="og:image"]')?.getAttribute('content');
+    const ld = () => JSON.parse(document.head.querySelector('script#jsonld-site')!.textContent!);
+    await router.navigateByUrl('/jornada');
+    expect(ogImage()).toBe(OG_IMAGES['jornada'].url);
+    expect(ld()['@graph'].map((n: Record<string, unknown>) => n['@type'])).toEqual(['SoftwareApplication', 'FAQPage']);
+    await router.navigateByUrl('/');
+    expect(ogImage()).toBe(OG_IMAGE.url);
+    expect(ld()['@graph'][0]['@type']).toBe('LocalBusiness');
   });
 });
