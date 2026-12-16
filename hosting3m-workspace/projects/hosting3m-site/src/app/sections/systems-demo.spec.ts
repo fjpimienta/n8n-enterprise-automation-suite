@@ -23,16 +23,16 @@ describe('SystemsDemo (Míralo en acción)', () => {
     };
   }
 
-  it('has 3 tabs with one selected, and shows only the matching mock and text', () => {
+  it('has 4 tabs with one selected, and shows only the matching mock and text', () => {
     const { fixture, tabs, panels, mocks } = setup();
-    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['ERP hotelero', 'Agro ERP · chat web', 'Agro ERP · WhatsApp']);
-    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
-    expect(mocks().map((m) => m.hidden)).toEqual([false, true, true]);
+    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['ERP hotelero', 'Agro ERP · chat web', 'Agro ERP · WhatsApp', 'Jornada']);
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false']);
+    expect(mocks().map((m) => m.hidden)).toEqual([false, true, true, true]);
     tabs()[2].click();
     fixture.detectChanges();
-    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true']);
-    expect(mocks().map((m) => m.hidden)).toEqual([true, true, false]);
-    expect(panels().map((p) => p.hidden)).toEqual([true, true, false]);
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true', 'false']);
+    expect(mocks().map((m) => m.hidden)).toEqual([true, true, false, true]);
+    expect(panels().map((p) => p.hidden)).toEqual([true, true, false, true]);
     expect(panels()[2].textContent).toContain('tokens firmados y datos separados por empresa');
   });
 
@@ -41,11 +41,11 @@ describe('SystemsDemo (Míralo en acción)', () => {
     tabs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     fixture.detectChanges();
     expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
-    expect(tabs().map((t) => t.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+    expect(tabs().map((t) => t.getAttribute('tabindex'))).toEqual(['-1', '0', '-1', '-1']);
     tabs()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     fixture.detectChanges();
-    expect(tabs()[2].getAttribute('aria-selected')).toBe('true');
-    tabs()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(tabs()[3].getAttribute('aria-selected')).toBe('true');
+    tabs()[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     fixture.detectChanges();
     expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
   });
@@ -56,6 +56,7 @@ describe('SystemsDemo (Míralo en acción)', () => {
     expect(text).toContain('Ejemplo ilustrativo');
     expect(text).toContain('Hotel Demo');
     expect(text).toContain('Rancho Demo');
+    expect(text).toContain('Empresa Demo');
     expect(text).toContain('desde enero de 2026');
     expect(text).toContain('desde noviembre de 2026');
     expect(text).not.toMatch(/24\/7|uptime|RS256|encriptaci/i);
@@ -85,5 +86,20 @@ describe('SystemsDemo (Míralo en acción)', () => {
     fixture.detectChanges();
     expect(select.value).toBe('Agro ERP (solicitud de demo)');
     expect(message.value).toBe('Quiero una demo del Agro ERP.');
+  });
+
+  it('the Jornada tab shows no price, says what is in pilot, and asks for the price by WhatsApp', () => {
+    const { fixture, el, tabs, panels } = setup();
+    tabs()[3].click();
+    fixture.detectChanges();
+    const panel = panels()[3];
+    expect(panel.hidden).toBe(false);
+    expect(panel.textContent).toContain('En piloto');
+    expect(el.querySelector('[data-testid="demo-hotel"]')).toBeNull();
+    const price = el.querySelector<HTMLAnchorElement>('[data-testid="jornada-price"]')!;
+    expect(price.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=.*Jornada/);
+    expect(price.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(el.querySelector('[data-testid="jornada-page"]')!.getAttribute('href')).toBe('/jornada');
+    expect(panel.textContent).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b/);
   });
 });

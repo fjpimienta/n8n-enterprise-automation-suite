@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ContactForm } from '../sections/contact-form';
+import { Jornada } from './jornada';
 import { Portfolio } from './portfolio';
 import { Profile } from './profile';
 
@@ -67,7 +68,8 @@ describe('Portfolio page', () => {
     expect(text).toContain('En operación desde enero de 2026');
     expect(text).toContain('Agro ERP con asistente de IA');
     expect(text).toContain('En operación desde noviembre de 2026');
-    expect(el.querySelectorAll('app-demo-mock')).toHaveLength(3); // hotel, agro chat, agro WhatsApp
+    expect(text).toContain('Jornada: registro electrónico de jornada laboral');
+    expect(el.querySelectorAll('app-demo-mock')).toHaveLength(4); // hotel, agro chat, agro WhatsApp, Jornada
     expect(text).toContain('Ejemplo ilustrativo');
     expect(text).not.toMatch(/Pista de Hielo|TODO_|testimonio|clientes? (satisfechos|activos)|\d+\s*(clientes|usuarios)/i);
     expect(el.querySelector('[style]')).toBeNull();
@@ -95,5 +97,46 @@ describe('Portfolio page', () => {
     fixture.detectChanges();
     await click('demo-hotel');
     expect(message.value).toBe('Quiero una demo del Agro ERP. Somos tres personas.');
+  });
+});
+
+@Component({ imports: [Jornada, ContactForm], template: '<app-jornada /><app-contact-form />' })
+class JornadaHost {}
+
+describe('Jornada page (/jornada)', () => {
+  function setup() {
+    TestBed.configureTestingModule(providers());
+    const fixture = TestBed.createComponent(JornadaHost);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the product, the LFT reason, what exists today and what is still in development, with no price', () => {
+    const { el } = setup();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('Jornada');
+    expect(text).toContain('artículo 132');
+    expect(text).toContain('1 de enero de 2027');
+    expect(el.querySelectorAll('section[aria-labelledby="jornada-features"] li')).toHaveLength(6);
+    expect(text).toContain('En desarrollo');
+    expect(el.querySelectorAll('section[aria-labelledby="jornada-roadmap"] li')).toHaveLength(5);
+    expect(text).toContain('Ejemplo ilustrativo');
+    const page = el.querySelector('app-jornada')!.textContent ?? '';
+    expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|al mes|TODO_/);
+    expect(page).not.toMatch(/clientes? (satisfechos|activos)|testimonio/i);
+    expect(el.querySelector('[style]')).toBeNull();
+  });
+
+  it('asks for the price by WhatsApp and prefills the contact form with the Jornada service', async () => {
+    const { fixture, el } = setup();
+    const price = el.querySelector<HTMLAnchorElement>('[data-testid="jornada-price"]')!;
+    expect(decodeURIComponent(price.getAttribute('href') ?? '')).toContain('precio de Jornada');
+    el.querySelector<HTMLAnchorElement>('[data-testid="jornada-contact"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLSelectElement>('#cf-service')!.value).toBe('Jornada (solicitud de información)');
+    expect(el.querySelector<HTMLTextAreaElement>('#cf-message')!.value).toBe('Quiero información y el precio de Jornada para mi empresa.');
   });
 });

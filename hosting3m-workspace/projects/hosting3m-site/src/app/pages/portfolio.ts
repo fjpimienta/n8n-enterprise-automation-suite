@@ -15,7 +15,7 @@ export class Portfolio {
   readonly copy = PORTFOLIO;
 
   /** Same behavior as the systems section: the anchor goes to #contacto; this preselects the service and the message. */
-  requestDemo(kind: 'hotel' | 'agro'): void {
+  requestDemo(kind: 'hotel' | 'agro' | 'jornada'): void {
     this.prefill.apply(this.copy.demo[kind].service, this.copy.demo[kind].message);
   }
 }

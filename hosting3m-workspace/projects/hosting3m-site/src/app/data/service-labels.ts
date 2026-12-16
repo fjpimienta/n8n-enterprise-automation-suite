@@ -8,4 +8,5 @@ export const SERVICE_LABELS = {
   /** Demo requests: not in the static list; the contact form accepts them through ContactPrefill. */
   demoHotel: 'ERP hotelero (solicitud de demo)',
   demoAgro: 'Agro ERP (solicitud de demo)',
+  jornada: 'Jornada (solicitud de información)',
 } as const;
