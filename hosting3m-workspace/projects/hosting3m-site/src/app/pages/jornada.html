@@ -21,6 +21,7 @@
   <div class="container-page">
     <h2 id="jornada-why" class="h-display mb-4 text-2xl md:text-3xl">{{ copy.whyTitle }}</h2>
     @for (p of copy.why; track p) { <p class="mb-3 max-w-3xl text-base leading-relaxed text-body md:text-lg">{{ p }}</p> }
+    <p class="mt-1"><a routerLink="/registro-electronico-de-jornada-laboral-2027" class="font-bold text-teal underline" data-testid="jornada-article">{{ copy.articleLink }}</a></p>
     <p class="mt-4 text-sm text-soft">{{ copy.legalNote }}</p>
   </div>
 </section>
