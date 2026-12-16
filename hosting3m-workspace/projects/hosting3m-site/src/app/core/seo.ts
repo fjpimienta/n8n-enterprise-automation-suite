@@ -53,7 +53,7 @@ export function buildJsonLd(): Record<string, unknown> {
         openingHours: [...BUSINESS.openingHours],
         image: OG_IMAGE.url,
         areaServed: { '@type': 'Country', name: 'México' },
-        sameAs: [SITE.githubSuiteUrl],
+        sameAs: [SITE.social.linkedin, SITE.social.facebook, SITE.githubSuiteUrl],
       },
       ...CONTACT_SERVICES.map((name) => ({
         '@type': 'Service',
@@ -80,7 +80,7 @@ export function buildPersonJsonLd(): Record<string, unknown> {
     jobTitle: PROFILE.title,
     image: `${SITE.url}${PROFILE.photo.src}`,
     address: { '@type': 'PostalAddress', addressLocality: locality, addressRegion: region },
-    sameAs: [PROFILE.linkedin.url],
+    sameAs: [PROFILE.linkedin.url, PROFILE.facebook.url],
   };
 }
 

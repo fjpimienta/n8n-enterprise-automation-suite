@@ -72,6 +72,11 @@ describe('Footer', () => {
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('footer a')).map((a) => a.textContent?.trim());
     expect(labels).toContain('Condiciones de servicio');
     expect(labels).not.toContain('Términos y condiciones');
+    const social = (id: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(`[data-testid="social-${id}"]`)!;
+    expect(social('linkedin').getAttribute('href')).toBe('https://www.linkedin.com/company/90332415/');
+    expect(social('facebook').getAttribute('href')).toBe('https://www.facebook.com/profile.php?id=100064033183018');
+    expect(social('linkedin').getAttribute('rel')).toBe('noopener noreferrer');
+    expect(hrefs.some((h) => h?.includes('/admin'))).toBe(false);
     const logo = (fixture.nativeElement as HTMLElement).querySelector('img')!;
     expect(logo.getAttribute('alt')).toBe('Logotipo de Hosting3M');
     expect(logo.getAttribute('width')).toBe('56');

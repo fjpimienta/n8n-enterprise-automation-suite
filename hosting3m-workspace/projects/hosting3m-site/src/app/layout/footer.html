@@ -25,6 +25,11 @@
     <section aria-labelledby="footer-open" class="md:col-span-2 lg:col-span-1">
       <h2 id="footer-open" class="mb-2 font-display text-lg font-semibold text-cta-ink">Código abierto</h2>
       <p><a class="text-teal underline" [href]="site.githubSuiteUrl" target="_blank" rel="noopener noreferrer">n8n Enterprise Automation Suite (MIT)</a></p>
+      <h2 id="footer-social" class="mb-2 mt-6 font-display text-lg font-semibold text-cta-ink">Síguenos</h2>
+      <ul class="flex gap-4" aria-labelledby="footer-social">
+        <li><a class="text-teal underline" [href]="site.social.linkedin" target="_blank" rel="noopener noreferrer" data-testid="social-linkedin">LinkedIn</a></li>
+        <li><a class="text-teal underline" [href]="site.social.facebook" target="_blank" rel="noopener noreferrer" data-testid="social-facebook">Facebook</a></li>
+      </ul>
     </section>
   </div>
   <p class="container-page mt-8 border-t border-cream-line pt-4 text-center text-sm">© {{ year }} {{ site.name }}. Todos los derechos reservados.</p>
