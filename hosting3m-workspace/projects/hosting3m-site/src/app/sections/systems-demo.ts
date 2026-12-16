@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChildren } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ContactPrefill } from '../core/contact-prefill';
+import { JORNADA_CTA } from '../data/jornada';
 import { DEMO_CTAS, DEMO_TABS, DemoTab, SYSTEMS_SECTION } from '../data/systems-demo';
 import { DemoMock } from './demo-mock';
 
@@ -18,6 +19,7 @@ export class SystemsDemo {
   readonly section = SYSTEMS_SECTION;
   readonly tabs = DEMO_TABS;
   readonly ctas = DEMO_CTAS;
+  readonly jornada = JORNADA_CTA;
   readonly active = signal<DemoTab>('hotel');
 
   select(id: DemoTab): void {
