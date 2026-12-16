@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, TitleStrategy } from '@angular/router';
 import { filter } from 'rxjs';
 import { BUSINESS } from './business';
 import { SITE } from './site.config';
@@ -76,13 +76,18 @@ export function buildPersonJsonLd(): Record<string, unknown> {
 export class SeoService {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
+  private readonly titleStrategy = inject(TitleStrategy);
   private readonly meta = inject(Meta);
   private readonly document = inject(DOCUMENT);
 
   init(): void {
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe((e) => {
-      const data = this.deepest(this.router.routerState.snapshot.root).data;
-      this.apply(e.urlAfterRedirects, data['description'] as string | undefined, data['jsonLd'] as string | undefined);
+      const snapshot = this.router.routerState.snapshot;
+      const data = this.deepest(snapshot.root).data;
+      // The router emits NavigationEnd before its TitleStrategy updates <title>, so read the new route's title from the
+      // snapshot; Title.getTitle() would still return the previous page's title (the home title on every prerendered page).
+      const title = this.titleStrategy.buildTitle(snapshot) ?? this.title.getTitle();
+      this.apply(e.urlAfterRedirects, title, data['description'] as string | undefined, data['jsonLd'] as string | undefined);
     });
   }
 
@@ -90,10 +95,9 @@ export class SeoService {
     return route.firstChild ? this.deepest(route.firstChild) : route;
   }
 
-  private apply(url: string, description: string | undefined, jsonLd: string | undefined): void {
+  private apply(url: string, title: string, description: string | undefined, jsonLd: string | undefined): void {
     const path = url.split(/[?#]/)[0];
     const canonical = `${SITE.url}${path === '/' ? '/' : path.replace(/\/$/, '')}`;
-    const title = this.title.getTitle();
 
     this.setLink('canonical', canonical);
     if (description) this.meta.updateTag({ name: 'description', content: description });
