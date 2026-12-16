@@ -32,7 +32,7 @@ describe('Profile page (/fjpimienta)', () => {
     expect(text).not.toContain('TODO_');
   });
 
-  it('has the optimized photo with dimensions and alt, LinkedIn only, and business contact data', () => {
+  it('has the optimized photo with dimensions and alt, LinkedIn and Facebook, and business contact data', () => {
     const el = render();
     const img = el.querySelector('img')!;
     expect(img.getAttribute('src')).toBe('/images/profile-400.webp');
@@ -40,6 +40,7 @@ describe('Profile page (/fjpimienta)', () => {
     expect(img.getAttribute('alt')).toBe('Fotografía de Francisco Jesús Pérez Pimienta');
     const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '');
     expect(hrefs).toContain('https://www.linkedin.com/in/fjpimienta');
+    expect(hrefs).toContain('https://www.facebook.com/fjpimienta/');
     expect(hrefs.some((h) => h.includes('github'))).toBe(false);
     expect(hrefs).toContain('mailto:contacto@hosting3m.com');
     expect(hrefs).toContain('tel:+529993902625');
