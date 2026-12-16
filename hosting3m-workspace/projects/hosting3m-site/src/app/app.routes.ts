@@ -31,6 +31,8 @@ export const routes: Routes = [
     title: `Jornada: registro electrónico de jornada laboral | ${SITE_NAME}`,
     // MARKETING-REVIEW: page description
     data: {
+      jsonLd: 'jornada',
+      ogImage: 'jornada',
       description:
         'Registro electrónico de jornada laboral para empresas en México: marcas desde el celular, hora del servidor, ubicación validada y reportes en PDF y CSV.',
     },

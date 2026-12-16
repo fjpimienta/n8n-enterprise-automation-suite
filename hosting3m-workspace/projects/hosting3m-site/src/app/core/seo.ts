@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 import { BUSINESS } from './business';
 import { SITE } from './site.config';
 import { CONTACT_SERVICES } from './contact';
+import { JORNADA_FAQ, JORNADA_PAGE } from '../data/jornada';
 import { PROFILE } from '../data/profile';
 
 const JSON_LD_ID = 'jsonld-site';
@@ -17,6 +18,16 @@ export const OG_IMAGE = {
   height: 630,
   alt: 'Logotipo de Hosting3M junto a una persona trabajando con una laptop bajo una nube con íconos de servidores, inteligencia artificial y sitios web',
 } as const;
+
+/** Per-route social previews, chosen with the route's `data.ogImage`; any other route uses OG_IMAGE. Same 1200x630 JPG format. */
+export const OG_IMAGES: Readonly<Record<string, { readonly url: string; readonly width: number; readonly height: number; readonly alt: string }>> = {
+  jornada: {
+    url: `${SITE.url}/images/og-jornada.jpg`,
+    width: 1200,
+    height: 630,
+    alt: 'Jornada, de Hosting3M: registro electrónico de jornada laboral. Entrada y salida desde el celular, hora del servidor y ubicación validada, reportes en PDF y CSV',
+  },
+};
 
 /** schema.org graph for the home page. Only verified facts (see core/business.ts): no ratings or prices. */
 export function buildJsonLd(): Record<string, unknown> {
@@ -72,6 +83,37 @@ export function buildPersonJsonLd(): Record<string, unknown> {
   };
 }
 
+/**
+ * schema.org graph for /jornada: the product (SoftwareApplication, no offer or rating: the price is quoted on request and there are no reviews)
+ * and its FAQ, built from the same data the page renders.
+ */
+export function buildJornadaJsonLd(): Record<string, unknown> {
+  const url = `${SITE.url}/jornada`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${url}#software`,
+        name: 'Jornada',
+        description: JORNADA_PAGE.lead,
+        url,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        inLanguage: 'es-MX',
+        image: OG_IMAGES['jornada'].url,
+        featureList: JORNADA_PAGE.features.map((f) => f.title),
+        provider: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        mainEntity: JORNADA_FAQ.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+      },
+    ],
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly router = inject(Router);
@@ -87,7 +129,7 @@ export class SeoService {
       // The router emits NavigationEnd before its TitleStrategy updates <title>, so read the new route's title from the
       // snapshot; Title.getTitle() would still return the previous page's title (the home title on every prerendered page).
       const title = this.titleStrategy.buildTitle(snapshot) ?? this.title.getTitle();
-      this.apply(e.urlAfterRedirects, title, data['description'] as string | undefined, data['jsonLd'] as string | undefined);
+      this.apply(e.urlAfterRedirects, title, data['description'] as string | undefined, data['jsonLd'] as string | undefined, data['ogImage'] as string | undefined);
     });
   }
 
@@ -95,7 +137,8 @@ export class SeoService {
     return route.firstChild ? this.deepest(route.firstChild) : route;
   }
 
-  private apply(url: string, title: string, description: string | undefined, jsonLd: string | undefined): void {
+  private apply(url: string, title: string, description: string | undefined, jsonLd: string | undefined, ogImage: string | undefined): void {
+    const image = (ogImage && OG_IMAGES[ogImage]) || OG_IMAGE;
     const path = url.split(/[?#]/)[0];
     const canonical = `${SITE.url}${path === '/' ? '/' : path.replace(/\/$/, '')}`;
 
@@ -107,13 +150,13 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ property: 'og:locale', content: 'es_MX' });
     this.meta.updateTag({ property: 'og:site_name', content: SITE.name });
-    this.meta.updateTag({ property: 'og:image', content: OG_IMAGE.url });
-    this.meta.updateTag({ property: 'og:image:width', content: String(OG_IMAGE.width) });
-    this.meta.updateTag({ property: 'og:image:height', content: String(OG_IMAGE.height) });
-    this.meta.updateTag({ property: 'og:image:alt', content: OG_IMAGE.alt });
+    this.meta.updateTag({ property: 'og:image', content: image.url });
+    this.meta.updateTag({ property: 'og:image:width', content: String(image.width) });
+    this.meta.updateTag({ property: 'og:image:height', content: String(image.height) });
+    this.meta.updateTag({ property: 'og:image:alt', content: image.alt });
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
-    this.meta.updateTag({ name: 'twitter:image', content: OG_IMAGE.url });
-    this.meta.updateTag({ name: 'twitter:image:alt', content: OG_IMAGE.alt });
+    this.meta.updateTag({ name: 'twitter:image', content: image.url });
+    this.meta.updateTag({ name: 'twitter:image:alt', content: image.alt });
     this.setJsonLd(jsonLd);
   }
 
@@ -129,7 +172,7 @@ export class SeoService {
 
   private setJsonLd(kind: string | undefined): void {
     this.document.getElementById(JSON_LD_ID)?.remove();
-    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : null;
+    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : kind === 'jornada' ? buildJornadaJsonLd() : null;
     if (!payload) return;
     const script = this.document.createElement('script');
     script.id = JSON_LD_ID;
