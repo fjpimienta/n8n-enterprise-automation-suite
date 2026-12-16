@@ -1,0 +1,81 @@
+{
+  "campaign": "jornada",
+  "timezone": "America/Mexico_City",
+  "site": "https://hosting3m.com",
+  "landing_path": "/jornada",
+  "image_base": "https://hosting3m.com/images/social/jornada/",
+  "posts": [
+    {
+      "slot": 1,
+      "date": "2026-12-18",
+      "topic": "Presentación de Jornada",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "01-presentacion.png",
+      "text": "Desde el 1 de enero de 2027 las empresas en México deben llevar un registro electrónico de la jornada de su personal (art. 132 fr. XXXIV de la LFT).\n\nPara eso hicimos Jornada:\n• El empleado marca entrada y salida desde su celular o una tablet.\n• La hora la pone el servidor, no el teléfono.\n• La ubicación se valida contra la sede.\n• Los registros no se pueden alterar.\n\nYa está funcionando en piloto. Conócelo aquí o escríbenos por WhatsApp para cotizar: {LINK}",
+      "hashtags": "#RecursosHumanos #LFT #Pymes #Mérida"
+    },
+    {
+      "slot": 2,
+      "date": "2026-12-22",
+      "topic": "Qué dice la ley",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "02-que-dice-la-ley.png",
+      "text": "¿Tu empresa ya sabe cómo va a registrar la jornada de su personal a partir del 1 de enero?\n\nLa reforma al artículo 132 de la Ley Federal del Trabajo, fracción XXXIV, obliga a los patrones a llevar un registro electrónico de entradas y salidas.\n\nUna libreta o una hoja de cálculo que cualquiera puede editar no da certeza ni a la empresa ni al trabajador. Un registro electrónico confiable necesita tres cosas: una hora que nadie pueda cambiar, saber desde dónde se marcó y un historial de cada corrección.\n\nEso es lo que hace Jornada: {LINK}",
+      "hashtags": "#LFT #RecursosHumanos #Cumplimiento"
+    },
+    {
+      "slot": 3,
+      "date": "2026-12-26",
+      "topic": "Cómo se marca en 3 pasos",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "03-como-se-marca.png",
+      "text": "Marcar con Jornada toma segundos:\n\n1. El empleado abre Jornada en su celular o en la tablet de la sede.\n2. Marca su entrada o su salida.\n3. El sistema guarda la hora del servidor y valida que esté en la sede.\n\nSin reloj checador que comprar ni tarjetas que perder. El administrador lo ve al momento en su panel.\n\n{LINK}",
+      "hashtags": "#ControlDeAsistencia #RecursosHumanos"
+    },
+    {
+      "slot": 4,
+      "date": "2026-12-30",
+      "topic": "Registros que no se pueden alterar",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "04-registros-inalterables.png",
+      "text": "¿Qué pasa si alguien olvidó marcar su salida?\n\nEn Jornada nadie puede borrar ni editar una marca. La corrección se registra como un movimiento nuevo y otra persona la aprueba. El registro original sigue ahí.\n\nAsí la empresa y el trabajador tienen el mismo historial, completo y sin huecos. Eso es lo que le da valor a un registro de jornada si algún día hay que mostrarlo.\n\n{LINK}",
+      "hashtags": "#RecursosHumanos #LFT"
+    },
+    {
+      "slot": 5,
+      "date": "2027-01-02",
+      "topic": "Ya es obligatorio",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "05-ya-es-obligatorio.png",
+      "text": "Desde este 1 de enero de 2027 el registro electrónico de la jornada laboral es obligatorio para los patrones en México.\n\nSi tu empresa todavía lo lleva en papel o en una hoja de cálculo, Jornada se puede implementar en poco tiempo: tu personal marca desde su celular y tú tienes los reportes en PDF y CSV listos.\n\nEscríbenos por WhatsApp y te explicamos cómo funciona: {LINK}",
+      "hashtags": "#LFT #Pymes #RecursosHumanos"
+    },
+    {
+      "slot": 6,
+      "date": "2027-01-07",
+      "topic": "El panel del administrador",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "06-panel-administrador.png",
+      "text": "Lo que ve el administrador en Jornada:\n\n• Gráficas de asistencia y horas trabajadas.\n• Quién está en cada sede en este momento.\n• Reportes en PDF y CSV para nómina o para tu contador.\n• Control del límite semanal de horas de cada persona.\n\n{LINK}",
+      "hashtags": "#RecursosHumanos #Nómina"
+    },
+    {
+      "slot": 7,
+      "date": "2027-01-12",
+      "topic": "El límite de 46 horas",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "07-limite-46-horas.png",
+      "text": "Desde el 1 de enero de 2027 el límite semanal de referencia baja de 48 a 46 horas.\n\nJornada lleva la cuenta de las horas de cada persona en la semana contra ese límite, para que la empresa lo vea a tiempo y no al cerrar la nómina.\n\n¿Tu empresa ya sabe cuántas horas trabaja realmente su personal? {LINK}",
+      "hashtags": "#LFT #JornadaLaboral #RecursosHumanos"
+    },
+    {
+      "slot": 8,
+      "date": "2027-01-14",
+      "topic": "Hecho en Mérida (perfil personal)",
+      "channels": ["linkedin_person"],
+      "image": "08-hecho-en-merida.png",
+      "text": "Desde Mérida, en Hosting3M hacemos sistemas para empresas: un ERP para hoteles, otro para el campo y ahora Jornada, para el registro de jornada laboral que pide la ley desde este año.\n\nLo hicimos pensando en empresas pequeñas y medianas que no quieren comprar relojes checadores ni pagar sistemas pensados para corporativos.\n\nHoy está en piloto y seguimos trabajando en lo que sigue: turnos y horarios, marcas sin internet, altas desde el panel, reconocimiento facial o biométrico y avisos por WhatsApp. Todo eso está en desarrollo; lo anunciaremos cuando esté listo.\n\nSi quieres verlo funcionando, escríbeme. {LINK}",
+      "hashtags": "#Mérida #Pymes #RecursosHumanos"
+    }
+  ]
+}
