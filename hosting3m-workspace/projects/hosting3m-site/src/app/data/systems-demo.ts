@@ -1,18 +1,19 @@
 /**
- * "Míralo en acción": copy and mock-screen text for the three tabs. The mocks are static, built with HTML/CSS, and use only
+ * "Míralo en acción": copy and mock-screen text for the four tabs (Jornada's own copy lives in `jornada.ts`). The mocks are static, built with HTML/CSS, and use only
  * "Hotel Demo" and "Rancho Demo" with fictitious data (labeled "Ejemplo ilustrativo"). They never call any ERP API.
  * Allowed statements: hotel ERP in operation since January 2026, Agro ERP since November 2026, both keep improving,
  * hotel chat assistant "en evolución". Security wording: signed tokens and data separated per company.
  */
+import { JORNADA_CTA, JORNADA_SINCE } from './jornada';
 import { SERVICE_LABELS } from './service-labels';
 
-export type DemoTab = 'hotel' | 'agro' | 'whatsapp';
+export type DemoTab = 'hotel' | 'agro' | 'whatsapp' | 'jornada';
 
 export const SYSTEMS_SECTION = {
   eyebrow: 'SISTEMAS PROPIOS',
   title: 'Míralo en acción', // MARKETING-REVIEW
   intro:
-    'Dos sistemas desarrollados por Hosting3M y ya en operación: un ERP para hoteles, desde enero de 2026, y un ERP agropecuario con asistente de IA, desde noviembre de 2026. Siguen mejorando.', // MARKETING-REVIEW
+    'Sistemas desarrollados por Hosting3M: un ERP para hoteles, en operación desde enero de 2026; un ERP agropecuario con asistente de IA, desde noviembre de 2026, y Jornada, el registro electrónico de jornada laboral, en piloto. Siguen mejorando.', // MARKETING-REVIEW
   illustrative: 'Ejemplo ilustrativo · datos ficticios',
   tablistLabel: 'Sistemas de Hosting3M',
 } as const;
@@ -71,6 +72,20 @@ export const DEMO_TABS: readonly DemoText[] = [
     ], // MARKETING-REVIEW (feature list and security wording)
     mockLabel: 'Conversación de ejemplo por WhatsApp con el asistente del Agro ERP, Rancho Demo',
   },
+  {
+    id: 'jornada',
+    tab: 'Jornada',
+    title: 'Jornada: registro de jornada laboral',
+    since: JORNADA_SINCE,
+    lead: 'Tu personal marca entrada y salida desde el celular o una tablet. Te ayuda a llevar el registro electrónico de jornada que pide la Ley Federal del Trabajo desde 2027.', // MARKETING-REVIEW
+    bullets: [
+      'La hora la pone el servidor y la ubicación se valida contra la sede',
+      'Registros que no se alteran: las correcciones quedan como registros nuevos aprobados por otra persona',
+      'Panel con gráficas, personal por sede y reportes en PDF y CSV',
+      'Control del límite semanal: 48 h hasta 2026 y 46 h desde 2027',
+    ], // MARKETING-REVIEW (feature list)
+    mockLabel: 'Pantalla de ejemplo de Jornada para marcar entrada, Empresa Demo',
+  },
 ];
 
 export const HOTEL_MOCK = {
@@ -127,4 +142,5 @@ export const WHATSAPP_CHAT = {
 export const DEMO_CTAS = {
   hotel: { label: 'Pedir demo del ERP hotelero', service: SERVICE_LABELS.demoHotel, message: 'Quiero una demo del ERP hotelero.' },
   agro: { label: 'Pedir demo del Agro ERP', service: SERVICE_LABELS.demoAgro, message: 'Quiero una demo del Agro ERP.' },
+  jornada: JORNADA_CTA.contact,
 } as const;

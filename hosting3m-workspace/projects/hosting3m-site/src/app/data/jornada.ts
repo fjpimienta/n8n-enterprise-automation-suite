@@ -1,0 +1,76 @@
+/**
+ * Jornada: electronic work-hours register (own product, in pilot). Copy for the systems tab, the mock screen and the /jornada page.
+ * Rules: no client names (the pilot client is never named), no price (visitors request it by WhatsApp or the contact form),
+ * and features still in development are listed as such, without dates or promises.
+ * The mock uses only "Empresa Demo" with fictitious data and is labeled "Ejemplo ilustrativo".
+ */
+import { whatsappLink } from '../core/site.config';
+import { SERVICE_LABELS } from './service-labels';
+
+/** Pre-filled WhatsApp text for the price request (the site never shows the price). */
+// MARKETING-REVIEW: WhatsApp message
+export const JORNADA_WHATSAPP_TEXT = 'Hola, quiero información y el precio de Jornada, el registro electrónico de jornada laboral.';
+
+export const JORNADA_CTA = {
+  price: { label: 'Solicitar precio por WhatsApp', href: whatsappLink(JORNADA_WHATSAPP_TEXT) },
+  contact: { label: 'Pedir información de Jornada', service: SERVICE_LABELS.jornada, message: 'Quiero información y el precio de Jornada para mi empresa.' },
+  page: { label: 'Conocer Jornada', path: '/jornada' },
+} as const; // MARKETING-REVIEW (button labels and form message)
+
+/** Status line shared by the tab and the page. */
+export const JORNADA_SINCE = 'En piloto con un primer cliente'; // MARKETING-REVIEW
+
+export const JORNADA_MOCK = {
+  title: 'Jornada',
+  company: 'Empresa Demo',
+  site: 'Sede Centro',
+  location: '✓ Ubicación verificada',
+  clockLabel: 'Hora del servidor',
+  clock: '08:57',
+  action: 'Marcar entrada',
+  today: [
+    { label: 'Entrada', value: '08:57' },
+    { label: 'Salida', value: '—' },
+  ],
+  week: { label: 'Esta semana', value: '38.5 h de 48 h' },
+} as const;
+
+export interface JornadaFeature {
+  readonly title: string;
+  readonly text: string;
+}
+
+export const JORNADA_PAGE = {
+  eyebrow: 'SISTEMAS PROPIOS',
+  title: 'Jornada: registro electrónico de jornada laboral',
+  lead:
+    'Tu personal marca entrada y salida desde el celular o una tablet. La hora la pone el servidor, la ubicación se valida contra la sede y ningún registro se puede alterar.', // MARKETING-REVIEW
+  whyTitle: '¿Por qué ahora?',
+  why: [
+    'La reforma a la Ley Federal del Trabajo agrega la fracción XXXIV al artículo 132: a partir del 1 de enero de 2027, los patrones deben llevar un registro electrónico de la jornada de sus trabajadores.',
+    'La misma reforma reduce poco a poco el límite semanal: 48 horas hasta el 31 de diciembre de 2026 y 46 horas desde el 1 de enero de 2027.',
+  ], // MARKETING-REVIEW (legal wording: confirm with the owner)
+  legalNote: 'Información general; no sustituye la asesoría de un especialista laboral.', // MARKETING-REVIEW
+  featuresTitle: 'Qué hace hoy',
+  features: [
+    { title: 'Marcas desde celular o tablet', text: 'Entrada y salida en un toque, sin reloj checador.' },
+    { title: 'Hora del servidor', text: 'La hora de cada marca la pone el servidor, no el teléfono del empleado.' },
+    { title: 'Ubicación validada', text: 'Cada marca se compara contra la ubicación de la sede.' },
+    { title: 'Registros que no se alteran', text: 'Nada se edita ni se borra: una corrección queda como un registro nuevo, aprobado por otra persona.' },
+    { title: 'Panel para administradores', text: 'Gráficas, personal por sede y reportes en PDF y CSV.' },
+    { title: 'Control del límite semanal', text: 'Horas acumuladas por persona contra el límite vigente: 48 h hasta 2026 y 46 h desde 2027.' },
+  ] as readonly JornadaFeature[], // MARKETING-REVIEW (feature list)
+  roadmapTitle: 'En desarrollo',
+  roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:', // MARKETING-REVIEW
+  roadmap: [
+    'Turnos y horarios',
+    'Marcas sin conexión a internet',
+    'Altas de personal desde el panel',
+    'Reconocimiento facial o biométrico',
+    'Integración con WhatsApp',
+  ], // MARKETING-REVIEW (in-development list)
+  suiteText: 'Jornada es parte de los sistemas propios de Hosting3M, junto al ERP hotelero y el Agro ERP.', // MARKETING-REVIEW
+  suiteLink: 'Ver el portafolio',
+  ctaTitle: 'Pide el precio para tu empresa',
+  ctaText: 'Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización.', // MARKETING-REVIEW
+} as const;

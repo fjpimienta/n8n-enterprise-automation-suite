@@ -1,11 +1,11 @@
 /**
- * Portfolio page: the two own products, with no client names, logos, real screenshots, client counts or metrics.
+ * Portfolio page: the own products, with no client names, logos, real screenshots, client counts or metrics.
  * Mock screens are the same illustrative components used in the systems section (fictitious data).
  */
 import { DEMO_CTAS, DEMO_TABS, DemoTab, SYSTEMS_SECTION } from './systems-demo';
 
 export interface PortfolioItem {
-  readonly id: 'hotel' | 'agro';
+  readonly id: 'hotel' | 'agro' | 'jornada';
   readonly title: string;
   readonly since: string;
   readonly text: string;
@@ -31,6 +31,13 @@ export const PORTFOLIO = {
       since: DEMO_TABS[1].since,
       text: 'Capitalización y rendimiento del hato, censo por arete o RFID, palpaciones y cumplimiento normativo (UPP y licencias PSG), con asistente por chat web y por WhatsApp.', // MARKETING-REVIEW
       mocks: ['agro', 'whatsapp'],
+    },
+    {
+      id: 'jornada',
+      title: 'Jornada: registro electrónico de jornada laboral',
+      since: DEMO_TABS[3].since,
+      text: 'Entradas y salidas desde celular o tablet con hora del servidor y ubicación validada, registros que no se alteran, panel con reportes en PDF y CSV y control del límite semanal de horas.', // MARKETING-REVIEW
+      mocks: ['jornada'],
     },
   ] as readonly PortfolioItem[],
   demo: DEMO_CTAS,

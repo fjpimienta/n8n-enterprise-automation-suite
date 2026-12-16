@@ -23,8 +23,18 @@ export const routes: Routes = [
     path: 'portfolio',
     title: `Portafolio | ${SITE_NAME}`,
     // MARKETING-REVIEW: page description
-    data: { description: 'Sistemas propios de Hosting3M: ERP hotelero y Agro ERP con asistente de IA.' },
+    data: { description: 'Sistemas propios de Hosting3M: ERP hotelero, Agro ERP con asistente de IA y Jornada, registro electrónico de jornada laboral.' },
     loadComponent: () => import('./pages/portfolio').then((m) => m.Portfolio),
+  },
+  {
+    path: 'jornada',
+    title: `Jornada: registro electrónico de jornada laboral | ${SITE_NAME}`,
+    // MARKETING-REVIEW: page description
+    data: {
+      description:
+        'Registro electrónico de jornada laboral para empresas en México: marcas desde el celular, hora del servidor, ubicación validada y reportes en PDF y CSV.',
+    },
+    loadComponent: () => import('./pages/jornada').then((m) => m.Jornada),
   },
   {
     path: 'fjpimienta',
