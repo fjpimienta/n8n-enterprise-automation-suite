@@ -32,8 +32,46 @@ export const JORNADA_MOCK = {
     { label: 'Entrada', value: '08:57' },
     { label: 'Salida', value: '—' },
   ],
-  week: { label: 'Esta semana', value: '38.5 h de 48 h' },
+  week: { label: 'Esta semana', value: '38.5 / 48 h' },
 } as const;
+
+/** Questions people search for. Rendered on /jornada and published as FAQPage JSON-LD (same text, so both always match). */
+export interface JornadaFaq {
+  readonly q: string;
+  readonly a: string;
+}
+
+// MARKETING-REVIEW: FAQ (legal answers are general information, not legal advice)
+export const JORNADA_FAQ: readonly JornadaFaq[] = [
+  {
+    q: '¿Qué es el registro electrónico de jornada laboral?',
+    a: 'Es el registro, en un sistema electrónico, de la hora de entrada y salida de cada trabajador. Con Jornada, cada persona marca desde el celular o una tablet, y el sistema guarda la hora del servidor y valida la ubicación contra la sede.',
+  },
+  {
+    q: '¿Es obligatorio llevar un registro electrónico de la jornada?',
+    a: 'La reforma a la Ley Federal del Trabajo agrega la fracción XXXIV al artículo 132, que obliga a los patrones a llevar un registro electrónico de la jornada a partir del 1 de enero de 2027. Para revisar tu caso en particular, consulta a un especialista laboral.',
+  },
+  {
+    q: '¿Jornada sustituye al reloj checador?',
+    a: 'Sí: las marcas se hacen desde el celular o una tablet, sin comprar ni instalar un reloj checador. La hora la pone el servidor, no el teléfono.',
+  },
+  {
+    q: '¿Qué pasa si alguien se equivoca al marcar?',
+    a: 'La marca original no se edita ni se borra. La corrección queda como un registro nuevo, aprobado por otra persona, y las dos quedan en el historial.',
+  },
+  {
+    q: '¿Cómo ayuda con el límite de horas semanales?',
+    a: 'Suma las horas de cada persona en la semana y las compara contra el límite vigente: 48 horas hasta el 31 de diciembre de 2026 y 46 horas desde el 1 de enero de 2027.',
+  },
+  {
+    q: '¿Funciona sin internet?',
+    a: 'Todavía no: hoy las marcas necesitan conexión. Las marcas sin internet están en desarrollo.',
+  },
+  {
+    q: '¿Cuánto cuesta?',
+    a: 'Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización para tu empresa.',
+  },
+];
 
 export interface JornadaFeature {
   readonly title: string;
@@ -60,6 +98,7 @@ export const JORNADA_PAGE = {
     { title: 'Panel para administradores', text: 'Gráficas, personal por sede y reportes en PDF y CSV.' },
     { title: 'Control del límite semanal', text: 'Horas acumuladas por persona contra el límite vigente: 48 h hasta 2026 y 46 h desde 2027.' },
   ] as readonly JornadaFeature[], // MARKETING-REVIEW (feature list)
+  faqTitle: 'Preguntas frecuentes',
   roadmapTitle: 'En desarrollo',
   roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:', // MARKETING-REVIEW
   roadmap: [
