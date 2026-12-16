@@ -33,6 +33,7 @@
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <a class="btn-primary" [href]="whatsappHref" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
         <a class="btn-secondary" [href]="profile.linkedin.url" target="_blank" rel="noopener noreferrer me">{{ profile.linkedin.label }}</a>
+        <a class="btn-secondary" [href]="profile.facebook.url" target="_blank" rel="noopener noreferrer me">{{ profile.facebook.label }}</a>
       </div>
       <p class="mt-4 text-base text-body">
         <a class="text-teal underline" [href]="'tel:' + site.phoneTel">{{ site.phoneDisplay }}</a> ·

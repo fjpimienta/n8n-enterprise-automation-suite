@@ -23,6 +23,7 @@ export const PROFILE = {
     { degree: 'Ingeniería en Sistemas Computacionales', school: 'Instituto Tecnológico de Villahermosa' },
   ],
   linkedin: { label: 'LinkedIn', url: 'https://www.linkedin.com/in/fjpimienta' },
+  facebook: { label: 'Facebook', url: 'https://www.facebook.com/fjpimienta/' },
   contactTitle: 'Contacto',
   photo: { src: '/images/profile-400.webp', width: 400, height: 400, alt: 'Fotografía de Francisco Jesús Pérez Pimienta' },
 } as const;

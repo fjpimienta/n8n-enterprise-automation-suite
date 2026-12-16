@@ -27,6 +27,16 @@ describe('buildJsonLd', () => {
     expect(graph.filter((n) => n['@type'] === 'Service').length).toBeGreaterThan(0);
   });
 
+  it('lists the public company pages in sameAs, never the personal profiles or admin URLs', () => {
+    const business = graph.find((n) => n['@type'] === 'LocalBusiness')!;
+    expect(business['sameAs']).toEqual([
+      'https://www.linkedin.com/company/90332415/',
+      'https://www.facebook.com/profile.php?id=100064033183018',
+      'https://github.com/fjpimienta/n8n-enterprise-automation-suite',
+    ]);
+    expect(JSON.stringify(business['sameAs'])).not.toMatch(/admin|\/in\/fjpimienta|facebook\.com\/fjpimienta/);
+  });
+
   it('publishes only business contact data, never the personal email', () => {
     expect(JSON.stringify(graph)).not.toContain('gmail.com');
   });

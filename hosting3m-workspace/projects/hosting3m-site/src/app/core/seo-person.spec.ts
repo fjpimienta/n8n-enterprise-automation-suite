@@ -26,7 +26,7 @@ describe('Person JSON-LD', () => {
     expect(person.image).toBe(`${SITE.url}${el.querySelector('img')!.getAttribute('src')}`);
     const links = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     for (const url of person.sameAs as string[]) expect(links).toContain(url);
-    expect(person.sameAs).toEqual([PROFILE.linkedin.url]);
+    expect(person.sameAs).toEqual([PROFILE.linkedin.url, PROFILE.facebook.url]);
     expect(JSON.stringify(person)).not.toMatch(/gmail|[a-z]@[a-z]|tel:|github/i);
     expect(Object.keys(person).sort()).toEqual(['@context', '@id', '@type', 'address', 'image', 'jobTitle', 'name', 'sameAs', 'url']);
   });
