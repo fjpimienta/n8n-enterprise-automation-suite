@@ -64,6 +64,14 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
     a: 'Suma las horas de cada persona en la semana y las compara contra el límite vigente: 48 horas hasta el 31 de diciembre de 2026 y 46 horas desde el 1 de enero de 2027.',
   },
   {
+    q: '¿Qué incluye la implementación?',
+    a: 'Damos de alta tus sedes, a tu personal y las tablets que uses para marcar, y capacitamos a tu equipo. El servicio incluye el alojamiento del sistema, respaldo diario y soporte por WhatsApp en días hábiles.',
+  },
+  {
+    q: '¿Tengo que comprar equipo?',
+    a: 'No necesitas reloj checador. Tu personal marca desde su celular o desde una tablet en la sede; las tablets o celulares los pone la empresa.',
+  },
+  {
     q: '¿Funciona sin internet?',
     a: 'Todavía no: hoy las marcas necesitan conexión. Las marcas sin internet están en desarrollo.',
   },
@@ -99,6 +107,15 @@ export const JORNADA_PAGE = {
     { title: 'Panel para administradores', text: 'Gráficas, personal por sede y reportes en PDF y CSV.' },
     { title: 'Control del límite semanal', text: 'Horas acumuladas por persona contra el límite vigente: 48 h hasta 2026 y 46 h desde 2027.' },
   ] as readonly JornadaFeature[], // MARKETING-REVIEW (feature list)
+  includesTitle: 'Qué incluye el servicio',
+  includes: [
+    'Implementación: alta de tus sedes, de tu personal y de las tablets',
+    'Capacitación para tu equipo',
+    'Alojamiento del sistema y respaldo diario',
+    'Soporte por WhatsApp en días hábiles',
+  ], // MARKETING-REVIEW (service scope)
+  excludesTitle: 'No incluye',
+  excludes: ['Tablets ni celulares', 'Integración con tu sistema de nómina'], // MARKETING-REVIEW (service scope)
   faqTitle: 'Preguntas frecuentes',
   roadmapTitle: 'En desarrollo',
   roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:', // MARKETING-REVIEW

@@ -122,7 +122,8 @@ describe('Jornada page (/jornada)', () => {
     expect(el.querySelectorAll('section[aria-labelledby="jornada-features"] li')).toHaveLength(6);
     expect(text).toContain('En desarrollo');
     expect(el.querySelectorAll('section[aria-labelledby="jornada-roadmap"] li')).toHaveLength(5);
-    expect(el.querySelectorAll('section[aria-labelledby="jornada-faq"] h3')).toHaveLength(7);
+    expect(el.querySelectorAll('section[aria-labelledby="jornada-faq"] h3')).toHaveLength(9);
+    expect(el.querySelectorAll('[data-testid="jornada-includes"] li')).toHaveLength(4);
     expect(text).toContain('¿Es obligatorio llevar un registro electrónico de la jornada?');
     expect(text).toContain('Ejemplo ilustrativo');
     const page = el.querySelector('app-jornada')!.textContent ?? '';
