@@ -106,6 +106,9 @@ export const JORNADA_PAGE = {
     { title: 'Registros que no se alteran', text: 'Nada se edita ni se borra: una corrección queda como un registro nuevo, aprobado por otra persona.' },
     { title: 'Panel para administradores', text: 'Gráficas, personal por sede y reportes en PDF y CSV.' },
     { title: 'Control del límite semanal', text: 'Horas acumuladas por persona contra el límite vigente: 48 h hasta 2026 y 46 h desde 2027.' },
+    { title: 'Turnos y horarios', text: 'Asigna a cada persona su turno y su horario de trabajo.' },
+    { title: 'Altas desde el panel', text: 'Das de alta a tu personal desde el panel de administración.' },
+    { title: 'Entrada con huella o rostro', text: 'Cada persona inicia sesión con la huella o el rostro de su propio celular (passkeys).' },
   ] as readonly JornadaFeature[], // MARKETING-REVIEW (feature list)
   includesTitle: 'Qué incluye el servicio',
   includes: [
@@ -121,10 +124,7 @@ export const JORNADA_PAGE = {
   roadmapTitle: 'En desarrollo',
   roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:', // MARKETING-REVIEW
   roadmap: [
-    'Turnos y horarios',
     'Marcas sin conexión a internet',
-    'Altas de personal desde el panel',
-    'Reconocimiento facial o biométrico',
     'Integración con WhatsApp',
   ], // MARKETING-REVIEW (in-development list)
   suiteText: 'Jornada es parte de los sistemas propios de Hosting3M, junto al ERP hotelero y el Agro ERP.', // MARKETING-REVIEW
