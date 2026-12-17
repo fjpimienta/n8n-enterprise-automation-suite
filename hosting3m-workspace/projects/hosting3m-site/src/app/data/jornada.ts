@@ -65,7 +65,7 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   },
   {
     q: '¿Qué incluye la implementación?',
-    a: 'Damos de alta tus sedes, a tu personal y las tablets que uses para marcar, y capacitamos a tu equipo. El servicio incluye el alojamiento del sistema, respaldo diario y soporte por WhatsApp en días hábiles.',
+    a: 'Damos de alta tus sedes, a tu personal y las tablets que uses para marcar, y capacitamos a tu equipo. El servicio incluye el alojamiento del sistema, respaldo diario y soporte por WhatsApp al 983 471 1729, de lunes a viernes de 9:00 a 18:00.',
   },
   {
     q: '¿Tengo que comprar equipo?',
@@ -77,7 +77,7 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   },
   {
     q: '¿Cuánto cuesta?',
-    a: 'Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización para tu empresa.',
+    a: 'Se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato. Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización para tu empresa.',
   },
 ];
 
@@ -112,8 +112,9 @@ export const JORNADA_PAGE = {
     'Implementación: alta de tus sedes, de tu personal y de las tablets',
     'Capacitación para tu equipo',
     'Alojamiento del sistema y respaldo diario',
-    'Soporte por WhatsApp en días hábiles',
+    'Soporte por WhatsApp al 983 471 1729, de lunes a viernes de 9:00 a 18:00',
   ], // MARKETING-REVIEW (service scope)
+  pricingModel: 'Se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato.', // MARKETING-REVIEW (pricing model, no amounts)
   excludesTitle: 'No incluye',
   excludes: ['Tablets ni celulares', 'Integración con tu sistema de nómina'], // MARKETING-REVIEW (service scope)
   faqTitle: 'Preguntas frecuentes',

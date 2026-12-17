@@ -47,6 +47,7 @@
       <ul class="list-disc space-y-1 pl-5 text-base leading-relaxed text-cta-ink" data-testid="jornada-includes">
         @for (item of copy.includes; track item) { <li>{{ item }}</li> }
       </ul>
+      <p class="mt-4 text-base leading-relaxed text-body" data-testid="jornada-pricing-model">{{ copy.pricingModel }}</p>
     </div>
     <div>
       <h3 class="mb-4 text-xl font-bold text-cta-ink">{{ copy.excludesTitle }}</h3>

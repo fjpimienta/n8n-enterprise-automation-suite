@@ -124,10 +124,12 @@ describe('Jornada page (/jornada)', () => {
     expect(el.querySelectorAll('section[aria-labelledby="jornada-roadmap"] li')).toHaveLength(5);
     expect(el.querySelectorAll('section[aria-labelledby="jornada-faq"] h3')).toHaveLength(9);
     expect(el.querySelectorAll('[data-testid="jornada-includes"] li')).toHaveLength(4);
+    expect(el.querySelector('[data-testid="jornada-pricing-model"]')?.textContent).toContain('por persona activa al mes');
     expect(text).toContain('¿Es obligatorio llevar un registro electrónico de la jornada?');
     expect(text).toContain('Ejemplo ilustrativo');
     const page = el.querySelector('app-jornada')!.textContent ?? '';
-    expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|al mes|TODO_/);
+    // Owner decision 2026-12-17: the pricing model (per active person per month, 12-month contract) may be shown; amounts may not.
+    expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|\d[\d.,]*\s*(pesos|al mes)|TODO_/);
     expect(page).not.toMatch(/clientes? (satisfechos|activos)|testimonio/i);
     expect(el.querySelector('[style]')).toBeNull();
   });
