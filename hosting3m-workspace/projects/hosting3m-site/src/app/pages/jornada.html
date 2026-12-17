@@ -40,7 +40,25 @@
   </div>
 </section>
 
-<section class="section-light-2" aria-labelledby="jornada-faq">
+<section class="section-light-2" aria-labelledby="jornada-includes">
+  <div class="container-page grid gap-8 md:grid-cols-2">
+    <div>
+      <h2 id="jornada-includes" class="h-display mb-4 text-2xl md:text-3xl">{{ copy.includesTitle }}</h2>
+      <ul class="list-disc space-y-1 pl-5 text-base leading-relaxed text-cta-ink" data-testid="jornada-includes">
+        @for (item of copy.includes; track item) { <li>{{ item }}</li> }
+      </ul>
+      <p class="mt-4 text-base leading-relaxed text-body" data-testid="jornada-pricing-model">{{ copy.pricingModel }}</p>
+    </div>
+    <div>
+      <h3 class="mb-4 text-xl font-bold text-cta-ink">{{ copy.excludesTitle }}</h3>
+      <ul class="list-disc space-y-1 pl-5 text-base leading-relaxed text-body">
+        @for (item of copy.excludes; track item) { <li>{{ item }}</li> }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-light" aria-labelledby="jornada-faq">
   <div class="container-page">
     <h2 id="jornada-faq" class="h-display mb-6 text-2xl md:text-3xl">{{ copy.faqTitle }}</h2>
     <div class="grid max-w-4xl gap-6">
@@ -54,7 +72,7 @@
   </div>
 </section>
 
-<section class="section-light" aria-labelledby="jornada-roadmap">
+<section class="section-light-2" aria-labelledby="jornada-roadmap">
   <div class="container-page">
     <h2 id="jornada-roadmap" class="h-display mb-3 text-2xl md:text-3xl">{{ copy.roadmapTitle }}</h2>
     <p class="mb-3 max-w-3xl text-base leading-relaxed text-body">{{ copy.roadmapIntro }}</p>
@@ -65,7 +83,7 @@
   </div>
 </section>
 
-<section class="section-light-2" aria-labelledby="jornada-cta">
+<section class="section-light" aria-labelledby="jornada-cta">
   <div class="container-page">
     <h2 id="jornada-cta" class="h-display mb-3 text-2xl md:text-3xl">{{ copy.ctaTitle }}</h2>
     <p class="mb-6 max-w-3xl text-base leading-relaxed text-body md:text-lg">{{ copy.ctaText }}</p>

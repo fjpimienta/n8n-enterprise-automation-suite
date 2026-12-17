@@ -83,6 +83,7 @@ export const DEMO_TABS: readonly DemoText[] = [
       'Registros que no se alteran: las correcciones quedan como registros nuevos aprobados por otra persona',
       'Panel con gráficas, personal por sede y reportes en PDF y CSV',
       'Control del límite semanal: 48 h hasta 2026 y 46 h desde 2027',
+      'Incluye implementación, capacitación, respaldo diario y soporte por WhatsApp. Se cobra por persona activa al mes',
     ], // MARKETING-REVIEW (feature list)
     mockLabel: 'Pantalla de ejemplo de Jornada para marcar entrada, Empresa Demo',
   },
