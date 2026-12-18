@@ -1,99 +1,142 @@
-# 🏛️ Architecture Overview: AdminHotel Dashboard
+# Arquitectura del Hotel ERP
 
-## Project baseline
+Revisado contra el código el 2026-12-18. Qué hace cada pantalla: [README.md](README.md). Reglas de trabajo:
+[CLAUDE.md](CLAUDE.md). Contrato con el gateway: [docs/contrato-backend.md](docs/contrato-backend.md).
 
-**Version:** v0.11.0 ([CHANGELOG](./CHANGELOG.md))
-**Stack:** Angular 21 standalone components and Signals | `core-auth`, `ui-chat`, `ui-pdf-export` | n8n CRUD/AI webhooks | PostgreSQL behind n8n
+**Stack:** Angular 21 (componentes standalone y signals) · librerías `core-auth`, `ui-chat`, `ui-pdf-export` ·
+webhooks de n8n (`v3` token, `v4` chat, `v5` CRUD) · PostgreSQL detrás de n8n. Estilos: Tabler UI desde CDN en la
+interfaz clásica; tema propio `theme-hotel` con fuentes locales en la interfaz next.
 
-AdminHotel is the hotel operations SPA in the Hosting3M monorepo. Its feature folders separate administration, booking, dashboard operations and finance. Child routes are registered with direct component references in `app.routes.ts`; the current routing is **not lazy-loaded**.
-
-## 1. Application structure
+## 1. Estructura de carpetas
 
 ```text
 src/app/
-├── core/                 # auth interceptor, interfaces, hotel types, theme
+├── app.routes.ts          # rutas; las pantallas se importan directo (sin lazy loading)
+├── app.config.ts          # router, interceptores, configuración de core-auth, ui-chat y ui-pdf-export
+├── brand/                 # nombre, logo y dirección del hotel (brand.demo.ts en la demo)
+├── core/                  # auth, interfaces, modelos, servicios base y formato es-MX
+├── ui-variant/            # punto de cambio entre interfaz clásica y next (ver sección 2)
+├── next/                  # interfaz next: login, shell, panel, limpieza, mantenimiento y componentes ui/
+│   └── logic/             # reglas puras (permisos, menú, acciones por habitación, indicadores, limpieza)
+├── demo/                  # interceptor y datos ficticios, solo en la configuración demo
 ├── features/
-│   ├── admin/            # login, guests, users, assets and admin services
-│   ├── booking/          # reservations, check-in/out, room detail and booking service
-│   ├── dashboard/        # room rack, maintenance and hotel services
-│   └── finance/          # expenses, daily reports and report services
-├── shared/               # layout, sidebar, loaders, placeholders and utilities
-├── app.config.ts         # router, HTTP interceptor, shared-library configuration
-├── app.routes.ts
-└── app.component.*       # root shell; includes the shared AI chat
+│   ├── admin/             # login clásico, huéspedes, usuarios, inventario de activos
+│   ├── booking/           # reservas, check-in/out, cobros, cargos extra, rondín, detalle de habitación
+│   ├── calendar/          # línea de tiempo y mover reservas
+│   ├── dashboard/         # panel clásico, tickets de mantenimiento, HotelService
+│   ├── finance/           # caja y gastos, indicadores, libro de banco y efectivo
+│   ├── bank-reconciliation/ # saldos iniciales, depósitos/retiros, corrección de método de pago
+│   ├── period-close/      # cierre y reapertura de meses
+│   └── audit/             # bitácora (solo lectura)
+└── shared/                # layout clásico, iconos, loaders, utilidades de fechas y datos
 ```
 
-### Routes and access guards
+Cada feature separa `components/`, `services/` (llamadas al gateway) y `logic/` (funciones puras con su
+`*.spec.ts`). Las reglas de negocio nuevas van en `logic/` para poder probarlas sin Angular.
 
-| Route | Feature | Guard in route config |
+## 2. Interfaz clásica y next (`ui-variant`)
+
+`app.routes.ts` importa `LoginPageComponent`, `HomePageComponent`, `ShellLayoutComponent` y `uiChildRoutes` desde
+`ui-variant/ui-variant.ts`. Cada configuración de `angular.json` reemplaza ese archivo al compilar:
+
+| Archivo | Configuración | Qué aporta |
 |---|---|---|
-| `/login` | Admin login | None |
-| `/dashboard` | Room rack | `authGuard` on parent layout |
-| `/dashboard/mantenimiento` | Maintenance monitor | Parent `authGuard` |
-| `/dashboard/reservas` | Reservation manager | Parent `authGuard` |
-| `/dashboard/huespedes` | Guest list | Parent `authGuard` |
-| `/dashboard/personal` | User list | Parent `authGuard` and `roleGuard(['ADMIN'])` |
-| `/dashboard/inventario` | Asset inventory | Parent `authGuard` and `roleGuard(['ADMIN'])` |
-| `/dashboard/finanzas` | Daily finance report | Parent `authGuard` and `roleGuard(['ADMIN'])` |
-| `/unauthorized` | Unauthorized view | None |
+| `ui-variant.ts` | `production`, `local`, `development` (sin reemplazo) | Login, panel y layout clásicos; sin rutas extra |
+| `ui-variant.next.ts` | `production-next` | Login, shell y panel next; rutas `limpieza` y `mantenimiento` next; clase `theme-hotel` |
+| `ui-variant.next.demo.ts` | `demo` | Lo anterior más el interceptor de datos ficticios |
 
-Unknown routes redirect to `/login`. `MainLayoutComponent` hosts the child router outlet and responsive sidebar.
+Las rutas de `uiChildRoutes` van antes que las clásicas, así que en next `mantenimiento` usa la pantalla nueva.
+El resto de las pantallas (reservas, calendario, finanzas, etc.) es el mismo componente en las dos interfaces.
 
-## 2. Room operations and property infrastructure
+## 3. Rutas y permisos
 
-`BookingService` reads `hotel_rooms` through the CRUD gateway, sorts rooms by room number and groups them for the room rack. The operational Hotel San José inventory is **18 rooms**, but that count is not a frontend constant or maximum: the dashboard renders the room rows returned by the backend.
+| Ruta | Componente | Guard |
+|---|---|---|
+| `/login` | variante | — |
+| `/dashboard` | `HomePageComponent` (variante) | `authGuard` en el padre |
+| `/dashboard/limpieza` | `HousekeepingNextComponent` | solo next |
+| `/dashboard/mantenimiento` | `MaintenanceNextComponent` (next) o `MaintenanceMonitorModalComponent` (clásica) | — |
+| `/dashboard/reservas` | `ReservationManagerComponent` | — |
+| `/dashboard/calendario` | `CalendarComponent` | — |
+| `/dashboard/huespedes` | `GuestListComponent` | — |
+| `/dashboard/personal` | `UserListComponent` | `roleGuard(['ADMIN'])` |
+| `/dashboard/inventario` | `InventoryManagerComponent` | `roleGuard(['ADMIN'])` |
+| `/dashboard/finanzas` | `DailyReportModalComponent` | `roleGuard(['ADMIN'])` |
+| `/dashboard/indicadores` | `HotelKpisComponent` | `roleGuard(['ADMIN'])` |
+| `/dashboard/conciliacion` | `BankReconciliationComponent` | `roleGuard(['ADMIN'])` |
+| `/dashboard/cierres` | `PeriodCloseComponent` | `roleGuard(['ADMIN'])` |
+| `/dashboard/bitacora` | `AuditLogComponent` | `roleGuard(['ADMIN'])` |
+| `/unauthorized` | `UnauthorizedComponent` | — |
 
-The UI groups `SENCILLA`, `KING` (Kingsize), `DOBLE` and `TRIPLE`; the service also recognizes `INDIVIDUAL` and displays other backend types as fallback groups. Operational state includes available, occupied and maintenance room states, cleaning state, reservations and pending maintenance tickets.
+`''` redirige a `/dashboard`; cualquier otra ruta, a `/login`.
 
-`AssetService` manages `hotel_assets` as physical inventory, including category, condition, purchase data and location in a room or the warehouse. The implemented category choices are electronics, furniture, linens, decoration and other. The inspected source has **no sub-meter readings, electricity-consumption telemetry or energy-monitoring integration**; inventorying an electrical asset does not provide those functions.
+Dentro de la interfaz next, [`next/logic/permissions.ts`](src/app/next/logic/permissions.ts) define qué acciones
+tiene cada rol: ADMIN todas; EDITOR solo marcar limpia, agregar cargo extra y editar reservas vigentes. Resolver
+fallas, ver costo de reparación, salir con adeudo y editar reservas pasadas son solo ADMIN. El menú
+([`next/logic/nav.ts`](src/app/next/logic/nav.ts)) oculta las pantallas ADMIN a los demás roles.
 
-## 3. Backend, identity and tenant context
+Estos controles corren en el navegador. La autorización que cuenta es la del gateway (rol del token y
+`crud_models`) y la de la base (por ejemplo, el cierre de periodo solo acepta ADMIN).
+
+## 4. Datos y backend
 
 ```mermaid
 graph LR
-    Browser["Angular dashboard"]
-    Auth["core-auth\nAuthService / TenantService / guards / interceptor"]
-    Chat["ui-chat\ntext chat"]
-    PDF["ui-pdf-export\nclient-side documents"]
-    N8N["n8n webhooks\nv3 token / v4 AI / v5 CRUD"]
-    PG[("PostgreSQL\nhotel data")]
-    Upload["upload.hosting3m.com\nconfigured URL"]
-
-    Browser --> Auth
-    Auth -->|"login: apiUrl_token"| N8N
-    Browser -->|"hotel CRUD: apiUrl_crud"| N8N
-    Chat -->|"apiUrl_ai"| N8N
+    App["Hotel ERP (navegador)"]
+    Auth["core-auth: login, empresa activa, guards, interceptor"]
+    Chat["ui-chat"]
+    PDF["ui-pdf-export (PDF en el navegador)"]
+    N8N["n8n: v3 token, v4 chat, v5 CRUD"]
+    PG[("PostgreSQL")]
+    App --> Auth -->|apiUrl_token| N8N
+    App -->|apiUrl_crud| N8N
+    Chat -->|apiUrl_ai| N8N
     N8N --> PG
-    Browser -. "configured in AUTH_ENV_CONFIG;\nno direct upload flow found in dashboard source" .-> Upload
-    Browser --> PDF
+    App --> PDF
 ```
 
-- **Authentication:** the login delegates to `AuthService` from `core-auth`; `TenantService` stores the selected company context. `authGuard`, `roleGuard` and `authInterceptor` are provided by the shared library. The interceptor adds the stored token only to requests whose origin exactly matches one of the origins in `AUTH_ENV_CONFIG` (#1037).
-- **CRUD and persistence:** dashboard services call the configured n8n `crud/v5` endpoint over HTTP; the browser does not connect directly to PostgreSQL. The services access models including `hotel_rooms`, `hotel_bookings`, `hotel_guests`, `hotel_room_inspections`, `hotel_maintenance_tickets`, `hotel_assets`, `hotel_expenses`, `users` and `companys`.
-- **Tenant context:** booking and expense operations include `id_company` from `TenantService` in relevant requests. This client-side context is not itself a security boundary. The hotel uses `v5/CRUD`; its tenant header/filter behavior does not enforce company membership or guarantee row isolation. Do not treat PostgreSQL RLS as protection for this gateway.
-- **Shared chat:** `AiChatComponent` is included at the application root and configured with `apiUrl_ai`. The dashboard does not set `attachments.enabled`, so UI Chat attachment support is not enabled here.
-- **Documents and uploads:** the finance report imports the shared `ui-pdf-export` library for client-side PDF output. `apiUrl_upload` is configured for `core-auth`, but no dashboard component/service upload flow was found in the inspected source.
-- **Payments:** booking and finance records carry payment amounts, statuses and methods for hotel operations/reporting. No external payment processor or payment-gateway integration was found in the dashboard source.
+- El navegador nunca habla con PostgreSQL; todo pasa por `v5/CRUD`.
+- El interceptor de `core-auth` agrega el token solo a orígenes listados en `AUTH_ENV_CONFIG`.
+- `v5/CRUD` toma la empresa del token verificado, rechaza sin empresa (`403 NO_TENANT`), reemplaza el
+  `id_company` que mande el cliente y deniega tablas sin mapeo de empresa. El `id_company` que la app envía no es un
+  control de seguridad. No hay RLS y `n8n_user` es superusuario.
+- `apiUrl_upload` existe en la configuración de `core-auth`, pero esta app no sube archivos.
 
-## 4. Feature services and data responsibilities
-
-| Area | Main services | Data and responsibilities |
+| Área | Servicios | Tablas |
 |---|---|---|
-| Room rack / operations | `BookingService`, `HotelService`, `MaintenanceService` | Room inventory, booking-derived state, cleaning checklists and maintenance tickets |
-| Booking | `BookingService`, `AdminService` | Reservations, check-in/out, date conflicts and payment allocations |
-| Administration | `AdminService`, `AssetService` | Guests, hotel assets and user administration |
-| Finance | `ExpenseService`, `ReportService` | `hotel_expenses`, booking income, date/payment filters, balances and report export |
+| Panel y habitaciones | `BookingService`, `HotelService` | `hotel_rooms`, `hotel_bookings`, `hotel_room_inspections` |
+| Reservas y cobros | `BookingService`, `PaymentLedgerService` | `hotel_bookings`, `hotel_guests`, `hotel_booking_payments` |
+| Mantenimiento | `MaintenanceService`, `TicketResolutionService` | `hotel_maintenance_tickets` |
+| Calendario | `CalendarService`, `PeriodCloseService` | `hotel_rooms`, `hotel_bookings`, `hotel_period_closes` |
+| Huéspedes y personal | `AdminService` | `hotel_guests`, `users` (bloqueado en `v5`) |
+| Inventario | `AssetService` | `hotel_assets` |
+| Caja y gastos | `ExpenseService`, `ReportService`, `PaymentLedgerService` | `hotel_expenses`, `hotel_capital`, `hotel_cash_movements`, `hotel_booking_payments`, `hotel_expense_method_corrections` |
+| Conciliación | `ReconciliationService` | `hotel_cash_tracking`, `hotel_cash_movements`, `hotel_payment_method_corrections` |
+| Cierres | `PeriodCloseService` | `hotel_period_closes` |
+| Bitácora | `AuditLogService` | `hotel_audit_log` (solo lectura) |
 
-The v0.11.0 changelog describes booking/payment workflows including pending quotes, confirmation after a payment, group payment allocation, and recalculation for extended stays. These are hotel booking/accounting workflows, not evidence of an external payment gateway.
+Los datos ficticios del demo están en `src/app/demo/`; la configuración `demo` también reemplaza `brand.ts` y
+`pdf-closing-message.ts`.
 
-## 5. Deployment and known integration constraints
+Las tablas de caja, conciliación, cierres y bitácora vienen de las propuestas H010 a H016
+([database/proposals/README.md](database/proposals/README.md)). Si el gateway responde que el modelo no está
+permitido, la pantalla muestra "aún no está habilitada en el servidor".
 
-- Both dashboard environment configurations point to the production n8n host; local development requests can therefore reach production services/data. Use care when running the app locally.
-- In the current suite configuration, `users` is blocked in `v5/CRUD` by design. Although `/dashboard/personal` remains in the route table, its user-management backend is unavailable until the hotel is migrated to the secured `v6/CRUD`.
-- The `v5/CRUD` gateway is restricted to hotel models, but the restriction does not provide per-company membership isolation for the allowed hotel models. The hotel migration to `v6/CRUD` remains an active suite-level security task.
+## 5. Errores del gateway
 
-## Authors
+- `v5` responde HTTP 200 con `error: true` cuando falla PostgreSQL. `BookingService` lanza excepción en todas sus
+  mutaciones; [`finance/logic/gateway-error.ts`](src/app/features/finance/logic/gateway-error.ts) traduce los códigos
+  conocidos (por ejemplo `PERIOD_CLOSED` → "El periodo hasta dd/mm/aaaa está cerrado…").
+- Las colecciones vacías llegan como `data: [{}]` y los números como texto: filtrar por `id` y convertir siempre.
+- Lista de códigos: [docs/contrato-backend.md](docs/contrato-backend.md).
 
-**Francisco Jesus Pérez Pimienta**
-Senior Systems Architect & Project Lead
-Hosting3M Automation Suite
+## 6. Compilación y despliegue
+
+- Configuraciones: `production`, `production-next` (producción actual), `demo`, `local`, `development`.
+- `environment.ts` no está en git; lo escribe el despliegue ([docs/deploy/environment.md](docs/deploy/environment.md)).
+- Producción: [docs/deploy/produccion.md](docs/deploy/produccion.md). Demo:
+  [docs/deploy/hotel-demo-publish.md](docs/deploy/hotel-demo-publish.md).
+
+## Autoría
+
+Francisco Jesus Pérez Pimienta, Hosting3M Automation Suite.

@@ -1,76 +1,68 @@
-# Dashboard database proposals
+# Propuestas de base de datos del Hotel ERP
 
-Files in this folder are **proposals**. Nothing here is applied by any workflow, CI job or build; each file is applied by hand, after the owner approves it and a backup has been taken. There is no development database; H001 targets the production database as an isolated test company. Files use the `H###_` prefix (hotel migrations belong to this project; migrations 094, 095 and 106 stay in the agro-erp project as history).
+Los archivos de esta carpeta son **propuestas**. Ningún workflow, CI ni compilación las aplica: el dueño aplica cada
+una a mano, después de aprobarla y de sacar un respaldo. No hay base de desarrollo; las pruebas corren en contenedores
+desechables. El prefijo es `H###_` (las migraciones 094, 095 y 106 se quedan en `agro-erp` como historia).
 
-| Proposal | What | Status |
+## Archivos de cada propuesta
+
+| Archivo | Para qué | Dónde se corre |
 |---|---|---|
-| `H001_hotel_test_tenant.sql` | Synthetic hotel test tenant (company, members, rooms, guests, bookings, tickets, inspections) | Applied in production and verified by the owner (owner-reported; the date is not recorded in this file). The test company is flagged as a QA tenant. Dry run, rehearsal, apply, rollback and tests passed in a throwaway local database. |
-| `H001_tests.sql` | Tests for H001 (ends in ROLLBACK) | Passed in a throwaway local database. Follow-up: give it the same allowlist guard as `H002_tests.sql` |
-| `H001_rollback.sql` | Soft deactivation of the test tenant (no DROP, no DELETE) | Passed in a throwaway local database |
-| `H001_state_check.sql` | Read-only state and fingerprint check | Written for the H001 procedure |
-| `H001_RUNBOOK.md` | Procedure for the production database (isolated test company, data only) | The procedure written for H001 (how it was executed is not recorded here) |
-| `H002_id_company_constraints.sql` | Batch 1 of the `id_company` hardening of the hotel tables, additive only: `NOT NULL`, indexes, foreign keys (RESTRICT) and per-company unique constraints next to the global ones | **Applied in production on 2026-11-28 by the owner and verified (batch 1); the day of watching is pending.** Dry run, rehearsal, apply, tests, rollback and state check also passed in a throwaway PostgreSQL 15.4 container, and the full cycle was run on a restored copy first. |
-| `H002_tests.sql` | Tests for H002 (disposable database only, ends in ROLLBACK) | Passed in throwaway containers; never run in production (by design) |
-| `H002_rollback.sql` | Drops exactly what H002 created and restores nullability; never touches a row | Run on the restored copy and in throwaway containers; not run in production |
-| `H002_state_check.sql` | Read-only: which of the four parts are applied | Used in production before and after the apply |
-| `H002_RUNBOOK.md` | Procedure for the production database | Followed by the owner on 2026-11-28; corrected afterwards to match what was actually run |
-| `H003_drop_global_guest_room_uniques.sql` | Batch 2, step 2: drops ONLY the three global unique constraints (`room_number`, `email`, `doc_id`) that H002 left next to the per-company ones | Applied in production on 2026-11-29 (owner-reported); see section 9 of `docs/changes/2026-11-29_id-company-batch2-prep.md`. Dry run, rehearsal, apply, tests, rollback and state check passed in throwaway PostgreSQL 15.4 containers. |
-| `H003_tests.sql` | Tests for H003 (disposable database only, ends in ROLLBACK; allowlist setting `h003.sandbox`) | Passed in throwaway containers; never run in production (by design) |
-| `H003_rollback.sql` | Recreates the three global constraints only if no duplicate exists; never deletes or merges a row | Passed in throwaway containers; not run in production |
-| `H003_state_check.sql` | Read-only: whether the three global constraints exist | Written for H003 |
-| `H003_RUNBOOK.md` | Procedure for H003 and the sequence of steps 1 and 2 as one unit, with a clock | Sequence executed on 2026-11-29 (owner-reported); see section 9 of `docs/changes/2026-11-29_id-company-batch2-prep.md` |
-| `H004_drop_id_company_defaults.sql` | Batch 2, step 3: drops ONLY the `DEFAULT 1` of `id_company` on the seven hotel tables that still have it (an insert without `id_company` then fails with `23502` instead of landing in company 1). Hard preconditions: H002 and H003 applied | Applied 2026-11-29 (owner-reported); see `docs/changes/2026-11-29_id-company-h004-prep.md`. Dry run, rehearsal, apply, tests, rollback and state check passed in throwaway PostgreSQL 15.4 containers. |
-| `H004_tests.sql` | Tests for H004 (disposable database only, ends in ROLLBACK; allowlist setting `h004.sandbox`) | Passed in throwaway containers; never run in production (by design) |
-| `H004_rollback.sql` | Restores `DEFAULT 1` on the seven columns; never touches a row | Passed in throwaway containers; not run in production |
-| `H004_state_check.sql` | Read-only: how many of the seven defaults exist, and the H002/H003 prerequisites | Written for H004 |
-| `H004_RUNBOOK.md` | Procedure for H004: prerequisite checklist, restored-copy rehearsal on the exact production image, clock, post-checks, day of watching | Applied 2026-11-29 (owner-reported) |
-| `H005_composite_company_fks.sql` | Batch 3, step 1: five `UNIQUE (id, id_company)` on the parents and eight composite foreign keys `(child column, id_company)` → parent `(id, id_company)` so that a child row cannot point to a parent of another company; seven are created valid, the bookings-room one `NOT VALID` and never validated (one historical cross-company booking exists and is left as it is). Refuses to run unless `-v allow_bookings_room=<n>` is passed and equals the live count. Hard preconditions: H002 and H003 applied | Applied in production 2026-11-30, in the evening (owner-reported); closed 2026-12-01. Dry run, rehearsal, apply, tests, rollback and state check passed in throwaway PostgreSQL 15.4 containers. |
-| `H005_tests.sql` | Tests for H005 (disposable database only; part 1 ends in ROLLBACK; allowlist setting `h005.sandbox`; part 2 commits its own fixture rows and needs `h005.sandbox_commit`) | Passed in throwaway containers; never run in production (by design). H005 applied in production 2026-11-30 (owner-reported); closed 2026-12-01. |
-| `H005_rollback.sql` | Drops only the objects named like H005's (never a row, never the single-column foreign keys) | Passed in throwaway containers; not run in production. H005 applied in production 2026-11-30 (owner-reported); closed 2026-12-01. |
-| `H005_state_check.sql` | Read-only: how many of the thirteen objects exist, how many foreign keys are validated, and whether that is the expected state (7 valid, the bookings-room one not) | Written for H005. H005 applied in production 2026-11-30 (owner-reported); closed 2026-12-01. |
-| `H005_RUNBOOK.md` | Procedure for H005: prerequisite checklist, restored-copy rehearsal on the exact production image, clock, post-checks, day of watching, rollback | Applied 2026-11-30 in the evening (owner-reported); closed 2026-12-01 after the watching day |
-| `H006_news_ingest_role.sql` | Creates ONE least-privilege role for the dedicated news ingestion workflow (`workflows/03-rag-news-intelligence/v6/news-ingest.json`): `CONNECT`, schema `USAGE`, `SELECT` + `INSERT` on `news_articles`, `USAGE` on its sequence; no password in the file; dry run by default | Applied in production 2026-11-29 (owner-reported). Procedure: `workflows/03-rag-news-intelligence/v6/NEWS_INGEST_RUNBOOK.md`. Dry run, rehearsal, apply and refusals passed in throwaway PostgreSQL 15.4 containers. |
-| `H006_tests.sql` | Tests for the workflow statement (quotes, commas, duplicates, empty list, over-length, dates, NUL) and the measured privileges of the role (disposable database only; ends in ROLLBACK; allowlist setting `h006.sandbox`) | Passed in a throwaway container; never run in production (by design). H006 applied in production 2026-11-29 (owner-reported). |
-| `H006_rollback.sql` | Revokes the five privileges and drops only the role; refuses with an open session, an owned object or an extra privilege | Passed in throwaway containers; not run in production. H006 applied in production 2026-11-29 (owner-reported). |
-| `H006_state_check.sql` | Read-only: whether the role exists and holds exactly its five privileges and nothing else (`before`, `applied`, `partial`, `unexpected` for any extra privilege, including a plain SELECT) | Written for H006. H006 applied in production 2026-11-29 (owner-reported). |
-| `H007_remove_owner_test_rows.sql` | Deletes EXACTLY two owner test rows of the real tenant (one booking and the guest it references); every identifying value is a psql variable, the repository holds none; fail-closed preconditions, dry run by default, a private backup file required | Applied in production 2026-11-30 (owner-reported), after the H004 vigilance block. Dry run, rehearsal, apply, refusals and idempotency passed in throwaway PostgreSQL 15.4 containers (synthetic data). |
-| `H007_tests.sql` | Tests for H007 (disposable EMPTY database only; one transaction ending in ROLLBACK; allowlist setting `h007.sandbox`) | Passed in a throwaway container; never run in production (by design). H007 applied in production 2026-11-30 (owner-reported). |
-| `H007_rollback.sql` | Re-inserts the two rows exactly, with their original ids, from the owner's private export (guest first, then booking); refuses if a file is missing or an id exists | Passed in throwaway containers; not run in production. H007 applied in production 2026-11-30 (owner-reported). |
-| `H007_state_check.sql` | Read-only: whether the two rows exist (`before`, `applied`, `partial`, `unexpected`); looks only at the two ids | Written for H007. H007 applied in production 2026-11-30 (owner-reported). |
-| `H007_RUNBOOK.md` | Procedure for H007: order rule (after the H004 vigilance block), private export, fingerprints, steps, vigilance comparison with the new expected counts, rollback | Applied 2026-11-30 (owner-reported) |
-| `H008_expenses_room_same_company_fk.sql` | Batch 3, item 2: one composite foreign key `hotel_expenses (room_id, id_company)` -> `hotel_rooms (id, id_company)` (`MATCH SIMPLE`, `NO ACTION`), in two phases (`-v phase=add` creates it `NOT VALID`, `-v phase=validate` validates it) with dry run by default and separate transactions. Hard preconditions: the expected column types, `hotel_rooms_id_id_company_key` from H005, no triggers, no other key on `room_id`, 0 expenses with a missing room or a room of another company | File only, not applied. No tests file by decision |
-| `H008_rollback.sql` | Drops only the named constraint `hotel_expenses_room_same_company_fkey` (valid or not valid); never a row; run it before `H005_rollback.sql` | File only, not applied |
-| `H008_state_check.sql` | Read-only: `before`, `applied_not_valid`, `validated` or `unexpected`, the counts that decide whether the key can be validated, and a fingerprint of the rows of both tables | Written for H008 |
-| `H008_RUNBOOK.md` | Procedure for H008: prerequisites, the order of the steps, clock rule, rollback and watching | Prepared, not applied |
-| `H009_user_companies_fk_restrict.sql` | Batch 3, item 6: switches the two foreign keys of `user_companies` (to `users(email)` and to `companys(id_company)`) from `ON DELETE CASCADE` to `ON DELETE RESTRICT` in one atomic `ALTER TABLE`; modes dry run (default), `rehearse=true`, `apply=true` and `selftest=true` (always rolled back, run after the apply); names read from the catalog; backup table of the definitions; fingerprint of the three tables | Applied in production on 2026-12-08 (owner-reported, verified) |
-| `H009_rollback.sql` | Recreates `ON DELETE CASCADE` from the backup table in the same atomic form; fails when the backup does not exist; never touches a row | Not run; kept for rollback. H009 applied in production on 2026-12-08 |
-| `H009_state_check.sql` | Read-only: `before`, `applied` or `unexpected`, membership and orphan counts, trigger count, backup table, and a fingerprint of the three tables | Written for H009 |
-| `H009_RUNBOOK.md` | Procedure for H009: prerequisites, order of the steps (state check, dry run, rehearsal, apply, state check, selftest), clock rule, rollback and the residual-risk note | Followed by the owner on 2026-12-08 (applied in production) |
-| `H010_hotel_cash_ledger.sql` | Cash ledger, phase 2: adds `UNIQUE (id, id_company)` to `hotel_bookings`, creates `hotel_booking_payments` (one row per collection, tenant-safe FK to the booking) and `hotel_cash_movements` (transfers, adjustment, opening), the view `vw_booking_payment_drift` and the two `crud_models` rows (insert-only through the gateway); modes dry run (default), `rehearse=true`, `apply=true`; additive, idempotent, fingerprint of `hotel_bookings` and of the other `crud_models` rows | Written; tested only in a disposable container (`H010_tests.sql`); NOT applied anywhere |
-| `H010_rollback.sql` | Disables both models (`allowed_ops = '{}'`); never drops a table nor deletes a row | Written; not run |
-| `H010_state_check.sql` | Read-only: `before`, `applied` or `partial`, objects, counts and sums per company, drift rows | Written |
-| `H010_tests.sql` | Sandbox-only tests of H010, H011, H012 and the rollback (constraints, tenant isolation, backfill rule, reconciliation, aborts); ends in `ROLLBACK`; refuses to run without `h010.sandbox=yes` | 23 checks pass in `postgres:15.4` |
-| `H011_backfill_booking_payments.sql` | Backfills ONE company (`-v company=<id>`): one approximated payment per collected booking (`APPROXIMATED_CHECK_IN`, or `APPROXIMATED_CREATED_AT` for check-ins in the future); skips cancelled and pending, aborts on unknown methods; dry run / `rehearse=true` / `apply=true`; verifies drift 0 and unchanged source tables | Written; NOT applied |
-| `H012_reconciliation_entries.sql` | Writes the derived calibration transfer and the visible reconciliation adjustment so the ledger gives the real BANK and CASH at the cut-off; `expect_transfer` / `expect_adjustment` guard the expected numbers; idempotent | Written; NOT applied |
-| `H010_RUNBOOK.md` | Procedure for H010-H012 with the order database, n8n, Cloudflare rule, frontend, then reconciliation | Written for the owner; not followed yet |
-| `H013_hotel_audit_log.sql` | Audit log of the financial tables: append-only `hotel_audit_log` (who, what, when, previous and new value, `id_company` NOT NULL), AFTER triggers on `hotel_booking_payments`, `hotel_cash_movements`, `hotel_expenses` and the payment columns of `hotel_bookings`, `hotel_set_actor()` (the gateway passes the verified actor inside the write statement), `hotel_audit_event()` (reused by period close for PERIOD_CLOSE / PERIOD_REOPEN) and a read-only ADMIN-only `crud_models` row; modes dry run (default), `rehearse=true`, `apply=true`; hard precondition: H010 applied | Written; tested only in a disposable PostgreSQL container (`H013_tests.sql`); NOT applied anywhere |
-| `H013_rollback.sql` | Drops only the four `trg_hotel_audit` triggers and disables the model; the log table, its rows and the functions stay | Written; passed in the disposable container; not run in production |
-| `H013_state_check.sql` | Read-only: `before`, `applied`, `disabled` or `unexpected`, objects, and entry counts per company; `-v expect=...` fails on a mismatch | Written |
-| `H013_tests.sql` | Sandbox-only tests (actor capture, tracked columns, tenant mismatch fail-closed, secrets never stored, append-only, read-only model, rollback keeps rows); ends in `ROLLBACK`; refuses to run without `h013.sandbox=yes` | 14 checks pass in PostgreSQL 16 |
-| `H013_RUNBOOK.md` | Procedure for H013 and the n8n and Cloudflare changes, in the order database, n8n, Cloudflare, then frontend | Written for the owner; not followed yet |
-| `H014_period_close.sql` | Period close enforced in the database: append-only `hotel_period_closes` (CLOSE / REOPEN per company, `id_company` NOT NULL), BEFORE triggers that refuse any insert, update or delete dated on or before the closed-through date on `hotel_booking_payments`, `hotel_cash_movements` and `hotel_expenses`; only the ADMIN role can close (completed months only) or reopen (reason required); every close and reopen is logged in `hotel_audit_log` as PERIOD_CLOSE / PERIOD_REOPEN; ADMIN-only `crud_models` row. Creates the mechanism only; the first close (2026-10-31) is a separate step of its runbook. Hard preconditions: H010 and H013 applied | Written; tested only in a disposable PostgreSQL container (`H014_tests.sql`); NOT applied anywhere |
-| `H014_rollback.sql` | Drops only the three `trg_hotel_period_guard` triggers and disables the model; the history table, its rows and the functions stay | Written; passed in the disposable container; not run in production |
-| `H014_state_check.sql` | Read-only: `before`, `applied`, `disabled` or `unexpected`, objects, and the closed-through date per company; `-v expect=...` fails on a mismatch | Written |
-| `H014_tests.sql` | Sandbox-only tests (ADMIN only, wrong company, month-end and completed-month rules, blocked writes in all three tables, reopen with reason logged, append-only history, rollback); ends in `ROLLBACK`; refuses to run without `h014.sandbox=yes` | 17 checks pass in PostgreSQL 16 |
-| `H014_RUNBOOK.md` | Procedure for H014: order after H010-H013, the separate first close of 2026-10-31, reopen procedure, n8n and Cloudflare changes, rollback | Written for the owner; not followed yet |
-| `H015_bank_cash_reconciliation.sql` | Bank and cash reconciliation from the tracking start date: `hotel_cash_tracking` (company 1 = 2027-01-01), OPENING rules on `hotel_cash_movements` (one per account, dated exactly on the start date, ADMIN only, no floor trigger), append-only `hotel_payment_method_corrections` (reason, actor from `hotel_set_actor`, H013 audit, H014 period guard) with view `vw_booking_payments_effective`, nullable informational `card_surcharge` and `fee` (not computed, not gateway-writable); modes dry run (default), `rehearse=true`, `apply=true`; requires `-v company` and `-v start_date`; hard preconditions: H010, H013, H014 | Written; tested only in a disposable PostgreSQL 15.4 container (`H015_tests.sql`); NOT applied anywhere |
-| `H015_rollback.sql` | Drops only the guard triggers and disables the two models; never a row, table or column | Written; passed in the disposable container; not run in production |
-| `H015_state_check.sql` | Read-only: `before`, `applied`, `disabled` or `unexpected`, objects, tracking start, openings, corrections, drift rows; `-v expect=...` fails on a mismatch | Written |
-| `H015_tests.sql` | Sandbox-only tests (opening rules, no floor, corrections: actor, reason, forged columns, chain, audit, `PERIOD_CLOSED`, append-only, rollback keeps rows); ends in `ROLLBACK`; refuses to run without `h015.sandbox=yes` | Passes in `postgres:15.4` |
-| `H015_RUNBOOK.md` | Procedure for H015: backup, ROLLBACK dry run, COMMIT, then n8n and Cloudflare, then frontend | Written for the owner; not followed yet |
-| `H016_expense_method_corrections.sql` | Mandatory reason when the payment method of an expense is corrected: append-only `hotel_expense_method_corrections` (composite FK to `hotel_expenses (id, id_company)`, `old_method` computed by the database, reason min 5 chars, actor from `hotel_set_actor` ADMIN only, H013 audit, H014 period guard on `expense_date`), `BEFORE UPDATE` guard on `hotel_expenses` that refuses any change of `payment_method` for all roles (also on the upsert path), view `vw_expenses_effective`, one `crud_models` row; modes dry run (default), `rehearse=true`, `apply=true`; hard preconditions: H013, H014 | Written; tested only in a disposable PostgreSQL 15.4 container (`H016_tests.sql`); NOT applied anywhere |
-| `H016_rollback.sql` | Drops only the three guard triggers and disables the model; never a row, table or constraint. After it the method can be changed again with no reason | Written; passed in the disposable container; not run in production |
-| `H016_state_check.sql` | Read-only: `before`, `applied`, `disabled` or `unexpected`, objects, and corrections per company; `-v expect=...` fails on a mismatch | Written |
-| `H016_tests.sql` | Sandbox-only tests (ADMIN direct update and EDITOR insert-with-existing-id refused with `EXPENSE_METHOD_USE_CORRECTION`, other edits still work, reason, no-op, forged columns, deleted expense, chain, effective view, audit, `PERIOD_CLOSED`, append-only, rollback keeps rows); ends in `ROLLBACK`; refuses to run without `h016.sandbox=yes` | Passes in `postgres:15.4` |
-| `H016_RUNBOOK.md` | Procedure for H016: backup, ROLLBACK dry run, COMMIT, then n8n and Cloudflare, then frontend | Written for the owner; not followed yet |
-| Pending, not part of H016 | **EDITOR upsert on expenses**: an EDITOR can still overwrite amount, description or status of an existing expense of the same company by inserting with an existing id (gateway insert is an upsert). Owner decision 2026-12-13: handle it later as its own permissions change with its own tests | Not started |
+| `H###_<tema>.sql` | El cambio. Por defecto es **simulacro** (dry run); `-v rehearse=true` ensaya y hace ROLLBACK; `-v apply=true` aplica | Producción, después de ensayar en una copia restaurada |
+| `H###_tests.sql` | Pruebas; terminan en ROLLBACK y se niegan a correr sin su variable `h###.sandbox` | **Solo** contenedor desechable |
+| `H###_rollback.sql` | Deshace sin borrar filas (desactiva modelos, quita triggers o restricciones) | Producción, solo si hace falta |
+| `H###_state_check.sql` | Solo lectura: dice `before`, `applied`, `disabled`, `partial` o `unexpected` | Producción, antes y después |
+| `H###_RUNBOOK.md` | Procedimiento: respaldo, orden (base, n8n, Cloudflare, frontend), verificación y rollback | — |
+
+Los runbooks se escribieron en inglés y se conservan así. Los comandos llevan marcadores (`<DB_CONTAINER>`,
+`<BANK_BALANCE>`): los valores reales nunca se guardan en este repositorio público.
+
+## Estado en producción
+
+"Reportado" = lo dijo el dueño; "verificado" = confirmado con `state_check` en producción. Última revisión:
+2026-12-18.
+
+| Propuesta | Qué hace | Estado en producción |
+|---|---|---|
+| H001 | Empresa de pruebas del hotel (marcada como QA) con habitaciones, huéspedes, reservas, tickets e inspecciones sintéticos | Aplicada (reportado; fecha no registrada) |
+| H002 | `id_company` lote 1: `NOT NULL`, índices, llaves foráneas y únicos por empresa en las tablas del hotel | Aplicada 2026-11-28 (reportado y verificado por el dueño) |
+| H003 | Quita los tres únicos globales (`room_number`, `email`, `doc_id`) que H002 dejó junto a los únicos por empresa | Aplicada 2026-11-29 (reportado) |
+| H004 | Quita el `DEFAULT 1` de `id_company` en siete tablas (un insert sin empresa ahora falla) | Aplicada 2026-11-29 (reportado) |
+| H005 | Llaves foráneas compuestas: una fila hija no puede apuntar a un padre de otra empresa | Aplicada 2026-11-30, cerrada 2026-12-01 (reportado) |
+| H006 | Rol de mínimo privilegio para el workflow de ingesta de noticias | Aplicada 2026-11-29 (reportado) |
+| H007 | Borra dos filas de prueba del dueño en la empresa real (una reserva y su huésped) | Aplicada 2026-11-30 (reportado) |
+| H008 | Llave compuesta `hotel_expenses (room_id, id_company)` → `hotel_rooms` | **No aplicada** (solo archivo) |
+| H009 | `user_companies`: `ON DELETE CASCADE` → `RESTRICT` | Aplicada 2026-12-08 (reportado y verificado) |
+| H010 | Libro de banco y efectivo: `hotel_booking_payments`, `hotel_cash_movements`, vista `vw_booking_payment_drift` y sus modelos (solo inserción) | Aplicada según la precondición del runbook de H015 (verificada por el dueño 2026-12-12). **Confirmar con `state_check`** |
+| H011 | Relleno: un pago aproximado por reserva cobrada (fecha de check-in o de creación) | Igual que H010 |
+| H012 | Traspaso de calibración y ajuste visible para que el libro llegue a los saldos reales al corte | Igual que H010 |
+| H013 | Bitácora de auditoría: `hotel_audit_log` (solo agregar), triggers en tablas de dinero, `hotel_set_actor()` | Igual que H010 |
+| H014 | Cierre de periodos: `hotel_period_closes` y triggers que rechazan cambios en meses cerrados; solo ADMIN | Igual que H010 (primer cierre: hasta 2026-10-31) |
+| H015 | Conciliación: `hotel_cash_tracking` (inicio 2027-01-01 para la empresa real), saldos iniciales y `hotel_payment_method_corrections` | **Sin evidencia.** Confirmar con `state_check` |
+| H016 | Motivo obligatorio al corregir el método de pago de un gasto: `hotel_expense_method_corrections` | **Sin evidencia.** Confirmar con `state_check` |
+
+Pendiente fuera de H016: en `v5` el `insert` funciona como upsert, así que un EDITOR puede sobrescribir monto,
+descripción o estado de un gasto existente insertando con su `id`. Decisión del dueño (2026-12-13): resolverlo
+después como cambio de permisos con sus propias pruebas.
+
+## Cómo confirmar el estado
+
+Cada `H###_state_check.sql` es de solo lectura. Con `-v expect=applied` termina en error si el estado no coincide.
+Al confirmar, actualiza la tabla de arriba con la fecha y "verificado".
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -v company=1 -v expect=applied -f H010_state_check.sql
+psql -X -v ON_ERROR_STOP=1 -v expect=applied -f H013_state_check.sql
+psql -X -v ON_ERROR_STOP=1 -v expect=applied -f H014_state_check.sql
+psql -X -v ON_ERROR_STOP=1 -v company=1 -f H015_state_check.sql
+psql -X -v ON_ERROR_STOP=1 -v company=1 -f H016_state_check.sql
+```
+
+## Antes de proponer una nueva
+
+1. Archivo `.sql` con simulacro por defecto, una sola transacción y `lock_timeout`.
+2. Pruebas en contenedor desechable con la misma versión de PostgreSQL de producción.
+3. Rollback que no borre filas y `state_check` de solo lectura.
+4. Runbook que abre con el recuadro ⛔ del `CLAUDE.md` raíz y sigue el orden base de datos, n8n, Cloudflare y al
+   final frontend.
+5. Una línea en la tabla de arriba.
