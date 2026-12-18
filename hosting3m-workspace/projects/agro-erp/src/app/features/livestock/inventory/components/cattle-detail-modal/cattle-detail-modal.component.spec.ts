@@ -3,13 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TenantService } from 'core-auth';
 import { CattleApiService } from '@core/services/cattle-api.service';
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
+import { ToastService } from '@shared/services/toast.service';
 import { PanelLivestockResponse } from '../../../models/panel-livestock.model';
 import { todayInMexicoCity } from '../../../panel-livestock.util';
 import {
   CattleDetailModalComponent,
+  DUPLICATE_IDENTIFIER_MESSAGE,
   PANEL_FORBIDDEN_MESSAGE,
   PANEL_NO_TENANT_MESSAGE,
-  PANEL_UNCERTAIN_SAVE_MESSAGE
+  PANEL_UNCERTAIN_SAVE_MESSAGE,
+  REQUIRED_FIELDS_MESSAGE
 } from './cattle-detail-modal.component';
 
 const PREVIEW: PanelLivestockResponse = {
@@ -27,6 +30,7 @@ function deferred<T>() {
 }
 
 describe('CattleDetailModalComponent — ALTA', () => {
+  let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> };
   let api: { registerLivestockPanel: ReturnType<typeof vi.fn>; createLivestock: ReturnType<typeof vi.fn> };
   let fixture: ComponentFixture<CattleDetailModalComponent>;
   let component: CattleDetailModalComponent;
@@ -56,7 +60,8 @@ describe('CattleDetailModalComponent — ALTA', () => {
         { provide: ProductionUnitLotService, useValue: { getProductionUnits: () => Promise.resolve(units) } }
       ]
     });
-    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
+    TestBed.overrideProvider(ToastService, { useValue: toast });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -144,7 +149,7 @@ describe('CattleDetailModalComponent — ALTA', () => {
       expect(component.phase()).toBe('editing');
       fixture.detectChanges();
       expect(tid('panel-weight-error')?.textContent).toContain('El peso debe ser un número');
-      expect(window.alert).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
     });
 
     it.each(['90025500414190', '9002550041419031', '90025500414190x'])(
@@ -184,8 +189,44 @@ describe('CattleDetailModalComponent — ALTA', () => {
     });
   });
 
+  describe('legacy form validation', () => {
+    it('shows the required-fields toast and marks the form touched instead of saving', async () => {
+      tenantId = '5';
+      create();
+      component.altaForm.get('rfid_siniiga')?.setValue('');
+      component.altaForm.setErrors({ forced: true });
+      await component.submitForm();
+      expect(api.createLivestock).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(REQUIRED_FIELDS_MESSAGE);
+      expect(component.altaForm.touched).toBe(true);
+    });
+  });
+
+  describe('business model selector', () => {
+    it('offers REPRODUCCION in the legacy create and the edit forms', () => {
+      tenantId = '5';
+      create();
+      const legacy = Array.from(el().querySelectorAll('select[formcontrolname="business_model"] option')).map(o => o.getAttribute('value'));
+      expect(legacy).toEqual(['CRIA', 'ENGORDA', 'REPRODUCCION']);
+
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'EDITAR';
+      component.livestockId = '55';
+      component.selectedAnimal = {
+        rfid_siniiga: '99-0000001', electronic_rfid: null, business_model: 'REPRODUCCION', category: 'TORO',
+        current_status: 'ACTIVO', current_weight_kg: 600, birth_date: '2020-01-01',
+      };
+      fixture.detectChanges();
+      const select = el().querySelector('select[formcontrolname="business_model"]') as HTMLSelectElement;
+      expect(Array.from(select.options).map(o => o.value)).toContain('REPRODUCCION');
+      expect(component.editForm.value.business_model).toBe('REPRODUCCION');
+      expect(select.value).toBe('REPRODUCCION');
+    });
+  });
+
   describe('duplicate identifier on the legacy create and edit saves', () => {
-    const FIXED = '❌ Ese identificador ya está registrado. Revisa el número o consulta a un administrador.';
+    const FIXED = DUPLICATE_IDENTIFIER_MESSAGE;
     const CASES = [
       'duplicate key value violates unique constraint "cattle_livestock_electronic_rfid_key"',
       'duplicate key value violates unique constraint "cattle_livestock_rfid_siniiga_key"',
@@ -194,7 +235,7 @@ describe('CattleDetailModalComponent — ALTA', () => {
     ];
 
     function alerted(): string {
-      return String((window.alert as any).mock.calls.at(-1)?.[0]);
+      return String(toast.error.mock.calls.at(-1)?.[0]);
     }
 
     it.each(CASES)('create shows only the fixed message for: %s', async gatewayMessage => {
@@ -233,7 +274,7 @@ describe('CattleDetailModalComponent — ALTA', () => {
       api.createLivestock.mockRejectedValueOnce(new Error('Error de red'));
       vi.spyOn(console, 'error').mockImplementation(() => {});
       await component.submitForm();
-      expect(alerted()).toBe('❌ Ocurrió un error al guardar: Error de red');
+      expect(alerted()).toBe('Ocurrió un error al guardar: Error de red');
     });
   });
 

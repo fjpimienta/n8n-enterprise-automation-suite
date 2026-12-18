@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from './admin.service';
-import { lastValueFrom } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'

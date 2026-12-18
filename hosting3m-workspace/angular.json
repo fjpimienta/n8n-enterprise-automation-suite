@@ -443,6 +443,8 @@
               }
             ],
             "styles": [
+              "projects/agro-erp/src/vendor/tabler/tabler-1.0.0-beta20.min.css",
+              "node_modules/@tabler/icons-webfont/dist/tabler-icons.min.css",
               "projects/agro-erp/src/styles.scss"
             ]
           },
@@ -451,8 +453,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1.3MB",
+                  "maximumError": "1.5MB"
                 },
                 {
                   "type": "anyComponentStyle",

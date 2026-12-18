@@ -537,7 +537,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
 - `n8n-jwt-service`: `/verify-token` recibe `internal_secret` del nodo n8n `Verify Token` pero nunca lo valida (solo `/generate-token` lo revisa) — inconsistencia de diseño, no regresión de seguridad
 - `requires_valid_psg` vs. `requires_health_tests`: documentado que son conceptos distintos, pero no verificado independientemente contra un documento real si de hecho pueden divergir
 - **`cattle_breed_catalog` sin columna de procedencia/confianza del dato** (v1.11.0) — filas validadas con el cliente y filas de captura preliminar conviven sin distinción programática. Ver Regla 9.
-- **`REPRODUCCION` no se puede asignar desde la UI** (v1.15.0): el selector de `business_model` en `cattle-detail-modal` solo ofrece CRIA/ENGORDA — el tablero de Reproducción solo muestra animales cargados por otra vía.
+- ✅ **`REPRODUCCION` se asigna desde la UI** (cerrado 2026-12-18): los selectores de `business_model` del alta clásica y de la edición en `cattle-detail-modal` ya ofrecen CRIA/ENGORDA/REPRODUCCION (antes solo CRIA/ENGORDA; la edición de un animal REPRODUCCION mostraba el selector vacío).
 - ✅ **`vw_cattle_event_log` sin migración versionada para la ampliación de v1.15.0** — cerrado: la definición completa quedó versionada en las migraciones 062 y 063. Ver Regla 12.
 - **`historico_movimientos` `VENTA`/`BAJA_MORTANDAD`/`REVERSION` no aparecen en la Bitácora** (2026-10-04) — decisión de producto pendiente sobre si duplican las filas `SOLICITUD_*` de `pending_authorizations`. Ver Regla 12.
 - **El Agente IA no resuelve nombre de UPP → `production_unit_id`** cuando un tenant tiene múltiples UPPs reales — confirmado en pruebas 2026-09-16. Ver Regla 11.

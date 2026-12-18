@@ -13,6 +13,7 @@ import {
   PaymentMethod
 } from '@core/models/sale.model';
 import { parseOptionalNumber } from '@shared/utils/sale-income.util';
+import { fetchAllPages, sortByDateDesc } from '@shared/utils/gateway-paging.util';
 
 /** Raised when the active tenant context is missing or does not own the requested record. */
 export class SaleTenantContextError extends Error {}
@@ -81,15 +82,20 @@ export class SaleService {
 
   public async getSaleIncome(): Promise<SaleIncome[]> {
     const tenantId = this.requireTenant();
-    const res = await this.post<any>('cattle_sale_income', {
-      entity: 'cattle_sale_income',
-      table_name: 'cattle_sale_income',
-      operation: 'getall',
-      filters: { tenant_id: tenantId },
-      sort_by: 'sale_date'
+    // The gateway caps every getall (1500 rows by default) without saying so: read all pages.
+    const rows = await fetchAllPages(async page => {
+      const res = await this.post<any>('cattle_sale_income', {
+        entity: 'cattle_sale_income',
+        table_name: 'cattle_sale_income',
+        operation: 'getall',
+        filters: { tenant_id: tenantId },
+        ...page
+      });
+      return res.data;
     });
 
-    return stripPhantomRows(res.data, 'id')
+    // Pages come ordered by id; keep the former order (sale_date, newest first).
+    return sortByDateDesc(stripPhantomRows(rows, 'id'), 'sale_date')
       .filter(row => Number(row.tenant_id) === tenantId)
       .map(row => this.mapIncome(row));
   }

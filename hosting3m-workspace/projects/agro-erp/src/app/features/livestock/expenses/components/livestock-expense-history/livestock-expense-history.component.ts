@@ -47,9 +47,11 @@ export class LivestockExpenseHistoryComponent {
       }, this.lookup(), this.cattle())
     : []));
   selected = computed(() => this.filtered().find(e => e.id === this.selectedId()) ?? null);
+  /** Animals by id: each table row looks its animal up without scanning the whole herd. */
+  private animalById = computed(() => new Map(this.lookup().map(a => [a.id, a])));
   selectedAnimal = computed(() => {
     const id = this.selected()?.livestock_id;
-    return id ? this.lookup().find(a => a.id === id) ?? null : null;
+    return id ? this.animalById().get(id) ?? null : null;
   });
 
   table = new PagedTable<Expense>(
@@ -69,7 +71,7 @@ export class LivestockExpenseHistoryComponent {
   amount(e: Expense) { return amountOf(e); }
   day(e: Expense) { const d = expenseDay(e); return d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '—'; }
   concept(e: Expense) { return e.description?.trim() || 'Sin descripción registrada.'; }
-  animalOf(e: Expense) { return e.livestock_id ? this.lookup().find(a => a.id === e.livestock_id) ?? null : null; }
+  animalOf(e: Expense) { return e.livestock_id ? this.animalById().get(e.livestock_id) ?? null : null; }
   arete(e: Expense) { return this.animalOf(e)?.rfid_siniiga || e.rfid_siniiga || ''; }
   select(e: Expense) { this.selectedId.set(this.selectedId() === e.id ? null : e.id); }
   toggleGeneral() { this.onlyGeneral.update(v => !v); }
