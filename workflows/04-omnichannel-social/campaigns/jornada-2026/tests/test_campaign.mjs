@@ -1,7 +1,7 @@
 // Runs the Code nodes of the campaign workflow in a sandbox (no n8n, no network, nothing is posted).
 // Usage (from the repository root): node workflows/04-omnichannel-social/campaigns/jornada-2026/tests/test_campaign.mjs
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -99,15 +99,43 @@ test('live mode blocks manual runs', () => {
 test('texts carry the UTM link per network, Facebook without hashtags', () => {
   const out = run(code(dry, 'Pick Post'), { nodes: { Config: [fixtureCfg(dry)] } });
   for (const { json: p } of out) {
-    const tag = `utm_content=post-${String(p.slot).padStart(2, '0')}`;
-    assert.ok(p.fb_text.includes(`https://hosting3m.com/jornada?utm_source=facebook&utm_medium=social&utm_campaign=jornada&${tag}`));
-    assert.ok(p.li_text.includes(`https://hosting3m.com/jornada?utm_source=linkedin&utm_medium=social&utm_campaign=jornada&${tag}`));
-    assert.ok(!p.fb_text.includes('#') && p.li_text.includes('#'));
+    const src = posts.posts.find((x) => x.slot === p.slot);
+    const page = `https://hosting3m.com${src.path || '/jornada'}`;
+    const tag = `utm_content=post-${String(p.slot).padStart(2, '0')}${src.fragment ? `#${src.fragment}` : ''}`;
+    assert.ok(p.fb_text.includes(`${page}?utm_source=facebook&utm_medium=social&utm_campaign=jornada&${tag}`));
+    assert.ok(p.li_text.includes(`${page}?utm_source=linkedin&utm_medium=social&utm_campaign=jornada&${tag}`));
+    // A #fragment inside the link is fine; hashtags are words after a space or line break.
+    assert.ok(!/(^|\s)#\p{L}/u.test(p.fb_text) && p.li_text.endsWith(src.hashtags));
     assert.ok(!p.fb_text.includes('{LINK}') && !p.li_text.includes('{LINK}'));
     assert.match(p.image_url, /^https:\/\/hosting3m\.com\/images\/social\/jornada\/0\d-[a-z0-9-]+\.png$/);
   }
   const last = out[7].json;
   assert.deepEqual(JSON.parse(JSON.stringify([last.post_facebook, last.post_linkedin_org, last.post_linkedin_person])), [false, false, true]);
+});
+
+test('posts link to their own pages and sections, query before #fragment', () => {
+  const out = run(code(dry, 'Pick Post'), { nodes: { Config: [fixtureCfg(dry)] } });
+  const url = (slot) => out[slot - 1].json.fb_text.match(/https:\/\/hosting3m\.com\S*/)[0];
+  assert.equal(url(1), 'https://hosting3m.com/jornada?utm_source=facebook&utm_medium=social&utm_campaign=jornada&utm_content=post-01');
+  assert.match(url(2), /^https:\/\/hosting3m\.com\/registro-electronico-de-jornada-laboral-2027\?utm_source=facebook&/);
+  assert.match(url(6), /^https:\/\/hosting3m\.com\/jornada\?utm_source=facebook&.*&utm_content=post-06#jornada-panel$/);
+  assert.match(out[7].json.li_text, /https:\/\/hosting3m\.com\/\?utm_source=linkedin&utm_medium=social&utm_campaign=jornada&utm_content=post-08#diagnostico/);
+});
+
+test('build_import rejects a path or fragment the site does not have', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'jornada-bad-'));
+  for (const [key, value, msg] of [['path', '/no-existe', /not a page in the site sitemap/], ['fragment', 'no-existe', /not an element id/]]) {
+    const copy = JSON.parse(JSON.stringify(posts));
+    copy.posts[0][key] = value;
+    const tmp = join(dir, `${key}.py`);
+    // Run a copy of build_import.py that reads the broken posts file.
+    const src = readFileSync(BUILD, 'utf8')
+      .replace('HERE = Path(__file__).resolve().parent', `HERE = Path(${JSON.stringify(CAMPAIGN_DIR)})`)
+      .replace('POSTS = HERE / "posts.json"', `POSTS = Path(${JSON.stringify(join(dir, `${key}.json`))})`);
+    writeFileSync(tmp, src);
+    writeFileSync(join(dir, `${key}.json`), JSON.stringify(copy));
+    assert.throws(() => execFileSync('python3', ['-I', tmp, '--check'], { stdio: 'pipe' }), (e) => msg.test(String(e.stderr)));
+  }
 });
 
 test('Check Results: all ok, skipped channels, and a failure that fails the run', () => {
