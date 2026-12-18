@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { ARTICLES } from './data/articles';
+import { SERVICE_PATHS } from './data/service-paths';
 
 const SITE_NAME = 'Hosting3M';
 
@@ -38,6 +39,37 @@ export const routes: Routes = [
         'Registro electrónico de jornada laboral para empresas en México: marcas desde el celular, hora del servidor, ubicación validada y reportes en PDF y CSV.',
     },
     loadComponent: () => import('./pages/jornada').then((m) => m.Jornada),
+  },
+  // Service landing pages (one per search intent): same component, copy from data/service-pages.ts.
+  {
+    path: SERVICE_PATHS.web,
+    title: `Páginas web para negocios en Mérida | ${SITE_NAME}`,
+    // MARKETING-REVIEW: page description
+    data: {
+      servicePage: 'web',
+      description: 'Páginas web modernas, rápidas y optimizadas para Google, hechas en Mérida, Yucatán, con botón de WhatsApp y formulario. Cotiza por WhatsApp.',
+    },
+    loadComponent: () => import('./pages/service-page').then((m) => m.ServicePage),
+  },
+  {
+    path: SERVICE_PATHS.automation,
+    title: `Automatización de procesos con n8n e IA | ${SITE_NAME}`,
+    // MARKETING-REVIEW: page description
+    data: {
+      servicePage: 'automation',
+      description: 'Automatiza tareas repetitivas de tu negocio con n8n e inteligencia artificial: formularios, correo, CRM y WhatsApp. Instalado y operado por Hosting3M.',
+    },
+    loadComponent: () => import('./pages/service-page').then((m) => m.ServicePage),
+  },
+  {
+    path: SERVICE_PATHS.vps,
+    title: `Servidores VPS administrados, Linux y Windows | ${SITE_NAME}`,
+    // MARKETING-REVIEW: page description
+    data: {
+      servicePage: 'vps',
+      description: 'Servidores VPS Linux y Windows con infraestructura de IONOS y factura de Hosting3M, autoadministrados o administrados con instalación y soporte.',
+    },
+    loadComponent: () => import('./pages/service-page').then((m) => m.ServicePage),
   },
   {
     path: 'erp-hotelero',

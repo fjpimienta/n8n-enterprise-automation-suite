@@ -1,0 +1,52 @@
+<!-- Continues the light "01 Elige" section (same surface, no top padding) so dark and light blocks keep alternating. -->
+<div id="diagnostico" role="region" class="on-light bg-cream pb-14 text-cta-ink md:pb-20 lg:pb-26" aria-labelledby="diagnostico-title">
+  <div class="container-page">
+    <p class="eyebrow mb-2 text-teal md:mb-3">{{ copy.eyebrow }}</p>
+    <h2 id="diagnostico-title" class="h-display mb-2 text-[2rem] leading-tight md:mb-3 md:text-[2.75rem] md:leading-[1.1]">{{ copy.title }}</h2>
+    <p class="mb-6 max-w-[38rem] text-base text-body md:mb-9 md:text-[1.1875rem]">{{ copy.intro }}</p>
+
+    <div class="rounded-[1.375rem] border border-cream-line bg-white p-5 md:rounded-panel md:p-10" data-testid="diagnosis">
+      @if (!done()) {
+        <div class="mb-4 flex items-center justify-between gap-4">
+          <p class="font-mono text-xs text-teal md:text-[13px]" data-testid="diagnosis-progress">{{ copy.progress(step() + 1, questions.length) }}</p>
+          <ol class="flex gap-1" aria-hidden="true">
+            @for (q of questions; track q.id; let i = $index) {
+              <li class="h-1.5 w-6 rounded-full md:w-9" [class]="i <= step() ? 'bg-teal' : 'bg-cream-line'"></li>
+            }
+          </ol>
+        </div>
+        <h3 #stepHeading tabindex="-1" class="mb-5 text-xl font-bold outline-none md:text-2xl" data-testid="diagnosis-question">{{ question().title }}</h3>
+        <div role="group" [attr.aria-label]="question().title" class="grid gap-2.5 sm:grid-cols-2 md:gap-3 lg:grid-cols-3">
+          @for (choice of question().choices; track choice.id) {
+            <button type="button" (click)="choose(choice)" [attr.aria-pressed]="isChosen(choice)"
+              class="rounded-2xl p-4 text-left text-base font-semibold text-cta-ink transition-colors md:p-5"
+              [class]="isChosen(choice) ? 'border-2 border-teal bg-teal-tint' : 'border border-cream-line bg-cream hover:border-teal'">{{ choice.label }}</button>
+          }
+        </div>
+        @if (step() > 0) {
+          <button type="button" class="mt-5 text-sm font-semibold text-teal underline underline-offset-4" (click)="back()" data-testid="diagnosis-back">← {{ copy.back }}</button>
+        }
+      } @else {
+        <div aria-live="polite" data-testid="diagnosis-result">
+          <p class="mb-1.5 font-mono text-xs text-teal md:text-[13px]">{{ copy.resultLabel }}</p>
+          <h3 #stepHeading tabindex="-1" class="h-display mb-2 text-[1.75rem] outline-none md:text-[2.25rem]" data-testid="diagnosis-title">{{ primary().title }}</h3>
+          <p class="max-w-[40rem] text-base leading-relaxed text-body md:text-[1.0625rem]">{{ primary().text }}</p>
+          @if (primary().page; as page) {
+            <a class="mt-2 inline-block font-semibold text-teal underline underline-offset-4" [routerLink]="page.path">{{ page.label }} →</a>
+          }
+          @if (secondary(); as also) {
+            <p class="mt-5 text-base text-body" data-testid="diagnosis-secondary"><strong>{{ copy.alsoLabel }}:</strong> {{ also.title }}.
+              @if (also.page; as page) { <a class="font-semibold text-teal underline underline-offset-4" [routerLink]="page.path">{{ page.label }}</a> }
+            </p>
+          }
+          <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a class="btn-primary !px-7 !py-3.5" [href]="whatsappHref()" target="_blank" rel="noopener noreferrer" data-testid="diagnosis-whatsapp">{{ copy.whatsappCta }}</a>
+            <a class="btn-secondary !px-7 !py-3.5" routerLink="/" fragment="contacto" (click)="toForm()" data-testid="diagnosis-form">{{ copy.formCta }}</a>
+          </div>
+          <p class="mt-4 text-sm text-soft">{{ copy.privacyNote }}</p>
+          <button type="button" class="mt-4 text-sm font-semibold text-teal underline underline-offset-4" (click)="restart()" data-testid="diagnosis-restart">{{ copy.restart }}</button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

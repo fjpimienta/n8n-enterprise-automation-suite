@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { CONTACT_LIMITS, CONTACT_SERVICES, ContactErrorKind, ContactService, toContactError } from '../core/contact';
+import { CONTACT_LIMITS, CONTACT_SERVICES, ContactErrorKind, ContactFormValue, ContactService, FULLNAME_MAX, splitFullName, toContactError } from '../core/contact';
 import { SITE } from '../core/site.config';
 import { ContactPrefill } from '../core/contact-prefill';
 import { ConsentService } from '../core/consent';
@@ -32,6 +32,7 @@ export class ContactForm implements OnDestroy {
   private observer: IntersectionObserver | null = null;
 
   readonly limits = CONTACT_LIMITS;
+  readonly fullnameMax = FULLNAME_MAX;
   /** Static services plus the labels of the public catalog (so a quote button can preselect its plan). */
   private readonly extraServices = computed(() => {
     const extra = [...this.catalog.serviceLabels(), this.prefill.request()?.service ?? ''];
@@ -49,9 +50,8 @@ export class ContactForm implements OnDestroy {
   readonly messageField = viewChild<ElementRef<HTMLTextAreaElement>>('messageField');
 
   readonly form = new FormGroup({
-    names: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(CONTACT_LIMITS.names)] }),
-    middlename: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(CONTACT_LIMITS.middlename)] }),
-    lastname: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(CONTACT_LIMITS.lastname)] }),
+    /** One field instead of three (less friction); split into names + lastname on submit, as POST /v6/contact requires both. */
+    fullname: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(FULLNAME_MAX), Validators.pattern(/^\s*\S+\s+\S.*$/)] }),
     phone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(CONTACT_LIMITS.phone), Validators.pattern(/^$|^[+0-9()\-\s.]{7,30}$/)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(CONTACT_LIMITS.email), Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/)] }),
     service: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(CONTACT_LIMITS.service)] }),
@@ -102,7 +102,10 @@ export class ContactForm implements OnDestroy {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
-    const value = this.form.getRawValue();
+    const raw = this.form.getRawValue();
+    const value: ContactFormValue = {
+      ...splitFullName(raw.fullname), phone: raw.phone, email: raw.email, message: raw.message, service: raw.service, empresa: raw.empresa,
+    };
     if (value.empresa !== '') {
       // A bot filled the honeypot: pretend success and send nothing.
       this.showSuccess(SUCCESS_FALLBACK);
