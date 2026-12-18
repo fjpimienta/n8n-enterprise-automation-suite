@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 import { CONTACT_LIMITS, CONTACT_SERVICES, ContactErrorKind, ContactService, toContactError } from '../core/contact';
 import { SITE } from '../core/site.config';
 import { ContactPrefill } from '../core/contact-prefill';
+import { ConsentService } from '../core/consent';
 import { PlansService } from '../core/plans';
 import { TurnstileService } from '../core/turnstile';
 
@@ -24,6 +25,7 @@ export class ContactForm implements OnDestroy {
   private readonly turnstile = inject(TurnstileService);
   private readonly catalog = inject(PlansService);
   private readonly prefill = inject(ContactPrefill);
+  private readonly consent = inject(ConsentService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   private widget: { reset(): void; remove(): void } | null = null;
@@ -115,6 +117,7 @@ export class ContactForm implements OnDestroy {
     this.status.set('isSubmitting');
     this.contact.send(value, this.token(), this.extraServices()).subscribe({
       next: (mensaje) => {
+        this.consent.track('generate_lead', { form: 'contacto', service: value.service || 'sin-servicio' });
         this.showSuccess(mensaje || SUCCESS_FALLBACK);
         this.widget?.reset(); // Turnstile tokens are single-use
       },

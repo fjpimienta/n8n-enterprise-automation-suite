@@ -32,7 +32,7 @@ export const JORNADA_MOCK = {
     { label: 'Entrada', value: '08:57' },
     { label: 'Salida', value: '—' },
   ],
-  week: { label: 'Esta semana', value: '38.5 / 48 h' },
+  week: { label: 'Esta semana', value: '38.5 / 46 h' },
 } as const;
 
 /** Questions people search for. Rendered on /jornada and published as FAQPage JSON-LD (same text, so both always match). */
@@ -132,3 +132,91 @@ export const JORNADA_PAGE = {
   ctaTitle: 'Pide el precio para tu empresa',
   ctaText: 'Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización.', // MARKETING-REVIEW
 } as const;
+
+/** Admin panel mock for /jornada (fictitious data, labeled "Ejemplo ilustrativo"). Same figures as the social media image. */
+export const JORNADA_PANEL_MOCK = {
+  title: 'Panel del administrador',
+  company: 'Empresa Demo',
+  label: 'Pantalla de ejemplo del panel del administrador de Jornada, Empresa Demo',
+  stats: [
+    { label: 'En sede ahora', value: '18', note: 'de 21', warn: false },
+    { label: 'Horas esta semana', value: '612', note: '', warn: false },
+    { label: 'Correcciones', value: '2', note: 'por aprobar', warn: true },
+  ],
+  chartLabel: 'Horas por día',
+  /** Bar heights as literal Tailwind classes (no inline styles: the CSP and a page test forbid them); `peak` marks the busiest day. */
+  bars: [
+    { day: 'L', barClass: 'h-[70px]', peak: false },
+    { day: 'M', barClass: 'h-[81px]', peak: false },
+    { day: 'M', barClass: 'h-[76px]', peak: false },
+    { day: 'J', barClass: 'h-[90px]', peak: true },
+    { day: 'V', barClass: 'h-[66px]', peak: false },
+    { day: 'S', barClass: 'h-[32px]', peak: false },
+  ],
+  limitTitle: 'Límite semanal: 46 h',
+  people: [
+    { name: 'Carlos R.', hours: '38.5', barClass: 'w-[84%]', warn: false },
+    { name: 'María P.', hours: '44.0', barClass: 'w-[96%]', warn: true },
+  ],
+  exports: ['Reporte PDF', 'Exportar CSV'],
+} as const;
+
+export const JORNADA_PANEL_SECTION = {
+  title: 'Así lo ve el administrador', // MARKETING-REVIEW
+  text: 'Quién está en sede, las horas de la semana, las correcciones por aprobar y quién se acerca al límite semanal. Los reportes se descargan en PDF y CSV.', // MARKETING-REVIEW
+} as const;
+
+/** Company-size bands of the STPS calendar (same dates as the FAQ and the 2027 article). */
+export interface JornadaSizeBand {
+  readonly id: 'micro' | 'pequena' | 'mediana' | 'grande';
+  readonly label: string;
+  readonly result: string;
+  readonly detail: string;
+  readonly whatsappSize: string;
+}
+
+// MARKETING-REVIEW: calculator copy (legal wording: general information, not legal advice)
+export const JORNADA_CALENDAR = {
+  title: '¿Cuándo le toca a tu empresa?',
+  intro: 'Elige cuántas personas trabajan en tu empresa y te decimos desde cuándo es obligatorio el registro electrónico de la jornada.',
+  legend: 'Personas que trabajan en tu empresa',
+  prompt: 'Elige una opción para ver tu fecha.',
+  hoursNote: 'El límite de 46 horas a la semana aplica a todas las empresas desde el 1 de enero de 2027.',
+  legalNote: 'Información general. Algunos giros y el personal de confianza quedan exentos; para revisar tu caso, consulta a un especialista laboral.',
+  cta: 'Pedir información por WhatsApp',
+  bands: [
+    {
+      id: 'grande',
+      label: '251 o más',
+      result: 'Obligatorio desde el 1 de mayo de 2027',
+      detail: 'Tu empresa está en la primera etapa. Conviene empezar a registrar antes de esa fecha para llegar con el sistema probado.',
+      whatsappSize: '251 o más personas',
+    },
+    {
+      id: 'mediana',
+      label: '51 a 250',
+      result: 'Obligatorio desde el 1 de enero de 2029',
+      detail: 'Tienes tiempo para implementarlo con calma, y mientras tanto te ayuda a cuidar el límite de 46 horas.',
+      whatsappSize: 'entre 51 y 250 personas',
+    },
+    {
+      id: 'pequena',
+      label: '11 a 50',
+      result: 'Obligatorio desde el 1 de enero de 2030',
+      detail: 'Mientras llega tu fecha, el registro te ayuda a cuidar el límite de 46 horas de cada persona.',
+      whatsappSize: 'entre 11 y 50 personas',
+    },
+    {
+      id: 'micro',
+      label: '1 a 10',
+      result: 'Tu empresa queda exenta del registro electrónico',
+      detail: 'Las microempresas no están obligadas, pero cualquier empresa puede llevar el registro por su cuenta y cuidar el límite de 46 horas.',
+      whatsappSize: 'de 1 a 10 personas',
+    },
+  ] as readonly JornadaSizeBand[],
+} as const;
+
+/** WhatsApp text for the calculator: says the company size so the first reply can already be specific. */
+export function jornadaCalendarWhatsappText(band: JornadaSizeBand): string {
+  return `Hola, mi empresa tiene ${band.whatsappSize} y quiero información y el precio de Jornada.`;
+}
