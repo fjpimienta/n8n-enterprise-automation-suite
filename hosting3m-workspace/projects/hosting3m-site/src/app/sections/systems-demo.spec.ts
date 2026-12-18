@@ -103,9 +103,21 @@ describe('SystemsDemo (Míralo en acción)', () => {
     expect(panel.textContent).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b/);
   });
 
-  it('always renders a crawlable link to /jornada, whatever tab is selected', () => {
+  it('always renders a crawlable link to each of the three systems, in tab order, whatever tab is selected', () => {
     const { el } = setup();
-    expect(el.querySelector('[data-testid="sistemas-jornada-link"]')!.getAttribute('href')).toBe('/jornada');
-    expect(el.querySelector('[data-testid="sistemas-agro-link"]')!.getAttribute('href')).toBe('/agro-erp');
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('[data-testid^="sistemas-"][data-testid$="-link"]'));
+    expect(links.map((a) => a.getAttribute('data-testid'))).toEqual(['sistemas-hotel-link', 'sistemas-agro-link', 'sistemas-jornada-link']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/portfolio#pf-hotel', '/agro-erp', '/jornada']);
+  });
+
+  it('the Agro ERP tabs link to /agro-erp and keep the Agro ERP demo request', () => {
+    const { fixture, el, tabs } = setup();
+    for (const i of [1, 2]) {
+      tabs()[i].click();
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="agro-page"]')!.getAttribute('href')).toBe('/agro-erp');
+      expect(el.querySelector('[data-testid="demo-agro"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="demo-hotel"]')).toBeNull();
+    }
   });
 });

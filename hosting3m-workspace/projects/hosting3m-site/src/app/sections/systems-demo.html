@@ -3,8 +3,11 @@
     <p class="eyebrow mb-2 text-teal md:mb-3">{{ section.eyebrow }}</p>
     <h2 id="sistemas-title" class="h-display mb-2 text-[2rem] leading-tight md:mb-3 md:text-[2.75rem] md:leading-[1.1]">{{ section.title }}</h2>
     <p class="mb-3 max-w-[47.5rem] text-base leading-relaxed text-body md:text-[1.1875rem]">{{ section.intro }}</p>
-    <p class="mb-1"><a [routerLink]="jornada.page.path" class="font-bold text-teal underline" data-testid="sistemas-jornada-link">{{ section.jornadaLink }}</a></p>
-    <p class="mb-6 md:mb-8"><a [routerLink]="agro.page.path" class="font-bold text-teal underline" data-testid="sistemas-agro-link">{{ section.agroLink }}</a></p>
+    <ul class="mb-6 space-y-1 md:mb-8">
+      @for (link of section.systemLinks; track link.id) {
+        <li><a [routerLink]="link.path" [fragment]="link.fragment" class="font-bold text-teal underline" [attr.data-testid]="'sistemas-' + link.id + '-link'">{{ link.label }}</a></li>
+      }
+    </ul>
 
     <div role="tablist" [attr.aria-label]="section.tablistLabel" class="mb-6 grid grid-cols-2 gap-2 md:mb-7 md:grid-cols-4 md:gap-3.5">
       @for (t of tabs; track t.id; let i = $index) {
@@ -41,6 +44,11 @@
           <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <a [href]="jornada.price.href" target="_blank" rel="noopener noreferrer" class="btn-primary" data-testid="jornada-price">{{ jornada.price.label }}</a>
             <a [routerLink]="jornada.page.path" class="btn-secondary" data-testid="jornada-page">{{ jornada.page.label }}</a>
+          </div>
+        } @else if (active() === 'agro' || active() === 'whatsapp') {
+          <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a [routerLink]="agro.page.path" class="btn-primary" data-testid="agro-page">{{ agro.page.label }}</a>
+            <a routerLink="/" fragment="contacto" class="btn-secondary" data-testid="demo-agro" (click)="requestDemo('agro')">{{ ctas.agro.label }}</a>
           </div>
         } @else {
           <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
