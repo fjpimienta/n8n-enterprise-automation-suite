@@ -1,0 +1,93 @@
+<section class="section-light" aria-labelledby="hotel-title">
+  <div class="container-page flex flex-col items-start gap-8 lg:flex-row lg:gap-12">
+    <div class="min-w-0 lg:flex-1">
+      <p class="eyebrow mb-2 text-teal md:mb-3">{{ copy.eyebrow }}</p>
+      <h1 id="hotel-title" class="h-display mb-3 text-[2rem] leading-tight md:text-5xl">{{ copy.title }}</h1>
+      <p class="mb-2 font-mono text-[13px] text-teal">{{ since }}</p>
+      <p class="mb-6 max-w-3xl text-base leading-relaxed text-body md:text-[1.1875rem]">{{ copy.lead }}</p>
+      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <a [href]="cta.price.href" target="_blank" rel="noopener noreferrer" class="btn-primary" data-testid="hotel-price">{{ cta.price.label }}</a>
+        <a routerLink="/" fragment="contacto" class="btn-secondary" data-testid="hotel-contact" (click)="requestInfo()">{{ cta.contact.label }}</a>
+      </div>
+    </div>
+    <div class="w-full min-w-0 lg:w-[25rem] lg:flex-none">
+      <p class="mb-2.5 font-mono text-xs text-soft">{{ illustrative }}</p>
+      <app-demo-mock kind="hotel" />
+    </div>
+  </div>
+</section>
+
+<section class="section-light-2" aria-labelledby="hotel-who">
+  <div class="container-page">
+    <h2 id="hotel-who" class="h-display mb-4 text-2xl md:text-3xl">{{ copy.whoTitle }}</h2>
+    <p class="max-w-3xl text-base leading-relaxed text-body md:text-lg">{{ copy.who }}</p>
+  </div>
+</section>
+
+<section class="section-light" aria-labelledby="hotel-features">
+  <div class="container-page">
+    <h2 id="hotel-features" class="h-display mb-6 text-2xl md:text-3xl">{{ copy.featuresTitle }}</h2>
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (f of copy.features; track f.title) {
+        <li class="rounded-card border border-cream-line bg-white p-5">
+          <h3 class="mb-1.5 text-lg font-bold text-cta-ink">{{ f.title }}</h3>
+          <p class="text-base leading-relaxed text-body">{{ f.text }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<section class="section-light-2" aria-labelledby="hotel-includes">
+  <div class="container-page grid gap-8 md:grid-cols-2">
+    <div>
+      <h2 id="hotel-includes" class="h-display mb-4 text-2xl md:text-3xl">{{ copy.includesTitle }}</h2>
+      <ul class="list-disc space-y-1 pl-5 text-base leading-relaxed text-cta-ink" data-testid="hotel-includes">
+        @for (item of copy.includes; track item) { <li>{{ item }}</li> }
+      </ul>
+      <p class="mt-4 text-base leading-relaxed text-body" data-testid="hotel-pricing-model">{{ copy.pricingModel }}</p>
+    </div>
+    <div>
+      <h3 class="mb-4 text-xl font-bold text-cta-ink">{{ copy.excludesTitle }}</h3>
+      <ul class="list-disc space-y-1 pl-5 text-base leading-relaxed text-body" data-testid="hotel-excludes">
+        @for (item of copy.excludes; track item) { <li>{{ item }}</li> }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-light" aria-labelledby="hotel-faq">
+  <div class="container-page">
+    <h2 id="hotel-faq" class="h-display mb-6 text-2xl md:text-3xl">{{ copy.faqTitle }}</h2>
+    <div class="grid max-w-4xl gap-6">
+      @for (item of faq; track item.q) {
+        <div>
+          <h3 class="mb-1.5 text-lg font-bold text-cta-ink">{{ item.q }}</h3>
+          <p class="text-base leading-relaxed text-body">{{ item.a }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section-light-2" aria-labelledby="hotel-roadmap">
+  <div class="container-page">
+    <h2 id="hotel-roadmap" class="h-display mb-3 text-2xl md:text-3xl">{{ copy.roadmapTitle }}</h2>
+    <p class="mb-3 max-w-3xl text-base leading-relaxed text-body">{{ copy.roadmapIntro }}</p>
+    <ul class="mb-8 list-disc space-y-1 pl-5 text-base leading-relaxed text-cta-ink">
+      @for (item of copy.roadmap; track item) { <li>{{ item }}</li> }
+    </ul>
+    <p class="text-base leading-relaxed text-body">{{ copy.suiteText }} <a routerLink="/portfolio" class="font-bold text-teal underline">{{ copy.suiteLink }}</a></p>
+  </div>
+</section>
+
+<section class="section-light" aria-labelledby="hotel-cta">
+  <div class="container-page">
+    <h2 id="hotel-cta" class="h-display mb-3 text-2xl md:text-3xl">{{ copy.ctaTitle }}</h2>
+    <p class="mb-6 max-w-3xl text-base leading-relaxed text-body md:text-lg">{{ copy.ctaText }}</p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <a [href]="cta.price.href" target="_blank" rel="noopener noreferrer" class="btn-primary" data-testid="hotel-price-bottom">{{ cta.price.label }}</a>
+      <a routerLink="/" fragment="contacto" class="btn-secondary" (click)="requestInfo()">{{ cta.contact.label }}</a>
+    </div>
+  </div>
+</section>

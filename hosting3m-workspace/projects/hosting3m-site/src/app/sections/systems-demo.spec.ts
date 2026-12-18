@@ -69,7 +69,7 @@ describe('SystemsDemo (Míralo en acción)', () => {
   });
 
   it('the two demo CTAs preselect the service and prefill the message in the contact form', async () => {
-    const { fixture, el } = setup();
+    const { fixture, el, tabs } = setup();
     const select = el.querySelector<HTMLSelectElement>('#cf-service')!;
     const message = el.querySelector<HTMLTextAreaElement>('#cf-message')!;
     el.querySelector<HTMLAnchorElement>('[data-testid="demo-hotel"]')!.click();
@@ -79,6 +79,8 @@ describe('SystemsDemo (Míralo en acción)', () => {
     fixture.detectChanges();
     expect(select.value).toBe('ERP hotelero (solicitud de demo)');
     expect(message.value).toBe('Quiero una demo del ERP hotelero.');
+    tabs()[1].click();
+    fixture.detectChanges();
     el.querySelector<HTMLAnchorElement>('[data-testid="demo-agro"]')!.click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -107,7 +109,7 @@ describe('SystemsDemo (Míralo en acción)', () => {
     const { el } = setup();
     const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('[data-testid^="sistemas-"][data-testid$="-link"]'));
     expect(links.map((a) => a.getAttribute('data-testid'))).toEqual(['sistemas-hotel-link', 'sistemas-agro-link', 'sistemas-jornada-link']);
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/portfolio#pf-hotel', '/agro-erp', '/jornada']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/erp-hotelero', '/agro-erp', '/jornada']);
   });
 
   it('the Agro ERP tabs link to /agro-erp and keep the Agro ERP demo request', () => {
@@ -119,5 +121,13 @@ describe('SystemsDemo (Míralo en acción)', () => {
       expect(el.querySelector('[data-testid="demo-agro"]')).not.toBeNull();
       expect(el.querySelector('[data-testid="demo-hotel"]')).toBeNull();
     }
+  });
+
+  it('the hotel tab links to /erp-hotelero, keeps the hotel demo request and never says the assistant creates bookings', () => {
+    const { el, panels } = setup();
+    expect(el.querySelector('[data-testid="hotel-page"]')!.getAttribute('href')).toBe('/erp-hotelero');
+    expect(el.querySelector('[data-testid="demo-hotel"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="demo-agro"]')).toBeNull();
+    expect(panels()[0].textContent).not.toMatch(/crear reservas/i);
   });
 });

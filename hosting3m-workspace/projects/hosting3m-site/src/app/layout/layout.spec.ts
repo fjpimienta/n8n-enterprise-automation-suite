@@ -70,7 +70,7 @@ describe('Footer', () => {
     const hrefs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('footer a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(expect.arrayContaining(['/aviso-de-privacidad', '/politica-de-cookies', '/terminos-y-condiciones']));
     // A crawlable link to the product page on every page (the home tab's button only exists after a click).
-    expect(hrefs).toEqual(expect.arrayContaining(['/jornada', '/agro-erp', '/registro-electronico-de-jornada-laboral-2027', '/portfolio']));
+    expect(hrefs).toEqual(expect.arrayContaining(['/jornada', '/erp-hotelero', '/agro-erp', '/registro-electronico-de-jornada-laboral-2027', '/portfolio']));
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('footer a')).map((a) => a.textContent?.trim());
     expect(labels).toContain('Condiciones de servicio');
     expect(labels).not.toContain('Términos y condiciones');

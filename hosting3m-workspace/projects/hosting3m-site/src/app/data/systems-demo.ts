@@ -17,10 +17,9 @@ export const SYSTEMS_SECTION = {
   illustrative: 'Ejemplo ilustrativo · datos ficticios',
   /**
    * Always-rendered links to each system's page, in tab order (the tabs' own buttons only exist after a click, so crawlers never see them).
-   * The hotel ERP has no product page yet: its link goes to its portfolio entry.
    */
   systemLinks: [
-    { id: 'hotel', label: 'Conoce el ERP hotelero: habitaciones, reservas y caja', path: '/portfolio', fragment: 'pf-hotel' },
+    { id: 'hotel', label: 'Conoce el ERP hotelero: habitaciones, reservas y caja', path: '/erp-hotelero', fragment: undefined },
     { id: 'agro', label: 'Conoce el Agro ERP: ganadería y palma de aceite', path: '/agro-erp', fragment: undefined },
     { id: 'jornada', label: 'Conoce Jornada: el registro electrónico de jornada laboral', path: '/jornada', fragment: undefined },
   ] as readonly { readonly id: 'hotel' | 'agro' | 'jornada'; readonly label: string; readonly path: string; readonly fragment: string | undefined }[], // MARKETING-REVIEW (link labels)
@@ -49,7 +48,7 @@ export const DEMO_TABS: readonly DemoText[] = [
       'Check-in, reservas y revisión de salida con lista de control',
       'Mantenimiento, rondines de calidad e inventario por habitación',
       'Caja y finanzas por día, semana, mes o año, con reporte en PDF',
-      'Asistente de chat para crear reservas, check-in y check-out (en evolución)',
+      'Asistente de chat que consulta disponibilidad, reservas e incidencias (en evolución)',
     ], // MARKETING-REVIEW (feature list)
     mockLabel: 'Pantalla de ejemplo del ERP hotelero, Hotel Demo',
   },

@@ -2,9 +2,10 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AGRO_FAQ } from '../data/agro-erp';
+import { HOTEL_FAQ } from '../data/hotel-erp';
 import { JORNADA_FAQ } from '../data/jornada';
 import { ARTICLES } from '../data/articles';
-import { OG_IMAGE, OG_IMAGES, SeoService, buildAgroJsonLd, buildArticleJsonLd, buildJornadaJsonLd, buildJsonLd } from './seo';
+import { OG_IMAGE, OG_IMAGES, SeoService, buildAgroJsonLd, buildArticleJsonLd, buildHotelJsonLd, buildJornadaJsonLd, buildJsonLd } from './seo';
 
 @Component({ template: '' })
 class Blank {}
@@ -139,5 +140,22 @@ describe('Agro ERP structured data', () => {
     expect(questions.map((q) => q.name)).toEqual(AGRO_FAQ.map((f) => f.q));
     expect(questions.map((q) => q.acceptedAnswer.text)).toEqual(AGRO_FAQ.map((f) => f.a));
     expect(JSON.stringify(graph)).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|TODO_|gmail/);
+  });
+});
+
+describe('Hotel ERP structured data', () => {
+  it('describes the software and its FAQ with no price, rating or client data, and uses the default share image', () => {
+    const graph = buildHotelJsonLd()['@graph'] as Record<string, unknown>[];
+    const app = graph.find((n) => n['@type'] === 'SoftwareApplication')!;
+    expect(app['name']).toBe('ERP hotelero');
+    expect(app['url']).toBe('https://hosting3m.com/erp-hotelero');
+    expect(app['image']).toBe(OG_IMAGE.url);
+    expect(app).not.toHaveProperty('offers');
+    expect(app).not.toHaveProperty('aggregateRating');
+    const faq = graph.find((n) => n['@type'] === 'FAQPage')!;
+    const questions = faq['mainEntity'] as { name: string; acceptedAnswer: { text: string } }[];
+    expect(questions.map((q) => q.name)).toEqual(HOTEL_FAQ.map((f) => f.q));
+    expect(questions.map((q) => q.acceptedAnswer.text)).toEqual(HOTEL_FAQ.map((f) => f.a));
+    expect(JSON.stringify(graph)).not.toMatch(/\$\s?\d|\bMXN\b|TODO_|gmail|San Jos/);
   });
 });

@@ -3,6 +3,7 @@
  * Mock screens are the same illustrative components used in the systems section (fictitious data).
  */
 import { AGRO_CTA } from './agro-erp';
+import { HOTEL_CTA } from './hotel-erp';
 import { DEMO_CTAS, DEMO_TABS, DemoTab, SYSTEMS_SECTION } from './systems-demo';
 
 export interface PortfolioItem {
@@ -25,8 +26,9 @@ export const PORTFOLIO = {
       id: 'hotel',
       title: 'ERP hotelero',
       since: DEMO_TABS[0].since,
-      text: 'Habitaciones, reservas, check-in y check-out, mantenimiento, inventario y caja, con un asistente de chat en evolución.', // MARKETING-REVIEW
+      text: 'Habitaciones, reservas, check-in y check-out, mantenimiento, inventario y caja, con un asistente de chat que consulta disponibilidad y reservas (en evolución).', // MARKETING-REVIEW
       mocks: ['hotel'],
+      page: HOTEL_CTA.page,
     },
     {
       id: 'agro',
