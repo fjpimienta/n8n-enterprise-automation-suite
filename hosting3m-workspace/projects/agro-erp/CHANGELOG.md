@@ -5,6 +5,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### REPRODUCCION assignable from the animal detail
+
+* `cattle-detail-modal`: the legacy create form and the edit form offer `REPRODUCCION` as a business model (the panel create flow already did). Before, an animal in REPRODUCCION opened the edit form with an empty selector, and the Reproducción dashboard only showed animals loaded by other means.
+* Frontend only: the value already exists in the database; no database, n8n or gateway change.
+
 ### In-app dialogs and toasts instead of native alert/confirm
 
 * `cattle-detail-modal`, breed and lifestage catalogs, companies (`tenant-list`), sale reference prices and staff (`user-list`) no longer use the browser's `alert()` / `confirm()`. Messages use the existing `ToastService`; confirmations (delete a breed or a lifestage transition, deactivate or reactivate a member) use `app-confirm-action-modal`.

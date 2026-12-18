@@ -202,6 +202,29 @@ describe('CattleDetailModalComponent — ALTA', () => {
     });
   });
 
+  describe('business model selector', () => {
+    it('offers REPRODUCCION in the legacy create and the edit forms', () => {
+      tenantId = '5';
+      create();
+      const legacy = Array.from(el().querySelectorAll('select[formcontrolname="business_model"] option')).map(o => o.getAttribute('value'));
+      expect(legacy).toEqual(['CRIA', 'ENGORDA', 'REPRODUCCION']);
+
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'EDITAR';
+      component.livestockId = '55';
+      component.selectedAnimal = {
+        rfid_siniiga: '99-0000001', electronic_rfid: null, business_model: 'REPRODUCCION', category: 'TORO',
+        current_status: 'ACTIVO', current_weight_kg: 600, birth_date: '2020-01-01',
+      };
+      fixture.detectChanges();
+      const select = el().querySelector('select[formcontrolname="business_model"]') as HTMLSelectElement;
+      expect(Array.from(select.options).map(o => o.value)).toContain('REPRODUCCION');
+      expect(component.editForm.value.business_model).toBe('REPRODUCCION');
+      expect(select.value).toBe('REPRODUCCION');
+    });
+  });
+
   describe('duplicate identifier on the legacy create and edit saves', () => {
     const FIXED = DUPLICATE_IDENTIFIER_MESSAGE;
     const CASES = [
