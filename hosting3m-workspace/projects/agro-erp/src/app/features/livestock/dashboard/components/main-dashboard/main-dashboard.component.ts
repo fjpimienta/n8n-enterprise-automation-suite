@@ -395,7 +395,11 @@ export class MainDashboardComponent implements OnInit {
   );
 
   // Filtrado de Gastos por Módulo y Especie vinculada
+  /** Animals by id, so each expense finds its animal without scanning the whole herd. */
+  private cattleById = computed(() => new Map(this.cattleList().map(animal => [animal.id, animal])));
+
   public filteredExpensesList = computed(() => {
+    const cattleById = this.cattleById();
     const currentTab = this.activeTab();
     const currentSpecies = this.selectedSpecies();
     const currentLot = this.selectedLot();
@@ -403,7 +407,7 @@ export class MainDashboardComponent implements OnInit {
     return this.expensesList().filter(expense => {
       // Cruzar con la tabla de ganado si el gasto tiene un livestock_id para saber su especie/lote
       if (expense.livestock_id) {
-        const animal = this.cattleList().find(a => a.id === expense.livestock_id);
+        const animal = cattleById.get(expense.livestock_id);
         if (animal) {
           const matchesTab = animal.business_model === currentTab;
           const matchesSpecies = currentSpecies === SPECIES_FILTER_ALL || getAnimalSpecies(animal) === currentSpecies;

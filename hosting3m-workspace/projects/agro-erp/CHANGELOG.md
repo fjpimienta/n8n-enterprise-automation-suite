@@ -5,6 +5,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Complete herd, expense and sale-income reads (gateway page cap)
+
+* The v6 gateway answers at most 1500 rows per `getall` when the request sends no `limit` (2000 at most) and does not say when it cuts the list (`sanitizePaginationParams` in `Build Query`). `getAllLivestock` (`vw_cattle_kpi`), `getExpenses` (`cattle_expenses`) and `getSaleIncome` (`cattle_sale_income`) now read page by page (`shared/utils/gateway-paging.util.ts`), ordered by `id` so OFFSET paging cannot skip or repeat rows, and re-sort the result as before (newest `created_at` / `sale_date` first). Below 1500 rows it is still one request. A gateway error on any page fails the whole read (no partial totals), and past 20 pages the read fails closed.
+* `main-dashboard` and `livestock-expense-history` look animals up by id through a `Map` instead of scanning the herd for every expense.
+* Frontend only: no database, n8n or gateway change.
+
 ### REPRODUCCION assignable from the animal detail
 
 * `cattle-detail-modal`: the legacy create form and the edit form offer `REPRODUCCION` as a business model (the panel create flow already did). Before, an animal in REPRODUCCION opened the edit form with an empty selector, and the Reproducción dashboard only showed animals loaded by other means.
