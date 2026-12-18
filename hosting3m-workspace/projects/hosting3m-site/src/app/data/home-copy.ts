@@ -9,9 +9,10 @@ import type { IconName } from '../sections/icon';
 
 // ---- 1 · Hero (dark) ----
 export const HERO = {
-  eyebrow: 'Mérida, Yucatán · VPS · dominios · automatización', // MARKETING-REVIEW
-  title: 'Soluciones en la nube para tu negocio', // MARKETING-REVIEW
-  promise: 'Servidores, dominios y automatización con IA, instalados y administrados por una sola persona de confianza en Mérida.', // MARKETING-REVIEW
+  /** Link chip above the h1: the newest system (owner-approved 2026-12-18). */
+  announce: { badge: 'Nuevo', text: 'Jornada: registro electrónico de jornada laboral', path: '/jornada' }, // MARKETING-REVIEW
+  title: 'Menos trabajo manual, más control de tu negocio', // MARKETING-REVIEW (owner-approved 2026-12-18)
+  promise: 'Sitios web, servidores, sistemas y automatización con IA, instalados y administrados por una persona de confianza en Mérida, Yucatán.', // MARKETING-REVIEW
   ctaPrimary: 'Cotiza por WhatsApp',
   ctaSecondary: 'Elige tu servicio', // MARKETING-REVIEW
   imageAlt: 'Persona trabajando con una laptop bajo una nube con íconos de servidores, inteligencia artificial y sitios web',
@@ -26,51 +27,91 @@ export const HERO = {
 } as const;
 
 // ---- 2 · "01 Elige" selector (light) ----
-export type NeedId = 'server' | 'domain' | 'automation' | 'web';
+// Problem-first (owner-approved 2026-12-18): the visitor picks what they want to solve, not a product name.
+export type NeedId = 'server' | 'domain' | 'automation' | 'web' | 'jornada' | 'hotel' | 'agro' | 'help';
 export interface NeedOption {
   readonly id: NeedId;
   readonly icon: IconName;
+  /** The problem, in the visitor's words. */
   readonly label: string;
+  /** The solution it leads to. */
   readonly hint: string;
-  /** Catalog family used to look up a price (see core/picker.ts). */
-  readonly family: 'vps' | 'domain' | 'automation' | 'web';
-  /** Value for the contact form `service` field. */
+  /** Catalog family used to look up a price (see core/picker.ts); null = never priced here (own systems, help). */
+  readonly family: 'vps' | 'domain' | 'automation' | 'web' | null;
+  /** Value for the contact form `service` field ('' = none preselected). */
   readonly service: string;
   readonly fallbackTitle: string;
   readonly text: string;
   readonly cta: string;
+  /** Message written into the contact form; default "Quiero cotizar: <title>". */
+  readonly message?: string;
+  /** Optional page that explains the solution. */
+  readonly page?: { readonly path: string; readonly label: string };
 }
 
 export const SELECTOR = {
   eyebrow: '01 · ELIGE',
-  title: '¿Qué necesitas hoy?', // MARKETING-REVIEW
-  intro: 'Elige tu punto de partida y te muestro la mejor opción, con precio claro.', // MARKETING-REVIEW
+  title: '¿Qué quieres resolver?', // MARKETING-REVIEW
+  intro: 'Elige lo que más se parezca a tu caso y te digo qué te conviene. Si no está, cuéntame tu problema.', // MARKETING-REVIEW
   recommendLabel: 'Te recomiendo',
   quote: 'Cotiza por WhatsApp',
+  /** Shown instead of a price for own systems and for the help option (no prices for them on the site). */
+  noPrice: 'Precio según tu caso',
   options: [
     {
-      id: 'server', icon: 'server', label: 'Un servidor', hint: 'VPS para tu sistema o tu sitio', family: 'vps', service: SERVICE_LABELS.vps,
+      id: 'server', icon: 'server', label: 'Tener mi sistema en línea', hint: 'Servidor VPS', family: 'vps', service: SERVICE_LABELS.vps,
       fallbackTitle: 'Servidor VPS',
       text: 'Servidor virtual para tu sistema o tu sitio. Autoadministrado, o administrado por Hosting3M.', // MARKETING-REVIEW
       cta: 'Cotizar VPS',
     },
     {
-      id: 'domain', icon: 'domain', label: 'Un dominio', hint: 'Tu nombre en internet', family: 'domain', service: SERVICE_LABELS.domain,
+      id: 'domain', icon: 'domain', label: 'Mi nombre en internet', hint: 'Dominio y correo', family: 'domain', service: SERVICE_LABELS.domain,
       fallbackTitle: 'Dominio',
       text: 'Registro y administración de tu dominio, con las extensiones que necesites.', // MARKETING-REVIEW
       cta: 'Cotizar dominio',
     },
     {
-      id: 'automation', icon: 'automation', label: 'Automatizar', hint: 'Procesos con n8n e IA', family: 'automation', service: SERVICE_LABELS.automation,
+      id: 'automation', icon: 'automation', label: 'Dejar de capturar a mano', hint: 'Automatización con n8n e IA', family: 'automation', service: SERVICE_LABELS.automation,
       fallbackTitle: 'n8n administrado',
-      text: 'Flujos con n8n y modelos de lenguaje, instalados y operados por Hosting3M.', // MARKETING-REVIEW
+      text: 'Flujos con n8n y modelos de lenguaje que hacen el trabajo repetitivo por ti, instalados y operados por Hosting3M.', // MARKETING-REVIEW
       cta: 'Cotizar automatización',
     },
     {
-      id: 'web', icon: 'web', label: 'Un sitio web', hint: 'Moderno y optimizado', family: 'web', service: SERVICE_LABELS.web,
+      id: 'web', icon: 'web', label: 'Que me encuentren en Google', hint: 'Sitio web', family: 'web', service: SERVICE_LABELS.web,
       fallbackTitle: 'Página web',
       text: 'Sitios modernos, responsivos y optimizados para buscadores.', // MARKETING-REVIEW
       cta: 'Cotizar sitio web',
+    },
+    {
+      id: 'jornada', icon: 'clock', label: 'Controlar la asistencia', hint: 'Jornada', family: null, service: SERVICE_LABELS.jornada,
+      fallbackTitle: 'Jornada',
+      text: 'Registro electrónico de jornada laboral: tu personal marca entrada y salida desde el celular, con hora del servidor y ubicación validada.', // MARKETING-REVIEW
+      cta: 'Pedir información',
+      message: 'Quiero información de Jornada, el registro electrónico de jornada laboral.',
+      page: { path: '/jornada', label: 'Conoce Jornada' },
+    },
+    {
+      id: 'hotel', icon: 'hotel', label: 'Administrar mi hotel', hint: 'ERP hotelero', family: null, service: SERVICE_LABELS.demoHotel,
+      fallbackTitle: 'ERP hotelero',
+      text: 'Habitaciones, reservas, huéspedes, inventario y caja en un solo lugar, desde el celular.', // MARKETING-REVIEW
+      cta: 'Pedir una demo',
+      message: 'Quiero una demo del ERP hotelero.',
+      page: { path: '/erp-hotelero', label: 'Conoce el ERP hotelero' },
+    },
+    {
+      id: 'agro', icon: 'agro', label: 'Controlar mi rancho', hint: 'Agro ERP', family: null, service: SERVICE_LABELS.demoAgro,
+      fallbackTitle: 'Agro ERP',
+      text: 'Hato, palpaciones y gastos con factura, con un asistente al que le escribes como por WhatsApp.', // MARKETING-REVIEW
+      cta: 'Pedir una demo',
+      message: 'Quiero una demo del Agro ERP.',
+      page: { path: '/agro-erp', label: 'Conoce el Agro ERP' },
+    },
+    {
+      id: 'help', icon: 'help', label: 'No sé, ayúdame', hint: 'Cuéntame tu problema', family: null, service: '',
+      fallbackTitle: 'Cuéntame tu problema',
+      text: 'Escríbelo con tus palabras: qué te quita tiempo, qué se te complica o qué quieres lograr. Te digo qué te conviene, sin compromiso.', // MARKETING-REVIEW
+      cta: 'Contar mi problema',
+      message: 'Necesito ayuda con: ',
     },
   ] as readonly NeedOption[],
 } as const;
