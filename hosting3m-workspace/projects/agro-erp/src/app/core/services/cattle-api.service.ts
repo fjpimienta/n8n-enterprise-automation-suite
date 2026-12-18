@@ -4,6 +4,7 @@ import { lastValueFrom, firstValueFrom } from 'rxjs';
 import { environment } from '@env/environment';
 import { TenantService } from 'core-auth';
 import { LoggerService } from './logger.service';
+import { fetchAllPages, sortByDateDesc } from '@shared/utils/gateway-paging.util';
 import { CattleEventLogRow } from '@features/livestock/models/cattle-event-log.model';
 import {
     PANEL_LIVESTOCK_STATUSES, PanelLivestockInput, PanelLivestockOptions, PanelLivestockResponse
@@ -41,23 +42,22 @@ export class CattleApiService {
                 }
             };
 
-            const res: any = await firstValueFrom(
-                this.http.post<any>(this.apiUrl_crud + '/vw_cattle_kpi', payload)
-            );
+            // The gateway caps every getall (1500 rows by default) without saying so: read all pages.
+            const rows = await fetchAllPages(async page => {
+                const res: any = await firstValueFrom(
+                    this.http.post<any>(this.apiUrl_crud + '/vw_cattle_kpi', { ...payload, ...page })
+                );
 
-            // MetaCRUD Silent Error Shield: un HTTP 200 con error:true es un error real — nunca
-            // se trata como "0 animales". Se relanza para que el llamador conserve su último
-            // dato bueno en vez de vaciar el inventario (ver CattleDataService.loadCattleData()).
-            if (res?.error) {
-                throw new Error(res.message || 'El gateway reportó un error al consultar el inventario de ganado.');
-            }
-
-            // Desempaquetado resiliente con logs para auditoría en vivo
-            if (res && Array.isArray(res)) return res;
-            if (res && Array.isArray(res.data)) return res.data;
-            if (res?.data && Array.isArray(res.data.data)) return res.data.data;
-
-            return [];
+                // MetaCRUD Silent Error Shield: un HTTP 200 con error:true es un error real — nunca
+                // se trata como "0 animales". Se relanza para que el llamador conserve su último
+                // dato bueno en vez de vaciar el inventario (ver CattleDataService.loadCattleData()).
+                if (res?.error) {
+                    throw new Error(res.message || 'El gateway reportó un error al consultar el inventario de ganado.');
+                }
+                return unwrapGatewayRows(res);
+            });
+            // Pages come ordered by id; keep the gateway's former default order (newest first).
+            return sortByDateDesc(rows, 'created_at');
         } catch (error) {
             this.logger.error('Error en getAllLivestock:', error);
             throw error;
@@ -326,24 +326,22 @@ export class CattleApiService {
         };
 
         try {
-            const res: any = await lastValueFrom(
-                this.http.post(`${this.apiUrl_crud}/cattle_expenses`, payload)
-            );
+            // The gateway caps every getall (1500 rows by default) without saying so: read all pages.
+            const rows = await fetchAllPages(async page => {
+                const res: any = await lastValueFrom(
+                    this.http.post(`${this.apiUrl_crud}/cattle_expenses`, { ...payload, ...page })
+                );
 
-            // MetaCRUD Silent Error Shield: un HTTP 200 con error:true es un error real — nunca
-            // se trata como "0 gastos". Se relanza para que el llamador conserve su último dato
-            // bueno en vez de vaciar el historial (ver MainDashboardComponent.loadDashboardData()).
-            if (res?.error) {
-                throw new Error(res.message || 'El gateway reportó un error al consultar los gastos.');
-            }
-
-            if (res && Array.isArray(res.data)) {
-                return res.data;
-            } else if (res?.data && Array.isArray(res.data.data)) {
-                return res.data.data;
-            }
-
-            return [];
+                // MetaCRUD Silent Error Shield: un HTTP 200 con error:true es un error real — nunca
+                // se trata como "0 gastos". Se relanza para que el llamador conserve su último dato
+                // bueno en vez de vaciar el historial (ver MainDashboardComponent.loadDashboardData()).
+                if (res?.error) {
+                    throw new Error(res.message || 'El gateway reportó un error al consultar los gastos.');
+                }
+                return unwrapGatewayRows(res);
+            });
+            // Pages come ordered by id; keep the gateway's former default order (newest first).
+            return sortByDateDesc(rows, 'created_at');
         } catch (error) {
             this.logger.warn('No se pudieron cargar los gastos del Tenant:', error);
             throw error;
@@ -379,4 +377,12 @@ export class CattleApiService {
         if (res?.data && Array.isArray(res.data.data)) return res.data.data;
         return [];
     }
+}
+
+/** The gateway has answered rows as `res`, `res.data` or `res.data.data`; anything else is no rows. */
+function unwrapGatewayRows(res: any): any[] {
+    if (Array.isArray(res)) return res;
+    if (Array.isArray(res?.data)) return res.data;
+    if (Array.isArray(res?.data?.data)) return res.data.data;
+    return [];
 }

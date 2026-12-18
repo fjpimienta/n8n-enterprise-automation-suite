@@ -8,6 +8,7 @@ export class LoggerService {
 
   log(msg: any, ...optionalParams: any[]) {
     if (this.isDevelopment) {
+      // eslint-disable-next-line no-console -- the logger is the one place allowed to print plain logs (development only).
       console.log(`[LOG]:`, msg, ...optionalParams);
     }
   }

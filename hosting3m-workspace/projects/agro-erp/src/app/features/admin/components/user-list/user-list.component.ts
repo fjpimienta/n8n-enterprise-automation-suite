@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { lastValueFrom } from 'rxjs';
 import { AdminService } from '@features/admin/services/admin.service';
 import { UserFormModalComponent } from '../user-form-modal/user-form-modal.component';
+import { ConfirmActionModalComponent } from '@shared/components/confirm-action-modal/confirm-action-modal.component';
 import { AuthService, TenantService } from 'core-auth';
 import { CompanyMember, MemberFormData } from '@core/models/company-member.model';
 import { resolveCurrentUserEmail } from '@shared/utils/authorization-actions.util';
@@ -29,7 +30,7 @@ const NETWORK_ERROR_MESSAGE = 'No se pudo conectar con el servicio de personal. 
 @Component({
   selector: 'app-user-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, UserFormModalComponent],
+  imports: [CommonModule, FormsModule, UserFormModalComponent, ConfirmActionModalComponent],
   templateUrl: './user-list.component.html',
   styleUrl: './user-list.component.css',
 })
@@ -151,14 +152,31 @@ export class UserListComponent {
     }
   }
 
-  async toggleActive(member: CompanyMember) {
-    if (this.isSubmitting()) return;
-    const activate = !member.is_active;
+  /** Member waiting for the activate/deactivate confirmation; null closes the confirmation modal. */
+  memberToToggle = signal<CompanyMember | null>(null);
+
+  toggleQuestion(member: CompanyMember): string {
     const name = `${member.names ?? ''} ${member.lastname ?? ''}`.trim() || member.email;
-    const question = activate
-      ? `¿Reactivar el acceso de ${name} a esta empresa?`
-      : `¿Desactivar el acceso de ${name} a esta empresa? Podrás reactivarlo después. Su cuenta y su acceso a otras empresas no cambian.`;
-    if (!confirm(question)) return;
+    return member.is_active
+      ? `¿Desactivar el acceso de ${name} a esta empresa? Podrás reactivarlo después. Su cuenta y su acceso a otras empresas no cambian.`
+      : `¿Reactivar el acceso de ${name} a esta empresa?`;
+  }
+
+  /** Opens the confirmation modal; nothing changes until the user confirms. */
+  toggleActive(member: CompanyMember) {
+    if (this.isSubmitting()) return;
+    this.memberToToggle.set(member);
+  }
+
+  cancelToggle() {
+    this.memberToToggle.set(null);
+  }
+
+  async confirmToggle() {
+    const member = this.memberToToggle();
+    this.memberToToggle.set(null);
+    if (!member || this.isSubmitting()) return;
+    const activate = !member.is_active;
 
     this.isSubmitting.set(true);
     this.successMessage.set(null);

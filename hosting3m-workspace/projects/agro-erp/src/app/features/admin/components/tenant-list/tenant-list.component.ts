@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { lastValueFrom } from 'rxjs';
+import { ToastService } from '@shared/services/toast.service';
 import { AdminService } from '@features/admin/services/admin.service';
 import { UppFormModalComponent } from '../upp-form-modal/upp-form-modal.component';
 import { AuthService, TenantService, TenantContext } from 'core-auth';
@@ -20,6 +21,7 @@ export class TenantListComponent {
   public adminService = inject(AdminService);
   public tenantService = inject(TenantService);
   private authService = inject(AuthService);
+  private toast = inject(ToastService);
 
   // Solo las empresas a las que el usuario tiene acceso (resueltas en el login multi-tenant)
   tenants = this.tenantService.availableTenants;
@@ -82,7 +84,7 @@ export class TenantListComponent {
         this.isModalOpen.set(true);
       } catch (error) {
         console.error('[Agro-ERP] Error al cargar detalle de la empresa:', error);
-        alert('❌ No se pudo cargar la información de la empresa.');
+        this.toast.error('No se pudo cargar la información de la empresa.');
       } finally {
         this.isLoadingDetail.set(false);
       }
@@ -106,7 +108,7 @@ export class TenantListComponent {
     const operation: 'insert' | 'update' = this.selectedUpp() ? 'update' : 'insert';
 
     if (!data.company_name) {
-      alert('⚠️ El Nombre del Rancho es obligatorio.');
+      this.toast.error('El Nombre del Rancho es obligatorio.');
       return;
     }
 
@@ -147,11 +149,11 @@ export class TenantListComponent {
         this.syncTenantName(this.selectedUpp().id_company, data.company_name);
       }
 
-      alert(operation === 'insert' ? '✅ Empresa registrada correctamente' : '✅ Empresa actualizada correctamente');
+      this.toast.success(operation === 'insert' ? 'Empresa registrada correctamente.' : 'Empresa actualizada correctamente.');
       this.closeModal();
     } catch (error) {
       console.error('[Agro-ERP] Error al guardar la empresa:', error);
-      alert('❌ Error al guardar el registro en la base de datos.');
+      this.toast.error('Error al guardar el registro en la base de datos.');
     }
   }
 

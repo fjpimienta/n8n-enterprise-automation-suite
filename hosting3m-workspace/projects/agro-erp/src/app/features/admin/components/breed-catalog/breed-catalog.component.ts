@@ -2,6 +2,8 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { lastValueFrom } from 'rxjs';
+import { ToastService } from '@shared/services/toast.service';
+import { ConfirmActionModalComponent } from '@shared/components/confirm-action-modal/confirm-action-modal.component';
 import { AdminService } from '@features/admin/services/admin.service';
 import { BreedCatalog } from '@core/models/breed-catalog.model';
 import { BreedFormModalComponent } from '../breed-form-modal/breed-form-modal.component';
@@ -9,11 +11,12 @@ import { BreedFormModalComponent } from '../breed-form-modal/breed-form-modal.co
 @Component({
   selector: 'app-breed-catalog',
   standalone: true,
-  imports: [CommonModule, FormsModule, BreedFormModalComponent],
+  imports: [CommonModule, FormsModule, BreedFormModalComponent, ConfirmActionModalComponent],
   templateUrl: './breed-catalog.component.html',
 })
 export class BreedCatalogComponent {
   public adminService = inject(AdminService);
+  private toast = inject(ToastService);
 
   breeds = this.adminService.breeds;
   loadingBreeds = this.adminService.loadingBreeds;
@@ -35,6 +38,11 @@ export class BreedCatalogComponent {
   isReadOnlyMode = signal<boolean>(false);
   selectedBreed = signal<BreedCatalog | null>(null);
   currentBreedData = signal<Partial<BreedCatalog>>({});
+
+  /** Row waiting for the delete confirmation; null closes the confirmation modal. */
+  breedToDelete = signal<BreedCatalog | null>(null);
+  deleting = signal<boolean>(false);
+  deleteError = signal<string | null>(null);
 
   constructor() {
     this.adminService.loadBreeds();
@@ -62,33 +70,58 @@ export class BreedCatalogComponent {
     const operation: 'insert' | 'update' = this.selectedBreed() ? 'update' : 'insert';
 
     if (!data.especie || !data.raza_grupo || !data.peso_adulto_hembra_kg || !data.peso_adulto_macho_kg || !data.dias_gestacion_promedio) {
-      alert('⚠️ Especie, Grupo de Raza, Pesos Adultos y Días de Gestación son obligatorios.');
+      this.toast.error('Especie, Grupo de Raza, Pesos Adultos y Días de Gestación son obligatorios.');
       return;
     }
 
     try {
-      await lastValueFrom(
+      const res = await lastValueFrom(
         this.adminService.saveBreed(data, operation, this.selectedBreed()?.id)
       );
-      alert(operation === 'insert' ? '✅ Raza registrada correctamente' : '✅ Raza actualizada correctamente');
+      // Postgres errors arrive as HTTP 200 with `error: true` (MetaCRUD Silent Error Shield).
+      if (res?.error) throw new Error(res.message);
+      this.toast.success(operation === 'insert' ? 'Raza registrada correctamente.' : 'Raza actualizada correctamente.');
       this.closeModal();
       this.adminService.loadBreeds();
     } catch (error) {
       console.error('[Agro-ERP] Error al guardar la raza:', error);
-      alert('❌ Error al guardar el registro en la base de datos.');
+      this.toast.error('Error al guardar el registro en la base de datos.');
     }
   }
 
-  async deleteBreed(breed: BreedCatalog) {
-    const label = `${breed.raza_grupo}${breed.raza_variante ? ' — ' + breed.raza_variante : ''}`;
-    if (!confirm(`⚠️ ¿Eliminar la raza "${label}" del catálogo? Esta acción no puede deshacerse.`)) return;
+  /** Opens the confirmation modal; nothing is deleted until the user confirms. */
+  askDelete(breed: BreedCatalog) {
+    this.deleteError.set(null);
+    this.breedToDelete.set(breed);
+  }
 
+  deleteLabel(breed: BreedCatalog): string {
+    return `${breed.raza_grupo}${breed.raza_variante ? ' — ' + breed.raza_variante : ''}`;
+  }
+
+  cancelDelete() {
+    if (this.deleting()) return;
+    this.breedToDelete.set(null);
+    this.deleteError.set(null);
+  }
+
+  async confirmDelete() {
+    const breed = this.breedToDelete();
+    if (!breed || this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
     try {
-      await lastValueFrom(this.adminService.deleteBreed(breed.id!));
+      const res = await lastValueFrom(this.adminService.deleteBreed(breed.id!));
+      if (res?.error) throw new Error(res.message);
+      this.breedToDelete.set(null);
+      this.toast.success('Raza eliminada del catálogo.');
       this.adminService.loadBreeds();
     } catch (error) {
       console.error('[Agro-ERP] Error al eliminar la raza:', error);
-      alert('❌ No se pudo eliminar el registro.');
+      // The modal stays open so the user can retry or cancel.
+      this.deleteError.set('No se pudo eliminar el registro.');
+    } finally {
+      this.deleting.set(false);
     }
   }
 

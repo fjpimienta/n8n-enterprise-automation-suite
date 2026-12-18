@@ -9,6 +9,7 @@ import { REFERENCE_PRICE_PER_KG, categoryLabel } from '../../../expenses/livesto
 import { TenantService } from 'core-auth';
 import { RfidInputDirective, isValidIso15, rfidIso15Validator } from 'ui-rfid-scanner';
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
+import { ToastService } from '@shared/services/toast.service';
 import { isPanelAltaEnabledForTenant } from '../../../panel-livestock.switch';
 import { canUsePanelAlta, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from '../../../panel-livestock.util';
 import {
@@ -32,6 +33,7 @@ export const PANEL_UNCERTAIN_SAVE_MESSAGE =
 export const DUPLICATE_IDENTIFIER_MESSAGE =
   'Ese identificador ya está registrado. Revisa el número o consulta a un administrador.';
 export const PANEL_SAVED_MESSAGE = 'Animal registrado.';
+export const REQUIRED_FIELDS_MESSAGE = 'Completa los campos obligatorios.';
 
 function assertNever(value: never): never {
   throw new Error(`Estado no manejado del alta de ganado: ${String(value)}`);
@@ -55,6 +57,7 @@ export class CattleDetailModalComponent implements OnInit {
   private cattleApi = inject(CattleApiService);
   private tenantService = inject(TenantService);
   private unitService = inject(ProductionUnitLotService);
+  private toast = inject(ToastService);
 
   @Input() actionType: 'ALTA' | 'SALUD' | 'PESO' | 'EDITAR' | 'COSTOS' | 'SALIDA' = 'ALTA';
   @Input() selectedRfid: string = '';
@@ -508,10 +511,12 @@ export class CattleDetailModalComponent implements OnInit {
   public async submitForm() {
     // The new ALTA flow has its own actions (review / confirm); never fall into the legacy createLivestock.
     if (this.panelFlow && this.actionType === 'ALTA') return;
-    if (this.actionType === 'ALTA' && this.altaForm.invalid) return alert('Completa los campos obligatorios./ALTA');
-    if (this.actionType === 'SALUD' && this.saludForm.invalid) return alert('Completa los campos obligatorios./SALUD');
-    if (this.actionType === 'PESO' && this.pesoForm.invalid) return alert('Completa los campos obligatorios./PESO');
-    if (this.actionType === 'EDITAR' && this.editForm.invalid) return alert('Completa los campos obligatorios./EDITAR');
+    const activeForm = ({ ALTA: this.altaForm, SALUD: this.saludForm, PESO: this.pesoForm, EDITAR: this.editForm } as Record<string, FormGroup | undefined>)[this.actionType];
+    if (activeForm?.invalid) {
+      activeForm.markAllAsTouched();
+      this.toast.error(REQUIRED_FIELDS_MESSAGE);
+      return;
+    }
 
     this.isSaving.set(true);
 
@@ -558,24 +563,24 @@ export class CattleDetailModalComponent implements OnInit {
 
         const resultado = await this.cattleApi.procesarSalidaGanado(electronicRfid);
         if (!resultado.success) {
-          alert(`⚠️ Salida rechazada por normativa: ${resultado.motivo}`);
+          this.toast.error(`Salida rechazada por normativa: ${resultado.motivo}`);
           this.closeModal(false); // No hubo cambios en BD, no hace falta recargar
           return;
         }
       }
 
-      alert('✅ Registro guardado exitosamente en el Ledger.');
+      this.toast.success('Registro guardado correctamente.');
       this.closeModal(true); // Emitimos true para que la tabla se recargue
 
     } catch (error: any) {
       if (isUniqueViolationError(error)) {
         // Do not log or show the gateway text: it can name a constraint (and so hint at other tenants).
         console.error('Error al guardar: identificador duplicado.');
-        alert(`❌ ${DUPLICATE_IDENTIFIER_MESSAGE}`);
+        this.toast.error(DUPLICATE_IDENTIFIER_MESSAGE);
         return;
       }
       console.error('Error al guardar en PostgreSQL:', error);
-      alert(`❌ Ocurrió un error al guardar: ${error.message || 'Error de conexión'}`);
+      this.toast.error(`Ocurrió un error al guardar: ${error.message || 'Error de conexión'}`);
     } finally {
       this.isSaving.set(false);
     }

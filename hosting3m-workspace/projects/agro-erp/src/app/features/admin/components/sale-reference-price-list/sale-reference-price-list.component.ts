@@ -9,6 +9,7 @@ import {
   SaleReferencePrice,
   SaleReferencePriceInput
 } from '@core/models/sale.model';
+import { ToastService } from '@shared/services/toast.service';
 import { ConfirmActionModalComponent } from '@shared/components/confirm-action-modal/confirm-action-modal.component';
 import { LIVESTOCK_CATEGORIES } from '@shared/utils/livestock-category.util';
 import { formatCalendarDate } from '@shared/utils/authorization-deadline.util';
@@ -45,6 +46,7 @@ const todayInCdmx = () =>
 export class SaleReferencePriceListComponent {
   private saleService = inject(SaleService);
   private tenantService = inject(TenantService);
+  private toast = inject(ToastService);
 
   readonly categories = LIVESTOCK_CATEGORIES;
   readonly saleModes = SALE_MODES;
@@ -180,7 +182,7 @@ export class SaleReferencePriceListComponent {
       await this.saleService.setReferencePriceActive(price.id, isActive);
       await this.load();
     } catch (error: any) {
-      alert(error?.message || 'No se pudo actualizar el precio de referencia.');
+      this.toast.error(error?.message || 'No se pudo actualizar el precio de referencia.');
     }
   }
 

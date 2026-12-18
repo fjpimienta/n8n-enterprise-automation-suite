@@ -4,7 +4,6 @@ import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '@env/environment';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
 import {
-  UppComplianceStatus,
   PsgComplianceStatus,
   LivestockCensusSnapshot
 } from '../models/agro-registry.model';

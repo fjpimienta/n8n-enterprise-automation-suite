@@ -2,6 +2,8 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { lastValueFrom } from 'rxjs';
+import { ToastService } from '@shared/services/toast.service';
+import { ConfirmActionModalComponent } from '@shared/components/confirm-action-modal/confirm-action-modal.component';
 import { AdminService } from '@features/admin/services/admin.service';
 import { LifestageCatalog } from '@core/models/lifestage-catalog.model';
 import { LifestageFormModalComponent } from '../lifestage-form-modal/lifestage-form-modal.component';
@@ -9,11 +11,12 @@ import { LifestageFormModalComponent } from '../lifestage-form-modal/lifestage-f
 @Component({
   selector: 'app-lifestage-catalog',
   standalone: true,
-  imports: [CommonModule, FormsModule, LifestageFormModalComponent],
+  imports: [CommonModule, FormsModule, LifestageFormModalComponent, ConfirmActionModalComponent],
   templateUrl: './lifestage-catalog.component.html',
 })
 export class LifestageCatalogComponent {
   public adminService = inject(AdminService);
+  private toast = inject(ToastService);
 
   lifestages = this.adminService.lifestages;
   loadingLifestages = this.adminService.loadingLifestages;
@@ -35,6 +38,11 @@ export class LifestageCatalogComponent {
   isReadOnlyMode = signal<boolean>(false);
   selectedLifestage = signal<LifestageCatalog | null>(null);
   currentLifestageData = signal<Partial<LifestageCatalog>>({});
+
+  /** Row waiting for the delete confirmation; null closes the confirmation modal. */
+  lifestageToDelete = signal<LifestageCatalog | null>(null);
+  deleting = signal<boolean>(false);
+  deleteError = signal<string | null>(null);
 
   constructor() {
     this.adminService.loadLifestages();
@@ -62,38 +70,63 @@ export class LifestageCatalogComponent {
     const operation: 'insert' | 'update' = this.selectedLifestage() ? 'update' : 'insert';
 
     if (!data.especie || !data.categoria_origen || !data.categoria_destino || !data.edad_min_meses) {
-      alert('⚠️ Especie, Categoría Origen, Categoría Destino y Edad Mínima son obligatorios.');
+      this.toast.error('Especie, Categoría Origen, Categoría Destino y Edad Mínima son obligatorios.');
       return;
     }
 
     if (data.categoria_origen === data.categoria_destino) {
-      alert('⚠️ La Categoría Origen y Destino no pueden ser la misma.');
+      this.toast.error('La Categoría Origen y Destino no pueden ser la misma.');
       return;
     }
 
     try {
-      await lastValueFrom(
+      const res = await lastValueFrom(
         this.adminService.saveLifestage(data, operation, this.selectedLifestage()?.id)
       );
-      alert(operation === 'insert' ? '✅ Transición registrada correctamente' : '✅ Transición actualizada correctamente');
+      // Postgres errors arrive as HTTP 200 with `error: true` (MetaCRUD Silent Error Shield).
+      if (res?.error) throw new Error(res.message);
+      this.toast.success(operation === 'insert' ? 'Transición registrada correctamente.' : 'Transición actualizada correctamente.');
       this.closeModal();
       this.adminService.loadLifestages();
     } catch (error) {
       console.error('[Agro-ERP] Error al guardar la transición:', error);
-      alert('❌ Error al guardar el registro en la base de datos.');
+      this.toast.error('Error al guardar el registro en la base de datos.');
     }
   }
 
-  async deleteLifestage(lifestage: LifestageCatalog) {
-    const label = `${lifestage.categoria_origen} → ${lifestage.categoria_destino}`;
-    if (!confirm(`⚠️ ¿Eliminar la transición "${label}" del catálogo? Esta acción no puede deshacerse.`)) return;
+  /** Opens the confirmation modal; nothing is deleted until the user confirms. */
+  askDelete(lifestage: LifestageCatalog) {
+    this.deleteError.set(null);
+    this.lifestageToDelete.set(lifestage);
+  }
 
+  deleteLabel(lifestage: LifestageCatalog): string {
+    return `${lifestage.categoria_origen} → ${lifestage.categoria_destino}`;
+  }
+
+  cancelDelete() {
+    if (this.deleting()) return;
+    this.lifestageToDelete.set(null);
+    this.deleteError.set(null);
+  }
+
+  async confirmDelete() {
+    const lifestage = this.lifestageToDelete();
+    if (!lifestage || this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
     try {
-      await lastValueFrom(this.adminService.deleteLifestage(lifestage.id!));
+      const res = await lastValueFrom(this.adminService.deleteLifestage(lifestage.id!));
+      if (res?.error) throw new Error(res.message);
+      this.lifestageToDelete.set(null);
+      this.toast.success('Transición eliminada del catálogo.');
       this.adminService.loadLifestages();
     } catch (error) {
       console.error('[Agro-ERP] Error al eliminar la transición:', error);
-      alert('❌ No se pudo eliminar el registro.');
+      // The modal stays open so the user can retry or cancel.
+      this.deleteError.set('No se pudo eliminar el registro.');
+    } finally {
+      this.deleting.set(false);
     }
   }
 
