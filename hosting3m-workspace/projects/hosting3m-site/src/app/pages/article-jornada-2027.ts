@@ -4,7 +4,7 @@ import { ARTICLES } from '../data/articles';
 import { JORNADA_2027_INTRO, JORNADA_2027_NOTE, JORNADA_2027_SECTIONS, JORNADA_2027_SOURCES } from '../data/articles/registro-jornada-2027';
 import { JORNADA_CTA } from '../data/jornada';
 
-/** Article: "Registro electrónico de jornada laboral: qué cambia el 1 de enero de 2027". Static text, links to /jornada. */
+/** Article: "Registro electrónico de jornada laboral: a quién le toca y desde cuándo". Static text, links to /jornada. */
 @Component({
   selector: 'app-article-jornada-2027',
   imports: [RouterLink],

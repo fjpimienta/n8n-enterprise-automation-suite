@@ -77,7 +77,7 @@ export const DEMO_TABS: readonly DemoText[] = [
     tab: 'Jornada',
     title: 'Jornada: registro de jornada laboral',
     since: JORNADA_SINCE,
-    lead: 'Tu personal marca entrada y salida desde el celular o una tablet. Te ayuda a llevar el registro electrónico de jornada que pide la Ley Federal del Trabajo desde 2027.', // MARKETING-REVIEW
+    lead: 'Tu personal marca entrada y salida desde el celular o una tablet. Te ayuda a llevar el registro electrónico de jornada que pide la Ley Federal del Trabajo, obligatorio para las empresas grandes desde mayo de 2027.', // MARKETING-REVIEW
     bullets: [
       'La hora la pone el servidor y la ubicación se valida contra la sede',
       'Registros que no se alteran: las correcciones quedan como registros nuevos aprobados por otra persona',

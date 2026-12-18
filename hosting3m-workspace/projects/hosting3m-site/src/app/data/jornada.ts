@@ -49,7 +49,7 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   },
   {
     q: '¿Es obligatorio llevar un registro electrónico de la jornada?',
-    a: 'La reforma a la Ley Federal del Trabajo agrega la fracción XXXIV al artículo 132, que obliga a los patrones a llevar un registro electrónico de la jornada a partir del 1 de enero de 2027. Para revisar tu caso en particular, consulta a un especialista laboral.',
+    a: 'Sí, por etapas según el tamaño de la empresa. La reforma a la Ley Federal del Trabajo agregó la fracción XXXIV al artículo 132, y las disposiciones de la STPS publicadas en diciembre de 2026 fijan las fechas: empresas grandes (251 o más personas) desde el 1 de mayo de 2027, medianas (51 a 250) desde el 1 de enero de 2029 y pequeñas (11 a 50) desde el 1 de enero de 2030. Las microempresas (1 a 10 personas), algunos giros y el personal de confianza quedan exentos, aunque cualquier empresa puede adoptarlo por su cuenta. Para revisar tu caso en particular, consulta a un especialista laboral.',
   },
   {
     q: '¿Jornada sustituye al reloj checador?',
@@ -93,10 +93,10 @@ export const JORNADA_PAGE = {
     'Tu personal marca entrada y salida desde el celular o una tablet. La hora la pone el servidor, la ubicación se valida contra la sede y ningún registro se puede alterar.', // MARKETING-REVIEW
   whyTitle: '¿Por qué ahora?',
   why: [
-    'La reforma a la Ley Federal del Trabajo agrega la fracción XXXIV al artículo 132: a partir del 1 de enero de 2027, los patrones deben llevar un registro electrónico de la jornada de sus trabajadores.',
-    'La misma reforma reduce poco a poco el límite semanal: 48 horas hasta el 31 de diciembre de 2026 y 46 horas desde el 1 de enero de 2027.',
+    'La reforma a la Ley Federal del Trabajo agrega la fracción XXXIV al artículo 132, y la STPS ya fijó el calendario: el registro electrónico de la jornada será obligatorio para las empresas grandes (251 o más personas) desde el 1 de mayo de 2027, para las medianas desde el 1 de enero de 2029 y para las pequeñas desde el 1 de enero de 2030.',
+    'La misma reforma reduce poco a poco el límite semanal, y eso sí aplica a todas las empresas: 48 horas hasta el 31 de diciembre de 2026 y 46 horas desde el 1 de enero de 2027. Llevar el registro desde ahora te ayuda a cuidar ese límite y a que tu empresa llegue preparada a su fecha.',
   ], // MARKETING-REVIEW (legal wording: confirm with the owner)
-  articleLink: 'Lee la nota completa: qué cambia el 1 de enero de 2027',
+  articleLink: 'Lee la nota completa: a quién le toca y desde cuándo',
   legalNote: 'Información general; no sustituye la asesoría de un especialista laboral.', // MARKETING-REVIEW
   featuresTitle: 'Qué hace hoy',
   features: [
