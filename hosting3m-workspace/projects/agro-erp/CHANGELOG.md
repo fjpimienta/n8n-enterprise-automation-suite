@@ -5,6 +5,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Tabler styles and icons served from the build (no CDN)
+
+* `index.html` no longer loads Tabler `1.0.0-beta20` and Tabler Icons `3.31.0` from jsDelivr, nor the Inter font from rsms.me. The same Tabler file is vendored in `src/vendor/tabler/` (unchanged, SHA-256 in its README) and the icons come from `@tabler/icons-webfont@3.31.0` (exact version, dev dependency); both are bundled through `angular.json` `styles`, before `styles.scss` as before.
+* Inter was not in use: Tabler beta20 sets the body font to the system stack, which overrode the `:root` Inter rule. Both the link and the rule were removed; the screens keep the same font.
+* Service worker: the `cdn-styles` group is gone (the CSS is now part of the prefetched app shell) and `/media/**` (icon fonts) is cached lazily, so the app is styled offline from the first visit. Before, an offline start without a cached CDN response showed unstyled screens.
+* The production `initial` budget goes from 500 kB / 1 MB to 1.3 MB / 1.5 MB because the CSS now counts in it: 1.20 MB raw, 194 kB transferred (gzip), about the same bytes the browser already downloaded from the CDN. Follow-up: move to `@tabler/core@1.8.2` (already a workspace dependency) after a visual review, and subset the icon font to the icons in use.
+* Frontend only: no database, n8n or gateway change.
+
 ### ESLint for agro-erp in CI
 
 * New `hosting3m-workspace/eslint.config.mjs` (flat config, `typescript-eslint` recommended) scoped to `projects/agro-erp/src`, script `npm run lint:agro`, and a CI step in the "Workspace build" job after the agro-erp tests.
