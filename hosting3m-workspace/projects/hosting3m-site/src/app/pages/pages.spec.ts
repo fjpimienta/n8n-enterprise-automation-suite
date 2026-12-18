@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { ContactForm } from '../sections/contact-form';
 import { AgroErp } from './agro-erp';
 import { ArticleJornada2027 } from './article-jornada-2027';
+import { HotelErp } from './hotel-erp';
 import { Jornada } from './jornada';
 import { Portfolio } from './portfolio';
 import { Profile } from './profile';
@@ -263,5 +264,60 @@ describe('Agro ERP page (/agro-erp)', () => {
     fixture.detectChanges();
     expect(el.querySelector<HTMLSelectElement>('#cf-service')!.value).toBe('Agro ERP (solicitud de demo)');
     expect(el.querySelector<HTMLTextAreaElement>('#cf-message')!.value).toBe('Quiero una demo del Agro ERP.');
+  });
+});
+
+@Component({ imports: [HotelErp, ContactForm], template: '<app-hotel-erp /><app-contact-form />' })
+class HotelHost {}
+
+describe('Hotel ERP page (/erp-hotelero)', () => {
+  function setup() {
+    TestBed.configureTestingModule(providers());
+    const fixture = TestBed.createComponent(HotelHost);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the features, the service, what is in development and the FAQ, with no price or client data', () => {
+    const { el } = setup();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('ERP hotelero');
+    expect(text).toContain('En operación desde enero de 2026');
+    expect(el.querySelectorAll('section[aria-labelledby="hotel-features"] li')).toHaveLength(12);
+    expect(el.querySelectorAll('section[aria-labelledby="hotel-roadmap"] li')).toHaveLength(4);
+    expect(el.querySelectorAll('section[aria-labelledby="hotel-faq"] h3')).toHaveLength(8);
+    expect(el.querySelectorAll('[data-testid="hotel-includes"] li')).toHaveLength(4);
+    expect(el.querySelectorAll('[data-testid="hotel-excludes"] li')).toHaveLength(4);
+    // What the code does not do is stated as excluded or in development, never as a current feature.
+    const excludes = el.querySelector('[data-testid="hotel-excludes"]')!.textContent ?? '';
+    expect(excludes).toContain('CFDI');
+    expect(excludes).toContain('Booking');
+    const roadmap = el.querySelector('section[aria-labelledby="hotel-roadmap"]')!.textContent ?? '';
+    expect(roadmap).toContain('conciliación bancaria');
+    expect(roadmap).toContain('Bitácora');
+    const today = el.querySelector('section[aria-labelledby="hotel-features"]')!.textContent ?? '';
+    expect(today).not.toMatch(/CFDI|timbra|Booking|Airbnb|conciliaci|bitácora|cierre de mes|WhatsApp|asistente/i);
+    expect(text).toContain('Ejemplo ilustrativo');
+    // The shared hotel mock shows fictitious amounts; the price rule applies to the page copy around it.
+    const pageEl = el.querySelector('app-hotel-erp')!.cloneNode(true) as HTMLElement;
+    pageEl.querySelectorAll('app-demo-mock').forEach((m) => m.remove());
+    const page = pageEl.textContent ?? '';
+    expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\d[\d.,]*\s*(pesos|al mes)|TODO_/);
+    expect(page).not.toMatch(/clientes? (satisfechos|activos)|testimonio|\d+\s*(hoteles|clientes)|San Jos|Catazaja|Pista de Hielo|El Palomar|gmail/i);
+    expect(el.querySelector('[style]')).toBeNull();
+  });
+
+  it('asks for a demo by WhatsApp and prefills the contact form with the hotel ERP service', async () => {
+    const { fixture, el } = setup();
+    const price = el.querySelector<HTMLAnchorElement>('[data-testid="hotel-price"]')!;
+    expect(price.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+    expect(decodeURIComponent(price.getAttribute('href') ?? '')).toContain('ERP hotelero');
+    el.querySelector<HTMLAnchorElement>('[data-testid="hotel-contact"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLSelectElement>('#cf-service')!.value).toBe('ERP hotelero (solicitud de demo)');
+    expect(el.querySelector<HTMLTextAreaElement>('#cf-message')!.value).toBe('Quiero una demo del ERP hotelero.');
   });
 });

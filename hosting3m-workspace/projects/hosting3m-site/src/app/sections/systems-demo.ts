@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChi
 import { RouterLink } from '@angular/router';
 import { ContactPrefill } from '../core/contact-prefill';
 import { AGRO_CTA } from '../data/agro-erp';
+import { HOTEL_CTA } from '../data/hotel-erp';
 import { JORNADA_CTA } from '../data/jornada';
 import { DEMO_CTAS, DEMO_TABS, DemoTab, SYSTEMS_SECTION } from '../data/systems-demo';
 import { DemoMock } from './demo-mock';
@@ -22,6 +23,7 @@ export class SystemsDemo {
   readonly ctas = DEMO_CTAS;
   readonly jornada = JORNADA_CTA;
   readonly agro = AGRO_CTA;
+  readonly hotel = HOTEL_CTA;
   readonly active = signal<DemoTab>('hotel');
 
   select(id: DemoTab): void {

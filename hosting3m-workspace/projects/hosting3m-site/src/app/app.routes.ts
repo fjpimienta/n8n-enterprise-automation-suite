@@ -40,6 +40,17 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/jornada').then((m) => m.Jornada),
   },
   {
+    path: 'erp-hotelero',
+    title: `ERP hotelero: reservas, check-in y caja | ${SITE_NAME}`,
+    // MARKETING-REVIEW: page description
+    data: {
+      jsonLd: 'hotel',
+      description:
+        'Sistema para hoteles pequeños en México: reservas, check-in y check-out, mantenimiento, inventario, caja e indicadores, desde el celular. Pide una demo.',
+    },
+    loadComponent: () => import('./pages/hotel-erp').then((m) => m.HotelErp),
+  },
+  {
     path: 'agro-erp',
     title: `Agro ERP: control de ganado y palma por WhatsApp | ${SITE_NAME}`,
     // MARKETING-REVIEW: page description

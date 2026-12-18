@@ -52,8 +52,8 @@
           </div>
         } @else {
           <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a routerLink="/" fragment="contacto" class="btn-primary" data-testid="demo-hotel" (click)="requestDemo('hotel')">{{ ctas.hotel.label }}</a>
-            <a routerLink="/" fragment="contacto" class="btn-secondary" data-testid="demo-agro" (click)="requestDemo('agro')">{{ ctas.agro.label }}</a>
+            <a [routerLink]="hotel.page.path" class="btn-primary" data-testid="hotel-page">{{ hotel.page.label }}</a>
+            <a routerLink="/" fragment="contacto" class="btn-secondary" data-testid="demo-hotel" (click)="requestDemo('hotel')">{{ ctas.hotel.label }}</a>
           </div>
         }
       </div>
