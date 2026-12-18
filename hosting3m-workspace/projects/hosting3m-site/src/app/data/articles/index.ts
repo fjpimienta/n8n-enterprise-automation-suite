@@ -20,12 +20,12 @@ export interface ArticleMeta {
 export const ARTICLES: Readonly<Record<string, ArticleMeta>> = {
   'registro-electronico-de-jornada-laboral-2027': {
     slug: 'registro-electronico-de-jornada-laboral-2027',
-    title: 'Registro electrónico de jornada laboral: qué cambia el 1 de enero de 2027',
-    seoTitle: 'Registro electrónico de jornada laboral en 2027',
+    title: 'Registro electrónico de jornada laboral: a quién le toca y desde cuándo',
+    seoTitle: 'Registro electrónico de jornada: fechas y excepciones',
     description:
-      'Qué dice la nueva fracción XXXIV del artículo 132 de la LFT, desde cuándo aplica, cómo baja la jornada semanal hasta 40 horas y qué conviene preparar en tu empresa.',
+      'Qué dice la fracción XXXIV del artículo 132 de la LFT, el calendario de la STPS por tamaño de empresa (desde mayo de 2027), quién queda exento, cómo baja la jornada a 40 horas y qué conviene preparar.',
     datePublished: '2026-12-16',
-    dateModified: '2026-12-16',
+    dateModified: '2026-12-18',
     datePublishedLabel: '16 de diciembre de 2026',
     ogImage: 'jornada',
   },
