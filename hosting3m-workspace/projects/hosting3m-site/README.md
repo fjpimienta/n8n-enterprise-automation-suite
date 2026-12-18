@@ -7,6 +7,7 @@ Pages: `/` (home with `#sistemas` and `#diagnostico`), `/jornada`, `/erp-hoteler
 `/vps-administrado`, `/registro-electronico-de-jornada-laboral-2027` (article), `/portfolio`, `/fjpimienta` and the legal pages. The list of URLs
 Google gets is `public/sitemap.xml` (hand-maintained).
 
+- **Handoff guide** (for a new maintainer: reading order, accesses to hand over, how to work, first day) and starter prompt: [`docs/HANDOFF.md`](docs/HANDOFF.md), [`docs/STARTER_PROMPT.md`](docs/STARTER_PROMPT.md)
 - Change record (rebuild and launch, 2026-11-20 to 2026-11-27): [`docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md`](docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md)
 - Change record (Jornada, product and service pages, diagnosis, analytics, release flow; 2026-12-16 to 2026-12-18): [`docs/changes/2026-12-18_jornada-and-service-pages.md`](docs/changes/2026-12-18_jornada-and-service-pages.md)
 - Legal facts and sources behind the Jornada copy: [`docs/content/jornada-legal.md`](docs/content/jornada-legal.md)
