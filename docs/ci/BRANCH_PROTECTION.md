@@ -1,6 +1,20 @@
 # Required CI checks: branch protection proposal
 
-Status: **proposal, not applied.** Repository settings are changed by the owner, by hand, with the steps below.
+Status: **applied** (checked read-only with `gh api` on 2026-12-18). Repository settings are changed by the owner, by hand, with the steps below.
+
+## Current state (2026-12-18)
+
+| Ruleset | Id | Enforcement | Rules |
+|---|---|---|---|
+| Protect develop | 29369297 | active | restrict deletions, block force pushes, require a PR, require the five checks below (branch up to date: **off**) |
+| Protect main | 29369299 | active | same, with "Require branches to be up to date before merging" **on** |
+| Production Standards | 12206812 | disabled | superseded by "Protect main" |
+
+"Agent workflow consistency" is not required, as recommended below. Effect on releases: when `develop` is behind `main`, the release PR
+cannot be updated from the web ("Update branch" would push to `develop`); open a sync PR `main` → `develop` first. The commands are in
+`hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md`, section 3.0.
+
+The rest of this file is the original proposal (kept for the reasoning and the rollback).
 
 ## Why
 
