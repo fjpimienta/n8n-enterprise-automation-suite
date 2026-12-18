@@ -45,7 +45,7 @@ GA4 events, all sent through `ConsentService.track()` and only after consent: `w
 
 The rulesets "Protect develop" and "Protect main" became active (`docs/ci/BRANCH_PROTECTION.md`). Every release since then has needed a sync
 PR `main` → `develop` before the release PR, a wait before `gh pr checks --watch` and, on the server, a fetch before the deploy. All of it is
-now in `docs/deploy/README.md`, sections 3.0 and 3.1. The rule on cherry-pick releases is under review (root `CLAUDE.md`, pending the owner's OK).
+now in `docs/deploy/README.md`, sections 3.0 and 3.1. The owner approved on 2026-12-18 releasing all of `develop` by default, with cherry-picks only for unready work of other apps (root `CLAUDE.md`).
 
 ## 5. Pending
 

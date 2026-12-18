@@ -180,12 +180,11 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
   Comandos y detalles: sección 3.0 de [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md) y
   [`docs/ci/BRANCH_PROTECTION.md`](docs/ci/BRANCH_PROTECTION.md).
 
-  **Releases del sitio con trabajo de otras apps en `develop` (regla anterior):** un release solo del sitio usa una rama cortada desde
-  `main` más cherry-picks (PR como #1168), no un merge de `develop`. ⚠️ **Propuesta pendiente de aprobación del dueño (2026-12-18):**
-  liberar todo `develop` por defecto y usar cherry-picks solo cuando `git diff --stat origin/main origin/develop` muestre trabajo de otra app
-  que no está listo para producción (un merge a `main` despliega también `hotel-website`, `agro-erp` y `hotel-erp`). El 2026-12-18
-  `main` y `develop` quedaron con el mismo contenido tras el release #1388, que ya incluyó trabajo de agro-erp. Hasta que el dueño lo
-  confirme, sigue vigente la regla anterior.
+  **Qué se libera (aprobado por el dueño, 2026-12-18):** por defecto se libera todo `develop`. Antes de cada release se revisa
+  `git diff --stat origin/main origin/develop -- . ':!hosting3m-workspace/projects/hosting3m-site'`: un merge a `main` despliega también
+  `hotel-website`, `agro-erp` y `hotel-erp`. Si muestra trabajo de otra app que no está listo para producción (o que depende de base de datos o
+  de n8n sin su runbook), el release del sitio usa una rama cortada desde `main` más cherry-picks (PR como #1168). Esto reemplaza la regla
+  anterior de usar siempre cherry-picks mientras hubiera trabajo de agro-erp sin liberar.
 
   El backend (compose, n8n y base de datos) se despliega manualmente en el VPS con su runbook.
   `deploy.sh <service> [<service>...]` actualiza con `git pull --ff-only origin main`, crea una

@@ -121,9 +121,9 @@ gh pr merge N -R $REPO --merge
 - Before merging the release, look at what else it carries: `git diff --stat origin/main origin/develop -- . ':!hosting3m-workspace/projects/hosting3m-site'`.
   A merge to `main` also deploys `hotel-website`, `agro-erp` and `hotel-erp` (panel in automatic mode, section 7), and changes that depend on the
   database or n8n must not reach `main` before their runbook (root `CLAUDE.md`, "Despliegue").
-- **Proposed, pending the owner's OK (2026-12-18):** release the whole of `develop` by default. Use a branch cut from `main` plus
+- **Rule (approved by the owner, 2026-12-18):** release the whole of `develop` by default. Use a branch cut from `main` plus
   cherry-picks (as PR #1168) only when that diff shows work of another app that is not ready for production. This replaces the older rule
-  "site-only releases always use cherry-picks while agro-erp work is unreleased" in the root `CLAUDE.md`; on 2026-12-18 `main` and `develop`
+  "site-only releases always use cherry-picks while agro-erp work is unreleased" (formerly in the root `CLAUDE.md`); on 2026-12-18 `main` and `develop`
   had the same content after release #1388, which included agro-erp work.
 
 ### 3.1 From `main` to production

@@ -38,8 +38,8 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 ### 🔧 Release flow
 
 * The branch rulesets "Protect develop" and "Protect main" are active; documented the sync PR `main` → `develop`, the checks wait and the
-  fetch-before-deploy step (`docs/ci/BRANCH_PROTECTION.md`, `hosting3m-site/docs/deploy/README.md` section 3.0). The cherry-pick release
-  rule in the root `CLAUDE.md` has a proposed change pending the owner's OK.
+  fetch-before-deploy step (`docs/ci/BRANCH_PROTECTION.md`, `hosting3m-site/docs/deploy/README.md` section 3.0). Releases now take all of
+  `develop` by default; cherry-picks only when another app's work is not ready (approved by the owner, root `CLAUDE.md`).
 
 ---
 
