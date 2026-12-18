@@ -145,3 +145,14 @@
     [profileEditable]="profileEditable()" [roleLocked]="roleLocked()" [isSubmitting]="isSubmitting()"
     [errorMessage]="modalError()" (onClose)="closeModal()" (onSave)="saveMember()">
 </app-user-form-modal>
+
+@if (memberToToggle(); as member) {
+<app-confirm-action-modal
+    [title]="member.is_active ? 'Desactivar acceso' : 'Reactivar acceso'"
+    [message]="toggleQuestion(member)"
+    [confirmLabel]="member.is_active ? 'Desactivar' : 'Reactivar'"
+    [variant]="member.is_active ? 'danger' : 'primary'"
+    (confirm)="confirmToggle()"
+    (cancel)="cancelToggle()">
+</app-confirm-action-modal>
+}

@@ -5,6 +5,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### In-app dialogs and toasts instead of native alert/confirm
+
+* `cattle-detail-modal`, breed and lifestage catalogs, companies (`tenant-list`), sale reference prices and staff (`user-list`) no longer use the browser's `alert()` / `confirm()`. Messages use the existing `ToastService`; confirmations (delete a breed or a lifestage transition, deactivate or reactivate a member) use `app-confirm-action-modal`.
+* The legacy create/edit form of `cattle-detail-modal` marks the invalid fields as touched and shows "Completa los campos obligatorios." (the old text carried a debug suffix such as `/ALTA`).
+* Breed and lifestage catalogs now honour the MetaCRUD Silent Error Shield: an HTTP 200 with `error: true` on save or delete is reported as an error. Before, it showed "registrada correctamente".
+* Frontend only: no database, n8n or gateway change, so no deployment runbook is needed.
+
 ### RFID ear-tag reader (V8-BT2, USB, Web Serial)
 
 * New shared library `ui-rfid-scanner` (Web Serial service, `libRfidInput` directive, `rfidIso15Validator`, frame parser). Domain-agnostic: no tenant or backend logic.

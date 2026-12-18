@@ -55,7 +55,7 @@
                                 [disabled]="isLoadingDetail()" title="Editar Transición">
                                 <i class="ti ti-edit"></i>
                             </button>
-                            <button class="btn btn-icon btn-outline-danger btn-sm" (click)="deleteLifestage(lifestage)"
+                            <button class="btn btn-icon btn-outline-danger btn-sm" (click)="askDelete(lifestage)"
                                 title="Eliminar Transición">
                                 <i class="ti ti-trash"></i>
                             </button>
@@ -96,3 +96,16 @@
 <app-lifestage-form-modal [isOpen]="isModalOpen()" [selectedLifestage]="selectedLifestage()" [isReadonly]="isReadOnlyMode()"
     [(lifestageData)]="currentLifestageData" (onClose)="closeModal()" (onSave)="saveLifestage()">
 </app-lifestage-form-modal>
+
+@if (lifestageToDelete(); as pending) {
+<app-confirm-action-modal
+    title="Eliminar transición"
+    [message]="'¿Eliminar la transición &quot;' + deleteLabel(pending) + '&quot; del catálogo? Esta acción no puede deshacerse.'"
+    confirmLabel="Eliminar"
+    variant="danger"
+    [busy]="deleting()"
+    [errorMessage]="deleteError()"
+    (confirm)="confirmDelete()"
+    (cancel)="cancelDelete()">
+</app-confirm-action-modal>
+}
