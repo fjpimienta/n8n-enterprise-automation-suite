@@ -15,10 +15,15 @@ export const SYSTEMS_SECTION = {
   intro:
     'Sistemas desarrollados por Hosting3M: un ERP para hoteles, en operación desde enero de 2026; un ERP agropecuario con asistente de IA, desde noviembre de 2026, y Jornada, el registro electrónico de jornada laboral, en piloto. Siguen mejorando.', // MARKETING-REVIEW
   illustrative: 'Ejemplo ilustrativo · datos ficticios',
-  /** Always-rendered link to /jornada (the tab's own button only exists after a click, so crawlers never see it). */
-  jornadaLink: 'Conoce Jornada: el registro electrónico de jornada laboral', // MARKETING-REVIEW
-  /** Always-rendered link to /agro-erp, same reason as jornadaLink. */
-  agroLink: 'Conoce el Agro ERP: ganadería y palma de aceite', // MARKETING-REVIEW
+  /**
+   * Always-rendered links to each system's page, in tab order (the tabs' own buttons only exist after a click, so crawlers never see them).
+   * The hotel ERP has no product page yet: its link goes to its portfolio entry.
+   */
+  systemLinks: [
+    { id: 'hotel', label: 'Conoce el ERP hotelero: habitaciones, reservas y caja', path: '/portfolio', fragment: 'pf-hotel' },
+    { id: 'agro', label: 'Conoce el Agro ERP: ganadería y palma de aceite', path: '/agro-erp', fragment: undefined },
+    { id: 'jornada', label: 'Conoce Jornada: el registro electrónico de jornada laboral', path: '/jornada', fragment: undefined },
+  ] as readonly { readonly id: 'hotel' | 'agro' | 'jornada'; readonly label: string; readonly path: string; readonly fragment: string | undefined }[], // MARKETING-REVIEW (link labels)
   tablistLabel: 'Sistemas de Hosting3M',
 } as const;
 
