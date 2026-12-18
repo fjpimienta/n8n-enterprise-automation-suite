@@ -45,8 +45,8 @@ export interface NeedOption {
   readonly cta: string;
   /** Message written into the contact form; default "Quiero cotizar: <title>". */
   readonly message?: string;
-  /** Optional page that explains the solution. */
-  readonly page?: { readonly path: string; readonly label: string };
+  /** Optional page (or home section) that explains the solution. */
+  readonly page?: { readonly path: string; readonly label: string; readonly fragment?: string };
 }
 
 export const SELECTOR = {
@@ -112,6 +112,7 @@ export const SELECTOR = {
       text: 'Escríbelo con tus palabras: qué te quita tiempo, qué se te complica o qué quieres lograr. Te digo qué te conviene, sin compromiso.', // MARKETING-REVIEW
       cta: 'Contar mi problema',
       message: 'Necesito ayuda con: ',
+      page: { path: '/', fragment: 'diagnostico', label: 'O responde el diagnóstico de 1 minuto' },
     },
   ] as readonly NeedOption[],
 } as const;

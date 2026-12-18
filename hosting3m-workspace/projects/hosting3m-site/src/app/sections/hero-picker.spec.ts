@@ -79,12 +79,13 @@ describe('ServicePicker (01 Elige)', () => {
 
   it('has a "No sé, ayúdame" option with no price that invites the visitor to tell the problem', () => {
     setup([api()]);
-    const { fixture, buttons, price, title } = render();
+    const { fixture, el, buttons, price, title } = render();
     buttons()[7].click();
     fixture.detectChanges();
     expect(buttons()[7].textContent).toContain('No sé, ayúdame');
     expect(title()).toBe('Cuéntame tu problema');
     expect(price()).toBeUndefined();
+    expect(el.querySelector('[data-testid="rec-page"]')?.getAttribute('href')).toBe('/#diagnostico');
   });
 
   it('offers a WhatsApp quote when the catalog is empty (no price at all)', () => {
