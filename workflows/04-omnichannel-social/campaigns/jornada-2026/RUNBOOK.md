@@ -34,7 +34,18 @@ Everything below is run by the owner. Nothing in this PR imports, publishes or r
   LinkedIn personal profile. **No Instagram and no X**: the social plan leaves them for later.
 - Every channel continues on error; `Check Results` then fails the execution if any channel failed, so the Global Error Handler
   alerts. Channels marked `ok` in that execution **were published**: publish only the failed one by hand (copy in `posts.json`).
-- Links carry UTM tags: `https://hosting3m.com/jornada?utm_source=facebook|linkedin&utm_medium=social&utm_campaign=jornada&utm_content=post-NN`.
+- Links carry UTM tags (LinkedIn company and personal both use `utm_source=linkedin`): `https://hosting3m.com/jornada?utm_source=facebook|linkedin&utm_medium=social&utm_campaign=jornada&utm_content=post-NN`.
+- Each post may set its own `path` (a page in the site sitemap) and `fragment` (an element id in the site templates); without them it
+  links to `landing_path` (`/jornada`). The UTM query goes before the fragment: `/jornada?utm_...&utm_content=post-06#jornada-panel`.
+  `build_import.py` rejects a path or fragment the site does not have.
+
+| # | Link |
+|---|---|
+| 1, 3, 4, 7 | `/jornada` |
+| 2 | `/registro-electronico-de-jornada-laboral-2027` (the article on the law) |
+| 5 | `/jornada#jornada-calendar-title` (the "when does it apply to you" calculator) |
+| 6 | `/jornada#jornada-panel` (the admin panel sample) |
+| 8 | `/#diagnostico` (the 5-question diagnosis on the home page) |
 - Facebook text goes without hashtags; LinkedIn text ends with them (as the plan says).
 
 **Calendar** (08:30, Mérida time). The weekdays written in the plan document do not match these dates; the dates are what count.
