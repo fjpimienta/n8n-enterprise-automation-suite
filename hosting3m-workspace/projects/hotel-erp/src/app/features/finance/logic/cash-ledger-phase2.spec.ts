@@ -109,7 +109,7 @@ describe('cash ledger phase 2', () => {
 });
 
 describe('ledgerEntryText', () => {
-  const base: LedgerEntry = { date: '2026-12-10', kind: 'ADJUSTMENT', account: 'BANK', amount: -12115.52, derived: true, note: 'H012 DERIVED: unexplained difference ...' };
+  const base: LedgerEntry = { date: '2026-12-10', kind: 'ADJUSTMENT', account: 'BANK', amount: -1234.56, derived: true, note: 'H012 DERIVED: unexplained difference ...' };
 
   it('shows Spanish text for a derived adjustment and keeps the stored note as detail', () => {
     const t = ledgerEntryText(base);

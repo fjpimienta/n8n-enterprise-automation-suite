@@ -79,7 +79,7 @@ La versión documentada más reciente es **v0.11.0** ([CHANGELOG](./CHANGELOG.md
 
 Integración de la librería corporativa `@hosting3m/ui-pdf-export` para la formalización de procesos comerciales.
 
-* **Cotizaciones Proactivas:** Generación instantánea de presupuestos de hospedaje para clientes corporativos (ej. PCP Construcciones).
+* **Cotizaciones Proactivas:** Generación instantánea de presupuestos de hospedaje para clientes corporativos.
 * **Motor Financiero:** Cálculo automático y desglosado de impuestos locales: Base Imponible, IVA (16%) e ISH (2%).
 * **Selección Múltiple e Inteligente:** Nueva interfaz con checkboxes que permite agrupar múltiples estancias en un solo documento consolidado.
 * **Agrupación Automática:** Lógica de negocio que colapsa habitaciones idénticas en una sola partida del reporte para mayor claridad visual.
