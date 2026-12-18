@@ -8,6 +8,7 @@ import { SITE } from './site.config';
 import { CONTACT_SERVICES } from './contact';
 import { ARTICLES, ArticleMeta } from '../data/articles';
 import { AGRO_FAQ, AGRO_PAGE } from '../data/agro-erp';
+import { HOTEL_FAQ, HOTEL_PAGE } from '../data/hotel-erp';
 import { JORNADA_FAQ, JORNADA_PAGE } from '../data/jornada';
 import { PROFILE } from '../data/profile';
 
@@ -117,6 +118,37 @@ export function buildJornadaJsonLd(): Record<string, unknown> {
         '@type': 'FAQPage',
         '@id': `${url}#faq`,
         mainEntity: JORNADA_FAQ.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+      },
+    ],
+  };
+}
+
+/**
+ * schema.org graph for /erp-hotelero: the product (SoftwareApplication, no offer or rating: the price is quoted on request and there are no
+ * reviews) and its FAQ, built from the same data the page renders. Uses the default share image.
+ */
+export function buildHotelJsonLd(): Record<string, unknown> {
+  const url = `${SITE.url}/erp-hotelero`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${url}#software`,
+        name: 'ERP hotelero',
+        description: HOTEL_PAGE.lead,
+        url,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        inLanguage: 'es-MX',
+        image: OG_IMAGE.url,
+        featureList: HOTEL_PAGE.features.map((f) => f.title),
+        provider: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        mainEntity: HOTEL_FAQ.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
       },
     ],
   };
@@ -233,7 +265,7 @@ export class SeoService {
 
   private setJsonLd(kind: string | undefined, article?: ArticleMeta): void {
     this.document.getElementById(JSON_LD_ID)?.remove();
-    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : kind === 'jornada' ? buildJornadaJsonLd() : kind === 'agro' ? buildAgroJsonLd() : kind === 'article' && article ? buildArticleJsonLd(article) : null;
+    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : kind === 'jornada' ? buildJornadaJsonLd() : kind === 'agro' ? buildAgroJsonLd() : kind === 'hotel' ? buildHotelJsonLd() : kind === 'article' && article ? buildArticleJsonLd(article) : null;
     if (!payload) return;
     const script = this.document.createElement('script');
     script.id = JSON_LD_ID;
