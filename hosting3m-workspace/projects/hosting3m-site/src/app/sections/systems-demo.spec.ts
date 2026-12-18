@@ -102,4 +102,9 @@ describe('SystemsDemo (Míralo en acción)', () => {
     expect(el.querySelector('[data-testid="jornada-page"]')!.getAttribute('href')).toBe('/jornada');
     expect(panel.textContent).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b/);
   });
+
+  it('always renders a crawlable link to /jornada, whatever tab is selected', () => {
+    const { el } = setup();
+    expect(el.querySelector('[data-testid="sistemas-jornada-link"]')!.getAttribute('href')).toBe('/jornada');
+  });
 });
