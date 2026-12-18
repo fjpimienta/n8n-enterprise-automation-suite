@@ -113,6 +113,7 @@ Motor de inteligencia competitiva actualizado a **Sovereign Media** con inyecci�
 
 ### 4. 📢 Social Media Orchestrator (v4.0)
 Orquestador omnicanal con arquitectura **Self-Hosted** y persistencia binaria avanzada.
+* **Campañas:** [`campaigns/jornada-2026`](workflows/04-omnichannel-social/campaigns/jornada-2026/README.md) publica 8 posts de Jornada (18 dic 2026 al 14 ene 2027) en Facebook y LinkedIn con textos fijos, imágenes servidas por el sitio y enlaces con UTM; plantilla saneada y runbook.
 
 ### 5. 🤖 Multi-Service WhatsApp Hub
 Agente multimodal con **enrutamiento inteligente** y memoria persistente `pgvector`.
@@ -176,6 +177,8 @@ documentación viva aquí, junto a la librería que lo protege.
 
 ### 🌐 16. Hosting3M Site (`hosting3m-site`)
 Sitio público de marketing de Hosting3M (Angular 21, Tailwind v4, prerenderizado, sin lógica de servidor). Consume tres webhooks públicos de n8n (`v6/contact`, `v6/news`, `v6/plans`) y no envía identificadores de empresa desde el navegador. Se construye en GitHub Actions y se publica como artefacto (rama `deploy/prod`, solo producción) que el panel de hosting descarga en modo manual; el script de servidor verifica sumas SHA-256, respalda y copia sin borrar. Ver el [registro de cambios](hosting3m-workspace/projects/hosting3m-site/docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md) y el [runbook de despliegue](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md).
+
+Desde diciembre de 2026 incluye las páginas de producto `/jornada` (registro electrónico de jornada laboral), `/erp-hotelero` y `/agro-erp`, las páginas de servicio `/paginas-web-merida`, `/automatizacion-con-ia` y `/vps-administrado`, el artículo `/registro-electronico-de-jornada-laboral-2027`, un diagnóstico de 5 preguntas en la home y eventos de conversión en GA4 (solo con consentimiento). Ver el [registro de cambios de diciembre](hosting3m-workspace/projects/hosting3m-site/docs/changes/2026-12-18_jornada-and-service-pages.md).
 
 ---
 

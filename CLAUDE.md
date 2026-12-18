@@ -175,9 +175,17 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
      qué no hacer: [`hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md)
      (no se copia aquí).
 
-  **Releases del sitio mientras haya trabajo de agro-erp sin liberar en `develop`:** un release solo del sitio usa una rama cortada desde
-  `main` más cherry-picks (PR como #1168), no un merge de `develop`. El check "Agent workflow consistency" queda en rojo, como se espera,
-  hasta que se libere agro-erp; documéntalo en el PR.
+  **Releases `develop` → `main` con las reglas de rama activas (desde 2026-12-18):** `develop` y `main` exigen PR y cinco checks; `main`
+  además exige la rama al día. Si `develop` quedó atrás de `main`, primero un PR de sincronización `main` → `develop` y después el release.
+  Comandos y detalles: sección 3.0 de [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md) y
+  [`docs/ci/BRANCH_PROTECTION.md`](docs/ci/BRANCH_PROTECTION.md).
+
+  **Releases del sitio con trabajo de otras apps en `develop` (regla anterior):** un release solo del sitio usa una rama cortada desde
+  `main` más cherry-picks (PR como #1168), no un merge de `develop`. ⚠️ **Propuesta pendiente de aprobación del dueño (2026-12-18):**
+  liberar todo `develop` por defecto y usar cherry-picks solo cuando `git diff --stat origin/main origin/develop` muestre trabajo de otra app
+  que no está listo para producción (un merge a `main` despliega también `hotel-website`, `agro-erp` y `hotel-erp`). El 2026-12-18
+  `main` y `develop` quedaron con el mismo contenido tras el release #1388, que ya incluyó trabajo de agro-erp. Hasta que el dueño lo
+  confirme, sigue vigente la regla anterior.
 
   El backend (compose, n8n y base de datos) se despliega manualmente en el VPS con su runbook.
   `deploy.sh <service> [<service>...]` actualiza con `git pull --ff-only origin main`, crea una

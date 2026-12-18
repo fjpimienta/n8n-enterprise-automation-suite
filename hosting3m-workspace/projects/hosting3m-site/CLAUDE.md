@@ -23,7 +23,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - Contacts, legal entity, address and hours come only from `core/business.ts` (single source; `LEGAL_LAST_UPDATED` is the publication date of the legal texts).
 - The invoicing-claim section (`data/cfdi-claim.ts`) stays hidden until that service exists.
 - `data/*.ts` (and `app.routes.ts`) carry `// MARKETING-REVIEW: <what>` comments for copy that marketing has not reviewed yet (50 in `src/app` on 2026-11-27, list in
-  `docs/redesign-d-report.md`). They are plain comments: no guard checks them and they never reach the build. Keep them when you edit that copy; remove one only when the review is done.
+  `docs/redesign-d-report.md`; 120 on 2026-12-18 after the December pages). They are plain comments: no guard checks them and they never reach the build. Keep them when you edit that copy; remove one only when the review is done.
 
 ## Legal pages and the guard
 - Routes `/aviso-de-privacidad`, `/politica-de-cookies`, `/terminos-y-condiciones` (title "Condiciones de servicio") and `/eliminardatosusuarios` render structured data in
@@ -41,6 +41,47 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   Read the script's message: "keeping the committed snapshot" means you did not get fresh data.
 - CI never fetches the catalog: it sets `PLANS_SKIP_FETCH=1`, builds from the committed snapshot and fails if the build changes it. Use `PLANS_SKIP_FETCH=1` for any local build that should not touch the file.
 
+## Pages and where their copy lives (2026-12-18)
+- Routes and per-route `title`/`data.description` are in `app.routes.ts`; `core/seo.ts` applies title, description, canonical, `og:*` and the site JSON-LD.
+  Keep page data out of `core/seo.ts` and `app.routes.ts`: both are in the initial bundle (see "Bundle budget").
+- `/` home (`pages/home.*`): hero with problem-first selector (`sections/service-picker.*`, `core/picker.ts`), `#sistemas` tabs
+  (`sections/systems-demo.*`, `data/systems-demo.ts`, mocks in `sections/demo-mock.html`), `#diagnostico` 5-question diagnosis
+  (`sections/diagnosis.*`, `data/diagnosis.ts`, `core/diagnosis.ts`), plans, FAQ, news and contact.
+- `/jornada` (`pages/jornada.*`, copy in `data/jornada.ts`): STPS calendar calculator (`sections/jornada-calendar.ts`), admin panel sample
+  (`pages/jornada-panel-mock.ts`), FAQ rendered and published as FAQPage JSON-LD from the same data.
+- `/erp-hotelero` and `/agro-erp` (`pages/hotel-erp.*`, `pages/agro-erp.*`, copy in `data/hotel-erp.ts`, `data/agro-erp.ts`).
+- Service pages `/paginas-web-merida`, `/automatizacion-con-ia`, `/vps-administrado`: one `pages/service-page.*` component, copy in
+  `data/service-pages.ts`, paths in `data/service-paths.ts` (kept apart so the router does not pull the copy into the initial bundle).
+- Articles live at top-level slugs, never under `/noticias/` (the server answers 410 there; the home "Noticias" block comes from the n8n news API).
+  Metadata (and the Article JSON-LD) in `data/articles/index.ts`, body in `data/articles/<slug>.ts`. First one: `/registro-electronico-de-jornada-laboral-2027`.
+- `public/sitemap.xml` and `public/robots.txt` are hand-maintained: add every new route and update `lastmod` whenever a page changes
+  (and the article `dateModified` with it).
+- `public/images/social/jornada/` holds the 8 images of the Jornada social campaign
+  (`workflows/04-omnichannel-social/campaigns/jornada-2026/`); the campaign links to `/jornada`, the article, `#jornada-panel`,
+  `#jornada-calendar-title` and `/#diagnostico`. Do not rename those ids or paths without updating `posts.json` (`build_import.py` rejects a path or id the site does not have).
+
+## Jornada content rules
+- No price on the site (owner decision, 2026-12-16): the CTA asks for a quote by WhatsApp. The billing model without amounts may be shown
+  (per active person per month, 12-month contract, fixed price).
+- Features in development are labeled "en desarrollo" and never promised; move one out of the roadmap only when the owner confirms it is in production.
+- Legal facts (dates, exemptions, sources) follow `docs/content/jornada-legal.md`. The electronic register is **phased** by company size; the
+  46-hour weekly limit applies to all employers from 2027-01-01. Never write that the register is mandatory for everyone on 2027-01-01.
+
+## Analytics events
+- GA4 (`G-MVJRDZ7TD8`) loads only after consent. Send events only through `ConsentService.track()` (`core/consent.ts`), which drops them before consent.
+- Events: `whatsapp_click` (global listener on `wa.me` links, `link_id` = the link `data-testid`), `generate_lead` (contact form success, with the
+  service), `need_select` / `need_cta` (home selector), `diagnosis_complete`, `jornada_calendar` (company size).
+  Marking key events (`whatsapp_click`, `generate_lead`, `diagnosis_complete`) is done by the owner in GA4, not in code.
+
+## Lessons (do not repeat)
+- Do not use `DatePipe`, `CurrencyPipe` or any pipe with a locale (`es-MX` locale data is not registered: NG02100, which blanked the contact
+  section in 2026-12, PR #1362). Format with `Intl` (see `core/plans.ts`, `formatNewsDate`).
+- No inline `style` attributes: the CSP forbids them and a test fails on them. Use Tailwind classes.
+- Home sections alternate dark and light surfaces; a block nested inside another surface is a `div`, not a new `section` (as `#diagnostico`).
+- Page-level JSON-LD (Service, SoftwareApplication, FAQPage) is added by the page itself (lazy chunk), not by `core/seo.ts`.
+- Bundle budget: the initial bundle warning is 360 kB (error 450 kB) and `develop` was already over the warning (about 379 kB) on 2026-12-18.
+  Do not grow it; prefer lazy pages and data files that only the page imports.
+
 ## Commands (from `hosting3m-workspace/`)
 - Install: plain `npm ci` (no `--legacy-peer-deps` since #1158).
 - `ng serve hosting3m-site`
@@ -51,15 +92,19 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - Deploy-script tests (from the repo root): `bash tests/deploy/test_deploy_site.sh`; ShellCheck covers `docs/deploy/deploy-site.sh`, `scripts/package-artifact.sh` and the test.
 
 ## Deploy flow (git-based; details in `docs/deploy/README.md`)
+- Release `develop` → `main` with the branch rulesets in force (PR required on both, strict checks on `main`): `docs/deploy/README.md`, section 3.0.
 - GitHub Actions (`.github/workflows/hosting3m-site-artifact.yml`) runs on push to `main` only: tests, both guards, production build, then force-pushes **only the built output**
   (plus `SHA256SUMS` and `BUILD_INFO`) as an orphan commit to `deploy/prod`.
 - Never commit to `deploy/*` by hand and never put source or secrets on those branches.
 - The hosting panel pulls the artifact branch in **manual** mode into a staging directory; its one-line post-deploy action calls the root-owned `deploy-site.sh` (template in `docs/deploy/`,
   installed by hand, never run from the repo). It verifies the checksums, backs up the docroot, copies with `rsync` **without `--delete`** (excluding `/webcard` and `/g`) and prints the rollback.
-- Production only: the owner pulls `deploy/prod` in the panel, runs the script as a dry run, then with `--apply`. The build and the site tests run in CI; the dry run shows what would change. The manual `rsync` of the cutover runbook is the fallback.
+- Production only: the owner fetches **and then** deploys `deploy/prod` in the panel (a deploy without a fresh fetch copies the previous artifact), runs the script as a dry run,
+  checks that `BUILD_INFO` shows the new commit, then runs it with `--apply`. The build and the site tests run in CI; the dry run shows what would change. The manual `rsync` of the cutover runbook is the fallback.
 - The panel's Git for `hotel-website`, `agro-erp` and the dashboard works differently (automatic pull of `main`, build on the VPS); see section 7 of `docs/deploy/README.md`.
 
 ## Docs
+- `docs/changes/2026-12-18_jornada-and-service-pages.md` (December change record: Jornada, articles, product and service pages, diagnosis, GA4,
+  release flow with the branch rulesets) and `docs/content/jornada-legal.md` (legal facts and sources for Jornada copy).
 - `docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md` (change record), `docs/deploy/README.md` (git-based deploy runbook) and `docs/deploy/deploy-site.sh` (server script template).
 - `docs/phase-1-report.md`, `docs/phase-2/report.md`, `docs/phase-2/TODO.md` and `docs/phase-3/TODO.md` (pending content); `docs/phase-3/beta-runbook.md` (historical beta deploy);
   `docs/phase-4/cutover-runbook.md` (production cutover); `docs/nginx-*.conf` (manual paste in Plesk).
