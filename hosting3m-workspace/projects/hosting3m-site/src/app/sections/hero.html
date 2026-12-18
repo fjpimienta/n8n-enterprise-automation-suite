@@ -15,12 +15,12 @@
         <!-- LCP image: priority adds fetchpriority="high", eager loading and a preload link in the prerendered head. -->
         <img ngSrc="hero" ngSrcset="440w, 880w" sizes="(min-width: 1024px) 440px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)" width="880" height="920" priority [alt]="copy.imageAlt"
           class="block h-60 w-full rounded-[1.25rem] border border-night-line object-cover md:h-96 md:rounded-[1.75rem] lg:h-[460px]" />
-        <div class="mt-5 rounded-2xl border border-night-edge bg-night-2 p-3 md:p-4 lg:absolute lg:-left-7 lg:bottom-0 lg:right-11 lg:mt-0 lg:px-[18px]">
+        <div class="mt-5 rounded-2xl border border-night-edge bg-night-2 p-3 md:p-4 lg:absolute lg:inset-x-4 lg:bottom-0 xl:inset-x-5 lg:mt-0 lg:px-[18px]">
           <p class="mb-2 font-mono text-[11px] text-mist-3 md:text-xs">{{ copy.flowCaption }}</p>
           <ol class="flex items-center" aria-label="Pasos del flujo de ejemplo">
             @for (step of copy.flowSteps; track step; let i = $index) {
               @if (i > 0) { <li class="h-0.5 w-3 bg-orange md:w-5" aria-hidden="true"></li> }
-              <li class="flex-1 rounded-lg border bg-night px-1 py-2 text-center text-xs font-bold md:rounded-[0.625rem] md:px-2 md:py-2.5 md:text-sm"
+              <li class="flex-1 rounded-lg border bg-night px-1 py-2 text-center text-xs font-bold md:rounded-[0.625rem] md:px-2 md:py-2.5 md:text-sm lg:text-xs xl:text-sm"
                 [class.border-orange]="i === 1" [class.text-orange-2]="i === 1" [class.border-night-edge]="i !== 1">{{ step }}</li>
             }
           </ol>
