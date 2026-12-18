@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { AGRO_FAQ } from '../data/agro-erp';
 import { JORNADA_FAQ } from '../data/jornada';
 import { ARTICLES } from '../data/articles';
-import { OG_IMAGE, OG_IMAGES, SeoService, buildArticleJsonLd, buildJornadaJsonLd, buildJsonLd } from './seo';
+import { OG_IMAGE, OG_IMAGES, SeoService, buildAgroJsonLd, buildArticleJsonLd, buildJornadaJsonLd, buildJsonLd } from './seo';
 
 @Component({ template: '' })
 class Blank {}
@@ -120,5 +121,23 @@ describe('Article JSON-LD', () => {
     expect([ld['datePublished'], ld['dateModified']]).toEqual(['2026-12-16', '2026-12-18']);
     expect(ld['image']).toBe(OG_IMAGES['jornada'].url);
     expect((ld['author'] as Record<string, string>)['@id']).toBe('https://hosting3m.com/#business');
+  });
+});
+
+describe('Agro ERP structured data', () => {
+  it('describes the software and its FAQ with no price, rating or client data, and uses its own share image', () => {
+    const graph = buildAgroJsonLd()['@graph'] as Record<string, unknown>[];
+    const app = graph.find((n) => n['@type'] === 'SoftwareApplication')!;
+    expect(app['name']).toBe('Agro ERP');
+    expect(app['url']).toBe('https://hosting3m.com/agro-erp');
+    expect(app['image']).toBe(OG_IMAGES['agro'].url);
+    expect(OG_IMAGES['agro'].url).toBe('https://hosting3m.com/images/og-agro.jpg');
+    expect(app).not.toHaveProperty('offers');
+    expect(app).not.toHaveProperty('aggregateRating');
+    const faq = graph.find((n) => n['@type'] === 'FAQPage')!;
+    const questions = faq['mainEntity'] as { name: string; acceptedAnswer: { text: string } }[];
+    expect(questions.map((q) => q.name)).toEqual(AGRO_FAQ.map((f) => f.q));
+    expect(questions.map((q) => q.acceptedAnswer.text)).toEqual(AGRO_FAQ.map((f) => f.a));
+    expect(JSON.stringify(graph)).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|TODO_|gmail/);
   });
 });

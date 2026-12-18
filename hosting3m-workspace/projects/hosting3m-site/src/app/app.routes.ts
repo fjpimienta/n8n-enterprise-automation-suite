@@ -40,6 +40,18 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/jornada').then((m) => m.Jornada),
   },
   {
+    path: 'agro-erp',
+    title: `Agro ERP: control de ganado y palma por WhatsApp | ${SITE_NAME}`,
+    // MARKETING-REVIEW: page description
+    data: {
+      jsonLd: 'agro',
+      ogImage: 'agro',
+      description:
+        'Software para ranchos y plantaciones del sureste: hato, arete SINIIGA, palpaciones, gastos con factura y registro por WhatsApp con texto o audio.',
+    },
+    loadComponent: () => import('./pages/agro-erp').then((m) => m.AgroErp),
+  },
+  {
     path: ARTICLES['registro-electronico-de-jornada-laboral-2027'].slug,
     title: `${ARTICLES['registro-electronico-de-jornada-laboral-2027'].seoTitle} | ${SITE_NAME}`,
     data: {

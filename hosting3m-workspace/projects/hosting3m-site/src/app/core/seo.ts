@@ -7,6 +7,7 @@ import { BUSINESS } from './business';
 import { SITE } from './site.config';
 import { CONTACT_SERVICES } from './contact';
 import { ARTICLES, ArticleMeta } from '../data/articles';
+import { AGRO_FAQ, AGRO_PAGE } from '../data/agro-erp';
 import { JORNADA_FAQ, JORNADA_PAGE } from '../data/jornada';
 import { PROFILE } from '../data/profile';
 
@@ -27,6 +28,12 @@ export const OG_IMAGES: Readonly<Record<string, { readonly url: string; readonly
     width: 1200,
     height: 630,
     alt: 'Jornada, de Hosting3M: registro electrónico de jornada laboral. Entrada y salida desde el celular, hora del servidor y ubicación validada, reportes en PDF y CSV',
+  },
+  agro: {
+    url: `${SITE.url}/images/og-agro.jpg`,
+    width: 1200,
+    height: 630,
+    alt: 'Agro ERP, de Hosting3M: ganadería y palma de aceite, al día desde WhatsApp. Registro con texto o audio, arete SINIIGA, palpaciones y padrón de UPP, ventas y bajas con tu aprobación',
   },
 };
 
@@ -115,6 +122,37 @@ export function buildJornadaJsonLd(): Record<string, unknown> {
   };
 }
 
+/**
+ * schema.org graph for /agro-erp: the product (SoftwareApplication, no offer or rating: the price is quoted on request and there are no reviews)
+ * and its FAQ, built from the same data the page renders.
+ */
+export function buildAgroJsonLd(): Record<string, unknown> {
+  const url = `${SITE.url}/agro-erp`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${url}#software`,
+        name: 'Agro ERP',
+        description: AGRO_PAGE.lead,
+        url,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        inLanguage: 'es-MX',
+        image: OG_IMAGES['agro'].url,
+        featureList: [...AGRO_PAGE.livestock, ...AGRO_PAGE.palm].map((f) => f.title),
+        provider: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        mainEntity: AGRO_FAQ.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+      },
+    ],
+  };
+}
+
 /** schema.org Article for one of the own articles (route data `article`), published by the business. */
 export function buildArticleJsonLd(article: ArticleMeta): Record<string, unknown> {
   const url = `${SITE.url}/${article.slug}`;
@@ -195,7 +233,7 @@ export class SeoService {
 
   private setJsonLd(kind: string | undefined, article?: ArticleMeta): void {
     this.document.getElementById(JSON_LD_ID)?.remove();
-    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : kind === 'jornada' ? buildJornadaJsonLd() : kind === 'article' && article ? buildArticleJsonLd(article) : null;
+    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : kind === 'jornada' ? buildJornadaJsonLd() : kind === 'agro' ? buildAgroJsonLd() : kind === 'article' && article ? buildArticleJsonLd(article) : null;
     if (!payload) return;
     const script = this.document.createElement('script');
     script.id = JSON_LD_ID;

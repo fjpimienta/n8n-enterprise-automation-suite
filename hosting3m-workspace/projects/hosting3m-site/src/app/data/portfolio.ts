@@ -2,6 +2,7 @@
  * Portfolio page: the own products, with no client names, logos, real screenshots, client counts or metrics.
  * Mock screens are the same illustrative components used in the systems section (fictitious data).
  */
+import { AGRO_CTA } from './agro-erp';
 import { DEMO_CTAS, DEMO_TABS, DemoTab, SYSTEMS_SECTION } from './systems-demo';
 
 export interface PortfolioItem {
@@ -10,6 +11,8 @@ export interface PortfolioItem {
   readonly since: string;
   readonly text: string;
   readonly mocks: readonly DemoTab[];
+  /** Optional product page, rendered as a link next to the demo button. */
+  readonly page?: { readonly label: string; readonly path: string };
 }
 
 export const PORTFOLIO = {
@@ -31,6 +34,7 @@ export const PORTFOLIO = {
       since: DEMO_TABS[1].since,
       text: 'Capitalización y rendimiento del hato, censo por arete o RFID, palpaciones y cumplimiento normativo (UPP y licencias PSG), con asistente por chat web y por WhatsApp.', // MARKETING-REVIEW
       mocks: ['agro', 'whatsapp'],
+      page: AGRO_CTA.page,
     },
     {
       id: 'jornada',

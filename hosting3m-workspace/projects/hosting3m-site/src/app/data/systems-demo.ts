@@ -17,6 +17,8 @@ export const SYSTEMS_SECTION = {
   illustrative: 'Ejemplo ilustrativo · datos ficticios',
   /** Always-rendered link to /jornada (the tab's own button only exists after a click, so crawlers never see it). */
   jornadaLink: 'Conoce Jornada: el registro electrónico de jornada laboral', // MARKETING-REVIEW
+  /** Always-rendered link to /agro-erp, same reason as jornadaLink. */
+  agroLink: 'Conoce el Agro ERP: ganadería y palma de aceite', // MARKETING-REVIEW
   tablistLabel: 'Sistemas de Hosting3M',
 } as const;
 

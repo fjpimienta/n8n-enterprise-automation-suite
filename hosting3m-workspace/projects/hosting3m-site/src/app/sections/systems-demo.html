@@ -3,7 +3,8 @@
     <p class="eyebrow mb-2 text-teal md:mb-3">{{ section.eyebrow }}</p>
     <h2 id="sistemas-title" class="h-display mb-2 text-[2rem] leading-tight md:mb-3 md:text-[2.75rem] md:leading-[1.1]">{{ section.title }}</h2>
     <p class="mb-3 max-w-[47.5rem] text-base leading-relaxed text-body md:text-[1.1875rem]">{{ section.intro }}</p>
-    <p class="mb-6 md:mb-8"><a [routerLink]="jornada.page.path" class="font-bold text-teal underline" data-testid="sistemas-jornada-link">{{ section.jornadaLink }}</a></p>
+    <p class="mb-1"><a [routerLink]="jornada.page.path" class="font-bold text-teal underline" data-testid="sistemas-jornada-link">{{ section.jornadaLink }}</a></p>
+    <p class="mb-6 md:mb-8"><a [routerLink]="agro.page.path" class="font-bold text-teal underline" data-testid="sistemas-agro-link">{{ section.agroLink }}</a></p>
 
     <div role="tablist" [attr.aria-label]="section.tablistLabel" class="mb-6 grid grid-cols-2 gap-2 md:mb-7 md:grid-cols-4 md:gap-3.5">
       @for (t of tabs; track t.id; let i = $index) {
