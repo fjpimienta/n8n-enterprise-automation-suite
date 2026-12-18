@@ -106,5 +106,6 @@ describe('SystemsDemo (Míralo en acción)', () => {
   it('always renders a crawlable link to /jornada, whatever tab is selected', () => {
     const { el } = setup();
     expect(el.querySelector('[data-testid="sistemas-jornada-link"]')!.getAttribute('href')).toBe('/jornada');
+    expect(el.querySelector('[data-testid="sistemas-agro-link"]')!.getAttribute('href')).toBe('/agro-erp');
   });
 });
