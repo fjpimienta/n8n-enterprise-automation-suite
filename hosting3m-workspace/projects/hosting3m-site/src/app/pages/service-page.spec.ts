@@ -22,6 +22,7 @@ describe('Service pages', () => {
       expect(decodeURIComponent(wa)).toContain(SERVICE_PAGES[key].whatsappText);
       expect(el.textContent).not.toMatch(/\$\s?\d/);
       expect(el.querySelector('[style]')).toBeNull();
+      expect(el.querySelector('[data-testid="svc-diagnosis"]')?.getAttribute('href')).toBe('/#diagnostico');
       const ld = document.getElementById('ld-service')?.textContent ?? '';
       expect(ld).toContain(`"https://hosting3m.com/${SERVICE_PAGES[key].path}"`);
     });

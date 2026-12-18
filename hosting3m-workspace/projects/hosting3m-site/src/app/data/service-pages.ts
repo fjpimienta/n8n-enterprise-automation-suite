@@ -36,7 +36,7 @@ export const SERVICE_PAGE_COMMON = {
   ctaTitle: 'Cuéntame qué necesitas',
   ctaText: 'Te respondo en un día hábil, dentro del horario de atención. Sin compromiso.',
   diagnosisText: '¿No sabes qué te conviene?',
-  diagnosisLink: 'Elige tu caso en el inicio',
+  diagnosisLink: 'Haz el diagnóstico gratis de 1 minuto',
 } as const; // MARKETING-REVIEW
 
 // MARKETING-REVIEW: service page copy (all three pages)
