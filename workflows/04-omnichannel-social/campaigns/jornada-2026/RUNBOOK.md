@@ -45,7 +45,7 @@ Everything below is run by the owner. Nothing in this PR imports, publishes or r
 | 2 | Tue 22 Dec 2026 | Qué dice la ley | same |
 | 3 | Sat 26 Dec 2026 | Cómo se marca en 3 pasos | same |
 | 4 | Wed 30 Dec 2026 | Registros que no se pueden alterar | same |
-| 5 | Sat 2 Jan 2027 | Ya es obligatorio | same |
+| 5 | Sat 2 Jan 2027 | ¿Cuándo le toca a tu empresa? | same |
 | 6 | Thu 7 Jan 2027 | El panel del administrador | same |
 | 7 | Tue 12 Jan 2027 | El límite de 46 horas | same |
 | 8 | Thu 14 Jan 2027 | Hecho en Mérida | LinkedIn personal only |
@@ -67,7 +67,7 @@ Everything below is run by the owner. Nothing in this PR imports, publishes or r
 2. Check that all 8 images answer `200` (expected: eight lines `200 image/png`):
 
 ```sh
-for f in 01-presentacion 02-que-dice-la-ley 03-como-se-marca 04-registros-inalterables 05-ya-es-obligatorio 06-panel-administrador 07-limite-46-horas 08-hecho-en-merida; do curl -s -o /dev/null -w "%{http_code} %{content_type}\n" "https://hosting3m.com/images/social/jornada/$f.png"; done
+for f in 01-presentacion 02-que-dice-la-ley 03-como-se-marca 04-registros-inalterables 05-cuando-te-toca 06-panel-administrador 07-limite-46-horas 08-hecho-en-merida; do curl -s -o /dev/null -w "%{http_code} %{content_type}\n" "https://hosting3m.com/images/social/jornada/$f.png"; done
 ```
 
 ## 4. Part 2: dry run in n8n (posts nothing)

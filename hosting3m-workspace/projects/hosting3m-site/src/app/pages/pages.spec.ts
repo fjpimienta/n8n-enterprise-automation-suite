@@ -118,7 +118,9 @@ describe('Jornada page (/jornada)', () => {
     const text = el.textContent ?? '';
     expect(el.querySelector('h1')?.textContent).toContain('Jornada');
     expect(text).toContain('artículo 132');
-    expect(text).toContain('1 de enero de 2027');
+    // STPS calendar (DOF, Dec 2026): large companies from 1 May 2027; never say it is mandatory for everyone on 1 Jan 2027.
+    expect(text).toContain('1 de mayo de 2027');
+    expect(text).not.toMatch(/a partir del 1 de enero de 2027, los patrones deben/);
     expect(el.querySelectorAll('section[aria-labelledby="jornada-features"] li')).toHaveLength(9);
     expect(text).toContain('En desarrollo');
     expect(el.querySelectorAll('section[aria-labelledby="jornada-roadmap"] li')).toHaveLength(2);
@@ -159,13 +161,17 @@ describe('Article: registro electrónico de jornada 2027', () => {
   it('quotes the law, shows the weekly-limit table, links to /jornada and cites the official decree', () => {
     const el = render();
     const text = el.textContent ?? '';
-    expect(el.querySelector('h1')?.textContent).toContain('qué cambia el 1 de enero de 2027');
+    expect(el.querySelector('h1')?.textContent).toContain('a quién le toca y desde cuándo');
     expect(el.querySelector('blockquote')?.textContent).toContain('Registrar de manera electrónica la jornada laboral de cada persona trabajadora');
-    expect(Array.from(el.querySelectorAll('tbody tr')).map((r) => r.lastElementChild?.textContent?.trim())).toEqual(['48', '46', '44', '42', '40']);
+    const [calendar, hours] = Array.from(el.querySelectorAll('tbody'));
+    expect(Array.from(calendar.querySelectorAll('tr')).map((r) => r.firstElementChild?.textContent?.trim())).toEqual(['1 de mayo de 2027', '1 de enero de 2029', '1 de enero de 2030']);
+    expect(Array.from(hours.querySelectorAll('tr')).map((r) => r.lastElementChild?.textContent?.trim())).toEqual(['48', '46', '44', '42', '40']);
+    expect(text).toContain('1 a 10 personas');
     expect(text).toContain('250 a 5,000');
     expect(el.querySelector('[data-testid="article-jornada"]')!.getAttribute('href')).toBe('/jornada');
     const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '');
     expect(hrefs).toContain('https://www.diputados.gob.mx/LeyesBiblio/ref/lft/LFT_ref52_01may26.pdf');
+    expect(hrefs).toContain('https://dof.gob.mx/nota_detalle.php?codigo=5807804');
     expect(text).toContain('no sustituye la asesoría');
     expect(text).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|TODO_/);
     expect(el.querySelector('[style]')).toBeNull();

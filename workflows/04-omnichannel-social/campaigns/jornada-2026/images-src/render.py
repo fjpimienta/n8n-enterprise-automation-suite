@@ -103,8 +103,8 @@ POSTS["01-presentacion.png"] = page(f"""
 # 2. Qué dice la ley
 POSTS["02-que-dice-la-ley.png"] = page("""
 <div class="page"><div class="kicker">Reforma a la Ley Federal del Trabajo</div>
-<h1 style="font-size:80px;margin-top:30px">Desde el <em>1 de enero de 2027</em>, el registro de jornada es electrónico.</h1>
-<div class="lead" style="margin-top:40px">El artículo 132, fracción XXXIV, obliga a los patrones a llevar un <strong>registro electrónico de entradas y salidas</strong> de su personal.</div>
+<h1 style="font-size:84px;margin-top:30px">El registro de jornada será <em>electrónico</em>.</h1>
+<div class="lead" style="margin-top:34px">El artículo 132, fracción XXXIV, obliga a los patrones a llevar un <strong>registro electrónico de entradas y salidas</strong>. La STPS lo aplica por etapas: <strong>empresas grandes desde mayo de 2027</strong>, medianas desde 2029 y pequeñas desde 2030.</div>
 <div class="row" style="margin-top:44px;gap:24px">
   <div class="card" style="flex:1;padding:28px"><div style="font-size:44px">🕘</div><div style="font-size:27px;margin-top:10px;font-weight:700">Una hora que nadie pueda cambiar</div></div>
   <div class="card" style="flex:1;padding:28px"><div style="font-size:44px">📍</div><div style="font-size:27px;margin-top:10px;font-weight:700">Saber desde dónde se marcó</div></div>
@@ -140,19 +140,18 @@ POSTS["04-registros-inalterables.png"] = page(f"""
   <div style="padding-left:44px"><span class="tag">Ejemplo ilustrativo</span></div>
 </div></div>""")
 
-# 5. Ya es obligatorio
-POSTS["05-ya-es-obligatorio.png"] = page("""
-<div class="page center"><div class="kicker">Art. 132 fr. XXXIV de la LFT</div>
-<div style="margin-top:60px;display:flex;align-items:center;gap:40px">
-  <div class="card" style="width:250px;text-align:center;overflow:hidden;border-color:#3a6168">
-    <div style="background:#f58220;color:#1f2a2e;font-weight:800;font-size:30px;padding:14px">ENERO 2027</div>
-    <div style="font-family:'Fraunces',serif;font-weight:700;font-size:150px;line-height:1.1;padding:10px 0 18px">1</div>
-  </div>
-  <h1 style="font-size:104px;margin:0">Ya es <em>obligatorio</em>.</h1>
+# 5. ¿Cuándo le toca a tu empresa? (STPS calendar, DOF Dec 2026)
+CAL = "<div class='card' style='display:flex;align-items:center;gap:30px;padding:16px 30px;margin-bottom:14px;{s}'><div style='flex:none;width:300px;font-family:Fraunces,serif;font-weight:700;font-size:40px;color:{c}'>{d}</div><div style='font-size:30px;line-height:1.25'><strong>{t}</strong><div style='font-size:24px;color:#8fb0b4;margin-top:2px'>{n}</div></div></div>"
+POSTS["05-cuando-te-toca.png"] = page(f"""
+<div class="page"><div class="kicker">Registro electrónico de jornada · <b>Calendario de la STPS</b></div>
+<h1 style="font-size:80px">¿Cuándo le toca a <em>tu empresa</em>?</h1>
+<div style="margin-top:30px">
+  {CAL.format(d="1 may 2027", c="#f58220", t="Grandes", n="251 o más personas trabajadoras", s="border-color:#f58220")}
+  {CAL.format(d="1 ene 2029", c="#5fd4c8", t="Medianas", n="De 51 a 250", s="")}
+  {CAL.format(d="1 ene 2030", c="#5fd4c8", t="Pequeñas", n="De 11 a 50", s="")}
+  {CAL.format(d="Exentas", c="#8fb0b4", t="Micro", n="De 1 a 10 (pueden adoptarlo por su cuenta)", s="")}
 </div>
-<div class="lead" style="margin-top:56px;font-size:36px">El registro electrónico de la jornada laboral ya es obligación para los patrones en México.</div>
-<div class="lead" style="margin-top:24px;font-size:36px">¿Todavía en papel o en hoja de cálculo? <strong>Jornada se implementa en poco tiempo.</strong></div>
-<div style="margin-top:40px"><span class="tag" style="background:#0f7a40;color:#fff;font-size:24px;padding:12px 22px">Escríbenos por WhatsApp</span></div>
+<div class="lead" style="margin-top:12px;font-size:30px">Para todas desde el 1 de enero de 2027: <strong>límite de 46 h a la semana</strong>.</div>
 </div>""")
 
 # 6. El panel del administrador
@@ -182,7 +181,7 @@ POSTS["06-panel-administrador.png"] = page(f"""
 # 7. El límite de 46 horas
 METER = "<div style='margin-bottom:24px'><div style='display:flex;justify-content:space-between;font-size:24px;margin-bottom:8px'><span>{n}</span><span class='mono' style='color:{c}'>{v} h</span></div><div style='height:18px;border-radius:9px;background:#0f2226;border:1px solid #1d3b41;overflow:hidden'><div style='height:100%;width:{w}%;background:{c}'></div></div></div>"
 POSTS["07-limite-46-horas.png"] = page(f"""
-<div class="page center"><div class="kicker">Desde el 1 de enero de 2027</div>
+<div class="page center"><div class="kicker">Para todas las empresas · <b>desde el 1 de enero de 2027</b></div>
 <div style="display:flex;align-items:baseline;gap:30px;margin-top:30px">
   <div style="font-family:'Fraunces',serif;font-weight:700;font-size:150px;color:#8fb0b4;text-decoration:line-through;text-decoration-thickness:8px">48</div>
   <div style="font-size:80px;color:#8fb0b4">→</div>
@@ -209,7 +208,7 @@ POSTS["08-hecho-en-merida.png"] = page(f"""
   <div class="card" style="flex:1;padding:30px"><div style="font-size:22px;color:#8fb0b4">Campo</div><div style="font-size:34px;font-weight:800;margin-top:6px">Agro ERP</div></div>
   <div class="card" style="flex:1;padding:30px;border-color:#f58220"><div style="font-size:22px;color:#f6a45c">Nuevo</div><div style="font-size:34px;font-weight:800;margin-top:6px">Jornada</div></div>
 </div>
-<div style="font-size:28px;color:#b4cbce;margin-top:34px">Registro electrónico de jornada laboral, como pide la ley desde 2027.</div>
+<div style="font-size:28px;color:#b4cbce;margin-top:34px">Registro electrónico de jornada laboral, como pide la Ley Federal del Trabajo.</div>
 </div>""")
 
 
