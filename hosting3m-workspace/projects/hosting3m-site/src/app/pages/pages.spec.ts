@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ContactForm } from '../sections/contact-form';
+import { AgroErp } from './agro-erp';
 import { ArticleJornada2027 } from './article-jornada-2027';
 import { Jornada } from './jornada';
 import { Portfolio } from './portfolio';
@@ -75,6 +76,7 @@ describe('Portfolio page', () => {
     expect(text).toContain('Ejemplo ilustrativo');
     expect(text).not.toMatch(/Pista de Hielo|TODO_|testimonio|clientes? (satisfechos|activos)|\d+\s*(clientes|usuarios)/i);
     expect(el.querySelector('[style]')).toBeNull();
+    expect(el.querySelector('[data-testid="page-agro"]')!.getAttribute('href')).toBe('/agro-erp');
   });
 
   it('"Pedir demo" preselects the service and prefills the message, replacing its own text but not the visitor\'s', async () => {
@@ -203,5 +205,63 @@ describe('Article: registro electrónico de jornada 2027', () => {
     expect(text).toContain('no sustituye la asesoría');
     expect(text).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|TODO_/);
     expect(el.querySelector('[style]')).toBeNull();
+  });
+});
+
+@Component({ imports: [AgroErp, ContactForm], template: '<app-agro-erp /><app-contact-form />' })
+class AgroHost {}
+
+describe('Agro ERP page (/agro-erp)', () => {
+  function setup() {
+    TestBed.configureTestingModule(providers());
+    const fixture = TestBed.createComponent(AgroHost);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows livestock and palm features, the service, what is in development and the FAQ, with no price or client data', () => {
+    const { el } = setup();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('Agro ERP');
+    expect(text).toContain('En operación desde noviembre de 2026');
+    expect(el.querySelectorAll('section[aria-labelledby="agro-livestock"] li')).toHaveLength(10);
+    expect(el.querySelectorAll('section[aria-labelledby="agro-palm"] li')).toHaveLength(3);
+    expect(el.querySelectorAll('section[aria-labelledby="agro-roadmap"] li')).toHaveLength(3);
+    expect(el.querySelectorAll('section[aria-labelledby="agro-faq"] h3')).toHaveLength(9);
+    expect(el.querySelectorAll('[data-testid="agro-includes"] li')).toHaveLength(5);
+    expect(el.querySelectorAll('[data-testid="agro-excludes"] li')).toHaveLength(4);
+    expect(el.querySelector('[data-testid="agro-pricing-model"]')?.textContent).toContain('cantidad de animales');
+    // Unfinished features are only listed under "En desarrollo", never as current ones.
+    const roadmap = el.querySelector('section[aria-labelledby="agro-roadmap"]')!.textContent ?? '';
+    expect(roadmap).toContain('lector RFID');
+    expect(roadmap).toContain('sin conexión');
+    const today = (el.querySelector('section[aria-labelledby="agro-livestock"]')!.textContent ?? '') + (el.querySelector('section[aria-labelledby="agro-palm"]')!.textContent ?? '');
+    expect(today).not.toMatch(/RFID|sin conexión|timbra/i);
+    expect(text).toContain('Ejemplo ilustrativo');
+    // The shared WhatsApp mock shows a fictitious expense amount ($580); the price rule applies to the page copy around it.
+    const pageEl = el.querySelector('app-agro-erp')!.cloneNode(true) as HTMLElement;
+    pageEl.querySelectorAll('app-demo-mock').forEach((m) => m.remove());
+    const page = pageEl.textContent ?? '';
+    // Owner decision 2026-12-17: the pricing model (by number of animals) may be shown; amounts and usage figures may not.
+    expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|\d[\d.,]*\s*(pesos|al mes)|TODO_/);
+    expect(page).not.toMatch(/clientes? (satisfechos|activos)|testimonio|\d+\s*(ranchos|clientes|productores)|Pista de Hielo|El Palomar|Bendici|Catazaja|gmail/i);
+    expect(el.querySelector('[style]')).toBeNull();
+    const panel = el.querySelector('app-agro-panel-mock')!;
+    expect(panel.querySelector('figure[role="img"]')?.getAttribute('aria-label')).toContain('Rancho Demo');
+    expect(panel.textContent).toContain('Autorizaciones pendientes');
+  });
+
+  it('asks for a quote by WhatsApp and prefills the contact form with the Agro ERP service', async () => {
+    const { fixture, el } = setup();
+    const price = el.querySelector<HTMLAnchorElement>('[data-testid="agro-price"]')!;
+    expect(price.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+    expect(decodeURIComponent(price.getAttribute('href') ?? '')).toContain('precio del Agro ERP');
+    el.querySelector<HTMLAnchorElement>('[data-testid="agro-contact"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLSelectElement>('#cf-service')!.value).toBe('Agro ERP (solicitud de demo)');
+    expect(el.querySelector<HTMLTextAreaElement>('#cf-message')!.value).toBe('Quiero una demo del Agro ERP.');
   });
 });
