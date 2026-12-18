@@ -5,7 +5,6 @@ import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { AuthService, TenantService } from 'core-auth';
 import { CattleApiService } from '@core/services/cattle-api.service';
-import { CattleDataService } from '@core/services/cattle-data.service';
 import { OfflineStoreService } from '@core/services/offline-store.service';
 import { SaleService } from '@core/services/sale.service';
 import { ThemeService } from '@core/services/theme.service';

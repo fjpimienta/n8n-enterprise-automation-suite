@@ -7,7 +7,6 @@ import { Subject } from 'rxjs';
 import { AUTH_ENV_CONFIG, tenantInterceptor } from 'core-auth';
 import { environment } from '@env/environment';
 import { CattleDataService } from './cattle-data.service';
-import { CattleApiService } from './cattle-api.service';
 import { OfflineStoreService } from './offline-store.service';
 import { AuthService, TenantService } from 'core-auth';
 

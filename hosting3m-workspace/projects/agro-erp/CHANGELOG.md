@@ -5,6 +5,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### ESLint for agro-erp in CI
+
+* New `hosting3m-workspace/eslint.config.mjs` (flat config, `typescript-eslint` recommended) scoped to `projects/agro-erp/src`, script `npm run lint:agro`, and a CI step in the "Workspace build" job after the agro-erp tests.
+* Blocking rules: `no-alert`, `no-debugger`, `no-console` (only `warn` and `error` allowed; plain logs go through `LoggerService`) and the recommended TypeScript rules. `no-explicit-any` is a warning (172 today) until those types are added.
+* Removed four unused imports the linter found. Dev dependencies only (`eslint`, `typescript-eslint`); no runtime change.
+
 ### Complete herd, expense and sale-income reads (gateway page cap)
 
 * The v6 gateway answers at most 1500 rows per `getall` when the request sends no `limit` (2000 at most) and does not say when it cuts the list (`sanitizePaginationParams` in `Build Query`). `getAllLivestock` (`vw_cattle_kpi`), `getExpenses` (`cattle_expenses`) and `getSaleIncome` (`cattle_sale_income`) now read page by page (`shared/utils/gateway-paging.util.ts`), ordered by `id` so OFFSET paging cannot skip or repeat rows, and re-sort the result as before (newest `created_at` / `sale_date` first). Below 1500 rows it is still one request. A gateway error on any page fails the whole read (no partial totals), and past 20 pages the read fails closed.
