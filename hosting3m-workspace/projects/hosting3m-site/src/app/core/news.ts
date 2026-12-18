@@ -15,6 +15,13 @@ export interface NewsItem {
 
 const MAX_ITEMS = 6;
 
+const NEWS_DATE = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Short es-MX date ("15 dic 2026") without Angular locale data. */
+export function formatNewsDate(value: Date): string {
+  return NEWS_DATE.format(value);
+}
+
 /** Returns the normalized URL only for http(s); everything else (javascript:, data:, ...) is rejected. */
 export function safeHttpUrl(value: unknown, httpsOnly = false): string | null {
   if (typeof value !== 'string' || value.length === 0 || value.length > 2048) return null;

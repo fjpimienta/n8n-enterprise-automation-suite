@@ -1,10 +1,8 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@angular/core';
-import { NewsService } from '../core/news';
+import { NewsService, formatNewsDate } from '../core/news';
 
 @Component({
   selector: 'app-news-section',
-  imports: [DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="grid gap-6 md:grid-cols-3">
@@ -20,7 +18,7 @@ import { NewsService } from '../core/news';
             </h3>
             @if (item.summary) { <p class="mt-2 text-muted">{{ item.summary }}</p> }
             <p class="mt-auto pt-4 text-sm text-muted">
-              {{ item.source }}@if (item.publishedAt) { · <time [attr.datetime]="item.publishedAt.toISOString()">{{ item.publishedAt | date: 'd MMM y' : 'UTC' : 'es-MX' }}</time> }
+              {{ item.source }}@if (item.publishedAt) { · <time [attr.datetime]="item.publishedAt.toISOString()">{{ formatDate(item.publishedAt) }}</time> }
             </p>
           </div>
         </li>
@@ -30,6 +28,11 @@ import { NewsService } from '../core/news';
 })
 export class NewsSection {
   readonly news = inject(NewsService);
+  /**
+   * Intl instead of DatePipe: the app registers no Angular locale data, so `date: ...: 'es-MX'` threw NG02100 as soon
+   * as a live item had a date, which aborted change detection and left the sections after it (contact) without text.
+   */
+  readonly formatDate = formatNewsDate;
 
   constructor() {
     afterNextRender(() => this.news.load());
