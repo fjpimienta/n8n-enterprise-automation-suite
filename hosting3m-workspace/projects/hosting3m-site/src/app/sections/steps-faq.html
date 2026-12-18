@@ -20,6 +20,15 @@
             <p class="text-base leading-relaxed text-body">{{ item.text }}</p>
           </div>
         }
+        <div class="mt-8 flex items-center gap-4 rounded-card border border-cream-line bg-white p-5" data-testid="who">
+          <img src="/images/profile-400.webp" width="400" height="400" alt="" loading="lazy" decoding="async" class="size-20 flex-none rounded-full object-cover" />
+          <div class="min-w-0">
+            <p class="font-mono text-xs text-teal">{{ why.who.label }}</p>
+            <p class="text-lg font-bold">{{ why.who.name }}</p>
+            <p class="text-[15px] leading-relaxed text-body">{{ why.who.text }}</p>
+            <a routerLink="/fjpimienta" class="mt-1 inline-block font-semibold text-teal underline">{{ why.who.link }}</a>
+          </div>
+        </div>
       </div>
 
       <div id="preguntas" class="min-w-0 lg:flex-[1_1_480px]">

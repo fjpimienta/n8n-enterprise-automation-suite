@@ -83,17 +83,19 @@ export interface ServiceCard {
   /** Optional mono line (illustrative, never a spec or a price). */
   readonly hint?: string;
   readonly wide?: boolean;
+  /** Optional service page with the details. */
+  readonly page?: { readonly path: string; readonly label: string };
 }
 
 export const SERVICES_SECTION = {
   title: 'Todo en un solo lugar', // MARKETING-REVIEW
   intro: 'Instalo, configuro, administro y doy soporte. Tú te dedicas a tu negocio.', // MARKETING-REVIEW
   cards: [
-    { icon: 'server', title: 'Servidores VPS', text: 'Servidores virtuales Linux y Windows con la configuración que tu proyecto necesita.', wide: true },
-    { icon: 'automation', title: 'n8n y automatización con IA', text: 'Infraestructura para flujos inteligentes con n8n y modelos de lenguaje (LLM), lista para operar.', hint: 'formulario → agente IA → CRM', wide: true },
+    { icon: 'server', title: 'Servidores VPS', text: 'Servidores virtuales Linux y Windows con la configuración que tu proyecto necesita.', wide: true, page: { path: '/vps-administrado', label: 'Ver VPS administrados' } },
+    { icon: 'automation', title: 'n8n y automatización con IA', text: 'Infraestructura para flujos inteligentes con n8n y modelos de lenguaje (LLM), lista para operar.', hint: 'formulario → agente IA → CRM', wide: true, page: { path: '/automatizacion-con-ia', label: 'Ver automatización' } },
     { icon: 'domain', title: 'Dominios', text: '.com, .mx, .com.mx y nuevas extensiones.' },
     { icon: 'mail', title: 'Correo electrónico', text: 'Correo con tu propio dominio.' },
-    { icon: 'web', title: 'Páginas web', text: 'Modernas, responsivas y optimizadas para buscadores.' },
+    { icon: 'web', title: 'Páginas web', text: 'Modernas, responsivas y optimizadas para buscadores.', page: { path: '/paginas-web-merida', label: 'Ver páginas web' } },
     { icon: 'cloud', title: 'Cómputo en la nube', text: 'Tus sistemas y datos accesibles desde cualquier lugar.' },
   ] as readonly ServiceCard[],
   // Open-source suite (kept from the previous site, see the project goal): a wide card after the bento grid.
@@ -117,6 +119,13 @@ export const STEPS_SECTION = {
 
 export const WHY_SECTION = {
   title: 'Por qué Hosting3M', // MARKETING-REVIEW
+  /** "Quién te atiende" (owner-approved 2026-12-18): facts from data/profile.ts only. */
+  who: {
+    label: 'Quién te atiende',
+    name: 'Francisco Jesús Pérez Pimienta',
+    text: 'Ingeniero en Sistemas Computacionales con más de 20 años de experiencia. Fundó Hosting3M en 2020 en Mérida, Yucatán.',
+    link: 'Conoce mi perfil',
+  }, // MARKETING-REVIEW
   items: [
     { title: 'Atención directa', text: 'Hablas con la persona que instala y administra tu servicio, sin tickets ni intermediarios.' },
     { title: 'Instalación y configuración', text: 'En la modalidad administrada, Hosting3M instala, configura, administra y da soporte a tu servicio.' },
