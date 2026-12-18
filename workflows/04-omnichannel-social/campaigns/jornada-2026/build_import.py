@@ -33,7 +33,10 @@ REPO = HERE.parents[3]
 TEMPLATE = HERE / "jornada-campaign.json"
 POSTS = HERE / "posts.json"
 DEFAULT_SOURCE = REPO / "workflows/04-omnichannel-social/v4/v4-omnichanel.json"
-SITE_IMAGES = REPO / "hosting3m-workspace/projects/hosting3m-site/public/images/social/jornada"
+SITE = REPO / "hosting3m-workspace/projects/hosting3m-site"
+SITE_IMAGES = SITE / "public/images/social/jornada"
+SITEMAP = SITE / "public/sitemap.xml"
+SITE_SRC = SITE / "src/app"
 CHANNELS = {"facebook_page", "linkedin_org", "linkedin_person"}
 # Wording the campaign rules forbid (no price, no guarantees). Checked case-insensitively.
 FORBIDDEN = [r"\$\s?\d", r"\bprecio", r"\bmxn\b", r"\bgarantiza", r"\bevita(?:r)? multas"]
@@ -51,8 +54,34 @@ def node(workflow, name):
     fail(f"node '{name}' not found")
 
 
+def site_paths():
+    """Pages the site publishes, read from its sitemap (e.g. '/', '/jornada')."""
+    urls = re.findall(r"<loc>https://hosting3m\.com(/[^<]*)</loc>", SITEMAP.read_text(encoding="utf-8"))
+    return set(urls)
+
+
+def site_ids():
+    """Element ids written in the site templates, so a #fragment can only point to a section that exists."""
+    ids = set()
+    for f in [*SITE_SRC.rglob("*.html"), *SITE_SRC.rglob("*.ts")]:
+        ids.update(re.findall(r'\bid="([a-z0-9-]+)"', f.read_text(encoding="utf-8")))
+    return ids
+
+
+def check_link(post, paths, ids):
+    path = post.get("path")
+    if path is not None and path not in paths:
+        fail(f"post {post['slot']}: path {path} is not a page in the site sitemap")
+    fragment = post.get("fragment")
+    if fragment is not None and (not re.fullmatch(r"[a-z0-9-]+", fragment) or fragment not in ids):
+        fail(f"post {post['slot']}: fragment #{fragment} is not an element id in the site templates")
+
+
 def check_posts(campaign):
     posts = campaign["posts"]
+    paths, ids = site_paths(), site_ids()
+    if campaign["landing_path"] not in paths:
+        fail(f"landing_path {campaign['landing_path']} is not a page in the site sitemap")
     if len(posts) != 8:
         fail(f"expected 8 posts, found {len(posts)}")
     dates = [p["date"] for p in posts]
@@ -62,6 +91,7 @@ def check_posts(campaign):
         date.fromisoformat(p["date"])
         if p["text"].count("{LINK}") != 1:
             fail(f"post {p['slot']}: the text needs exactly one {{LINK}}")
+        check_link(p, paths, ids)
         if not p["channels"] or not set(p["channels"]) <= CHANNELS:
             fail(f"post {p['slot']}: channels must be a non-empty subset of {sorted(CHANNELS)}")
         if not (SITE_IMAGES / p["image"]).is_file():
