@@ -14,6 +14,19 @@ export const CONTACT_LIMITS = {
   service: 60,
 } as const;
 
+/** Max length of the single "Nombre y apellido" field (first word goes to `names`, the rest to `lastname`). */
+export const FULLNAME_MAX = 150;
+
+/** "Ana María López Pérez" -> names "Ana", lastname "María López Pérez". The server joins them back in its notification. */
+export function splitFullName(full: string): { names: string; middlename: string; lastname: string } {
+  const words = full.trim().split(/\s+/).filter(Boolean);
+  return {
+    names: (words[0] ?? '').slice(0, CONTACT_LIMITS.names),
+    middlename: '',
+    lastname: words.slice(1).join(' ').slice(0, CONTACT_LIMITS.lastname),
+  };
+}
+
 /** Services offered in the form (each value must stay within CONTACT_LIMITS.service). */
 export const CONTACT_SERVICES: readonly string[] = [
   'Renta de Servidores VPS',

@@ -13,7 +13,7 @@ describe('ContactForm after a successful submit', () => {
     const fixture = TestBed.createComponent(ContactForm);
     fixture.componentInstance.token.set('tok');
     fixture.componentInstance.form.setValue({
-      names: 'Ana', middlename: '', lastname: 'López', phone: '', email: 'ana@example.com',
+      fullname: 'Ana López', phone: '', email: 'ana@example.com',
       service: '', message: 'Hola', privacy: true, empresa: '',
     });
     return { fixture, send };
@@ -25,6 +25,8 @@ describe('ContactForm after a successful submit', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]).toBeDefined();
+    expect((send.mock.calls[0] as unknown[])[0]).toMatchObject({ names: 'Ana', middlename: '', lastname: 'López' });
     expect(el.querySelectorAll('.field-error')).toHaveLength(0);
     const status = el.querySelector('#form-status');
     expect(status?.getAttribute('role')).toBe('status');
