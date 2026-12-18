@@ -125,12 +125,13 @@ describe('Article JSON-LD', () => {
 });
 
 describe('Agro ERP structured data', () => {
-  it('describes the software and its FAQ with no price, rating or client data, and uses the default share image', () => {
+  it('describes the software and its FAQ with no price, rating or client data, and uses its own share image', () => {
     const graph = buildAgroJsonLd()['@graph'] as Record<string, unknown>[];
     const app = graph.find((n) => n['@type'] === 'SoftwareApplication')!;
     expect(app['name']).toBe('Agro ERP');
     expect(app['url']).toBe('https://hosting3m.com/agro-erp');
-    expect(app['image']).toBe(OG_IMAGE.url);
+    expect(app['image']).toBe(OG_IMAGES['agro'].url);
+    expect(OG_IMAGES['agro'].url).toBe('https://hosting3m.com/images/og-agro.jpg');
     expect(app).not.toHaveProperty('offers');
     expect(app).not.toHaveProperty('aggregateRating');
     const faq = graph.find((n) => n['@type'] === 'FAQPage')!;

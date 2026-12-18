@@ -45,6 +45,7 @@ export const routes: Routes = [
     // MARKETING-REVIEW: page description
     data: {
       jsonLd: 'agro',
+      ogImage: 'agro',
       description:
         'Software para ranchos y plantaciones del sureste: hato, arete SINIIGA, palpaciones, gastos con factura y registro por WhatsApp con texto o audio.',
     },

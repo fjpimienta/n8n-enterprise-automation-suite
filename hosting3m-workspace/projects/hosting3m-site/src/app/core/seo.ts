@@ -29,6 +29,12 @@ export const OG_IMAGES: Readonly<Record<string, { readonly url: string; readonly
     height: 630,
     alt: 'Jornada, de Hosting3M: registro electrónico de jornada laboral. Entrada y salida desde el celular, hora del servidor y ubicación validada, reportes en PDF y CSV',
   },
+  agro: {
+    url: `${SITE.url}/images/og-agro.jpg`,
+    width: 1200,
+    height: 630,
+    alt: 'Agro ERP, de Hosting3M: ganadería y palma de aceite, al día desde WhatsApp. Registro con texto o audio, arete SINIIGA, palpaciones y padrón de UPP, ventas y bajas con tu aprobación',
+  },
 };
 
 /** schema.org graph for the home page. Only verified facts (see core/business.ts): no ratings or prices. */
@@ -118,7 +124,7 @@ export function buildJornadaJsonLd(): Record<string, unknown> {
 
 /**
  * schema.org graph for /agro-erp: the product (SoftwareApplication, no offer or rating: the price is quoted on request and there are no reviews)
- * and its FAQ, built from the same data the page renders. Uses the default share image.
+ * and its FAQ, built from the same data the page renders.
  */
 export function buildAgroJsonLd(): Record<string, unknown> {
   const url = `${SITE.url}/agro-erp`;
@@ -134,7 +140,7 @@ export function buildAgroJsonLd(): Record<string, unknown> {
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',
         inLanguage: 'es-MX',
-        image: OG_IMAGE.url,
+        image: OG_IMAGES['agro'].url,
         featureList: [...AGRO_PAGE.livestock, ...AGRO_PAGE.palm].map((f) => f.title),
         provider: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
       },
