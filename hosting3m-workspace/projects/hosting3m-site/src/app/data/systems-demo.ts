@@ -15,6 +15,8 @@ export const SYSTEMS_SECTION = {
   intro:
     'Sistemas desarrollados por Hosting3M: un ERP para hoteles, en operación desde enero de 2026; un ERP agropecuario con asistente de IA, desde noviembre de 2026, y Jornada, el registro electrónico de jornada laboral, en piloto. Siguen mejorando.', // MARKETING-REVIEW
   illustrative: 'Ejemplo ilustrativo · datos ficticios',
+  /** Always-rendered link to /jornada (the tab's own button only exists after a click, so crawlers never see it). */
+  jornadaLink: 'Conoce Jornada: el registro electrónico de jornada laboral', // MARKETING-REVIEW
   tablistLabel: 'Sistemas de Hosting3M',
 } as const;
 

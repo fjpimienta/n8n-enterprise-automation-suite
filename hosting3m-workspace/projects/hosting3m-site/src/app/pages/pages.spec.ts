@@ -134,6 +134,34 @@ describe('Jornada page (/jornada)', () => {
     expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|\d[\d.,]*\s*(pesos|al mes)|TODO_/);
     expect(page).not.toMatch(/clientes? (satisfechos|activos)|testimonio/i);
     expect(el.querySelector('[style]')).toBeNull();
+    // Mock screens show the 2027 limit (46 h), never the old 48 h.
+    expect(el.querySelector('app-demo-mock')?.textContent).toContain('38.5 / 46 h');
+    const panel = el.querySelector('app-jornada-panel-mock')!;
+    expect(panel.querySelector('figure[role="img"]')?.getAttribute('aria-label')).toContain('Empresa Demo');
+    expect(panel.textContent).toContain('Límite semanal: 46 h');
+    expect(panel.textContent).toContain('Reporte PDF');
+  });
+
+  it('tells each company size when the register becomes mandatory and offers WhatsApp with that size', () => {
+    const { fixture, el } = setup();
+    const result = () => el.querySelector('[data-testid="calendar-result"]')!.textContent ?? '';
+    expect(result()).toContain('Elige una opción');
+    expect(el.querySelector('[data-testid="calendar-whatsapp"]')).toBeNull();
+    const pick = (id: string) => {
+      el.querySelector<HTMLInputElement>(`[data-testid="calendar-${id}"]`)!.click();
+      fixture.detectChanges();
+    };
+    pick('grande');
+    expect(result()).toContain('1 de mayo de 2027');
+    const wa = decodeURIComponent(el.querySelector('[data-testid="calendar-whatsapp"]')!.getAttribute('href') ?? '');
+    expect(wa).toContain('251 o más personas');
+    pick('mediana');
+    expect(result()).toContain('1 de enero de 2029');
+    pick('pequena');
+    expect(result()).toContain('1 de enero de 2030');
+    pick('micro');
+    expect(result()).toContain('exenta');
+    expect(result()).toContain('46 horas');
   });
 
   it('asks for the price by WhatsApp and prefills the contact form with the Jornada service', async () => {

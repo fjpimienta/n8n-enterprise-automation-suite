@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
@@ -12,11 +12,13 @@ type GtagWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) 
 
 /** Cookie consent. GA4 is never loaded before the visitor accepts analytics. */
 @Injectable({ providedIn: 'root' })
-export class ConsentService {
+export class ConsentService implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private gaLoaded = false;
+  private clickListening = false;
+  private readonly clickHandler = (e: Event) => this.onClick(e);
   /** Used when localStorage is unavailable (private mode, blocked storage): the choice lasts for this visit only. */
   private memoryChoice: Choice | null = null;
 
@@ -35,6 +37,35 @@ export class ConsentService {
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe((e) => this.pageView(e.urlAfterRedirects));
+    // Every WhatsApp link on the site (wa.me) is counted in one place, so a new button never needs its own code.
+    if (!this.clickListening) {
+      this.clickListening = true;
+      this.document.addEventListener('click', this.clickHandler, { capture: true });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.document.removeEventListener('click', this.clickHandler, { capture: true });
+  }
+
+  /**
+   * Sends a GA4 event, only after the visitor accepted analytics (nothing is queued before consent).
+   * The traffic source (Google, social, a WhatsApp link with UTM tags) is the session's, so GA4 reports events by origin on its own.
+   */
+  track(name: string, params: Record<string, string> = {}): void {
+    const w = this.win();
+    if (this.choice() !== 'granted' || !w.gtag) return;
+    w.gtag('event', name, { page_path: this.document.location.pathname, ...params });
+  }
+
+  private onClick(event: Event): void {
+    const target = event.target as Element | null;
+    const link = target?.closest?.('a[href^="https://wa.me/"]');
+    if (!link) return;
+    // Which button: its data-testid, else the id of its section, else the landmark (header, footer).
+    const area = link.closest('section[id], header, footer');
+    const linkId = link.getAttribute('data-testid') || area?.id || area?.tagName.toLowerCase() || 'otro';
+    this.track('whatsapp_click', { link_id: linkId });
   }
 
   accept(): void {

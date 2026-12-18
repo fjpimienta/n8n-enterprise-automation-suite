@@ -26,7 +26,13 @@
   </div>
 </section>
 
-<section class="section-light" aria-labelledby="jornada-features">
+<section class="section-light" aria-labelledby="jornada-calendar-title">
+  <div class="container-page">
+    <app-jornada-calendar />
+  </div>
+</section>
+
+<section class="section-light-2" aria-labelledby="jornada-features">
   <div class="container-page">
     <h2 id="jornada-features" class="h-display mb-6 text-2xl md:text-3xl">{{ copy.featuresTitle }}</h2>
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -37,6 +43,15 @@
         </li>
       }
     </ul>
+  </div>
+</section>
+
+<section class="section-light" aria-labelledby="jornada-panel">
+  <div class="container-page">
+    <h2 id="jornada-panel" class="h-display mb-3 text-2xl md:text-3xl">{{ panel.title }}</h2>
+    <p class="mb-6 max-w-3xl text-base leading-relaxed text-body md:text-lg">{{ panel.text }}</p>
+    <p class="mb-2.5 font-mono text-xs text-soft">{{ illustrative }}</p>
+    <div class="max-w-3xl"><app-jornada-panel-mock /></div>
   </div>
 </section>
 
@@ -88,7 +103,7 @@
     <h2 id="jornada-cta" class="h-display mb-3 text-2xl md:text-3xl">{{ copy.ctaTitle }}</h2>
     <p class="mb-6 max-w-3xl text-base leading-relaxed text-body md:text-lg">{{ copy.ctaText }}</p>
     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-      <a [href]="cta.price.href" target="_blank" rel="noopener noreferrer" class="btn-primary">{{ cta.price.label }}</a>
+      <a [href]="cta.price.href" target="_blank" rel="noopener noreferrer" class="btn-primary" data-testid="jornada-price-bottom">{{ cta.price.label }}</a>
       <a routerLink="/" fragment="contacto" class="btn-secondary" (click)="requestInfo()">{{ cta.contact.label }}</a>
     </div>
   </div>
