@@ -53,7 +53,7 @@ const pdfConfig: PdfExportConfig = {
   // Emisor & Client Data
   companyName: 'Hotel San José',
   companyAddress: 'Av. Juarez s/n, Centro...',
-  clientName: 'PCP Construcciones',
+  clientName: 'Cliente Corporativo Ejemplo',
   
   // The Data Payload
   items: [
