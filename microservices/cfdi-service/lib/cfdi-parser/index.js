@@ -196,7 +196,8 @@ function extract(xmlText, body, sale) {
   for (const [tag, label] of [['cfdi:Emisor', 'Emisor'], ['cfdi:Receptor', 'Receptor']]) {
     const list = kids(root, tag);
     if (list.length !== 1) fail('INVALID_STRUCTURE', `exactly one ${label} is required`);
-    const rfc = String(attr(list[0], 'Rfc') ?? '').toUpperCase();
+    // Rfc may contain '&', which a well-formed XML always escapes as &amp;.
+    const rfc = (decodeText(attr(list[0], 'Rfc')) ?? '').toUpperCase();
     if (!RFC_RE.test(rfc)) fail('INVALID_RFC', `${label} Rfc is not valid`);
     parties[label] = { rfc, nombre: decodeText(attr(list[0], 'Nombre')), node: list[0] };
   }
