@@ -238,6 +238,14 @@ una tool MCP nunca es "el mismo bug del gateway Meta-CRUD" solo por síntoma par
 con error silencioso) — son dos motores de ejecución completamente distintos que comparten la
 misma base de datos.
 
+**8. `getall` devuelve como máximo `limit` filas y no avisa cuando corta.** *Añadido el 2026-12-18.* Sin `limit`
+el `Build Query` de `v6` usa 1500 (tope 2000) y ordena por `created_at DESC`. Una pantalla que suma un historial
+completo (hato, gastos, ingresos) vería totales parciales sin ningún error. El frontend lee esas listas con
+`fetchAllPages` (`src/app/shared/utils/gateway-paging.util.ts`): páginas ordenadas por `id` (un `OFFSET` sobre
+`created_at` repetido, como en las cargas masivas, puede saltar o repetir filas), deduplicación por `id`, error
+completo si una página falla y falla cerrada después de 20 páginas. Con menos de 1500 filas sigue siendo una sola
+petición.
+
 ### 📋 Anatomía de Campos del Motor Dinámico
 
 Basado en la telemetría actual registrada en la base de datos `hosting3m_db`, cada registro del Meta-CRUD se compone de:

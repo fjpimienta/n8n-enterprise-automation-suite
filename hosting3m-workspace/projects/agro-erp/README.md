@@ -383,8 +383,8 @@ adicionales. Los huecos se conservan explícitamente.
 El app shell se sirve con `@angular/service-worker` (`ngsw-worker.js`), activo solo en builds de
 producción (`provideServiceWorker`, `enabled: !isDevMode()`; el `serviceWorker` de `angular.json` solo
 está en la configuración `production`). `ngsw-config.json` define `assetGroups`: `app-shell` (prefetch de
-`index.html`, manifest, iconos, `*.css`, `*.js` y los chunks lazy), `assets` (lazy) y `cdn-styles` (lazy,
-estilos de Tabler e Inter del CDN).
+`index.html`, manifest, iconos, `*.css`, `*.js` y los chunks lazy) y `assets` (lazy: `/assets/**` y `/media/**`,
+donde quedan las fuentes de íconos).
 
 - **Límite explícito: todavía no hay datos offline.** Ninguna respuesta del gateway se cachea (todas las
   llamadas son `POST` y `dataGroups` solo cachea `GET`/`HEAD`). Sin red, la app abre pero las pantallas no
@@ -396,9 +396,10 @@ estilos de Tabler e Inter del CDN).
   borra la caché antigua al arrancar la app. No borrar `public/sw.js` hasta que no queden instalaciones viejas.
 - **Manifest:** `start_url: "/"` (la ruta raíz redirige al dashboard del dominio de la empresa activa);
   `id: "/agroerp"` conserva la identidad de la app ya instalada.
-- **Pendiente `TODO(verify)`:** los estilos/iconos de Tabler e Inter siguen en CDN (el CDN usa
-  `@tabler/core@1.0.0-beta20` y el paquete local es 1.7.3: cambiarlo altera el aspecto; `@tabler/icons-webfont`
-  e Inter no son dependencias). Se cachean en tiempo de ejecución al primer uso en línea.
+- **Estilos sin CDN (desde 2026-12-18):** Tabler `1.0.0-beta20` (el mismo archivo que antes servía jsDelivr) está
+  en `src/vendor/tabler/` y los íconos vienen de `@tabler/icons-webfont@3.31.0`; ambos van en el CSS del build, así
+  que la app se ve con estilos sin conexión desde la primera visita. Inter no se usaba y se quitó. Subir a
+  `@tabler/core@1.8.2` (ya en el workspace) cambia el aspecto y necesita revisión visual.
 - Pruebas en local: `ng build agro-erp` (genera `ngsw.json` y `ngsw-worker.js`) o
   `ng serve agro-erp --configuration=production`.
 

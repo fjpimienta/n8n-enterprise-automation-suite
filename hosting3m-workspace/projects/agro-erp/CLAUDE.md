@@ -301,7 +301,11 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
 - `public/sw.js` es un worker de **transición** (borra la caché `agroerp-pwa-v2`, sin `fetch`, no se
   desregistra). No lo borres ni lo registres desde `index.html`; `ngsw-worker.js` lo reemplaza en el mismo scope.
 - `sw.js`, `ngsw.json` y `ngsw-worker.js` deben servirse sin caché larga (`TODO(verify)` en Plesk/Cloudflare).
-- Tabler/Inter siguen en CDN (`TODO(verify)`, ver README).
+- Sin CDN (desde 2026-12-18): Tabler `1.0.0-beta20` está copiado sin cambios en `src/vendor/tabler/` (no se instala
+  esa versión por npm: choca con `apexcharts@8`) y los íconos vienen de `@tabler/icons-webfont@3.31.0`; ambos entran por
+  `styles` de `angular.json`, antes de `styles.scss`. Inter no se usaba y se quitó. `ngsw-config.json` ya no tiene
+  `cdn-styles`; `/media/**` (fuentes de íconos) se cachea en `assets` (lazy). Subir a `@tabler/core@1.8.2` exige revisión
+  visual de todas las pantallas.
 
 ## Almacén de lectura offline (Refs #1087, fase 1b-ii)
 - `OfflineStoreService` (`core/services/offline-store.service.ts`, IndexedDB `agroerp-offline` vía `idb`) solo lo usa `CattleDataService`
@@ -486,6 +490,15 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   se midió en CPU throttled; medir en Chrome DevTools (CPU 4× o 6×) antes de activar la gracia en producción.
 
 
+## Convenciones de frontend (fase 1 de mejoras, desplegada 2026-12-18)
+- **Mensajes y confirmaciones:** nunca `alert()` / `confirm()` del navegador. Avisos con `ToastService`
+  (`@shared/services/toast.service`) y confirmaciones con `app-confirm-action-modal` (usa sus entradas `busy` y
+  `errorMessage` para reintentar sin cerrar). Un guardado o borrado por el gateway revisa `res.error` antes de avisar éxito.
+- **Lint:** `npm run lint:agro` desde `hosting3m-workspace/` (también corre en CI, job "Workspace build"). Bloquean
+  `no-alert`, `no-debugger`, `no-console` (solo `warn`/`error`; los logs van por `LoggerService`) y las reglas
+  recomendadas de TypeScript. `no-explicit-any` es aviso: no agregues `any` nuevos.
+- **Búsquedas por id:** para cruzar listas grandes (gastos contra hato) usa un `Map` en un `computed`, no `.find` por fila.
+
 ## Contrato Meta-CRUD (verificado en producción)
 - Payload: `{ entity, table_name, operation (minúsculas), filters|fields, id }`
 - Errores de Postgres llegan como HTTP 200 con `error:true` — inspeccionar siempre, nunca confiar solo en el status HTTP
@@ -493,6 +506,10 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
 - **Toda tabla o vista registrada en `crud_models` debe exponer `created_at`** — el gateway lo usa para el `ORDER BY` por defecto de `getall`; omitirlo produce `column ... created_at does not exist` en runtime, no en despliegue
 - Numéricos llegan como string: parsear explícitamente, nunca comparar/ordenar como texto
 - **`sp_requires_tenant`** (columna en `crud_models`, default `true`) determina si el gateway exige `x-tenant-id` para un modelo `call_sp` antes de invocarlo. Ver Regla 9.
+- **`getall` corta en silencio:** devuelve como máximo `limit` filas (1500 si no se manda, 2000 como tope) sin avisar. Una
+  pantalla que suma un historial completo debe leer con `fetchAllPages` (`src/app/shared/utils/gateway-paging.util.ts`):
+  pide páginas ordenadas por `id` hasta una página incompleta, falla completa si una página falla y, después de 20 páginas,
+  falla cerrada en vez de devolver datos parciales. Hoy la usan `getAllLivestock`, `getExpenses` y `getSaleIncome`.
 - **Known deviation (#1040):** en [`cattle-api.service.ts`](src/app/core/services/cattle-api.service.ts) `createLivestock`, `createExpense`, `createHealthLog`, `createWeightLog`, `updateLivestock` y `procesarSalidaGanado` comprueban en el cliente que haya un tenant activo y, si no, lanzan `Sesión inválida: No hay un rancho activo.` sin hacer la petición (los cuatro últimos añadidos en el PR de #1040; solo comprueban, no fijan `tenant_id`). Es una comprobación de cliente y **no** la barrera real: el tenant sigue viajando en el header `x-tenant-id` que añade [`tenant.interceptor.ts`](../core-auth/src/lib/interceptors/tenant.interceptor.ts), que no es fail-closed (#1037), y la barrera real es el servidor. La regla se mantiene tal cual. TODO(verify): que el gateway (`v6/CRUD`) filtre por tenant estas escrituras y `sp_procesar_salida_ganado` (`sp_requires_tenant`, Regla 9) no se verificó aquí.
 - Build: `npx ng build agro-erp --configuration=production`, ejecutado desde `hosting3m-workspace/` (donde está [`angular.json`](../../angular.json)). `angular.json` no define `fileReplacements` para `agro-erp`: el build usa `src/environments/environment.ts`, el único archivo de entorno del proyecto.
 

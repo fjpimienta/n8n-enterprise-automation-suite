@@ -165,6 +165,17 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
      ⚠️ **`hotel-erp` en producción:** se publica en `hotelerp.hosting3m.com` desde `main`, en modo automático (confirmado
      por el dueño 2026-12-19), con `production-next`. TODO(verify) en el panel: comando exacto y carpeta publicada. El
      subdominio anterior (`admin.sanjose`) se eliminó el 2026-12-19. Detalle: `projects/hotel-erp/docs/deploy/produccion.md`.
+     ⚠️ **`agro-erp` (agroerp.hosting3m.com) no se desplegó solo el 2026-12-18:** tras el merge del release #1388 a `main`,
+     el sitio siguió sirviendo la versión anterior (también con la caché de Cloudflare purgada). Se publicó a mano por SSH,
+     sin entrar al panel. No supongas que el modo automático ya corrió: comprueba el HTML publicado (por ejemplo, que
+     cambie el nombre `styles-*.css` o `main-*.js` con `curl -s "https://agroerp.hosting3m.com/?v=$(date +%s)"`) y, si
+     no cambió:
+     ```
+     ssh <alias-del-vps> 'plesk ext git --list -domain agroerp.hosting3m.com'
+     ssh <alias-del-vps> 'cd /tmp && plesk ext git --fetch -domain agroerp.hosting3m.com -name <repositorio-de-list> && plesk ext git --deploy -domain agroerp.hosting3m.com -name <repositorio-de-list>'
+     ```
+     `--deploy` corre la acción del panel (`npm install` y build) y puede tardar minutos sin imprimir nada. Causa del
+     fallo del modo automático: TODO(verify) en el panel.
   2. **`hosting3m-site`:** GitHub Actions construye y publica **solo el artefacto** en `deploy/prod`
      (desde `main`); el panel lo descarga en modo manual, sin acciones post-despliegue, y el dueño ejecuta a mano un script del servidor,
      propiedad de root, que verifica SHA-256, respalda y copia sin `--delete`. Solo producción (el entorno beta se eliminó el 2026-11-27): el dueño descarga la rama en el panel, ejecuta el script en simulacro y luego con `--apply`. Procedimiento completo, rollback y
