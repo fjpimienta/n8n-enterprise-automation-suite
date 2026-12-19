@@ -1,0 +1,1 @@
+var o={vps:"Renta de Servidores VPS",domain:"Registro de Dominios",automation:"Automatizaci\xF3n de Procesos con Agentes IA",web:"Creaci\xF3n de P\xE1ginas Web",hosting:"Hosting para sitios web",demoHotel:"ERP hotelero (solicitud de demo)",demoAgro:"Agro ERP (solicitud de demo)",jornada:"Jornada (solicitud de informaci\xF3n)"};export{o as a};
