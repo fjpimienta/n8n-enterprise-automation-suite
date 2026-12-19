@@ -111,11 +111,11 @@ La suite se compone de módulos interconectados que operan como una malla de ser
 ### 1. 🔐 Secure Token Gateway (Backend)
 Sistema centralizado de **Gestión de Identidad**. Administra la validación de peticiones externas, orquesta el acceso Multi-Tenant y auto-genera tokens bajo un esquema "Zero Trust". Los workflows de n8n reciben las peticiones y el microservicio `jwt-service` firma y verifica los tokens (`/generate-token`, `/verify-token`).
 
-### 2. 🛠️ Contact & CRM Bridge v2
-Orquestador de entrada de leads. Realiza validación estricta de tipos (`Strong Typing`) y sanitización de datos antes de la persistencia en el CRM PostgreSQL.
+### 2. 🛠️ Contact & CRM Bridge
+Orquestador de entrada de leads. Realiza validación estricta de tipos (`Strong Typing`) y sanitización de datos antes de la persistencia en el CRM PostgreSQL. El sitio `hosting3m-site` usa los webhooks públicos de [`v6`](workflows/02-leads-contact/v6/README.md) (`v6/contact`, con Turnstile y honeypot, y `v6/plans`); las versiones `v1` a `v4` quedan como historial.
 
-### 3. 📰 Automated News Curator (v4.0)
-Motor de inteligencia competitiva actualizado a **Sovereign Media** con inyección DALL-E 3.
+### 3. 📰 Automated News Curator
+Motor de inteligencia competitiva con **Sovereign Media** e inyección DALL-E 3 (`v4`). La sección de noticias del sitio lee de [`v6`](workflows/03-rag-news-intelligence/v6/README.md): `v6/news` (webhook público) y `v6/news-ingest` (lectura de feeds RSS/Atom dos veces al día con un rol de base de datos de privilegios mínimos), que reemplaza las escrituras de `v4/news`.
 
 ### 4. 📢 Social Media Orchestrator (v4.0)
 Orquestador omnicanal con arquitectura **Self-Hosted** y persistencia binaria avanzada.
@@ -196,9 +196,9 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 
 | Servicio | Stack | Función | Documentación |
 |---|---|---|---|
-| `jwt-service` | Node.js, Express | Emite y verifica los JWT del Auth Gateway (`/generate-token`, `/verify-token`), con límite de intentos. Lo llaman los workflows de `01-auth-jwt-gateway`. | [`microservices/jwt-service`](microservices/jwt-service/) — sin README todavía |
+| `jwt-service` | Node.js, Express | Emite y verifica los JWT del Auth Gateway (`/generate-token`, `/verify-token`), con límite de intentos. Lo llaman los workflows de `01-auth-jwt-gateway`. | [README](microservices/jwt-service/README.md) |
 | `cfdi-service` | Node.js 20, sin framework | Lee XML CFDI 4.0 de ingreso, consulta el estatus del UUID en el SAT y guarda el XML original. Exige el header `x-internal-token`. Lo usa el agente agropecuario (`09-MCP-Agent-Cattle/v6`) para ventas desde XML. | [README](microservices/cfdi-service/README.md) |
-| `fea-signer-service` | .NET 10, iText 9 | Firma PAdES de un PDF (`POST /api/sign/internal`) con el certificado y la llave montados en solo lectura. ⏳ Pendiente: no hay en el repo ningún workflow ni app que lo llame; confirmar si está en uso. | [`microservices/fea-signer-service`](microservices/fea-signer-service/) — sin README todavía |
+| `fea-signer-service` | .NET 10, iText 9 | Firma PAdES de un PDF (`POST /api/sign/internal`) con el certificado y la llave montados en solo lectura. ⏳ Pendiente: no hay en el repo ningún workflow ni app que lo llame; confirmar si está en uso. | [README](microservices/fea-signer-service/README.md) |
 
 ### ⚙️ Workflows de soporte
 
@@ -212,8 +212,8 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 | ID | Módulo / Servicio | Función Principal | Stack & Integraciones | Documentación |
 | :---| :--- | :--- | :--- | :---: |
 | `01`|**Auth JWT Gateway**| Middleware de seguridad. Valida tokens Multi-Tenant.| `Node.js` `Crypto` `JWT` | [📖 Ver Docs](workflows/01-auth-jwt-gateway/README.md)|
-| `02`|**Contact & CRM Bridge**|Sistema de captura de leads de Hosting3m.|`Webhook` `JWT` `Postgres`|[📖 Ver Docs](workflows/02-leads-contact/v4/README.md)|
-| `03`|**RAG News Intelligence**|Curaduría de noticias automatizada.|`OpenAI` `Pinecone/PgVector`|[📖 Ver Docs](workflows/03-rag-news-intelligence/v4/README.md)|
+| `02`|**Contact & CRM Bridge**|Sistema de captura de leads de Hosting3m.|`Webhook` `JWT` `Postgres`|[📖 Ver Docs (v6)](workflows/02-leads-contact/v6/README.md)|
+| `03`|**RAG News Intelligence**|Curaduría de noticias automatizada.|`OpenAI` `Pinecone/PgVector`|[📖 Ver Docs (v6)](workflows/03-rag-news-intelligence/v6/README.md)|
 | `04`|**Omnichannel Social**|Orquestador de publicación de contenido en redes.|`Twitter API` `LinkedIn`|[📖 Ver Docs](workflows/04-omnichannel-social/v4/README.md)|
 | `05`|**AI WhatsApp Agent**|Asistente conversacional con memoria a largo plazo.|`WhatsApp` `OpenAI`|[📖 Ver Docs](workflows/05-ai-whatsapp-agent/v4/README.md)|
 | `06`|**Dynamic CRUD Engine**|Capa de abstracción BaaS híbrida (SQL + JSONB).|`Postgre` `JS Logic`|[📖 Ver Docs](workflows/06-dynamic-crud-engine/README.md)|

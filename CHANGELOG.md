@@ -29,6 +29,37 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
   modules 01 and 06 to the README of each workflow folder.
 * Root `CLAUDE.md`: four shared libraries, `ui-rfid-scanner` and `microservices/` in the module map, and the real Node base image of
   each backend service.
+* Root `README.md` (second pass): `jwt-service` and `fea-signer-service` now link to their READMEs; modules 02 and 03 point to the `v6`
+  READMEs that `hosting3m-site` actually uses (`v6/contact`, `v6/plans`, `v6/news`, `v6/news-ingest`).
+
+### 📖 Project documentation added since the previous entry
+
+* `hotel-erp`: documentation rewritten in Spanish and aligned with the code (README, ARCHITECTURE, `CLAUDE.md`, operations guide,
+  backend contract, production deploy page); `0.12.0` cut in its changelog; hand-off guide and starter prompt; migrations
+  H010 to H016 recorded as verified in production (PRs #1397 to #1399).
+* `agro-erp`: phase 1 improvements and the manual `agroerp` deploy documented (#1400); hand-off guide and starter prompt, migrations 102
+  to 120 recorded as applied, and the read-only `database/migrations/migration_status_check.sql` (#1401).
+* `microservices/jwt-service` and `microservices/fea-signer-service` got READMEs and `cfdi-service` was updated (#1403); the changelogs of
+  the shared libraries and `hotel-website` record their unreleased changes (#1404); `workflows/02-leads-contact/v6` and
+  `workflows/03-rag-news-intelligence/v6` have READMEs (#1405).
+
+### 🔒 Security
+
+* `hotel-erp` and `ui-pdf-export` public documentation no longer contain real bank and cash balances, reconciliation amounts, expense
+  totals or a corporate client's name; the test fixture uses a neutral amount (#1396). Git history still holds the earlier values.
+
+### 🐛 Fixes and dependencies
+
+* `cfdi-service`: an `&` in the Emisor/Receptor RFC, which XML carries as `&amp;`, no longer fails with `INVALID_RFC` (#1342, with a test).
+* Patch and minor dependency updates for `jwt-service` (#1333), `upload-file` (#1332) and the `v5` CRUD tests (#1336). Backend services
+  are deployed by hand with `deploy.sh`, so none of these run in production until that step.
+
+### 🔧 Release flow
+
+* Every `develop` → `main` release needs a fresh `main` → `develop` sync PR first, because the previous release leaves a merge commit on
+  `main` only (PRs #1407 and #1408 for the 2026-12-19 releases #1406 and #1409).
+* Workflow runs on a pull request from a fork wait in `action_required` until a maintainer approves them in the Actions tab; until then
+  only GitGuardian reports and the PR stays blocked (seen on #1342).
 * Pending: no caller of `fea-signer-service` was found in the repository.
 
 ---
