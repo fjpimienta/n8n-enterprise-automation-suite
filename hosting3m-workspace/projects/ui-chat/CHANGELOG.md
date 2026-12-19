@@ -6,8 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+> Version note: `package.json` says `0.0.1`, while this file names the first release `1.0.0`. Which one is right is pending.
+
 ### ✨ Features
-- **Optional file attachment** (`attachments` in `CHAT_CONFIG_TOKEN`, disabled by default): one file per message, client-side type/size validation, Base64 only inside the in-flight request. No change for hosts that do not opt in.
+- **Optional file attachment** (`attachments` in `CHAT_CONFIG_TOKEN`, disabled by default): one file per message, client-side type/size validation, Base64 only inside the in-flight request. No change for hosts that do not opt in. Enabled in agro-erp for CFDI invoices (#892).
+- **Optional barcode/RFID source** (`CHAT_SCANNER_TOKEN`, provided by the host app, for example with `ui-rfid-scanner`): reader status, scan-to-draft, USB and Bluetooth connect actions with neutral status texts, and a disconnect button. Hosts that do not provide the token see no change.
+
+### 🐛 Fixed
+- Messages are not sent without an active tenant (#1083).
+- The draft refreshes right after an RFID scan; better contrast for the reader status and connect button.
 
 ## [1.0.0] - 2026-02-14
 ### 🚀 Initial Release

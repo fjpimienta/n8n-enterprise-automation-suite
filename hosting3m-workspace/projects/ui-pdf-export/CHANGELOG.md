@@ -5,6 +5,13 @@ All notable changes to the `ui-pdf-export` library will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+> Version note: `package.json` says `0.10.0`, while this file names the first release `1.0.0`. Which one is right is pending.
+
+### ✨ Added
+- The closing line printed at the bottom of every page moved to `pdf-closing-message.ts`, so the hotel-erp `demo` build can
+  replace it with neutral text through `fileReplacements`. Other builds keep the same text (#1229).
+
 ## [1.0.0] - 2026-02-19
 ### 🚀 Initial Release
 First stable release of the shared PDF generation module for Hosting3M Ecosystem.
