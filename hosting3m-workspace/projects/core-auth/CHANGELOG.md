@@ -5,6 +5,27 @@ All notable changes to the `core-auth` library will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+Changes merged after 0.0.2. `package.json` still says `0.0.2`; no new version number has been assigned yet.
+
+### 🔒 Security
+- The auth and tenant interceptors send the token and the tenant header only to allowed origins (exact origin match) (#1058).
+- Requests fail closed when there is no token or no active tenant; public route exemptions are scoped per request (#1084).
+- The tenant context is cleared on logout (#759).
+
+### 🐛 Fixed
+- Login maps an HTTP 200 response with `error: true` to an error (#1075).
+
+### ✨ Added
+- Opt-in offline session grace: optional `AuthEnvironmentConfig.offlineGraceMs`, `AuthService.getSessionState()`
+  (`valid` | `grace` | `expired`), `getSessionScope()`, `AuthService.sessionEvents$` and `TenantService.activeTenantChanges$`.
+  The session scope uses the active tenant, which must be one of `availableTenants()`; missing or malformed claims fail closed.
+  No behavior change when `offlineGraceMs` is not set (#1093, #1094).
+- `isAllowedOrigin` and `isExemptRoute` are exported from the public API (#1095).
+
+### 🔧 Chore
+- core-auth tests run in CI (#1076, #1086).
+
 ## [0.0.2] - 2026-08-12
 ### ✨ Added
 - `apiUrl_upload` (optional) added to `AuthEnvironmentConfig`, so `authInterceptor` can also attach the JWT to requests aimed at the upload-file service. Added as part of hardening `upload-file` from a fully public, unauthenticated file host to a service requiring either a user JWT or the shared internal-service secret on every request (agro-erp compliance_documents work).
