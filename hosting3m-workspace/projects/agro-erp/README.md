@@ -2,6 +2,8 @@
 
 ### 🚜 Sistema de Trazabilidad Biométrica, Meta-CRUD, Agricultura y Movilización REEMO
 
+> ¿Recibes el mantenimiento del proyecto? Empieza por la [guía de traspaso](docs/HANDOFF.md) y el [prompt de arranque](docs/STARTER_PROMPT.md).
+
 ## 📝 Descripción
 
 **agro-erp** es el sistema de planificación de recursos empresariales de grado industrial dentro de la Hosting3M Automation Suite. Está diseñado para modernizar la gestión agropecuaria mediante la trazabilidad biométrica inmutable, telemetría, gobernanza de datos en tiempo real y cumplimiento normativo SENASICA-SINIIGA para movilización de ganado.
