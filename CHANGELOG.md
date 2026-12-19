@@ -19,6 +19,20 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-19]
+
+### 📚 Suite documentation aligned with the code
+
+* Root `README.md`: the workspace has 9 Angular projects (5 applications and 4 libraries); added `ui-rfid-scanner` (module 17),
+  the backend microservices (`jwt-service`, `cfdi-service`, `fea-signer-service`) and the support workflows (`00-global-error-handler`,
+  `08-public-booking-engine`). Updated the audit date, `hotel-erp` v0.12.0, the disabled reviews of `hotel-website` and the links of
+  modules 01 and 06 to the README of each workflow folder.
+* Root `CLAUDE.md`: four shared libraries, `ui-rfid-scanner` and `microservices/` in the module map, and the real Node base image of
+  each backend service.
+* Pending: no caller of `fea-signer-service` was found in the repository.
+
+---
+
 ## [2026-12-18]
 
 ### 🌐 hosting3m-site: Jornada, product and service pages

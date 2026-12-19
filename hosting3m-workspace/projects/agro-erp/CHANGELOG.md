@@ -5,6 +5,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+> **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
+
 ### Tabler styles and icons served from the build (no CDN)
 
 * `index.html` no longer loads Tabler `1.0.0-beta20` and Tabler Icons `3.31.0` from jsDelivr, nor the Inter font from rsms.me. The same Tabler file is vendored in `src/vendor/tabler/` (unchanged, SHA-256 in its README) and the icons come from `@tabler/icons-webfont@3.31.0` (exact version, dev dependency); both are bundled through `angular.json` `styles`, before `styles.scss` as before.

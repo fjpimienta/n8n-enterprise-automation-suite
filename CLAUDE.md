@@ -5,7 +5,8 @@
 **Arquitecto:** Francisco Jesus Pérez Pimienta (Senior Systems Architect | PMP)
 **Naturaleza:** Suite de módulos self-hosted — workflows n8n (auth gateway, CRM, RAG news,
 WhatsApp, MCP servers) + workspace Angular 21 con cinco aplicaciones registradas (cuatro
-activas, incluido el sitio público `hosting3m-site`, y `pista-hielo`, legacy/fuera de producción) y tres librerías compartidas.
+activas, incluido el sitio público `hosting3m-site`, y `pista-hielo`, legacy/fuera de producción) y cuatro librerías compartidas, más los microservicios
+`jwt-service`, `cfdi-service` y `fea-signer-service`.
 
 **Este archivo es la raíz.** Cada proyecto del monorepo tiene su propio `CLAUDE.md` con
 detalle específico de su dominio — Claude Code los carga automáticamente por herencia
@@ -67,7 +68,7 @@ técnica y entrega de valor incremental. Estilo: profesional, pragmático, direc
 
 ## 🗺️ Mapa de Módulos
 
-No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada en
+No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada en
 `README.md`. Para detalle técnico de cada uno, entra a su directorio; Claude Code carga el
 `CLAUDE.md` de ese proyecto automáticamente:
 
@@ -84,6 +85,10 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
 - `projects/ui-chat/` — widget de chat stateless (`CHAT_CONFIG_TOKEN`)
 - `projects/ui-pdf-export/` — motor fiscal PDF client-side (IVA 16%, ISH 2%)
 - `projects/core-auth/` — IAM multi-tenant (`AUTH_ENV_CONFIG`, `CompanyContext`)
+- `projects/ui-rfid-scanner/` — lector de chips FDX-B por Web Serial; sin lógica de tenant (la app host
+  y el backend filtran por `id_company`)
+- `microservices/` — `jwt-service` (firma y verifica JWT), `cfdi-service` (CFDI 4.0, solo red interna,
+  header `x-internal-token`) y `fea-signer-service` (firma PAdES; sin consumidor en el repo, TODO(verify))
 - `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers
 
 ## ⚠️ Gotchas Transversales (aplican a más de un módulo)
@@ -165,6 +170,17 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
      ⚠️ **`hotel-erp` en producción:** se publica en `hotelerp.hosting3m.com` desde `main`, en modo automático (confirmado
      por el dueño 2026-12-19), con `production-next`. TODO(verify) en el panel: comando exacto y carpeta publicada. El
      subdominio anterior (`admin.sanjose`) se eliminó el 2026-12-19. Detalle: `projects/hotel-erp/docs/deploy/produccion.md`.
+     ⚠️ **`agro-erp` (agroerp.hosting3m.com) no se desplegó solo el 2026-12-18:** tras el merge del release #1388 a `main`,
+     el sitio siguió sirviendo la versión anterior (también con la caché de Cloudflare purgada). Se publicó a mano por SSH,
+     sin entrar al panel. No supongas que el modo automático ya corrió: comprueba el HTML publicado (por ejemplo, que
+     cambie el nombre `styles-*.css` o `main-*.js` con `curl -s "https://agroerp.hosting3m.com/?v=$(date +%s)"`) y, si
+     no cambió:
+     ```
+     ssh <alias-del-vps> 'plesk ext git --list -domain agroerp.hosting3m.com'
+     ssh <alias-del-vps> 'cd /tmp && plesk ext git --fetch -domain agroerp.hosting3m.com -name <repositorio-de-list> && plesk ext git --deploy -domain agroerp.hosting3m.com -name <repositorio-de-list>'
+     ```
+     `--deploy` corre la acción del panel (`npm install` y build) y puede tardar minutos sin imprimir nada. Causa del
+     fallo del modo automático: TODO(verify) en el panel.
   2. **`hosting3m-site`:** GitHub Actions construye y publica **solo el artefacto** en `deploy/prod`
      (desde `main`); el panel lo descarga en modo manual, sin acciones post-despliegue, y el dueño ejecuta a mano un script del servidor,
      propiedad de root, que verifica SHA-256, respalda y copia sin `--delete`. Solo producción (el entorno beta se eliminó el 2026-11-27): el dueño descarga la rama en el panel, ejecuta el script en simulacro y luego con `--apply`. Procedimiento completo, rollback y
@@ -189,7 +205,8 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
   Un PR que dependa de base de datos o de n8n **no llega a `main` hasta tener listo su runbook**: orden de
   despliegue, huellas antes/después, pruebas en producción con empresas de pruebas y rollback. Si el frontend no
   depende del cambio, el runbook lo dice explícitamente (p. ej. v1.18.1).
-- **Backend service builds:** `upload-file` and `jwt-service` use `node:22-alpine` and install
+- **Backend service builds:** `upload-file` uses `node:22-alpine`, `jwt-service` uses `node:24-alpine`
+  and `cfdi-service` uses `node:20-alpine`; all three install
   production dependencies with `npm ci --omit=dev`; keep each committed `package-lock.json`
   in sync with its `package.json` by updating both together. The `upload-file` `.dockerignore`
   excludes `uploads`, a mounted volume that must never be baked into an image; the
