@@ -131,9 +131,10 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 
 ## 7. Estado y pendientes al momento del traspaso (2026-12-19)
 
-- **Estado real de las migraciones 102 a 120:** varios runbooks dicen "NOT applied" y algunos pueden estar
-  desactualizados. Antes del traspaso, el dueño confirma cuáles están aplicadas y se anota en el inventario del README.
-  Propuestas sin aplicar según su runbook: 117 (ventas PPD de palma), 118 y 119 (gateway), 120 (facturas de gastos de palma).
+- **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
+  con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). Los encabezados "NOT applied" de varios runbooks son
+  anteriores y quedaron desactualizados. La consulta no revisa n8n: falta confirmar que los workflows de las
+  migraciones que los cambian (por ejemplo 112, 117 y 120) estén importados y publicados, comparando por huella.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.
@@ -149,7 +150,8 @@ Actualiza esta guía si cambia el flujo o la lista de accesos.
 - [ ] El nuevo responsable leyó las secciones 2 y 5.
 - [ ] Accesos de la sección 3 entregados por gestor de contraseñas y probados.
 - [ ] Corrió la sección 6 en su equipo (build, pruebas y lint en verde).
-- [ ] El dueño confirmó el estado de las migraciones 102 a 120 (sección 7) y quedó anotado en el README.
+- [x] El dueño confirmó que las migraciones 102 a 120 están aplicadas en la base (2026-12-19).
+- [ ] Se confirmó por huella que los workflows de esas migraciones están publicados en n8n.
 - [ ] Probó el Chat Web y WhatsApp con la empresa de pruebas.
 - [ ] Hizo un PR de prueba y lo liberó acompañado del dueño.
 - [ ] Sabe a quién avisar si algo falla en producción y cómo hacer rollback (sección "Rollback" de cada runbook).
