@@ -5,7 +5,8 @@
 **Arquitecto:** Francisco Jesus Pérez Pimienta (Senior Systems Architect | PMP)
 **Naturaleza:** Suite de módulos self-hosted — workflows n8n (auth gateway, CRM, RAG news,
 WhatsApp, MCP servers) + workspace Angular 21 con cinco aplicaciones registradas (cuatro
-activas, incluido el sitio público `hosting3m-site`, y `pista-hielo`, legacy/fuera de producción) y tres librerías compartidas.
+activas, incluido el sitio público `hosting3m-site`, y `pista-hielo`, legacy/fuera de producción) y cuatro librerías compartidas, más los microservicios
+`jwt-service`, `cfdi-service` y `fea-signer-service`.
 
 **Este archivo es la raíz.** Cada proyecto del monorepo tiene su propio `CLAUDE.md` con
 detalle específico de su dominio — Claude Code los carga automáticamente por herencia
@@ -67,7 +68,7 @@ técnica y entrega de valor incremental. Estilo: profesional, pragmático, direc
 
 ## 🗺️ Mapa de Módulos
 
-No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada en
+No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada en
 `README.md`. Para detalle técnico de cada uno, entra a su directorio; Claude Code carga el
 `CLAUDE.md` de ese proyecto automáticamente:
 
@@ -84,6 +85,10 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
 - `projects/ui-chat/` — widget de chat stateless (`CHAT_CONFIG_TOKEN`)
 - `projects/ui-pdf-export/` — motor fiscal PDF client-side (IVA 16%, ISH 2%)
 - `projects/core-auth/` — IAM multi-tenant (`AUTH_ENV_CONFIG`, `CompanyContext`)
+- `projects/ui-rfid-scanner/` — lector de chips FDX-B por Web Serial; sin lógica de tenant (la app host
+  y el backend filtran por `id_company`)
+- `microservices/` — `jwt-service` (firma y verifica JWT), `cfdi-service` (CFDI 4.0, solo red interna,
+  header `x-internal-token`) y `fea-signer-service` (firma PAdES; sin consumidor en el repo, TODO(verify))
 - `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers
 
 ## ⚠️ Gotchas Transversales (aplican a más de un módulo)
@@ -200,7 +205,8 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
   Un PR que dependa de base de datos o de n8n **no llega a `main` hasta tener listo su runbook**: orden de
   despliegue, huellas antes/después, pruebas en producción con empresas de pruebas y rollback. Si el frontend no
   depende del cambio, el runbook lo dice explícitamente (p. ej. v1.18.1).
-- **Backend service builds:** `upload-file` and `jwt-service` use `node:22-alpine` and install
+- **Backend service builds:** `upload-file` uses `node:22-alpine`, `jwt-service` uses `node:24-alpine`
+  and `cfdi-service` uses `node:20-alpine`; all three install
   production dependencies with `npm ci --omit=dev`; keep each committed `package-lock.json`
   in sync with its `package.json` by updating both together. The `upload-file` `.dockerignore`
   excludes `uploads`, a mounted volume that must never be baked into an image; the
