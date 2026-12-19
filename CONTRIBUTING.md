@@ -36,7 +36,8 @@ No los uses como única fuente de verdad.
    `fix/hotel-erp-metacrud-shield`.
 2. Trabaja en cambios pequeños y enfocados — un PR, un propósito.
 3. Antes de abrir el PR: corre lint y build del/de los proyectos que tocaste
-   (`ng build <app> --configuration=production`).
+   (`ng build <app> --configuration=production`). En `agro-erp` el lint es `npm run lint:agro`, desde
+   `hosting3m-workspace/` (también corre en CI).
 4. Abre el PR contra `main` con una descripción clara de qué cambia y por qué — en inglés
    (ver sección 3).
 5. Espera revisión antes de mergear. No hagas `git push --force` sobre ramas compartidas.
