@@ -116,8 +116,8 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
   (`infrastructure/Dockerfile.n8n` y `infrastructure/.env` de esa carpeta construyen y configuran el
   n8n en ejecución; verificado 2026-10-17: `FROM n8nio/n8n:2.29.0`, igual que la capa de la imagen
   en ejecución y que este repo). ⚠️ Deuda: en el VPS hay otras copias del repo con su propio
-  `Dockerfile.n8n` (`hotel`, `sanjose`, `admin.pistahielo`, `cattle`, `admin.sanjose`, `agroerp`,
-  `n8n-enterprise-new`), algunas con `latest` y otras con 2.23.3; **no construyen nada en ejecución**
+  `Dockerfile.n8n` (`hotel`, `sanjose`, `cattle`, `agroerp`, `n8n-enterprise-new`; `admin.pistahielo` y
+  `admin.sanjose` se eliminaron el 2026-12-19), algunas con `latest` y otras con 2.23.3; **no construyen nada en ejecución**
   y no deben usarse para reconstruir. Recomendación pendiente: pasar el `FROM` a
   `docker.n8n.io/n8nio/n8n` en la próxima reconstrucción, para evitar el límite de descargas de
   Docker Hub (`429`, ver `projects/agro-erp/CLAUDE.md`, regla 8).
@@ -162,13 +162,9 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
      merge a `main` los despliega a todos. Resumen por sitio y deuda en la sección 7 de
      [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md). Esta sección decía antes que se despliegan
      manualmente con **Deploy now**; ya no es así.
-     ⚠️ **`hotel-erp` en producción (reportado por el dueño, 2026-12-11):** se publica en `hotelerp.hosting3m.com`; ya no
-     se sube a `admin.sanjose`. El repo no describe la acción de ese sitio (TODO(verify) en el panel: rama, modo, comando de
-     build y carpeta publicada). **Renombre `dashboard` → `hotel-erp` (2026-12):** antes de que llegue a `main`, el dueño
-     cambia en esa acción `dashboard` → `hotel-erp` (el comando documentado es `npm run build -- dashboard --configuration
-     production` o `production-next`, salida `dist/dashboard/browser`) y comprueba dónde escribe el `environment.ts` ignorado
-     por git (debe quedar en `projects/hotel-erp/src/environments/`). Si `admin.sanjose` sigue conectado a `main` en modo
-     automático, su siguiente despliegue fallará: decidir si se desconecta.
+     ⚠️ **`hotel-erp` en producción:** se publica en `hotelerp.hosting3m.com` desde `main`, en modo automático (confirmado
+     por el dueño 2026-12-19), con `production-next`. TODO(verify) en el panel: comando exacto y carpeta publicada. El
+     subdominio anterior (`admin.sanjose`) se eliminó el 2026-12-19. Detalle: `projects/hotel-erp/docs/deploy/produccion.md`.
   2. **`hosting3m-site`:** GitHub Actions construye y publica **solo el artefacto** en `deploy/prod`
      (desde `main`); el panel lo descarga en modo manual, sin acciones post-despliegue, y el dueño ejecuta a mano un script del servidor,
      propiedad de root, que verifica SHA-256, respalda y copia sin `--delete`. Solo producción (el entorno beta se eliminó el 2026-11-27): el dueño descarga la rama en el panel, ejecuta el script en simulacro y luego con `--apply`. Procedimiento completo, rollback y
