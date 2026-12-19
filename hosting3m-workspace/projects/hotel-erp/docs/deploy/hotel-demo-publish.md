@@ -1,138 +1,234 @@
-# Publishing the hotel ERP demo (git artifact for the hosting panel)
+# Publicación de la demo del Hotel ERP (artefacto git para el panel de hosting)
 
-> **Nothing in this change depends on the database or n8n.** No migration, no workflow, no gateway change, no environment variable. The demo is a static site with synthetic data and no backend. Placeholders used below: `<DEMO_HOST>` (the demo subdomain), `<DEMO_DOCROOT>` (its document root in the panel).
+> **Nada de esto depende de la base de datos ni de n8n.** Sin migraciones, workflows, cambios del gateway ni variables
+> de entorno. La demo es un sitio estático con datos sintéticos y sin backend. Marcadores usados abajo: `<DEMO_HOST>`
+> (el subdominio de la demo) y `<DEMO_DOCROOT>` (su raíz de documentos en el panel).
 
-Status: **published** (2026-11-28, reported and checked by the owner; the subdomain is not named here). The workflow, packaging scripts and rule files are in the repository (PRs #1181 and #1183), the first successful run came with release PR #1184, and the demo is served from the panel by a manual pull of `deploy/demo`. Every claim below is marked *verified* (read, run or observed) or *not verified*.
+Estado: **publicada** (2026-11-28, reportado y revisado por el dueño; el subdominio no se nombra aquí). El workflow,
+los scripts de empaquetado y los archivos de reglas están en el repositorio (PR #1181 y #1183); la primera ejecución
+exitosa llegó con el release #1184, y el panel sirve la demo descargando a mano la rama `deploy/demo`. Cada afirmación
+está marcada como *verificada* (leída, ejecutada u observada) o *no verificada*.
 
-## 1. How it works
+## 1. Cómo funciona
 
 ```
-push to main (paths: dashboard, shared libs, tools/demo-artifact, workspace manifests; markdown files and the dashboard docs/ and database/ folders are excluded so that a docs-only release does not re-run it: intended behaviour, not verified until a push to main)
+push a main (rutas: hotel-erp, librerías compartidas, tools/demo-artifact, manifiestos del workspace; se excluyen los
+Markdown y las carpetas docs/ y database/ del hotel-erp para que un release solo de documentación no lo vuelva a correr:
+comportamiento buscado, no verificado hasta un push a main)
   -> .github/workflows/hotel-demo-artifact.yml
-       build job (contents: read):   tooling tests -> npm ci -> ng build hotel-erp --configuration demo -> package-demo.sh -> upload
-       publish job (contents: write): verify SHA256SUMS -> orphan commit -> force-push to branch deploy/demo
-  -> the owner pulls deploy/demo by hand in the hosting panel (Git, manual mode) into <DEMO_DOCROOT>
+       job build (contents: read):    pruebas de herramientas -> npm ci -> ng build hotel-erp --configuration demo -> package-demo.sh -> upload
+       job publish (contents: write): verifica SHA256SUMS -> commit huérfano -> force-push a la rama deploy/demo
+  -> el dueño descarga deploy/demo a mano en el panel (Git, modo manual) dentro de <DEMO_DOCROOT>
 ```
 
-- Same trigger model as the `hosting3m-site` artifact workflow: only pushes to `main`, never pull requests, forks or a manual trigger; only the default token; actions pinned by SHA. The only branch it can write is `deploy/demo` (allowlist in the publish step).
-- The `demo` build configuration swaps in the demo environment file and the `next` UI seam: every request is answered by a mock interceptor. *Verified* (read `angular.json`, `environment.demo.ts`, `ui-variant.next.ts`; ran the build and a browser session, section 5).
-- **Brand of the demo (product "Hotel ERP", fictional hotel "Hotel Aurora", city "Ciudad Demo").** One source, `projects/hotel-erp/src/app/brand/brand.demo.ts`, read through `BRAND` by the menus, login pages, titles, chat widget and PDF headers; the production build reads `brand.ts` instead. The payment instructions of the reservation PDF are read from the `paymentInstructions` key of the environment file (see `environment.md`); the demo environment file carries the neutral line. The same `fileReplacements` mechanism swaps the closing line of the PDF library (`pdf-closing-message.ts`). The demo also has its own `index.html` (`src/index.demo.html`) and its own assets folder, `projects/hotel-erp/public-demo/` (manifest, favicon, icons and the SVG logo and wordmark); the production `public/` folder is copied without its images and manifest. To change the name or the colors of the demo, edit those files only. *Verified* (demo and production builds compared; the production build keeps its identity).
-- `tools/demo-artifact/package-demo.sh` works on a **copy** of the build output: the production build and the dashboard sources are not modified.
+- Mismo modelo de disparo que el artefacto de `hosting3m-site`: solo pushes a `main`, nunca pull requests, forks ni
+  disparo manual; solo el token por defecto; acciones fijadas por SHA. La única rama que puede escribir es
+  `deploy/demo` (lista permitida en el paso de publicación).
+- La configuración `demo` cambia el archivo de entorno y la variante de interfaz next: un interceptor de datos falsos
+  responde cada petición. *Verificado* (lectura de `angular.json`, `environment.demo.ts`, `ui-variant.next.ts`;
+  compilación y sesión en navegador, sección 5).
+- **Marca de la demo (producto "Hotel ERP", hotel ficticio "Hotel Aurora", ciudad "Ciudad Demo").** Una sola fuente,
+  `projects/hotel-erp/src/app/brand/brand.demo.ts`, que leen a través de `BRAND` los menús, el login, los títulos, el
+  chat y los encabezados de PDF; la compilación de producción lee `brand.ts`. Las instrucciones de pago del PDF salen de
+  la clave `paymentInstructions` del archivo de entorno ([`environment.md`](environment.md)); el de la demo lleva la
+  línea neutral. El mismo mecanismo de `fileReplacements` cambia la línea de cierre de la librería de PDF
+  (`pdf-closing-message.ts`). La demo tiene además su propio `index.html` (`src/index.demo.html`) y su carpeta de
+  recursos, `projects/hotel-erp/public-demo/` (manifest, favicon, iconos, logo y logotipo SVG); la carpeta `public/` de
+  producción se copia sin sus imágenes ni su manifest. Para cambiar el nombre o los colores de la demo, edita solo esos
+  archivos. *Verificado* (compilaciones demo y producción comparadas; producción conserva su identidad).
+- `tools/demo-artifact/package-demo.sh` trabaja sobre una **copia** de la compilación: no modifica la compilación de
+  producción ni el código.
 
-What the packaging does and why:
+Qué hace el empaquetado y por qué:
 
-| Step | Reason |
+| Paso | Motivo |
 |---|---|
-| Deletes every `*.map` and the `sourceMappingURL` comments | The `demo` configuration emits source maps (about 5 MB) that embed the sources. `angular.json` is not changed on purpose. |
-| Replaces `sw.js` with a kill switch | The real `sw.js` caches `.js/.css/.png/.woff2` cache-first, and the demo files are not hashed (`outputHashing: none`): visitors would keep a stale demo forever. The kill switch only deletes caches and unregisters itself; it never navigates or reloads a page (the app registers `/sw.js` on every load, so a reload would loop). |
-| Adds `robots.txt`, a robots meta tag, `.htaccess` | noindex, security headers, single-page-app fallback |
-| Runs `leak-check.sh` | Fails the job if the artifact holds a host that is not on the allowlist, a webhook path, an n8n name, a JWT/bearer/key, an IPv4 address, a non-placeholder email or any source map / env file; **an identity term of the real hotel** (`leak-denied-terms.txt`, matched case-insensitively in every text file, including SVG, and in every file and folder name); or an identifier by **shape only**: a tax-id-like word, an 18-digit number, a 10 to 16 digit number that stands alone in text (vendor constants are listed in `leak-allowed-numbers.txt`), or a bank label followed by a long number. A shape finding prints the file, the line and the length, never the value. |
-| Writes `BUILD_INFO` and `SHA256SUMS` | Same format as the site artifact (`config=demo`) |
+| Borra todos los `*.map` y los comentarios `sourceMappingURL` | La configuración `demo` genera source maps (unos 5 MB) que incluyen el código fuente. `angular.json` no se cambia a propósito. |
+| Reemplaza `sw.js` por un interruptor de apagado | El `sw.js` real guarda en caché `.js/.css/.png/.woff2` primero, y los archivos de la demo no llevan hash (`outputHashing: none`): los visitantes se quedarían con una demo vieja para siempre. El interruptor solo borra cachés y se desregistra; nunca navega ni recarga la página (la app registra `/sw.js` en cada carga, así que recargar provocaría un ciclo). |
+| Agrega `robots.txt`, una meta etiqueta robots y `.htaccess` | noindex, encabezados de seguridad y respaldo para la app de una sola página |
+| Corre `leak-check.sh` | Detiene el job si el artefacto contiene un host fuera de la lista permitida, una ruta de webhook, un nombre de n8n, un JWT/bearer/clave, una dirección IPv4, un correo que no sea marcador o cualquier source map o archivo de entorno; **un término de identidad del hotel real** (`leak-denied-terms.txt`, sin distinguir mayúsculas, en todo archivo de texto, incluidos SVG, y en todo nombre de archivo y carpeta); o un identificador **por su forma**: una palabra con forma de RFC, un número de 18 dígitos, un número de 10 a 16 dígitos aislado en el texto (las constantes de terceros están en `leak-allowed-numbers.txt`) o una etiqueta bancaria seguida de un número largo. Un hallazgo por forma imprime archivo, línea y longitud, nunca el valor. |
+| Escribe `BUILD_INFO` y `SHA256SUMS` | Mismo formato que el artefacto del sitio (`config=demo`) |
 
-Files: `hosting3m-workspace/tools/demo-artifact/` (`package-demo.sh`, `leak-check.sh`, `leak-allowed-hosts.txt`, `leak-allowed-emails.sha256`, `leak-denied-terms.txt`, `leak-allowed-numbers.txt`, `sw-kill-switch.js`, `htaccess`, `nginx.conf.snippet`, `robots.txt`), test `tests/deploy/test_deploy_demo.sh`.
+Archivos: `hosting3m-workspace/tools/demo-artifact/` (`package-demo.sh`, `leak-check.sh`, `leak-allowed-hosts.txt`,
+`leak-allowed-emails.sha256`, `leak-denied-terms.txt`, `leak-allowed-numbers.txt`, `sw-kill-switch.js`, `htaccess`,
+`nginx.conf.snippet`, `robots.txt`) y la prueba `tests/deploy/test_deploy_demo.sh`.
 
-## 2. One-time setup by the owner (panel, by hand)
+## 2. Configuración inicial por el dueño (panel, a mano)
 
-1. Create the subdomain `<DEMO_HOST>` with its **own document root** `<DEMO_DOCROOT>` (the app uses `<base href="/">` and absolute asset paths; it cannot live in a sub-folder).
-2. In the panel: **Git > Add remote repository**. Repository URL: the **public HTTPS URL** of this repository. **No credentials are needed.**
-   - **Leave the HTTP username and password fields of the repository settings EMPTY.** Browsers may auto-fill them with the panel login; do not apply that. If the panel login was ever saved there, change that password.
-3. Branch: `deploy/demo`. **Deployment mode: Manual.** **Additional deployment actions: none.**
-4. Two different paths (this is the step that went wrong the first time):
-   - **Repository path** (where the panel keeps its clone): **outside** the document root.
-   - **Server path / deployment path** (where the files are published): **`<DEMO_DOCROOT>`**, the subdomain's own `httpdocs`. Do **not** leave the repository folder here: the site would stay empty (see Troubleshooting).
-5. Confirm that no automatic-deploy option is enabled. The repository's **webhook URL is a deploy trigger**: never paste it into a chat, a ticket or a file, and never share a screenshot that shows it.
-6. Do **not** reuse the production site's repository entry or docroot.
+1. Crea el subdominio `<DEMO_HOST>` con **su propia raíz de documentos** `<DEMO_DOCROOT>` (la app usa
+   `<base href="/">` y rutas absolutas; no puede vivir en una subcarpeta).
+2. En el panel: **Git > Add remote repository**. URL: la **URL HTTPS pública** de este repositorio. **No hacen falta
+   credenciales.**
+   - **Deja VACÍOS los campos de usuario y contraseña HTTP del repositorio.** El navegador puede rellenarlos con el
+     login del panel; no lo apliques. Si alguna vez se guardó ahí el login del panel, cambia esa contraseña.
+3. Rama: `deploy/demo`. **Modo de despliegue: Manual.** **Acciones adicionales de despliegue: ninguna.**
+4. Dos rutas distintas (este es el paso que falló la primera vez):
+   - **Ruta del repositorio** (donde el panel guarda su clon): **fuera** de la raíz de documentos.
+   - **Ruta del servidor / de despliegue** (donde se publican los archivos): **`<DEMO_DOCROOT>`**, el `httpdocs` del
+     subdominio. **No** dejes aquí la carpeta del repositorio: el sitio quedaría vacío (ver Solución de problemas).
+5. Confirma que no hay opción de despliegue automático activada. La **URL del webhook del repositorio dispara un
+   despliegue**: nunca la pegues en un chat, ticket o archivo, ni compartas una captura que la muestre.
+6. **No** reutilices la entrada de repositorio ni la raíz de documentos del sitio de producción.
 
-Because the panel writes straight into the docroot (no root-owned copy script as for the site), the checkout may leave git metadata next to the site: the rule files deny dotfiles and `.git`, and section 4 checks it. *Verified* (owner, release PR #1186): the panel accepts a force-updated (non-fast-forward) orphan branch: "Pull now" fetched the new commit and "Deploy now" published it. If a future panel version refuses it or leaves stale files, empty the folder, re-create the repository entry and pull again. *Not verified:* whether the optional git-repository leftover folder is needed (the owner renamed it and a redeploy still worked).
+Como el panel escribe directo en la raíz de documentos (no hay script de copia propiedad de root, como en el sitio),
+puede dejar metadatos de git junto al sitio: los archivos de reglas niegan archivos ocultos y `.git`, y la sección 4 lo
+comprueba. *Verificado* (dueño, release #1186): el panel acepta una rama huérfana reescrita (sin avance rápido): "Pull
+now" trajo el commit nuevo y "Deploy now" lo publicó. Si una versión futura del panel lo rechaza o deja archivos
+viejos, vacía la carpeta, crea otra vez la entrada del repositorio y vuelve a descargar. *No verificado:* si hace falta
+la carpeta opcional que deja el repositorio git (el dueño la renombró y un nuevo despliegue siguió funcionando).
 
 ## 3. Release
 
-1. Merge to `main`. Open the workflow run: both jobs green; the log prints `BUILD_INFO`. `git ls-remote origin deploy/demo` shows the new commit.
-2. Panel, Git, the demo repository: click **Pull now** (brings the new commit into the panel's clone), then **Deploy now** (copies the files to `<DEMO_DOCROOT>`). In manual mode these are two separate buttons and both are needed, in this order.
-3. Compare `/BUILD_INFO` with `main`, then run the checks of section 4.
+1. Merge a `main`. Abre la ejecución del workflow: los dos jobs en verde; el log imprime `BUILD_INFO`.
+   `git ls-remote origin deploy/demo` muestra el commit nuevo.
+2. Panel, Git, repositorio de la demo: pulsa **Pull now** (trae el commit nuevo al clon del panel) y luego **Deploy
+   now** (copia los archivos a `<DEMO_DOCROOT>`). En modo manual son dos botones y se necesitan los dos, en ese orden.
+3. Compara `/BUILD_INFO` con `main` y corre las verificaciones de la sección 4.
 
-If the leak check fails, the run stops before upload and `deploy/demo` keeps the previous release.
+Si falla la revisión de fugas, la ejecución se detiene antes de subir nada y `deploy/demo` conserva el release
+anterior.
 
-## 4. Checks after publishing (these also decide Apache or nginx)
+## 4. Verificaciones después de publicar (también deciden entre Apache y nginx)
 
-The web server in front of `<DEMO_HOST>` is **not verified** (Apache behind nginx, or nginx only). Run these from a laptop (no credentials needed):
+El servidor web delante de `<DEMO_HOST>` **no está verificado** (Apache detrás de nginx, o solo nginx). Córrelas desde
+una laptop (no hacen falta credenciales):
 
 ```sh
 curl -sI https://<DEMO_HOST>/                         # 200; x-robots-tag, content-security-policy, x-frame-options: DENY, cache-control: no-cache
-curl -sI https://<DEMO_HOST>/dashboard/reservas       # 200 (single-page-app fallback, not 404)
-curl -sI https://<DEMO_HOST>/main.js.map              # today: 200 with content-type text/html (the fallback page), never a map (known follow-up: should be 404)
-curl -sI https://<DEMO_HOST>/.git/config              # 403 (404 is also fine; never 200)
-curl -sI https://<DEMO_HOST>/.htaccess                # 403 (404 is also fine; never 200)
-curl -sI https://<DEMO_HOST>/assets/                  # 403 or 404, never a listing
+curl -sI https://<DEMO_HOST>/dashboard/reservas       # 200 (respaldo de app de una página, no 404)
+curl -sI https://<DEMO_HOST>/main.js.map              # hoy: 200 con content-type text/html (la página de respaldo), nunca un map (pendiente conocido: debería ser 404)
+curl -sI https://<DEMO_HOST>/.git/config              # 403 (404 también está bien; nunca 200)
+curl -sI https://<DEMO_HOST>/.htaccess                # 403 (404 también está bien; nunca 200)
+curl -sI https://<DEMO_HOST>/assets/                  # 403 o 404, nunca un listado
 curl -sI https://<DEMO_HOST>/assets/images/icon-192x192.png | grep -i cache-control   # public, max-age=86400
-curl -s  https://<DEMO_HOST>/BUILD_INFO               # source_commit and config=demo of the release you meant
-curl -s  https://<DEMO_HOST>/robots.txt               # the artifact ships Disallow: /, but a CDN in front may serve its own robots.txt: do not rely on this file (see section 8)
+curl -s  https://<DEMO_HOST>/BUILD_INFO               # source_commit y config=demo del release esperado
+curl -s  https://<DEMO_HOST>/robots.txt               # el artefacto trae Disallow: /, pero un CDN puede servir el suyo: no dependas de este archivo (ver sección 8)
 ```
 
-- **Everything above is as expected:** Apache reads the `.htaccess`; done. *Verified* on the published demo (section 5): the origin is Apache and the committed `.htaccess` applies.
-- **The deep link returns 404, or the headers are missing, or `/.htaccess` is served:** the `.htaccess` is not being applied (nginx only, or `AllowOverride` is off). Paste `nginx.conf.snippet` into the subdomain's *Additional nginx directives* in the panel and repeat the checks. Do not use both at once with conflicting headers.
-- In a browser: the login page loads, sign in with any user and password (the mock accepts anything; user `editor`/`viewer` change the role), `/dashboard/limpieza` and `/dashboard/mantenimiento` load after a hard reload, the console shows no Content-Security-Policy violation, and DevTools > Application shows no service worker and no cache for the origin.
-- To compare the docroot with the manifest (server shell): `cd <DEMO_DOCROOT> && sha256sum -c --quiet SHA256SUMS` (the panel's `.git` folder is not listed; it is expected to exist).
+- **Todo lo anterior sale como se espera:** Apache lee el `.htaccess`; listo. *Verificado* en la demo publicada
+  (sección 5): el origen es Apache y aplica el `.htaccess` del repositorio.
+- **El enlace profundo da 404, faltan los encabezados o se sirve `/.htaccess`:** el `.htaccess` no se aplica (solo
+  nginx, o `AllowOverride` apagado). Pega `nginx.conf.snippet` en *Additional nginx directives* del subdominio y repite
+  las verificaciones. No uses los dos a la vez con encabezados en conflicto.
+- En un navegador: carga el login; entra con cualquier usuario y contraseña (el simulador acepta todo; los usuarios
+  `editor`/`viewer` cambian el rol); `/dashboard/limpieza` y `/dashboard/mantenimiento` cargan después de una recarga
+  forzada; la consola no muestra violaciones de Content-Security-Policy; y DevTools > Application no muestra service
+  worker ni caché para el origen.
+- Para comparar la raíz de documentos con el manifiesto (shell del servidor):
+  `cd <DEMO_DOCROOT> && sha256sum -c --quiet SHA256SUMS` (la carpeta `.git` del panel no está listada; es normal que
+  exista).
 
-## 5. What was verified (locally and on the published demo, 2026-11-28)
+## 5. Qué se verificó (en local y en la demo publicada, 2026-11-28)
 
-*Verified* with a local static server that applies the headers parsed from the committed `.htaccess` and a headless Chromium:
-- A visitor with the old demo (real `sw.js` registered, cache `hotel-pwa-v2` with 4 entries) loads the new artifact: **1 main-frame navigation and 1 document request** over 8 s, no loop; afterwards 0 registrations and 0 caches. A second load: again 1 navigation, 1 document request.
-- With `sw.js` answering 404 (no service worker at all) the app signs in and works.
-- No Content-Security-Policy violation and no exception in the console in any run.
-- The leak check passes on the packaged real demo build and fails on the raw build output (which still has the source maps) and on each negative fixture of the test.
+*Verificado* con un servidor estático local que aplica los encabezados leídos del `.htaccess` del repositorio y un
+Chromium sin interfaz:
+- Un visitante con la demo vieja (`sw.js` real registrado, caché `hotel-pwa-v2` con 4 entradas) carga el artefacto
+  nuevo: **1 navegación de página y 1 petición de documento** en 8 s, sin ciclo; después, 0 registros y 0 cachés. Una
+  segunda carga: otra vez 1 navegación y 1 petición.
+- Con `sw.js` respondiendo 404 (sin service worker) la app inicia sesión y funciona.
+- Ninguna violación de Content-Security-Policy ni excepción en la consola en ninguna corrida.
+- La revisión de fugas pasa con la demo real empaquetada y falla con la compilación sin empaquetar (que aún tiene
+  source maps) y con cada caso negativo de la prueba.
 
-*Not verified locally* (superseded for Apache by the published checks below): Apache syntax and modules, the nginx snippet (never exercised: the origin turned out to be Apache), behaviour behind a CDN.
+*No verificado en local* (para Apache lo sustituyen las verificaciones publicadas de abajo): sintaxis y módulos de
+Apache, el fragmento de nginx (nunca se usó: el origen resultó ser Apache) y el comportamiento detrás de un CDN.
 
-### Verified on the published demo (2026-11-28)
+### Verificado en la demo publicada (2026-11-28)
 
-**CI.** The first workflow run on `main` (release PR #1182) **failed at the build step** and published nothing: the `@env/environment` alias points to `environment.ts`, which is git-ignored (the hosting deploy generates it), so a clean checkout had no such file. PR #1183 seeds it from the committed placeholder `environment.demo.ts` (the demo build replaces it with that same file anyway). The second run (release PR #1184) passed in about 45 s and created the orphan branch `deploy/demo` (one commit authored by the Actions bot with its no-reply address, 25 files). *Lesson:* the local verification could not catch this because the developer's machine has `environment.ts`; the failure was reproduced afterwards in a clean git worktree without it. Any future build step that depends on a git-ignored file must be checked in a clean worktree.
+**CI.** La primera ejecución del workflow en `main` (release #1182) **falló en la compilación** y no publicó nada: el
+alias `@env/environment` apunta a `environment.ts`, que está en `.gitignore` (lo genera el despliegue), y un checkout
+limpio no lo tenía. El PR #1183 lo crea a partir del marcador `environment.demo.ts` del repositorio (la compilación
+demo lo reemplaza con ese mismo archivo). La segunda ejecución (release #1184) pasó en unos 45 s y creó la rama
+huérfana `deploy/demo` (un commit del bot de Actions con su dirección no-reply, 25 archivos). *Lección:* la
+verificación local no podía detectarlo porque la máquina de desarrollo tenía `environment.ts`; el fallo se reprodujo
+después en un worktree limpio sin él. Todo paso de compilación nuevo que dependa de un archivo ignorado por git se
+comprueba en un worktree limpio.
 
-**Artifact as pulled from GitHub (verified):** checksums valid; `BUILD_INFO` `source_commit` equals `main`; 0 source maps; 0 `sourceMappingURL`; no dot-directories; no webhook-shaped path, no IPv4 address, no server host. The only keyword hit in `main.js` is the application's own generated placeholder guest email (`no-email-<timestamp>@<company domain>`, inside a template literal): harmless application code.
+**Artefacto descargado de GitHub (verificado):** sumas válidas; `source_commit` de `BUILD_INFO` igual a `main`; 0
+source maps; 0 `sourceMappingURL`; sin carpetas ocultas; sin rutas con forma de webhook, direcciones IPv4 ni hosts del
+servidor. La única coincidencia de palabras clave en `main.js` es el correo de marcador que genera la propia app
+(`no-email-<timestamp>@<dominio de la empresa>`, dentro de una plantilla de texto): código inofensivo.
 
-**Published site, from outside (verified):** the origin is Apache and the committed `.htaccess` applies: `X-Robots-Tag: noindex, nofollow, noarchive`, `X-Frame-Options: DENY`, the CSP and `Cache-Control: no-cache` are present; `/.htaccess` and `/.git/config` answer 403; a deep route answers 200 (single-page-app fallback); `/BUILD_INFO` matches `main`; `sw.js` is the kill switch. The owner reports (manual check) that the demo works, a reload inside the app works, and the admin and editor users work.
+**Sitio publicado, desde fuera (verificado):** el origen es Apache y aplica el `.htaccess` del repositorio:
+`X-Robots-Tag: noindex, nofollow, noarchive`, `X-Frame-Options: DENY`, la CSP y `Cache-Control: no-cache` presentes;
+`/.htaccess` y `/.git/config` responden 403; una ruta profunda responde 200 (respaldo de app de una página);
+`/BUILD_INFO` coincide con `main`; `sw.js` es el interruptor de apagado. El dueño reporta (revisión manual) que la demo
+funciona, que recargar dentro de la app funciona y que los usuarios admin y editor funcionan.
 
-**Release cycle (verified, owner, release PR #1186):** the release run overwrote `deploy/demo` with a new orphan commit (the hash changed); the panel accepted it ("Pull now" fetched it, "Deploy now" published it); the served `BUILD_INFO` matched `main` and the headers and status codes stayed as expected.
+**Ciclo de release (verificado, dueño, release #1186):** la ejecución sobrescribió `deploy/demo` con un commit huérfano
+nuevo (cambió el hash); el panel lo aceptó ("Pull now" lo trajo, "Deploy now" lo publicó); el `BUILD_INFO` servido
+coincidió con `main` y los encabezados y códigos siguieron como se esperaba.
 
-**Findings:**
-- The fallback answers 200 with `index.html` for **any** missing path: `/main.js.map` returns the HTML page (`text/html`), not a map. No maps exist in the artifact (verified). Follow-up: make missing paths that have a file extension answer 404.
-- A CDN with a "managed robots.txt" setting for the whole zone sits in front of the subdomain. It was observed serving its own `robots.txt` while the origin was still empty. Whether it merges with or replaces the artifact's `robots.txt` after the deploy is **not verified**. Anti-indexing therefore rests on the `X-Robots-Tag` header and the meta tag, not on `robots.txt`.
-- The CSP keeps `'unsafe-inline'` in `script-src` and `style-src` (needed by the current build); consider nonces later.
+**Hallazgos:**
+- El respaldo responde 200 con `index.html` para **cualquier** ruta que no existe: `/main.js.map` devuelve la página
+  HTML (`text/html`), no un map. El artefacto no trae maps (verificado). Pendiente: que las rutas inexistentes con
+  extensión de archivo respondan 404.
+- Delante del subdominio hay un CDN con la opción de "robots.txt administrado" para toda la zona. Se vio sirviendo su
+  propio `robots.txt` mientras el origen aún estaba vacío. **No está verificado** si después del despliegue combina o
+  reemplaza el `robots.txt` del artefacto. Por eso la protección contra indexación descansa en el encabezado
+  `X-Robots-Tag` y la meta etiqueta, no en `robots.txt`.
+- La CSP conserva `'unsafe-inline'` en `script-src` y `style-src` (lo necesita la compilación actual); considerar
+  nonces más adelante.
 
-**Not verified:** whether a deploy leaves files of a previous artifact in the document root (hashed chunk file names can change between builds): likely harmless but unchecked; suggested check: compare the document root listing with `SHA256SUMS`; the kill switch against a browser holding an OLD service worker from this origin (none existed there; only the local simulation of section 5 above); Safari/iOS and a real phone; screen readers; the `.htaccess` behaviour under server upgrades; whether the optional git-repository leftover folder is needed.
+**No verificado:** si un despliegue deja en la raíz archivos de un artefacto anterior (los nombres de chunks pueden
+cambiar entre compilaciones): probablemente inofensivo pero sin revisar; revisión sugerida: comparar el listado de la
+raíz con `SHA256SUMS`. Tampoco: el interruptor frente a un navegador con un service worker VIEJO de este origen (no
+existía ninguno; solo la simulación local de la sección 5), Safari/iOS y un teléfono real, lectores de pantalla, el
+comportamiento del `.htaccess` tras actualizaciones del servidor, y si hace falta la carpeta opcional que deja el
+repositorio git.
 
-## Troubleshooting
+## Solución de problemas
 
-| Symptom | Cause | Fix |
+| Síntoma | Causa | Solución |
 |---|---|---|
-| After the first deploy the site answers 403 with a generic page, and `/index.html`, `/main.js` and `/BUILD_INFO` answer 404; `<DEMO_DOCROOT>` is empty | The panel's **server path (deployment path)** was left at the repository folder, so the files went there instead of the document root | Set the server path to `<DEMO_DOCROOT>` and pull again (section 2, step 4). Keep the repository path outside the docroot. |
-| The release workflow fails at the build step with a missing module for the environment alias | `environment.ts` is git-ignored and absent in a clean checkout | Already handled by the workflow step that seeds it from the committed placeholder. For any new build step that needs a git-ignored file, reproduce the run in a clean git worktree before merging. |
-| A release run is green but the site still shows the old version | Pull and/or deploy not done (two separate buttons in manual mode) | Click **Pull now**, then **Deploy now**, then compare `/BUILD_INFO` with `main`. |
-| A secret scanner flags a pull request that touches `tests/deploy/test_deploy_demo.sh` | A negative fixture contained a literal token-shaped string | Fixtures that look like secrets are assembled at run time (`printf` of two halves). Any new fixture of that kind must follow the same pattern. |
-| Credentials fields of the repository settings are filled in | The browser auto-filled the panel login | Empty both fields (a public repository needs none); if they were ever applied, change that password. |
+| Tras el primer despliegue el sitio responde 403 con una página genérica, y `/index.html`, `/main.js` y `/BUILD_INFO` dan 404; `<DEMO_DOCROOT>` está vacío | La **ruta del servidor (de despliegue)** del panel se quedó en la carpeta del repositorio, y los archivos fueron ahí en vez de a la raíz de documentos | Pon la ruta del servidor en `<DEMO_DOCROOT>` y vuelve a descargar (sección 2, paso 4). La ruta del repositorio queda fuera de la raíz. |
+| El workflow falla en la compilación porque falta el módulo del alias de entorno | `environment.ts` está en `.gitignore` y no existe en un checkout limpio | Ya lo resuelve el paso del workflow que lo crea a partir del marcador. Para cualquier paso nuevo que necesite un archivo ignorado, reproduce la ejecución en un worktree limpio antes del merge. |
+| La ejecución está en verde pero el sitio sigue mostrando la versión vieja | No se hizo el pull y/o el deploy (dos botones en modo manual) | Pulsa **Pull now**, luego **Deploy now**, y compara `/BUILD_INFO` con `main`. |
+| Un escáner de secretos marca un PR que toca `tests/deploy/test_deploy_demo.sh` | Un caso negativo tenía un texto literal con forma de token | Los casos que parecen secretos se arman al ejecutar (`printf` de dos mitades). Todo caso nuevo de ese tipo sigue el mismo patrón. |
+| Los campos de credenciales del repositorio están llenos | El navegador rellenó el login del panel | Vacía los dos campos (un repositorio público no los necesita); si alguna vez se aplicaron, cambia esa contraseña. |
 
 ## 6. Rollback
 
-`deploy/demo` is rewritten on every publish: it has **no history**. To go back to an earlier release:
-1. Find the `main` commit of the release you want (`BUILD_INFO` of the live site shows `source_commit`).
-2. Rebuild that commit locally: `git switch --detach <commit>`, `cd hosting3m-workspace && npm ci && npx ng build hotel-erp --configuration demo`, then `bash tools/demo-artifact/package-demo.sh dist/hotel-erp/browser <empty-folder> <commit> rollback`.
-3. Replace the contents of `<DEMO_DOCROOT>` with that folder by hand (the panel is only a puller), then run the checks of section 4.
-4. Or revert the change on `main` with a normal pull request; the workflow publishes the result.
+`deploy/demo` se reescribe en cada publicación: **no tiene historial**. Para volver a un release anterior:
+1. Busca el commit de `main` del release que quieres (el `BUILD_INFO` del sitio muestra `source_commit`).
+2. Compila ese commit en local: `git switch --detach <commit>`,
+   `cd hosting3m-workspace && npm ci && npx ng build hotel-erp --configuration demo` y luego
+   `bash tools/demo-artifact/package-demo.sh dist/hotel-erp/browser <carpeta-vacía> <commit> rollback`.
+3. Reemplaza a mano el contenido de `<DEMO_DOCROOT>` con esa carpeta (el panel solo descarga) y corre las
+   verificaciones de la sección 4.
+4. O revierte el cambio en `main` con un pull request normal; el workflow publica el resultado.
 
-The workflow run of each release also keeps the packaged artifact as a build artifact for 7 days (download it from the run page).
+Cada ejecución del workflow guarda además el artefacto empaquetado como artefacto de compilación durante 7 días
+(se descarga desde la página de la ejecución).
 
-## 7. Embedding the demo (X-Frame-Options)
+## 7. Incrustar la demo (X-Frame-Options)
 
-The demo sends `X-Frame-Options: DENY` and `frame-ancestors 'none'`: no page can embed it. To embed it from a page you control, change both in the rule file in use: `.htaccess` (`X-Frame-Options "SAMEORIGIN"` or remove it, and in the CSP replace `frame-ancestors 'none'` with `frame-ancestors <ALLOWED_ORIGIN>`) or the nginx snippet (same two edits, in every `location`). It is a reviewed commit, not a server-side edit.
+La demo envía `X-Frame-Options: DENY` y `frame-ancestors 'none'`: ninguna página puede incrustarla. Para incrustarla
+desde una página propia, cambia las dos cosas en el archivo de reglas que se use: `.htaccess` (`X-Frame-Options
+"SAMEORIGIN"` o quitarlo, y en la CSP cambiar `frame-ancestors 'none'` por `frame-ancestors <ALLOWED_ORIGIN>`) o el
+fragmento de nginx (los mismos dos cambios, en cada `location`). Es un commit revisado, no una edición en el servidor.
 
-## 8. Dependencies and follow-ups
+## 8. Dependencias y pendientes
 
-- **The demo depends on three third-party stylesheets loaded from public CDNs with floating versions** (`@tabler/core@latest`, `font-awesome 6.0.0`, `@tabler/icons-webfont@latest`, from `index.html`). The demo is a sales asset that can change appearance, or break, without any commit here. Pinning exact versions with integrity hashes (or serving them from the artifact) is **pending** and not done in this change. The CSP allows exactly these two CDN hosts and nothing else.
-- **Anti-indexing does not rest on `robots.txt`**: a CDN in front of the subdomain may serve its own; the header and the meta tag are the controls (verified present). Whether the artifact's `robots.txt` survives is not verified.
-- **Single-page-app fallback too wide:** any missing path answers 200 with the HTML page, including missing `.js`/`.map` files. Follow-up: return 404 for missing paths that have a file extension.
-- **CSP:** `'unsafe-inline'` remains in `script-src` and `style-src`; consider nonces later.
-- Dashboard unit tests in CI: not run by `ci.yml` nor by the new workflow, because five specs already fail. Fix them, then add the tests to CI.
-- `tests/deploy/test_deploy_demo.sh` is run by the "Shell checks" job of `ci.yml` (it needs no build: about 2 s), and shellcheck covers it plus `package-demo.sh` and `leak-check.sh` (verified locally, shellcheck 0.11.0, exit 0; the CI run itself is not verified until the PR runs). The demo workflow also runs the test before the build.
-- **Trigger filter (not verified until a push to `main`):** the workflow's `paths` list uses negation patterns so that documentation does not trigger it (see `docs/changes/2026-11-28_hotel-demo-ci-hardening.md`). If a documentation-only release ever re-runs the workflow, or a source change does not, fix the filter.
-- The demo build emits source maps that the packaging discards; setting `sourceMap` off for `demo` in `angular.json` would save build time (not changed here on purpose).
-- The existing bundle contains the string `no-email-<timestamp>@<corporate domain>` (a generated placeholder). The leak check allows that shape without naming the domain.
+- **La demo depende de tres hojas de estilo de terceros servidas desde CDN públicos con versiones flotantes**
+  (`@tabler/core@latest`, `font-awesome 6.0.0`, `@tabler/icons-webfont@latest`, desde `index.html`). La demo es un
+  material de venta que puede cambiar de aspecto, o romperse, sin ningún commit aquí. Fijar versiones exactas con hashes
+  de integridad (o servirlas desde el artefacto) está **pendiente**. La CSP permite exactamente esos dos hosts de CDN.
+- **La protección contra indexación no descansa en `robots.txt`**: un CDN delante puede servir el suyo; los controles
+  son el encabezado y la meta etiqueta (verificados). No está verificado si el `robots.txt` del artefacto sobrevive.
+- **Respaldo de app de una página demasiado amplio:** cualquier ruta inexistente responde 200 con la página HTML,
+  incluidos `.js`/`.map` que no existen. Pendiente: responder 404 a rutas inexistentes con extensión.
+- **CSP:** `'unsafe-inline'` sigue en `script-src` y `style-src`; considerar nonces más adelante.
+- **Pruebas del hotel-erp en CI:** ni `ci.yml` ni este workflow las corren. Esta nota decía que cinco specs fallaban;
+  el 2026-12-18 pasaron las 850 pruebas (72 archivos) con `npx ng test hotel-erp --watch=false`, así que ya se pueden
+  agregar a CI.
+- `tests/deploy/test_deploy_demo.sh` lo corre el job "Shell checks" de `ci.yml` (no necesita compilar: unos 2 s), y
+  shellcheck lo cubre junto con `package-demo.sh` y `leak-check.sh`. El workflow de la demo también corre la prueba
+  antes de compilar.
+- **Filtro de disparo (no verificado hasta un push a `main`):** la lista `paths` del workflow usa patrones de negación
+  para que la documentación no lo dispare (ver `docs/changes/2026-11-28_hotel-demo-ci-hardening.md`). Si un release
+  solo de documentación vuelve a correrlo, o un cambio de código no lo corre, corrige el filtro.
+- La compilación demo genera source maps que el empaquetado descarta; apagar `sourceMap` para `demo` en `angular.json`
+  ahorraría tiempo de compilación (no se cambió a propósito).
+- El bundle contiene el texto `no-email-<timestamp>@<dominio corporativo>` (un marcador generado). La revisión de fugas
+  permite esa forma sin nombrar el dominio.

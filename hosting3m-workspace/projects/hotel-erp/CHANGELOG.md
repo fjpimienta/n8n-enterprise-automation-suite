@@ -1,12 +1,34 @@
 # Changelog
 
-Todos los cambios notables en el proyecto **n8n Enterprise Automation Suite** serán documentados en este archivo.
-
-El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/), y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
+Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). Formato basado en
+[Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y versiones con [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Documentación
+
+* Documentación reescrita en español y alineada con el código: README, ARCHITECTURE y CLAUDE.md. Nuevos: guía de
+  operación diaria (`docs/GUIA-OPERACION.md`), índice (`docs/README.md`), contrato con el backend
+  (`docs/contrato-backend.md`) y despliegue a producción (`docs/deploy/produccion.md`). El README de propuestas de base de
+  datos pasa a español con su estado en producción.
+* Se quitaron de la documentación pública los saldos y montos reales y el nombre de un cliente.
+* Traducidos al español los documentos vigentes que seguían en inglés: indicadores, posición inicial de caja,
+  `production-next`, `environment` (ahora con todas sus claves) y publicación de la demo.
+* El contrato con el backend lista todos los códigos de error de H014 a H016 y del gateway, y qué pantallas los
+  muestran. Se documentan tres servicios que aún no revisan `error: true` (mantenimiento, rondín e inventario).
+
+## [0.12.0] - 2026-12-18
+
+Versión que agrupa lo publicado entre marzo y diciembre de 2026. Producción usa la interfaz next (`production-next`).
+
 ### Añadido
+
+* Calendario (`/dashboard/calendario`): línea de tiempo por habitación y mover reservas pendientes o confirmadas, respetando los meses cerrados.
+* Indicadores hoteleros (`/dashboard/indicadores`, solo ADMIN): ocupación, ADR y RevPAR con comparación contra el periodo anterior (`docs/HOTEL-KPIS.md`).
+* Caja y gastos con saldos acumulados por periodo y libro de banco y efectivo (propuestas H010 a H012): cobros como filas propias, depósitos y retiros.
+* Conciliación banco y efectivo (`/dashboard/conciliacion`, solo ADMIN, propuesta H015): saldos iniciales, depósitos y retiros, y corrección del método de pago de un cobro con motivo.
+* Cierre de periodos (`/dashboard/cierres`, solo ADMIN, propuesta H014): cerrar meses completos y reabrir con motivo; la base rechaza cambios en meses cerrados.
+* Motivo obligatorio al corregir el método de pago de un gasto (propuesta H016).
 
 * Errores de base de datos visibles en el ERP: si un cobro, movimiento de caja o gasto cae en un periodo cerrado, el formulario muestra «El periodo hasta dd/mm/aaaa está cerrado. Reabre el mes para modificar.» en lugar de aparentar que se guardó. El gateway v5 (`Normalize Data`) devuelve un código y un mensaje seguros y nunca el texto SQL. Requiere importar el nodo `Normalize Data` en n8n (ver `workflows/06-dynamic-crud-engine/v5/README.md`).
 * Pantalla «Bitácora» (`/dashboard/bitacora`, solo ADMIN, solo lectura): quién cambió qué y cuándo en cobros, caja, gastos y campos de pago de reservas, con valor anterior y nuevo; filtros por tabla, fecha (día de CDMX), reserva y usuario. Requiere la propuesta H013 en base de datos y n8n; mientras no esté, la pantalla avisa que no está habilitada. Si la respuesta mezcla empresas, no muestra nada.
@@ -21,11 +43,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ### Cambiado
 
+* La interfaz next ya está en producción con la configuración `production-next` (antes solo en la demo). Las entradas de abajo que dicen "solo disponible en demo" describen el momento en que se agregaron.
+* Proyecto Angular renombrado de `dashboard` a `hotel-erp` (carpeta, nombre de compilación y salida `dist/hotel-erp/`). Las rutas `/dashboard/...` y los `system_id` no cambiaron.
+
 * Nuevo icono de la app instalada (PWA) y metadatos de instalación, en `production` y `production-next`: llave de habitación con burbuja de chat y chispa, fondo verde `#0B3D2E` a sangre completa (sin esquinas negras), iconos `any`, `maskable` y `monochrome`, `apple-touch-icon` de 180 px y favicon de 16/32/48 px, todos con nombre versionado (`-v2`). El manifest pasa a "AdminHotel ERP" / "Hotel ERP", `id` `/dashboard` (igual que el `start_url` actual), `lang` `es-MX`, colores de tema y de splash `#0B3D2E` y atajos "Reservaciones" y "Mantenimiento". `sw.js` sube a `hotel-pwa-v3`. Generador reproducible en `tools/pwa-icons/` (con su propio `package.json`, fuera de la instalación del workspace). La demo no cambia. Las apps ya instaladas en Android pueden necesitar reinstalarse para mostrar el icono nuevo. Detalle: `docs/changes/2026-12-08_pwa-icon-refresh.md`.
 
 ### Notas
 
-* Sin cambios visibles para los usuarios actuales de producción.
+* Las pantallas de conciliación, cierres y bitácora muestran "aún no está habilitada en el servidor" mientras su propuesta de base de datos no esté aplicada.
 
 ## [0.11.0] - 2026-03-25
 

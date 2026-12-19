@@ -210,7 +210,7 @@ the panel UI** (no copy in the repo), so the descriptions below are summaries of
 |---|---|---|---|
 | `sanjose` | `hotel-website` | `main`, automatic | Runs on the VPS: removes the contents of the document root without a backup, then builds the Angular app there (`npm install`) and puts the build output in the document root. |
 | `agroerp` | `agro-erp` (inferred from the name; confirm) | `main`, automatic | Runs on the VPS: builds the Angular app there (`npm install`) and publishes the result to the site's document root (exact publish step: read it in the panel). |
-| `hotelerp.hosting3m.com` | `hotel-erp`, formerly `dashboard` | Not described in the repo (TODO(verify) in the panel) | Production site of the Hotel ERP since 2026-12 (reported by owner, 2026-12-11). It replaces `admin.sanjose`, which no longer serves the Hotel ERP; whether `admin.sanjose` is still connected to `main` is TODO(verify). |
+| `hotelerp.hosting3m.com` | `hotel-erp`, formerly `dashboard` | Not described in the repo (TODO(verify) in the panel) | Production site of the Hotel ERP since 2026-12 (reported by owner, 2026-12-11). Automatic mode (confirmed by the owner, 2026-12-19). It replaces `admin.sanjose`, removed on 2026-12-19. |
 
 Common traits: the panel pulls `main` automatically and the **build runs on the VPS**; the three actions are separate, so a merge to `main` triggers all of them at once (and `hosting3m-site`
 is not part of that, because its `main` is only built by CI and deployed by hand through this runbook). The environment files these builds need are not in the repo and are not described here.
@@ -219,7 +219,7 @@ Backlog (documented, **not changed here**):
 - The hotel action deletes the document-root contents before copying and takes no backup: a failure after the delete can leave the public site empty.
 - Builds run on the VPS with `npm install` (not `npm ci`): not reproducible, uses VPS CPU/RAM, and depends on the registry at deploy time.
 - Any merge to `main` triggers all three actions, even when the change touches only one of the projects.
-- `admin.pistahielo` still auto-deploys although `pista-hielo` is legacy and out of production (root `CLAUDE.md`): decide whether to disconnect it.
+- ~~`admin.pistahielo` still auto-deploys~~: the owner removed the `admin.pistahielo`, `admin.sanjose`, `hoteldemo` and `rglass` subdomains on 2026-12-19, after backing up their files outside the repository.
 - The actions are not versioned: record them in a runbook (with placeholders instead of environment values) or move them to server-side scripts like this one.
 
 ---

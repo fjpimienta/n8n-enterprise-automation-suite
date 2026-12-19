@@ -2,6 +2,8 @@
 
 ### 🚜 Sistema de Trazabilidad Biométrica, Meta-CRUD, Agricultura y Movilización REEMO
 
+> ¿Recibes el mantenimiento del proyecto? Empieza por la [guía de traspaso](docs/HANDOFF.md) y el [prompt de arranque](docs/STARTER_PROMPT.md).
+
 ## 📝 Descripción
 
 **agro-erp** es el sistema de planificación de recursos empresariales de grado industrial dentro de la Hosting3M Automation Suite. Está diseñado para modernizar la gestión agropecuaria mediante la trazabilidad biométrica inmutable, telemetría, gobernanza de datos en tiempo real y cumplimiento normativo SENASICA-SINIIGA para movilización de ganado.
@@ -200,6 +202,8 @@ adicionales. Los huecos se conservan explícitamente.
 | `107` | Modelos `call_sp` de ventas de palma: `agri_sale_void` y `agri_sale_balance` (`sp_agri_void_sale`, `sp_agri_sales_balance`) |
 | `112` | Ventas de palma: varios conceptos por comprobante (hasta 10) y unidad `TNE` además de `KGM`; columnas `concept_count` y `ticket_detail`; `sp_agri_register_sale` con la misma firma (solo base de datos; n8n y frontend en PR aparte) |
 
+> **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. Los encabezados "NOT applied" de sus runbooks son anteriores. Los workflows de n8n de esas migraciones no se revisaron con esa consulta.
+>
 > Las migraciones `094`–`107` son el estado de `[Unreleased]` del [CHANGELOG.md](./CHANGELOG.md). Las descripciones de `094`, `095` y `097` se comprobaron contra el contenido de sus archivos SQL.
 
 ---
