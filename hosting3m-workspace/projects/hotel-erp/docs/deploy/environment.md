@@ -1,15 +1,28 @@
-# Dashboard environment file (`environment.ts`)
+# Archivo de entorno del Hotel ERP (`environment.ts`)
 
-The build reads its endpoints and a few text values from `projects/hotel-erp/src/environments/environment.ts`. That file is **git-ignored** and is written by the deployment; the repository only holds placeholder files (`environment.example.ts` as the template, `environment.local.ts` for local development and `environment.demo.ts` for the demo build).
+La compilación lee sus endpoints y algunos textos de `projects/hotel-erp/src/environments/environment.ts`. Ese archivo
+está en **`.gitignore`** y lo escribe el despliegue; el repositorio solo guarda archivos con marcadores:
+`environment.example.ts` (plantilla), `environment.local.ts` (desarrollo local) y `environment.demo.ts` (compilación
+demo).
 
-## `paymentInstructions` (optional)
+## Claves
 
-| Key | Type | Used by |
+| Clave | Tipo | Uso |
 |---|---|---|
-| `paymentInstructions` | `string[]` | The "Forma de Pago" block of the reservation PDF: each line is printed, in order, under that title |
+| `production` | `boolean` | Modo de producción de Angular |
+| `apiUrl`, `apiUrl_ai`, `apiUrl_crud`, `apiUrl_token`, `apiUrl_upload` | `string` | Endpoints de n8n (base, chat, CRUD `v5`, token `v3`) y del servidor de archivos |
+| `system_id` | `string` | Identidad del sistema ante `core-auth`. Sigue siendo `dashboard` después del renombre: no cambiarlo |
+| `paymentInstructions` | `string[]`, opcional | Bloque "Forma de Pago" del PDF de la reserva |
+| `chatEnabled` | `boolean`, opcional | Solo `false` oculta el chat de IA; si falta o es `true`, se muestra |
 
-- **Template:** `paymentInstructions: ['<PAYMENT_INSTRUCTION_LINE_1>', '<PAYMENT_INSTRUCTION_LINE_2>']`. Replace the placeholders in the deployment's `environment.ts`; the real lines are never committed.
-- **Missing, empty, not a list of strings, or still holding placeholders:** the PDF prints the neutral line "Instrucciones de pago disponibles bajo solicitud." The layout and the tax logic of the PDF do not change.
-- **Demo build:** `environment.demo.ts` carries the neutral line.
-- **Deploy order:** add the key to the deployment's `environment.ts` **before** deploying a version that reads it; without it, the PDF prints the neutral line.
-- The key is read as an optional value, so an `environment.ts` without it still compiles.
+## `paymentInstructions`
+
+- **Plantilla:** `paymentInstructions: ['<PAYMENT_INSTRUCTION_LINE_1>', '<PAYMENT_INSTRUCTION_LINE_2>']`. Reemplaza los
+  marcadores en el `environment.ts` del despliegue; las líneas reales nunca se suben al repositorio.
+- Cada línea se imprime, en orden, bajo el título "Forma de Pago".
+- **Si falta, está vacía, no es una lista de textos o sigue con marcadores:** el PDF imprime la línea neutral
+  "Instrucciones de pago disponibles bajo solicitud." El diseño y el cálculo de impuestos del PDF no cambian.
+- **Compilación demo:** `environment.demo.ts` lleva la línea neutral.
+- **Orden de despliegue:** agrega la clave al `environment.ts` del despliegue **antes** de desplegar una versión que la
+  lea; sin ella, el PDF imprime la línea neutral.
+- La clave se lee como opcional, así que un `environment.ts` sin ella sigue compilando.

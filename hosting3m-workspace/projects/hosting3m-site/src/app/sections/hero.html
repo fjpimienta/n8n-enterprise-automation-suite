@@ -2,7 +2,10 @@
   <div class="container-page">
     <div class="flex flex-col gap-10 pt-8 md:pt-12 lg:flex-row lg:items-center lg:gap-14 lg:pt-14">
       <div class="min-w-0 lg:flex-[1_1_500px]">
-        <p class="eyebrow mb-4 inline-block rounded-full border border-night-edge px-3 py-1.5 text-mint md:mb-5 md:px-3.5">{{ copy.eyebrow }}</p>
+        <a class="mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-night-edge py-1 pl-1 pr-3 text-sm text-mist hover:border-mint md:mb-5 md:text-[15px]" [routerLink]="copy.announce.path" data-testid="hero-announce">
+          <span class="rounded-full bg-orange px-2.5 py-0.5 text-xs font-bold text-cta-ink">{{ copy.announce.badge }}</span>
+          <span class="min-w-0">{{ copy.announce.text }} <span aria-hidden="true">→</span></span>
+        </a>
         <h1 id="hero-title" class="h-display mb-4 text-[2.375rem] leading-[1.08] md:mb-6 md:text-6xl lg:text-[3.875rem] lg:leading-[1.04]">{{ copy.title }}</h1>
         <p class="mb-6 max-w-[34rem] text-[1.0625rem] leading-relaxed text-mist-2 md:mb-9 md:text-xl">{{ copy.promise }}</p>
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap md:gap-3.5">
@@ -15,12 +18,12 @@
         <!-- LCP image: priority adds fetchpriority="high", eager loading and a preload link in the prerendered head. -->
         <img ngSrc="hero" ngSrcset="440w, 880w" sizes="(min-width: 1024px) 440px, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)" width="880" height="920" priority [alt]="copy.imageAlt"
           class="block h-60 w-full rounded-[1.25rem] border border-night-line object-cover md:h-96 md:rounded-[1.75rem] lg:h-[460px]" />
-        <div class="mt-5 rounded-2xl border border-night-edge bg-night-2 p-3 md:p-4 lg:absolute lg:-left-7 lg:bottom-0 lg:right-11 lg:mt-0 lg:px-[18px]">
+        <div class="mt-5 rounded-2xl border border-night-edge bg-night-2 p-3 md:p-4 lg:absolute lg:inset-x-4 lg:bottom-0 xl:inset-x-5 lg:mt-0 lg:px-[18px]">
           <p class="mb-2 font-mono text-[11px] text-mist-3 md:text-xs">{{ copy.flowCaption }}</p>
           <ol class="flex items-center" aria-label="Pasos del flujo de ejemplo">
             @for (step of copy.flowSteps; track step; let i = $index) {
               @if (i > 0) { <li class="h-0.5 w-3 bg-orange md:w-5" aria-hidden="true"></li> }
-              <li class="flex-1 rounded-lg border bg-night px-1 py-2 text-center text-xs font-bold md:rounded-[0.625rem] md:px-2 md:py-2.5 md:text-sm"
+              <li class="flex-1 rounded-lg border bg-night px-1 py-2 text-center text-xs font-bold md:rounded-[0.625rem] md:px-2 md:py-2.5 md:text-sm lg:text-xs xl:text-sm"
                 [class.border-orange]="i === 1" [class.text-orange-2]="i === 1" [class.border-night-edge]="i !== 1">{{ step }}</li>
             }
           </ol>

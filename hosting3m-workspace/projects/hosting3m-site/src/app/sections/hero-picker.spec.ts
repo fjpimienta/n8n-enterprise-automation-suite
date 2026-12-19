@@ -23,7 +23,8 @@ describe('Hero', () => {
     const fixture = TestBed.createComponent(Hero);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('h1')?.textContent).toContain('Soluciones en la nube para tu negocio');
+    expect(el.querySelector('h1')?.textContent).toContain('Menos trabajo manual, más control de tu negocio');
+    expect(el.querySelector('[data-testid="hero-announce"]')?.getAttribute('href')).toBe('/jornada');
     const img = el.querySelector('img')!;
     expect(img.getAttribute('src')).toBe('/images/hero-880.webp');
     expect(img.getAttribute('srcset')).toContain('/images/hero-440.webp 440w');
@@ -46,15 +47,15 @@ describe('ServicePicker (01 Elige)', () => {
     return { fixture, el, buttons, title: () => el.querySelector('[data-testid="rec-title"]')?.textContent?.trim(), price: () => el.querySelector('[data-testid="rec-price"]')?.textContent?.trim() };
   };
 
-  it('has 4 options with exactly one aria-pressed, and the panel follows the selection', () => {
+  it('has 8 problem-first options with exactly one aria-pressed, and the panel follows the selection', () => {
     setup();
     const { fixture, buttons, title } = render();
-    expect(buttons()).toHaveLength(4);
+    expect(buttons()).toHaveLength(8);
     expect(buttons().filter((b) => b.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
     expect(buttons()[0].getAttribute('aria-pressed')).toBe('true');
     buttons()[1].click();
     fixture.detectChanges();
-    expect(buttons().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false']);
+    expect(buttons().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false', 'false', 'false', 'false', 'false']);
     expect(title()).toBe('Dominio');
   });
 
@@ -63,6 +64,28 @@ describe('ServicePicker (01 Elige)', () => {
     const { price, title } = render();
     expect(title()).toBe('VPS de prueba');
     expect(price()).toBe('Desde $1,000 MXN / año + IVA');
+  });
+
+  it('never shows a price for own systems and links to their page', () => {
+    setup([api()]);
+    const { fixture, el, buttons, price, title } = render();
+    buttons()[4].click();
+    fixture.detectChanges();
+    expect(title()).toBe('Jornada');
+    expect(price()).toBe('Precio según tu caso');
+    expect(el.querySelector('[data-testid="rec-page"]')?.getAttribute('href')).toBe('/jornada');
+    expect(el.querySelector('[data-testid="recommendation"]')?.textContent).not.toMatch(/\$\s?\d/);
+  });
+
+  it('has a "No sé, ayúdame" option with no price that invites the visitor to tell the problem', () => {
+    setup([api()]);
+    const { fixture, el, buttons, price, title } = render();
+    buttons()[7].click();
+    fixture.detectChanges();
+    expect(buttons()[7].textContent).toContain('No sé, ayúdame');
+    expect(title()).toBe('Cuéntame tu problema');
+    expect(price()).toBeUndefined();
+    expect(el.querySelector('[data-testid="rec-page"]')?.getAttribute('href')).toBe('/#diagnostico');
   });
 
   it('offers a WhatsApp quote when the catalog is empty (no price at all)', () => {
@@ -104,6 +127,9 @@ describe('ServicePicker prefill of the contact form', () => {
     await click(1);
     expect(select().value).toBe('Registro de Dominios');
     expect(message().value).toBe('Quiero cotizar: Dominio');
+    await click(4);
+    expect(select().value).toBe('Jornada (solicitud de información)');
+    expect(message().value).toBe('Quiero información de Jornada, el registro electrónico de jornada laboral.');
   });
 
   it('keeps a message the visitor edited', async () => {

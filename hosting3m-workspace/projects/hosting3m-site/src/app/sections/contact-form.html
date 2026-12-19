@@ -1,21 +1,9 @@
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-5" aria-describedby="form-status">
-  <div class="grid gap-5 sm:grid-cols-3">
-    <div>
-      <label for="cf-names" class="block font-medium">Nombre(s) <span aria-hidden="true">*</span></label>
-      <input id="cf-names" formControlName="names" type="text" autocomplete="given-name" [maxlength]="limits.names"
-        [attr.aria-invalid]="showError('names')" [attr.aria-describedby]="showError('names') ? 'err-names' : null" aria-required="true" class="field" />
-      @if (showError('names')) { <p class="field-error" id="err-names" role="alert">Escribe tu nombre.</p> }
-    </div>
-    <div>
-      <label for="cf-lastname" class="block font-medium">Apellido paterno <span aria-hidden="true">*</span></label>
-      <input id="cf-lastname" formControlName="lastname" type="text" autocomplete="family-name" [maxlength]="limits.lastname"
-        [attr.aria-invalid]="showError('lastname')" [attr.aria-describedby]="showError('lastname') ? 'err-lastname' : null" aria-required="true" class="field" />
-      @if (showError('lastname')) { <p class="field-error" id="err-lastname" role="alert">Escribe tu apellido paterno.</p> }
-    </div>
-    <div>
-      <label for="cf-middlename" class="block font-medium">Apellido materno</label>
-      <input id="cf-middlename" formControlName="middlename" type="text" [maxlength]="limits.middlename" class="field" />
-    </div>
+  <div>
+    <label for="cf-fullname" class="block font-medium">Nombre y apellido <span aria-hidden="true">*</span></label>
+    <input id="cf-fullname" formControlName="fullname" type="text" autocomplete="name" [maxlength]="fullnameMax"
+      [attr.aria-invalid]="showError('fullname')" [attr.aria-describedby]="showError('fullname') ? 'err-fullname' : null" aria-required="true" class="field" />
+    @if (showError('fullname')) { <p class="field-error" id="err-fullname" role="alert">Escribe tu nombre y al menos un apellido.</p> }
   </div>
 
   <div class="grid gap-5 sm:grid-cols-2">
@@ -26,7 +14,7 @@
       @if (showError('email')) { <p class="field-error" id="err-email" role="alert">Escribe un correo válido.</p> }
     </div>
     <div>
-      <label for="cf-phone" class="block font-medium">Teléfono</label>
+      <label for="cf-phone" class="block font-medium">WhatsApp o teléfono</label>
       <input id="cf-phone" formControlName="phone" type="tel" autocomplete="tel" [maxlength]="limits.phone"
         [attr.aria-invalid]="showError('phone')" [attr.aria-describedby]="showError('phone') ? 'err-phone' : null" class="field" />
       @if (showError('phone')) { <p class="field-error" id="err-phone" role="alert">Usa solo números, espacios, + y guiones (7 a 30 caracteres).</p> }
@@ -58,7 +46,7 @@
   <div>
     <label class="flex items-start gap-3">
       <input type="checkbox" formControlName="privacy" class="mt-1 size-5" aria-required="true" [attr.aria-invalid]="showError('privacy')" [attr.aria-describedby]="showError('privacy') ? 'err-privacy' : null" />
-      <span>He leído y acepto la <a href="/aviso-de-privacidad" class="underline" target="_blank" rel="noopener">aviso de privacidad</a>.</span>
+      <span>He leído y acepto el <a href="/aviso-de-privacidad" class="underline" target="_blank" rel="noopener">aviso de privacidad</a>.</span>
     </label>
     @if (showError('privacy')) { <p class="field-error" id="err-privacy" role="alert">Debes aceptar el aviso de privacidad.</p> }
   </div>

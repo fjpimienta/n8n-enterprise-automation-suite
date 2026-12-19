@@ -56,4 +56,29 @@
           </div>
         </figure>
   }
+  @case ('jornada') {
+    <figure role="img" [attr.aria-label]="labels.jornada" class="m-0">
+          <div class="rounded-[1.75rem] border border-night-line bg-mock-hotel p-5 text-mock-text">
+            <div class="mb-4 flex items-baseline justify-between">
+              <p class="text-lg font-bold">{{ jornada.title }}</p>
+              <span class="text-[13px] text-mist-3">{{ jornada.company }}</span>
+            </div>
+            <div class="mb-3 flex items-center justify-between rounded-2xl bg-mock-hotel-card px-4 py-3.5 text-sm">
+              <span>{{ jornada.site }}</span>
+              <span class="font-bold text-mock-green">{{ jornada.location }}</span>
+            </div>
+            <div class="mb-3 rounded-2xl bg-mock-hotel-card px-4 py-5 text-center">
+              <p class="text-xs text-mist-3">{{ jornada.clockLabel }}</p>
+              <p class="font-mono text-4xl font-bold text-mock-blue">{{ jornada.clock }}</p>
+            </div>
+            <span class="mb-4 block rounded-xl border border-mock-green p-3 text-center text-sm font-bold text-mock-green">{{ jornada.action }}</span>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              @for (mark of jornada.today; track mark.label) {
+                <div class="rounded-xl bg-mock-money-net p-2.5"><span class="text-mock-blue">{{ mark.label }}</span><br /><strong class="text-base text-mock-text">{{ mark.value }}</strong></div>
+              }
+              <div class="rounded-xl bg-mock-money-in p-2.5"><span class="text-mock-green">{{ jornada.week.label }}</span><br /><strong class="whitespace-nowrap text-sm text-mock-text">{{ jornada.week.value }}</strong></div>
+            </div>
+          </div>
+        </figure>
+  }
 }

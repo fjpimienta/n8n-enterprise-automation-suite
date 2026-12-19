@@ -5,7 +5,8 @@
 **Arquitecto:** Francisco Jesus Pérez Pimienta (Senior Systems Architect | PMP)
 **Naturaleza:** Suite de módulos self-hosted — workflows n8n (auth gateway, CRM, RAG news,
 WhatsApp, MCP servers) + workspace Angular 21 con cinco aplicaciones registradas (cuatro
-activas, incluido el sitio público `hosting3m-site`, y `pista-hielo`, legacy/fuera de producción) y tres librerías compartidas.
+activas, incluido el sitio público `hosting3m-site`, y `pista-hielo`, legacy/fuera de producción) y cuatro librerías compartidas, más los microservicios
+`jwt-service`, `cfdi-service` y `fea-signer-service`.
 
 **Este archivo es la raíz.** Cada proyecto del monorepo tiene su propio `CLAUDE.md` con
 detalle específico de su dominio — Claude Code los carga automáticamente por herencia
@@ -67,7 +68,7 @@ técnica y entrega de valor incremental. Estilo: profesional, pragmático, direc
 
 ## 🗺️ Mapa de Módulos
 
-No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada en
+No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada en
 `README.md`. Para detalle técnico de cada uno, entra a su directorio; Claude Code carga el
 `CLAUDE.md` de ese proyecto automáticamente:
 
@@ -84,6 +85,10 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
 - `projects/ui-chat/` — widget de chat stateless (`CHAT_CONFIG_TOKEN`)
 - `projects/ui-pdf-export/` — motor fiscal PDF client-side (IVA 16%, ISH 2%)
 - `projects/core-auth/` — IAM multi-tenant (`AUTH_ENV_CONFIG`, `CompanyContext`)
+- `projects/ui-rfid-scanner/` — lector de chips FDX-B por Web Serial; sin lógica de tenant (la app host
+  y el backend filtran por `id_company`)
+- `microservices/` — `jwt-service` (firma y verifica JWT), `cfdi-service` (CFDI 4.0, solo red interna,
+  header `x-internal-token`) y `fea-signer-service` (firma PAdES; sin consumidor en el repo, TODO(verify))
 - `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers
 
 ## ⚠️ Gotchas Transversales (aplican a más de un módulo)
@@ -116,8 +121,8 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
   (`infrastructure/Dockerfile.n8n` y `infrastructure/.env` de esa carpeta construyen y configuran el
   n8n en ejecución; verificado 2026-10-17: `FROM n8nio/n8n:2.29.0`, igual que la capa de la imagen
   en ejecución y que este repo). ⚠️ Deuda: en el VPS hay otras copias del repo con su propio
-  `Dockerfile.n8n` (`hotel`, `sanjose`, `admin.pistahielo`, `cattle`, `admin.sanjose`, `agroerp`,
-  `n8n-enterprise-new`), algunas con `latest` y otras con 2.23.3; **no construyen nada en ejecución**
+  `Dockerfile.n8n` (`hotel`, `sanjose`, `cattle`, `agroerp`, `n8n-enterprise-new`; `admin.pistahielo` y
+  `admin.sanjose` se eliminaron el 2026-12-19), algunas con `latest` y otras con 2.23.3; **no construyen nada en ejecución**
   y no deben usarse para reconstruir. Recomendación pendiente: pasar el `FROM` a
   `docker.n8n.io/n8nio/n8n` en la próxima reconstrucción, para evitar el límite de descargas de
   Docker Hub (`429`, ver `projects/agro-erp/CLAUDE.md`, regla 8).
@@ -162,22 +167,36 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
      merge a `main` los despliega a todos. Resumen por sitio y deuda en la sección 7 de
      [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md). Esta sección decía antes que se despliegan
      manualmente con **Deploy now**; ya no es así.
-     ⚠️ **`hotel-erp` en producción (reportado por el dueño, 2026-12-11):** se publica en `hotelerp.hosting3m.com`; ya no
-     se sube a `admin.sanjose`. El repo no describe la acción de ese sitio (TODO(verify) en el panel: rama, modo, comando de
-     build y carpeta publicada). **Renombre `dashboard` → `hotel-erp` (2026-12):** antes de que llegue a `main`, el dueño
-     cambia en esa acción `dashboard` → `hotel-erp` (el comando documentado es `npm run build -- dashboard --configuration
-     production` o `production-next`, salida `dist/dashboard/browser`) y comprueba dónde escribe el `environment.ts` ignorado
-     por git (debe quedar en `projects/hotel-erp/src/environments/`). Si `admin.sanjose` sigue conectado a `main` en modo
-     automático, su siguiente despliegue fallará: decidir si se desconecta.
+     ⚠️ **`hotel-erp` en producción:** se publica en `hotelerp.hosting3m.com` desde `main`, en modo automático (confirmado
+     por el dueño 2026-12-19), con `production-next`. TODO(verify) en el panel: comando exacto y carpeta publicada. El
+     subdominio anterior (`admin.sanjose`) se eliminó el 2026-12-19. Detalle: `projects/hotel-erp/docs/deploy/produccion.md`.
+     ⚠️ **`agro-erp` (agroerp.hosting3m.com) no se desplegó solo el 2026-12-18:** tras el merge del release #1388 a `main`,
+     el sitio siguió sirviendo la versión anterior (también con la caché de Cloudflare purgada). Se publicó a mano por SSH,
+     sin entrar al panel. No supongas que el modo automático ya corrió: comprueba el HTML publicado (por ejemplo, que
+     cambie el nombre `styles-*.css` o `main-*.js` con `curl -s "https://agroerp.hosting3m.com/?v=$(date +%s)"`) y, si
+     no cambió:
+     ```
+     ssh <alias-del-vps> 'plesk ext git --list -domain agroerp.hosting3m.com'
+     ssh <alias-del-vps> 'cd /tmp && plesk ext git --fetch -domain agroerp.hosting3m.com -name <repositorio-de-list> && plesk ext git --deploy -domain agroerp.hosting3m.com -name <repositorio-de-list>'
+     ```
+     `--deploy` corre la acción del panel (`npm install` y build) y puede tardar minutos sin imprimir nada. Causa del
+     fallo del modo automático: TODO(verify) en el panel.
   2. **`hosting3m-site`:** GitHub Actions construye y publica **solo el artefacto** en `deploy/prod`
      (desde `main`); el panel lo descarga en modo manual, sin acciones post-despliegue, y el dueño ejecuta a mano un script del servidor,
      propiedad de root, que verifica SHA-256, respalda y copia sin `--delete`. Solo producción (el entorno beta se eliminó el 2026-11-27): el dueño descarga la rama en el panel, ejecuta el script en simulacro y luego con `--apply`. Procedimiento completo, rollback y
      qué no hacer: [`hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md)
      (no se copia aquí).
 
-  **Releases del sitio mientras haya trabajo de agro-erp sin liberar en `develop`:** un release solo del sitio usa una rama cortada desde
-  `main` más cherry-picks (PR como #1168), no un merge de `develop`. El check "Agent workflow consistency" queda en rojo, como se espera,
-  hasta que se libere agro-erp; documéntalo en el PR.
+  **Releases `develop` → `main` con las reglas de rama activas (desde 2026-12-18):** `develop` y `main` exigen PR y cinco checks; `main`
+  además exige la rama al día. Si `develop` quedó atrás de `main`, primero un PR de sincronización `main` → `develop` y después el release.
+  Comandos y detalles: sección 3.0 de [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md) y
+  [`docs/ci/BRANCH_PROTECTION.md`](docs/ci/BRANCH_PROTECTION.md).
+
+  **Qué se libera (aprobado por el dueño, 2026-12-18):** por defecto se libera todo `develop`. Antes de cada release se revisa
+  `git diff --stat origin/main origin/develop -- . ':!hosting3m-workspace/projects/hosting3m-site'`: un merge a `main` despliega también
+  `hotel-website`, `agro-erp` y `hotel-erp`. Si muestra trabajo de otra app que no está listo para producción (o que depende de base de datos o
+  de n8n sin su runbook), el release del sitio usa una rama cortada desde `main` más cherry-picks (PR como #1168). Esto reemplaza la regla
+  anterior de usar siempre cherry-picks mientras hubiera trabajo de agro-erp sin liberar.
 
   El backend (compose, n8n y base de datos) se despliega manualmente en el VPS con su runbook.
   `deploy.sh <service> [<service>...]` actualiza con `git pull --ff-only origin main`, crea una
@@ -186,7 +205,8 @@ No repitas aquí la lista de los 16 módulos — vive y se mantiene actualizada 
   Un PR que dependa de base de datos o de n8n **no llega a `main` hasta tener listo su runbook**: orden de
   despliegue, huellas antes/después, pruebas en producción con empresas de pruebas y rollback. Si el frontend no
   depende del cambio, el runbook lo dice explícitamente (p. ej. v1.18.1).
-- **Backend service builds:** `upload-file` and `jwt-service` use `node:22-alpine` and install
+- **Backend service builds:** `upload-file` uses `node:22-alpine`, `jwt-service` uses `node:24-alpine`
+  and `cfdi-service` uses `node:20-alpine`; all three install
   production dependencies with `npm ci --omit=dev`; keep each committed `package-lock.json`
   in sync with its `package.json` by updating both together. The `upload-file` `.dockerignore`
   excludes `uploads`, a mounted volume that must never be baked into an image; the

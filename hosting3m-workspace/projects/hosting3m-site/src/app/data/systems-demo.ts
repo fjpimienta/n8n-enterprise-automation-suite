@@ -1,19 +1,28 @@
 /**
- * "Míralo en acción": copy and mock-screen text for the three tabs. The mocks are static, built with HTML/CSS, and use only
+ * "Míralo en acción": copy and mock-screen text for the four tabs (Jornada's own copy lives in `jornada.ts`). The mocks are static, built with HTML/CSS, and use only
  * "Hotel Demo" and "Rancho Demo" with fictitious data (labeled "Ejemplo ilustrativo"). They never call any ERP API.
  * Allowed statements: hotel ERP in operation since January 2026, Agro ERP since November 2026, both keep improving,
  * hotel chat assistant "en evolución". Security wording: signed tokens and data separated per company.
  */
+import { JORNADA_CTA, JORNADA_SINCE } from './jornada';
 import { SERVICE_LABELS } from './service-labels';
 
-export type DemoTab = 'hotel' | 'agro' | 'whatsapp';
+export type DemoTab = 'hotel' | 'agro' | 'whatsapp' | 'jornada';
 
 export const SYSTEMS_SECTION = {
   eyebrow: 'SISTEMAS PROPIOS',
   title: 'Míralo en acción', // MARKETING-REVIEW
   intro:
-    'Dos sistemas desarrollados por Hosting3M y ya en operación: un ERP para hoteles, desde enero de 2026, y un ERP agropecuario con asistente de IA, desde noviembre de 2026. Siguen mejorando.', // MARKETING-REVIEW
+    'Sistemas desarrollados por Hosting3M: un ERP para hoteles, en operación desde enero de 2026; un ERP agropecuario con asistente de IA, desde noviembre de 2026, y Jornada, el registro electrónico de jornada laboral, en piloto. Siguen mejorando.', // MARKETING-REVIEW
   illustrative: 'Ejemplo ilustrativo · datos ficticios',
+  /**
+   * Always-rendered links to each system's page, in tab order (the tabs' own buttons only exist after a click, so crawlers never see them).
+   */
+  systemLinks: [
+    { id: 'hotel', label: 'Conoce el ERP hotelero: habitaciones, reservas y caja', path: '/erp-hotelero', fragment: undefined },
+    { id: 'agro', label: 'Conoce el Agro ERP: ganadería y palma de aceite', path: '/agro-erp', fragment: undefined },
+    { id: 'jornada', label: 'Conoce Jornada: el registro electrónico de jornada laboral', path: '/jornada', fragment: undefined },
+  ] as readonly { readonly id: 'hotel' | 'agro' | 'jornada'; readonly label: string; readonly path: string; readonly fragment: string | undefined }[], // MARKETING-REVIEW (link labels)
   tablistLabel: 'Sistemas de Hosting3M',
 } as const;
 
@@ -39,7 +48,7 @@ export const DEMO_TABS: readonly DemoText[] = [
       'Check-in, reservas y revisión de salida con lista de control',
       'Mantenimiento, rondines de calidad e inventario por habitación',
       'Caja y finanzas por día, semana, mes o año, con reporte en PDF',
-      'Asistente de chat para crear reservas, check-in y check-out (en evolución)',
+      'Asistente de chat que consulta disponibilidad, reservas e incidencias (en evolución)',
     ], // MARKETING-REVIEW (feature list)
     mockLabel: 'Pantalla de ejemplo del ERP hotelero, Hotel Demo',
   },
@@ -70,6 +79,22 @@ export const DEMO_TABS: readonly DemoText[] = [
       'Autenticación con tokens firmados y datos separados por empresa',
     ], // MARKETING-REVIEW (feature list and security wording)
     mockLabel: 'Conversación de ejemplo por WhatsApp con el asistente del Agro ERP, Rancho Demo',
+  },
+  {
+    id: 'jornada',
+    tab: 'Jornada',
+    title: 'Jornada: registro de jornada laboral',
+    since: JORNADA_SINCE,
+    lead: 'Tu personal marca entrada y salida desde el celular o una tablet. Te ayuda a llevar el registro electrónico de jornada que pide la Ley Federal del Trabajo, obligatorio para las empresas grandes desde mayo de 2027.', // MARKETING-REVIEW
+    bullets: [
+      'La hora la pone el servidor y la ubicación se valida contra la sede',
+      'Registros que no se alteran: las correcciones quedan como registros nuevos aprobados por otra persona',
+      'Panel con gráficas, personal por sede y reportes en PDF y CSV',
+      'Control del límite semanal: 48 h hasta 2026 y 46 h desde 2027',
+      'Turnos y horarios, altas de personal desde el panel e inicio de sesión con la huella o el rostro del celular',
+      'Incluye implementación, capacitación, respaldo diario y soporte por WhatsApp. Se cobra por persona activa al mes',
+    ], // MARKETING-REVIEW (feature list)
+    mockLabel: 'Pantalla de ejemplo de Jornada para marcar entrada, Empresa Demo',
   },
 ];
 
@@ -127,4 +152,5 @@ export const WHATSAPP_CHAT = {
 export const DEMO_CTAS = {
   hotel: { label: 'Pedir demo del ERP hotelero', service: SERVICE_LABELS.demoHotel, message: 'Quiero una demo del ERP hotelero.' },
   agro: { label: 'Pedir demo del Agro ERP', service: SERVICE_LABELS.demoAgro, message: 'Quiero una demo del Agro ERP.' },
+  jornada: JORNADA_CTA.contact,
 } as const;

@@ -29,6 +29,9 @@ describe('Home page (redesign D)', () => {
     expect(el.querySelectorAll('h1')).toHaveLength(1);
     expect(el.querySelector('#noticias')).not.toBeNull();
     expect(el.querySelector('#preguntas')).not.toBeNull();
+    const elige = el.querySelector('#elige')!;
+    const diagnostico = el.querySelector('#diagnostico')!;
+    expect(elige.compareDocumentPosition(diagnostico) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(el.textContent).not.toMatch(/TODO_(?!COPY)/);
     expect(el.querySelector('[style]')).toBeNull(); // no inline styles (CSP style-src 'self')
   });

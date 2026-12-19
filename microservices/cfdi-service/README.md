@@ -41,24 +41,15 @@ decimal string arithmetic, half up to the cent. `/sat-status` and `/store` are n
 | `STORAGE_ROOT` | yes | absolute path, outside any web root; must be writable by uid 1000 (`node`) |
 | `PORT` | no | default `4100` |
 
-## Docker Compose snippet (for the later deployment piece; not applied)
-```yaml
-  cfdi-service:
-    build: ../microservices/cfdi-service
-    restart: unless-stopped
-    environment:
-      CFDI_SERVICE_TOKEN: ${CFDI_SERVICE_TOKEN}
-      STORAGE_ROOT: /data/cfdi
-    volumes:
-      - cfdi_storage:/data/cfdi      # chown 1000:1000 once, e.g. on first run
-    networks:
-      - n8n_network                  # same internal network as n8n; no `ports:` on purpose
-    read_only: true
-    tmpfs: [/tmp]
-    security_opt: ["no-new-privileges:true"]
-# volumes:
-#   cfdi_storage:
-```
+## Deployment
+The service is declared in `infrastructure/docker-compose.yml` as `cfdi-service` (container `n8n-cfdi-service`): built from
+this folder, `CFDI_SERVICE_TOKEN` from the `.env`, `STORAGE_ROOT=/data/cfdi` on the bind mount `./data/cfdi` (it must be
+writable by uid 1000), network `n8n_enterprise_net`, no `ports:` on purpose, `read_only: true` with a `tmpfs` on `/tmp`,
+`no-new-privileges`, and a limit of 0.5 CPU and 256 MB. Whether it is running in production cannot be confirmed from the
+repository (pending). The caller in this repository is the agro workflow
+`workflows/09-MCP-Agent-Cattle/v6/v6_palm_sale_from_xml.json`; the `sale` profile has its own runbook
+(`SALE_PROFILE_RUNBOOK.md`).
+
 n8n then calls `http://cfdi-service:4100/...` with the `x-internal-token` header (store the token as an n8n credential,
 not inline in workflows). The service needs outbound HTTPS to `consultaqr.facturaelectronica.sat.gob.mx` for `/sat-status`.
 
@@ -67,5 +58,6 @@ Do **not** add a `location` or upstream for this service: it must stay unreachab
 reverse-proxy rule is ever added, restrict it to the internal network and keep the token check.
 
 ## Tests
-`npm install && npm test` (node:test, Node >= 20). Fixtures are the sanitized CFDIs in `test/fixtures/`. The SAT call is
+`npm install && npm test` (node:test, Node >= 20; `.nvmrc` pins 20). CI runs them in the `cfdi-service-tests` job of
+`.github/workflows/ci.yml`. Fixtures are the sanitized CFDIs in `test/fixtures/`. The SAT call is
 always mocked in tests.

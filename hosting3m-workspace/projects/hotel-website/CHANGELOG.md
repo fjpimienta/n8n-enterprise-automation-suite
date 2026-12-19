@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+* The booking form shows success only on an explicit success response from the booking engine; anything else shows the
+  error message (#1061).
+* Only approved reviews are shown (#940).
+
+### Changed
+
+* Guest reviews are behind a switch, `reviewsEnabled` in `app.ts`, currently `false`: the site neither loads nor sends
+  reviews and hides the section and the modal (#941).
+
 ### Security
 
 * The booking success screen no longer shows bank account details. It tells the guest that the payment

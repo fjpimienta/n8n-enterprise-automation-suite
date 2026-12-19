@@ -187,4 +187,39 @@ describe('revoking consent removes the GA cookies', () => {
     expect(document.cookie).toContain('_ga=GA1.1.1');
     expect(consent.choice()).toBe('granted');
   });
+
+  describe('conversion events', () => {
+    const events = (name: string) =>
+      (win().dataLayer ?? []).map((e) => Array.from(e as ArrayLike<unknown>)).filter((a) => a[0] === 'event' && a[1] === name);
+    const clickWhatsapp = (testid: string) => {
+      const a = document.createElement('a');
+      a.href = 'https://wa.me/5219993902625?text=hola';
+      a.setAttribute('data-testid', testid);
+      a.addEventListener('click', (e) => e.preventDefault());
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+
+    it('sends nothing before the visitor accepts analytics', () => {
+      const consent = setup();
+      consent.init();
+      consent.track('generate_lead', { form: 'contacto' });
+      clickWhatsapp('jornada-price');
+      expect(events('generate_lead')).toHaveLength(0);
+      expect(events('whatsapp_click')).toHaveLength(0);
+    });
+
+    it('after accepting, counts WhatsApp clicks once per click with the button id, and custom events', () => {
+      const consent = setup();
+      consent.init();
+      consent.init(); // a second init must not double-count
+      consent.accept();
+      clickWhatsapp('jornada-price');
+      expect(events('whatsapp_click')).toHaveLength(1);
+      expect(events('whatsapp_click')[0][2]).toEqual(expect.objectContaining({ link_id: 'jornada-price' }));
+      consent.track('generate_lead', { form: 'contacto', service: 'Jornada (solicitud de información)' });
+      expect(events('generate_lead')[0][2]).toEqual(expect.objectContaining({ form: 'contacto', service: 'Jornada (solicitud de información)' }));
+    });
+  });
 });

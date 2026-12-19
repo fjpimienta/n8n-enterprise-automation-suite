@@ -5,6 +5,40 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+> **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
+
+### Tabler styles and icons served from the build (no CDN)
+
+* `index.html` no longer loads Tabler `1.0.0-beta20` and Tabler Icons `3.31.0` from jsDelivr, nor the Inter font from rsms.me. The same Tabler file is vendored in `src/vendor/tabler/` (unchanged, SHA-256 in its README) and the icons come from `@tabler/icons-webfont@3.31.0` (exact version, dev dependency); both are bundled through `angular.json` `styles`, before `styles.scss` as before.
+* Inter was not in use: Tabler beta20 sets the body font to the system stack, which overrode the `:root` Inter rule. Both the link and the rule were removed; the screens keep the same font.
+* Service worker: the `cdn-styles` group is gone (the CSS is now part of the prefetched app shell) and `/media/**` (icon fonts) is cached lazily, so the app is styled offline from the first visit. Before, an offline start without a cached CDN response showed unstyled screens.
+* The production `initial` budget goes from 500 kB / 1 MB to 1.3 MB / 1.5 MB because the CSS now counts in it: 1.20 MB raw, 194 kB transferred (gzip), about the same bytes the browser already downloaded from the CDN. Follow-up: move to `@tabler/core@1.8.2` (already a workspace dependency) after a visual review, and subset the icon font to the icons in use.
+* Frontend only: no database, n8n or gateway change.
+
+### ESLint for agro-erp in CI
+
+* New `hosting3m-workspace/eslint.config.mjs` (flat config, `typescript-eslint` recommended) scoped to `projects/agro-erp/src`, script `npm run lint:agro`, and a CI step in the "Workspace build" job after the agro-erp tests.
+* Blocking rules: `no-alert`, `no-debugger`, `no-console` (only `warn` and `error` allowed; plain logs go through `LoggerService`) and the recommended TypeScript rules. `no-explicit-any` is a warning (172 today) until those types are added.
+* Removed four unused imports the linter found. Dev dependencies only (`eslint`, `typescript-eslint`); no runtime change.
+
+### Complete herd, expense and sale-income reads (gateway page cap)
+
+* The v6 gateway answers at most 1500 rows per `getall` when the request sends no `limit` (2000 at most) and does not say when it cuts the list (`sanitizePaginationParams` in `Build Query`). `getAllLivestock` (`vw_cattle_kpi`), `getExpenses` (`cattle_expenses`) and `getSaleIncome` (`cattle_sale_income`) now read page by page (`shared/utils/gateway-paging.util.ts`), ordered by `id` so OFFSET paging cannot skip or repeat rows, and re-sort the result as before (newest `created_at` / `sale_date` first). Below 1500 rows it is still one request. A gateway error on any page fails the whole read (no partial totals), and past 20 pages the read fails closed.
+* `main-dashboard` and `livestock-expense-history` look animals up by id through a `Map` instead of scanning the herd for every expense.
+* Frontend only: no database, n8n or gateway change.
+
+### REPRODUCCION assignable from the animal detail
+
+* `cattle-detail-modal`: the legacy create form and the edit form offer `REPRODUCCION` as a business model (the panel create flow already did). Before, an animal in REPRODUCCION opened the edit form with an empty selector, and the Reproducción dashboard only showed animals loaded by other means.
+* Frontend only: the value already exists in the database; no database, n8n or gateway change.
+
+### In-app dialogs and toasts instead of native alert/confirm
+
+* `cattle-detail-modal`, breed and lifestage catalogs, companies (`tenant-list`), sale reference prices and staff (`user-list`) no longer use the browser's `alert()` / `confirm()`. Messages use the existing `ToastService`; confirmations (delete a breed or a lifestage transition, deactivate or reactivate a member) use `app-confirm-action-modal`.
+* The legacy create/edit form of `cattle-detail-modal` marks the invalid fields as touched and shows "Completa los campos obligatorios." (the old text carried a debug suffix such as `/ALTA`).
+* Breed and lifestage catalogs now honour the MetaCRUD Silent Error Shield: an HTTP 200 with `error: true` on save or delete is reported as an error. Before, it showed "registrada correctamente".
+* Frontend only: no database, n8n or gateway change, so no deployment runbook is needed.
+
 ### RFID ear-tag reader (V8-BT2, USB, Web Serial)
 
 * New shared library `ui-rfid-scanner` (Web Serial service, `libRfidInput` directive, `rfidIso15Validator`, frame parser). Domain-agnostic: no tenant or backend logic.

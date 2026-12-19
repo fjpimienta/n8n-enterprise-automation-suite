@@ -69,9 +69,16 @@ describe('Footer', () => {
     expect(text).toContain(BUSINESS.hoursText);
     const hrefs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('footer a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(expect.arrayContaining(['/aviso-de-privacidad', '/politica-de-cookies', '/terminos-y-condiciones']));
+    // A crawlable link to the product page on every page (the home tab's button only exists after a click).
+    expect(hrefs).toEqual(expect.arrayContaining(['/jornada', '/erp-hotelero', '/agro-erp', '/registro-electronico-de-jornada-laboral-2027', '/portfolio']));
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('footer a')).map((a) => a.textContent?.trim());
     expect(labels).toContain('Condiciones de servicio');
     expect(labels).not.toContain('Términos y condiciones');
+    const social = (id: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(`[data-testid="social-${id}"]`)!;
+    expect(social('linkedin').getAttribute('href')).toBe('https://www.linkedin.com/company/90332415/');
+    expect(social('facebook').getAttribute('href')).toBe('https://www.facebook.com/profile.php?id=100064033183018');
+    expect(social('linkedin').getAttribute('rel')).toBe('noopener noreferrer');
+    expect(hrefs.some((h) => h?.includes('/admin'))).toBe(false);
     const logo = (fixture.nativeElement as HTMLElement).querySelector('img')!;
     expect(logo.getAttribute('alt')).toBe('Logotipo de Hosting3M');
     expect(logo.getAttribute('width')).toBe('56');

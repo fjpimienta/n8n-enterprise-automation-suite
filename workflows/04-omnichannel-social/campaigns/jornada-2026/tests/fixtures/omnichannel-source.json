@@ -1,0 +1,44 @@
+{
+  "name": "fixture OmniChannel",
+  "settings": {
+    "errorWorkflow": "FIXTUREERRORWF"
+  },
+  "nodes": [
+    {
+      "name": "GetPageTokens",
+      "parameters": {
+        "node": "FIXTUREPAGE"
+      },
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "FIXTURECRED1",
+          "name": "Facebook Graph Posts"
+        }
+      }
+    },
+    {
+      "name": "Post Company",
+      "parameters": {
+        "organization": "=FIXTUREORG"
+      },
+      "credentials": {
+        "linkedInCommunityManagementOAuth2Api": {
+          "id": "FIXTURECRED2",
+          "name": "LinkedIn Credential"
+        }
+      }
+    },
+    {
+      "name": "Post Personal",
+      "parameters": {
+        "person": "FIXTUREPERSON"
+      },
+      "credentials": {
+        "linkedInCommunityManagementOAuth2Api": {
+          "id": "FIXTURECRED2",
+          "name": "LinkedIn Credential"
+        }
+      }
+    }
+  ]
+}

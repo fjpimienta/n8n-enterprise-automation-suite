@@ -1,0 +1,88 @@
+{
+  "campaign": "jornada",
+  "timezone": "America/Mexico_City",
+  "site": "https://hosting3m.com",
+  "landing_path": "/jornada",
+  "image_base": "https://hosting3m.com/images/social/jornada/",
+  "posts": [
+    {
+      "slot": 1,
+      "date": "2026-12-18",
+      "topic": "Presentación de Jornada",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "01-presentacion.png",
+      "text": "Las empresas en México van a tener que llevar un registro electrónico de la jornada de su personal (art. 132 fr. XXXIV de la LFT). La STPS ya fijó las fechas: las grandes desde mayo de 2027, las medianas desde 2029 y las pequeñas desde 2030.\n\nPara eso hicimos Jornada:\n• El empleado marca entrada y salida desde su celular o una tablet.\n• La hora la pone el servidor, no el teléfono.\n• La ubicación se valida contra la sede.\n• Los registros no se pueden alterar.\n\nYa está funcionando en piloto. Conócelo aquí o escríbenos por WhatsApp para cotizar: {LINK}",
+      "hashtags": "#RecursosHumanos #LFT #Pymes #Mérida"
+    },
+    {
+      "slot": 2,
+      "date": "2026-12-22",
+      "topic": "Qué dice la ley",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "02-que-dice-la-ley.png",
+      "path": "/registro-electronico-de-jornada-laboral-2027",
+      "text": "¿Tu empresa ya sabe cuándo le toca registrar de forma electrónica la jornada de su personal?\n\nLa reforma al artículo 132 de la Ley Federal del Trabajo, fracción XXXIV, obliga a los patrones a llevar un registro electrónico de entradas y salidas. Las reglas de la STPS lo aplican por tamaño de empresa: 251 o más trabajadores desde el 1 de mayo de 2027, de 51 a 250 desde el 1 de enero de 2029 y de 11 a 50 desde el 1 de enero de 2030.\n\nUna libreta o una hoja de cálculo que cualquiera puede editar no da certeza ni a la empresa ni al trabajador. Un registro electrónico confiable necesita tres cosas: una hora que nadie pueda cambiar, saber desde dónde se marcó y un historial de cada corrección.\n\nEso es lo que hace Jornada: {LINK}",
+      "hashtags": "#LFT #RecursosHumanos #Cumplimiento"
+    },
+    {
+      "slot": 3,
+      "date": "2026-12-26",
+      "topic": "Cómo se marca en 3 pasos",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "03-como-se-marca.png",
+      "text": "Marcar con Jornada toma segundos:\n\n1. El empleado abre Jornada en su celular o en la tablet de la sede.\n2. Marca su entrada o su salida.\n3. El sistema guarda la hora del servidor y valida que esté en la sede.\n\nSin reloj checador que comprar ni tarjetas que perder. El administrador lo ve al momento en su panel.\n\n{LINK}",
+      "hashtags": "#ControlDeAsistencia #RecursosHumanos"
+    },
+    {
+      "slot": 4,
+      "date": "2026-12-30",
+      "topic": "Registros que no se pueden alterar",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "04-registros-inalterables.png",
+      "text": "¿Qué pasa si alguien olvidó marcar su salida?\n\nEn Jornada nadie puede borrar ni editar una marca. La corrección se registra como un movimiento nuevo y otra persona la aprueba. El registro original sigue ahí.\n\nAsí la empresa y el trabajador tienen el mismo historial, completo y sin huecos. Eso es lo que le da valor a un registro de jornada si algún día hay que mostrarlo.\n\n{LINK}",
+      "hashtags": "#RecursosHumanos #LFT"
+    },
+    {
+      "slot": 5,
+      "date": "2027-01-02",
+      "topic": "¿Cuándo le toca a tu empresa?",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "05-cuando-te-toca.png",
+      "path": "/jornada",
+      "fragment": "jornada-calendar-title",
+      "text": "¿Cuándo le toca a tu empresa el registro electrónico de jornada?\n\nLa STPS publicó el calendario:\n• 251 o más trabajadores: 1 de mayo de 2027.\n• De 51 a 250: 1 de enero de 2029.\n• De 11 a 50: 1 de enero de 2030.\n• De 1 a 10: exentas, aunque pueden adoptarlo por su cuenta.\n\nLo que sí aplica a todas desde este 1 de enero es el nuevo límite de 46 horas a la semana, y para cuidarlo hay que saber cuántas horas trabaja cada persona.\n\nCon Jornada tu personal marca desde su celular y tú tienes los reportes en PDF y CSV. Escríbenos por WhatsApp: {LINK}",
+      "hashtags": "#LFT #Pymes #RecursosHumanos"
+    },
+    {
+      "slot": 6,
+      "date": "2027-01-07",
+      "topic": "El panel del administrador",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "06-panel-administrador.png",
+      "path": "/jornada",
+      "fragment": "jornada-panel",
+      "text": "Lo que ve el administrador en Jornada:\n\n• Gráficas de asistencia y horas trabajadas.\n• Quién está en cada sede en este momento.\n• Reportes en PDF y CSV para nómina o para tu contador.\n• Control del límite semanal de horas de cada persona.\n\n{LINK}",
+      "hashtags": "#RecursosHumanos #Nómina"
+    },
+    {
+      "slot": 7,
+      "date": "2027-01-12",
+      "topic": "El límite de 46 horas",
+      "channels": ["facebook_page", "linkedin_org", "linkedin_person"],
+      "image": "07-limite-46-horas.png",
+      "text": "Desde el 1 de enero de 2027 el límite semanal baja de 48 a 46 horas, para todas las empresas.\n\nJornada lleva la cuenta de las horas de cada persona en la semana contra ese límite, para que la empresa lo vea a tiempo y no al cerrar la nómina.\n\n¿Tu empresa ya sabe cuántas horas trabaja realmente su personal? {LINK}",
+      "hashtags": "#LFT #JornadaLaboral #RecursosHumanos"
+    },
+    {
+      "slot": 8,
+      "date": "2027-01-14",
+      "topic": "Hecho en Mérida (perfil personal)",
+      "channels": ["linkedin_person"],
+      "image": "08-hecho-en-merida.png",
+      "path": "/",
+      "fragment": "diagnostico",
+      "text": "Desde Mérida, en Hosting3M hacemos sistemas para empresas: un ERP para hoteles, otro para el campo y ahora Jornada, para el registro electrónico de jornada laboral que pide la Ley Federal del Trabajo.\n\nLo hicimos pensando en empresas pequeñas y medianas que no quieren comprar relojes checadores ni pagar sistemas pensados para corporativos.\n\nHoy está en piloto y ya tiene turnos y horarios, altas de personal desde el panel e inicio de sesión con la huella o el rostro del propio celular. Seguimos trabajando en las marcas sin internet y los avisos por WhatsApp; los anunciaremos cuando estén listos.\n\nSi quieres verlo funcionando, escríbeme. {LINK}",
+      "hashtags": "#Mérida #Pymes #RecursosHumanos"
+    }
+  ]
+}

@@ -18,6 +18,11 @@ export const SITE = {
   city: 'Mérida, Yucatán, México',
   ga4Id: 'G-MVJRDZ7TD8',
   githubSuiteUrl: 'https://github.com/fjpimienta/n8n-enterprise-automation-suite',
+  /** Public company pages (never the admin URLs). Shown in the footer and listed in the LocalBusiness `sameAs`. */
+  social: {
+    linkedin: 'https://www.linkedin.com/company/90332415/',
+    facebook: 'https://www.facebook.com/profile.php?id=100064033183018',
+  },
 } as const;
 
 export function whatsappLink(message: string): string {

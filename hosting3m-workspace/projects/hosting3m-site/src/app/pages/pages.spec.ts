@@ -4,6 +4,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ContactForm } from '../sections/contact-form';
+import { AgroErp } from './agro-erp';
+import { ArticleJornada2027 } from './article-jornada-2027';
+import { HotelErp } from './hotel-erp';
+import { Jornada } from './jornada';
 import { Portfolio } from './portfolio';
 import { Profile } from './profile';
 
@@ -30,7 +34,7 @@ describe('Profile page (/fjpimienta)', () => {
     expect(text).not.toContain('TODO_');
   });
 
-  it('has the optimized photo with dimensions and alt, LinkedIn only, and business contact data', () => {
+  it('has the optimized photo with dimensions and alt, LinkedIn and Facebook, and business contact data', () => {
     const el = render();
     const img = el.querySelector('img')!;
     expect(img.getAttribute('src')).toBe('/images/profile-400.webp');
@@ -38,6 +42,7 @@ describe('Profile page (/fjpimienta)', () => {
     expect(img.getAttribute('alt')).toBe('Fotografía de Francisco Jesús Pérez Pimienta');
     const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '');
     expect(hrefs).toContain('https://www.linkedin.com/in/fjpimienta');
+    expect(hrefs).toContain('https://www.facebook.com/fjpimienta/');
     expect(hrefs.some((h) => h.includes('github'))).toBe(false);
     expect(hrefs).toContain('mailto:contacto@hosting3m.com');
     expect(hrefs).toContain('tel:+529993902625');
@@ -67,10 +72,12 @@ describe('Portfolio page', () => {
     expect(text).toContain('En operación desde enero de 2026');
     expect(text).toContain('Agro ERP con asistente de IA');
     expect(text).toContain('En operación desde noviembre de 2026');
-    expect(el.querySelectorAll('app-demo-mock')).toHaveLength(3); // hotel, agro chat, agro WhatsApp
+    expect(text).toContain('Jornada: registro electrónico de jornada laboral');
+    expect(el.querySelectorAll('app-demo-mock')).toHaveLength(4); // hotel, agro chat, agro WhatsApp, Jornada
     expect(text).toContain('Ejemplo ilustrativo');
     expect(text).not.toMatch(/Pista de Hielo|TODO_|testimonio|clientes? (satisfechos|activos)|\d+\s*(clientes|usuarios)/i);
     expect(el.querySelector('[style]')).toBeNull();
+    expect(el.querySelector('[data-testid="page-agro"]')!.getAttribute('href')).toBe('/agro-erp');
   });
 
   it('"Pedir demo" preselects the service and prefills the message, replacing its own text but not the visitor\'s', async () => {
@@ -95,5 +102,222 @@ describe('Portfolio page', () => {
     fixture.detectChanges();
     await click('demo-hotel');
     expect(message.value).toBe('Quiero una demo del Agro ERP. Somos tres personas.');
+  });
+});
+
+@Component({ imports: [Jornada, ContactForm], template: '<app-jornada /><app-contact-form />' })
+class JornadaHost {}
+
+describe('Jornada page (/jornada)', () => {
+  function setup() {
+    TestBed.configureTestingModule(providers());
+    const fixture = TestBed.createComponent(JornadaHost);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the product, the LFT reason, what exists today and what is still in development, with no price', () => {
+    const { el } = setup();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('Jornada');
+    expect(text).toContain('artículo 132');
+    // STPS calendar (DOF, Dec 2026): large companies from 1 May 2027; never say it is mandatory for everyone on 1 Jan 2027.
+    expect(text).toContain('1 de mayo de 2027');
+    expect(text).not.toMatch(/a partir del 1 de enero de 2027, los patrones deben/);
+    expect(el.querySelectorAll('section[aria-labelledby="jornada-features"] li')).toHaveLength(9);
+    expect(text).toContain('En desarrollo');
+    expect(el.querySelectorAll('section[aria-labelledby="jornada-roadmap"] li')).toHaveLength(2);
+    expect(el.querySelectorAll('section[aria-labelledby="jornada-faq"] h3')).toHaveLength(9);
+    expect(el.querySelectorAll('[data-testid="jornada-includes"] li')).toHaveLength(4);
+    expect(el.querySelector('[data-testid="jornada-pricing-model"]')?.textContent).toContain('por persona activa al mes');
+    expect(text).toContain('¿Es obligatorio llevar un registro electrónico de la jornada?');
+    expect(text).toContain('Ejemplo ilustrativo');
+    const page = el.querySelector('app-jornada')!.textContent ?? '';
+    // Owner decision 2026-12-17: the pricing model (per active person per month, 12-month contract) may be shown; amounts may not.
+    expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|\d[\d.,]*\s*(pesos|al mes)|TODO_/);
+    expect(page).not.toMatch(/clientes? (satisfechos|activos)|testimonio/i);
+    expect(el.querySelector('[style]')).toBeNull();
+    // Mock screens show the 2027 limit (46 h), never the old 48 h.
+    expect(el.querySelector('app-demo-mock')?.textContent).toContain('38.5 / 46 h');
+    const panel = el.querySelector('app-jornada-panel-mock')!;
+    expect(panel.querySelector('figure[role="img"]')?.getAttribute('aria-label')).toContain('Empresa Demo');
+    expect(panel.textContent).toContain('Límite semanal: 46 h');
+    expect(panel.textContent).toContain('Reporte PDF');
+  });
+
+  it('tells each company size when the register becomes mandatory and offers WhatsApp with that size', () => {
+    const { fixture, el } = setup();
+    const result = () => el.querySelector('[data-testid="calendar-result"]')!.textContent ?? '';
+    expect(result()).toContain('Elige una opción');
+    expect(el.querySelector('[data-testid="calendar-whatsapp"]')).toBeNull();
+    const pick = (id: string) => {
+      el.querySelector<HTMLInputElement>(`[data-testid="calendar-${id}"]`)!.click();
+      fixture.detectChanges();
+    };
+    pick('grande');
+    expect(result()).toContain('1 de mayo de 2027');
+    const wa = decodeURIComponent(el.querySelector('[data-testid="calendar-whatsapp"]')!.getAttribute('href') ?? '');
+    expect(wa).toContain('251 o más personas');
+    pick('mediana');
+    expect(result()).toContain('1 de enero de 2029');
+    pick('pequena');
+    expect(result()).toContain('1 de enero de 2030');
+    pick('micro');
+    expect(result()).toContain('exenta');
+    expect(result()).toContain('46 horas');
+  });
+
+  it('asks for the price by WhatsApp and prefills the contact form with the Jornada service', async () => {
+    const { fixture, el } = setup();
+    const price = el.querySelector<HTMLAnchorElement>('[data-testid="jornada-price"]')!;
+    expect(decodeURIComponent(price.getAttribute('href') ?? '')).toContain('precio de Jornada');
+    el.querySelector<HTMLAnchorElement>('[data-testid="jornada-contact"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLSelectElement>('#cf-service')!.value).toBe('Jornada (solicitud de información)');
+    expect(el.querySelector<HTMLTextAreaElement>('#cf-message')!.value).toBe('Quiero información y el precio de Jornada para mi empresa.');
+  });
+});
+
+describe('Article: registro electrónico de jornada 2027', () => {
+  function render() {
+    TestBed.configureTestingModule(providers());
+    const fixture = TestBed.createComponent(ArticleJornada2027);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('quotes the law, shows the weekly-limit table, links to /jornada and cites the official decree', () => {
+    const el = render();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('a quién le toca y desde cuándo');
+    expect(el.querySelector('blockquote')?.textContent).toContain('Registrar de manera electrónica la jornada laboral de cada persona trabajadora');
+    const [calendar, hours] = Array.from(el.querySelectorAll('tbody'));
+    expect(Array.from(calendar.querySelectorAll('tr')).map((r) => r.firstElementChild?.textContent?.trim())).toEqual(['1 de mayo de 2027', '1 de enero de 2029', '1 de enero de 2030']);
+    expect(Array.from(hours.querySelectorAll('tr')).map((r) => r.lastElementChild?.textContent?.trim())).toEqual(['48', '46', '44', '42', '40']);
+    expect(text).toContain('1 a 10 personas');
+    expect(text).toContain('250 a 5,000');
+    expect(el.querySelector('[data-testid="article-jornada"]')!.getAttribute('href')).toBe('/jornada');
+    const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs).toContain('https://www.diputados.gob.mx/LeyesBiblio/ref/lft/LFT_ref52_01may26.pdf');
+    expect(hrefs).toContain('https://dof.gob.mx/nota_detalle.php?codigo=5807804');
+    expect(text).toContain('no sustituye la asesoría');
+    expect(text).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|TODO_/);
+    expect(el.querySelector('[style]')).toBeNull();
+  });
+});
+
+@Component({ imports: [AgroErp, ContactForm], template: '<app-agro-erp /><app-contact-form />' })
+class AgroHost {}
+
+describe('Agro ERP page (/agro-erp)', () => {
+  function setup() {
+    TestBed.configureTestingModule(providers());
+    const fixture = TestBed.createComponent(AgroHost);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows livestock and palm features, the service, what is in development and the FAQ, with no price or client data', () => {
+    const { el } = setup();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('Agro ERP');
+    expect(text).toContain('En operación desde noviembre de 2026');
+    expect(el.querySelectorAll('section[aria-labelledby="agro-livestock"] li')).toHaveLength(10);
+    expect(el.querySelectorAll('section[aria-labelledby="agro-palm"] li')).toHaveLength(3);
+    expect(el.querySelectorAll('section[aria-labelledby="agro-roadmap"] li')).toHaveLength(3);
+    expect(el.querySelectorAll('section[aria-labelledby="agro-faq"] h3')).toHaveLength(9);
+    expect(el.querySelectorAll('[data-testid="agro-includes"] li')).toHaveLength(5);
+    expect(el.querySelectorAll('[data-testid="agro-excludes"] li')).toHaveLength(4);
+    expect(el.querySelector('[data-testid="agro-pricing-model"]')?.textContent).toContain('cantidad de animales');
+    // Unfinished features are only listed under "En desarrollo", never as current ones.
+    const roadmap = el.querySelector('section[aria-labelledby="agro-roadmap"]')!.textContent ?? '';
+    expect(roadmap).toContain('lector RFID');
+    expect(roadmap).toContain('sin conexión');
+    const today = (el.querySelector('section[aria-labelledby="agro-livestock"]')!.textContent ?? '') + (el.querySelector('section[aria-labelledby="agro-palm"]')!.textContent ?? '');
+    expect(today).not.toMatch(/RFID|sin conexión|timbra/i);
+    expect(text).toContain('Ejemplo ilustrativo');
+    // The shared WhatsApp mock shows a fictitious expense amount ($580); the price rule applies to the page copy around it.
+    const pageEl = el.querySelector('app-agro-erp')!.cloneNode(true) as HTMLElement;
+    pageEl.querySelectorAll('app-demo-mock').forEach((m) => m.remove());
+    const page = pageEl.textContent ?? '';
+    // Owner decision 2026-12-17: the pricing model (by number of animals) may be shown; amounts and usage figures may not.
+    expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\bIVA\b|\d[\d.,]*\s*(pesos|al mes)|TODO_/);
+    expect(page).not.toMatch(/clientes? (satisfechos|activos)|testimonio|\d+\s*(ranchos|clientes|productores)|Pista de Hielo|El Palomar|Bendici|Catazaja|gmail/i);
+    expect(el.querySelector('[style]')).toBeNull();
+    const panel = el.querySelector('app-agro-panel-mock')!;
+    expect(panel.querySelector('figure[role="img"]')?.getAttribute('aria-label')).toContain('Rancho Demo');
+    expect(panel.textContent).toContain('Autorizaciones pendientes');
+  });
+
+  it('asks for a quote by WhatsApp and prefills the contact form with the Agro ERP service', async () => {
+    const { fixture, el } = setup();
+    const price = el.querySelector<HTMLAnchorElement>('[data-testid="agro-price"]')!;
+    expect(price.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+    expect(decodeURIComponent(price.getAttribute('href') ?? '')).toContain('precio del Agro ERP');
+    el.querySelector<HTMLAnchorElement>('[data-testid="agro-contact"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLSelectElement>('#cf-service')!.value).toBe('Agro ERP (solicitud de demo)');
+    expect(el.querySelector<HTMLTextAreaElement>('#cf-message')!.value).toBe('Quiero una demo del Agro ERP.');
+  });
+});
+
+@Component({ imports: [HotelErp, ContactForm], template: '<app-hotel-erp /><app-contact-form />' })
+class HotelHost {}
+
+describe('Hotel ERP page (/erp-hotelero)', () => {
+  function setup() {
+    TestBed.configureTestingModule(providers());
+    const fixture = TestBed.createComponent(HotelHost);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the features, the service, what is in development and the FAQ, with no price or client data', () => {
+    const { el } = setup();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toContain('ERP hotelero');
+    expect(text).toContain('En operación desde enero de 2026');
+    expect(el.querySelectorAll('section[aria-labelledby="hotel-features"] li')).toHaveLength(12);
+    expect(el.querySelectorAll('section[aria-labelledby="hotel-roadmap"] li')).toHaveLength(4);
+    expect(el.querySelectorAll('section[aria-labelledby="hotel-faq"] h3')).toHaveLength(8);
+    expect(el.querySelectorAll('[data-testid="hotel-includes"] li')).toHaveLength(4);
+    expect(el.querySelectorAll('[data-testid="hotel-excludes"] li')).toHaveLength(4);
+    // What the code does not do is stated as excluded or in development, never as a current feature.
+    const excludes = el.querySelector('[data-testid="hotel-excludes"]')!.textContent ?? '';
+    expect(excludes).toContain('CFDI');
+    expect(excludes).toContain('Booking');
+    const roadmap = el.querySelector('section[aria-labelledby="hotel-roadmap"]')!.textContent ?? '';
+    expect(roadmap).toContain('conciliación bancaria');
+    expect(roadmap).toContain('Bitácora');
+    const today = el.querySelector('section[aria-labelledby="hotel-features"]')!.textContent ?? '';
+    expect(today).not.toMatch(/CFDI|timbra|Booking|Airbnb|conciliaci|bitácora|cierre de mes|WhatsApp|asistente/i);
+    expect(text).toContain('Ejemplo ilustrativo');
+    // The shared hotel mock shows fictitious amounts; the price rule applies to the page copy around it.
+    const pageEl = el.querySelector('app-hotel-erp')!.cloneNode(true) as HTMLElement;
+    pageEl.querySelectorAll('app-demo-mock').forEach((m) => m.remove());
+    const page = pageEl.textContent ?? '';
+    expect(page).not.toMatch(/\$\s?\d|\bMXN\b|\d[\d.,]*\s*(pesos|al mes)|TODO_/);
+    expect(page).not.toMatch(/clientes? (satisfechos|activos)|testimonio|\d+\s*(hoteles|clientes)|San Jos|Catazaja|Pista de Hielo|El Palomar|gmail/i);
+    expect(el.querySelector('[style]')).toBeNull();
+  });
+
+  it('asks for a demo by WhatsApp and prefills the contact form with the hotel ERP service', async () => {
+    const { fixture, el } = setup();
+    const price = el.querySelector<HTMLAnchorElement>('[data-testid="hotel-price"]')!;
+    expect(price.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+    expect(decodeURIComponent(price.getAttribute('href') ?? '')).toContain('ERP hotelero');
+    el.querySelector<HTMLAnchorElement>('[data-testid="hotel-contact"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLSelectElement>('#cf-service')!.value).toBe('ERP hotelero (solicitud de demo)');
+    expect(el.querySelector<HTMLTextAreaElement>('#cf-message')!.value).toBe('Quiero una demo del ERP hotelero.');
   });
 });

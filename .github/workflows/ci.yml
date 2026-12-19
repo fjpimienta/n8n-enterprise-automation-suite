@@ -34,6 +34,16 @@ jobs:
       - run: node workflows/09-MCP-Agent-Cattle/v6/tests/test_palm_expense_xml.mjs
       - run: node workflows/06-dynamic-crud-engine/v6/tests/test_agri_sale_sp.mjs
 
+  social-campaign:
+    name: Social campaign tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node workflows/04-omnichannel-social/campaigns/jornada-2026/tests/test_campaign.mjs
+
   shell-checks:
     name: Shell checks
     runs-on: ubuntu-latest
@@ -168,6 +178,7 @@ jobs:
       - run: npx ng build hotel-erp
       - run: npx ng build agro-erp
       - run: npm test -- agro-erp --watch=false
+      - run: npm run lint:agro
       - run: npx ng build hotel-website --configuration production
       # hosting3m-site: production-like build, TODO guard in warning mode (the strict guard runs on real production builds)
       - run: node projects/hosting3m-site/scripts/build.mjs --configuration beta

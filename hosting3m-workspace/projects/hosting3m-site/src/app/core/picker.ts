@@ -11,7 +11,8 @@ export interface Recommendation {
  * Picks the plan to recommend for a catalog family (featured first, then catalog order) and builds its price label.
  * Prices are never hardcoded: with an empty catalog, or a quote-only plan, the price label is null.
  */
-export function recommend(plans: readonly CatalogPlan[], family: CatalogPlan['family']): Recommendation {
+export function recommend(plans: readonly CatalogPlan[], family: CatalogPlan['family'] | null): Recommendation {
+  if (family === null) return { planName: null, priceLabel: null };
   const inFamily = plans.filter((p) => p.family === family);
   const plan = inFamily.find((p) => p.featured) ?? inFamily[0];
   if (!plan) return { planName: null, priceLabel: null };

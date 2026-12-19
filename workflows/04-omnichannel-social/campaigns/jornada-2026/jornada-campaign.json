@@ -1,0 +1,612 @@
+{
+  "name": "campaign/Jornada 2026",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "dce1d037-3ecb-47e5-85ab-67574e83eb67",
+      "name": "Daily 08:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6c5c1b4c-8085-47c5-8759-ca7df1510b34",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Config: filled by build_import.py (see RUNBOOK.md). Placeholder values stop the run before anything is posted.\n// mode: 'dry-run' previews all 8 posts and checks every image URL, posts nothing; 'live' publishes today's post (schedule only).\nreturn [{\n  json: {\n    mode: 'dry-run',\n    facebook_page_id: 'REPLACE_ME',\n    linkedin_org_id: 'REPLACE_ME',\n    linkedin_person_id: 'REPLACE_ME',\n  },\n}];\n"
+      },
+      "id": "d3a0b15b-84b7-4c94-89e6-98a0b8a8df37",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pick Post: decides what this run publishes. Campaign copy lives in campaigns/jornada-2026/posts.json and is injected by build_import.py.\nconst CAMPAIGN = /*POSTS_JSON*/null;\nconst cfg = $('Config').first().json;\n\nif (!CAMPAIGN || !Array.isArray(CAMPAIGN.posts)) {\n  throw new Error('Campaign data missing: build the import file with build_import.py');\n}\nfor (const key of ['facebook_page_id', 'linkedin_org_id', 'linkedin_person_id']) {\n  if (!cfg[key] || String(cfg[key]).startsWith('REPLACE_ME')) {\n    throw new Error(`Config.${key} is not set: build the import file with build_import.py`);\n  }\n}\nif (cfg.mode !== 'live' && cfg.mode !== 'dry-run') {\n  throw new Error(`Config.mode must be 'live' or 'dry-run', got ${cfg.mode}`);\n}\n// A live run only comes from the schedule: a manual run of the live version would publish twice.\nif (cfg.mode === 'live' && $execution.mode !== 'production') {\n  throw new Error('Manual runs are blocked in live mode. Import the dry-run file to preview.');\n}\n\nconst today = new Intl.DateTimeFormat('en-CA', {\n  timeZone: CAMPAIGN.timezone, year: 'numeric', month: '2-digit', day: '2-digit',\n}).format(new Date());\n\nconst UTM_SOURCE = { facebook_page: 'facebook', linkedin_org: 'linkedin', linkedin_person: 'linkedin' };\n// Each post may point to its own page (path) and section (fragment); the UTM query goes before the #fragment.\nconst link = (post, channel) =>\n  `${CAMPAIGN.site}${post.path || CAMPAIGN.landing_path}?utm_source=${UTM_SOURCE[channel]}&utm_medium=social` +\n  `&utm_campaign=${CAMPAIGN.campaign}&utm_content=post-${String(post.slot).padStart(2, '0')}` +\n  (post.fragment ? `#${post.fragment}` : '');\n\nconst build = (post) => ({\n  mode: cfg.mode,\n  today,\n  slot: post.slot,\n  date: post.date,\n  topic: post.topic,\n  image_url: CAMPAIGN.image_base + post.image,\n  // Facebook: no hashtags (plan). LinkedIn: hashtags at the end.\n  fb_text: post.text.split('{LINK}').join(link(post, 'facebook_page')),\n  li_text: post.text.split('{LINK}').join(link(post, 'linkedin_org')) + (post.hashtags ? `\\n\\n${post.hashtags}` : ''),\n  post_facebook: post.channels.includes('facebook_page'),\n  post_linkedin_org: post.channels.includes('linkedin_org'),\n  post_linkedin_person: post.channels.includes('linkedin_person'),\n});\n\nif (cfg.mode === 'dry-run') {\n  return CAMPAIGN.posts.map((post) => ({ json: build(post) }));\n}\nconst post = CAMPAIGN.posts.find((p) => p.date === today);\nif (!post) {\n  return []; // No post planned today: the run ends here, nothing is published.\n}\nreturn [{ json: build(post) }];\n"
+      },
+      "id": "c15c4ed8-ed85-4a9b-ba01-3fee66231916",
+      "name": "Pick Post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "21e5a487-420a-4941-9ec9-5b023eae876f",
+              "leftValue": "={{ $json.mode === 'dry-run' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d30459b0-daa0-464b-a72c-804d3eba7fe3",
+      "name": "Dry Run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.image_url }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "media"
+            }
+          }
+        }
+      },
+      "id": "05938cf1-ff8b-469b-a14f-7c1e384bedf2",
+      "name": "Check Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        960,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Preview (dry run): one line per planned post. The image was downloaded by Check Image, so a broken URL fails the run before this node.\nconst picked = $('Pick Post').all();\nreturn $input.all().map((item, i) => {\n  const p = picked[i].json;\n  const media = item.binary && item.binary.media;\n  return {\n    json: {\n      slot: p.slot,\n      date: p.date,\n      topic: p.topic,\n      channels: [p.post_facebook && 'facebook_page', p.post_linkedin_org && 'linkedin_org', p.post_linkedin_person && 'linkedin_person'].filter(Boolean),\n      image_url: p.image_url,\n      image_ok: Boolean(media),\n      image_type: media ? media.mimeType : null,\n      fb_chars: p.fb_text.length,\n      li_chars: p.li_text.length,\n      fb_text: p.fb_text,\n      li_text: p.li_text,\n    },\n  };\n});\n"
+      },
+      "id": "229ac03f-f54b-435e-84be-8ff8e85a3214",
+      "name": "Preview",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.image_url }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "media"
+            }
+          }
+        }
+      },
+      "id": "68c8663c-1302-43f5-bc9e-e7b2973830aa",
+      "name": "Fetch Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        960,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d50a48ce-f6c0-45f2-950c-236120e05eb8",
+              "leftValue": "={{ $('Pick Post').first().json.post_facebook }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "44a3b4d1-35f9-4c69-917b-494a3a1b3160",
+      "name": "Facebook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6ed420e6-c1df-4f30-9394-3870298e2364",
+              "leftValue": "={{ $('Pick Post').first().json.post_linkedin_org }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "977492b9-16d3-4b7d-a82c-d12c3f04f49b",
+      "name": "LinkedIn Company?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "79fffd60-2280-4d1a-9a2d-b909d2c10bd5",
+              "leftValue": "={{ $('Pick Post').first().json.post_linkedin_person }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c71a9046-529a-4859-bff3-7e059088d5ad",
+      "name": "LinkedIn Personal?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "graphApiVersion": "v23.0",
+        "node": "={{ $('Config').first().json.facebook_page_id }}",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "fields",
+                "value": "access_token"
+              }
+            ]
+          }
+        }
+      },
+      "id": "4f5a8ba3-3935-4f6e-ad48-ffcd22a67575",
+      "name": "Get Page Token",
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        -40
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "REPLACE_ME",
+          "name": "Facebook Graph Posts"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v23.0/{{ $('Config').first().json.facebook_page_id }}/photos",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $('Pick Post').first().json.image_url }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Pick Post').first().json.fb_text }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $json.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0d56659-9250-41c1-b1dd-6d223992616b",
+      "name": "Post Facebook Photo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1680,
+        -40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "communityManagement",
+        "postAs": "organization",
+        "organization": "={{ $('Config').first().json.linkedin_org_id }}",
+        "text": "={{ $('Pick Post').first().json.li_text }}",
+        "shareMediaCategory": "IMAGE",
+        "binaryPropertyName": "media",
+        "additionalFields": {}
+      },
+      "id": "fb91f22b-dafc-49f2-b6d1-fb805bf6c8e1",
+      "name": "Post LinkedIn Company",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        240
+      ],
+      "credentials": {
+        "linkedInCommunityManagementOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "LinkedIn Credential"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "communityManagement",
+        "person": "={{ $('Config').first().json.linkedin_person_id }}",
+        "text": "={{ $('Pick Post').first().json.li_text }}",
+        "shareMediaCategory": "IMAGE",
+        "binaryPropertyName": "media",
+        "additionalFields": {}
+      },
+      "id": "fafe9d2c-ebeb-4a16-8527-b2a9d06367e1",
+      "name": "Post LinkedIn Personal",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        460
+      ],
+      "credentials": {
+        "linkedInCommunityManagementOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "LinkedIn Credential"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "985c3d79-1347-44a3-99a0-f49ec0a7a848",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1920,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Check Results: what was published today. A failed channel fails the execution, so the Global Error Handler alerts.\n// Nothing is retried automatically: publish a failed channel by hand with the copy of posts.json.\nconst p = $('Pick Post').first().json;\nconst CHANNELS = [\n  ['facebook_page', 'post_facebook', 'Post Facebook Photo'],\n  ['linkedin_org', 'post_linkedin_org', 'Post LinkedIn Company'],\n  ['linkedin_person', 'post_linkedin_person', 'Post LinkedIn Personal'],\n];\nconst results = {};\nconst failed = [];\nfor (const [channel, flag, node] of CHANNELS) {\n  if (!p[flag]) {\n    results[channel] = 'skipped';\n    continue;\n  }\n  let out;\n  try {\n    out = $(node).first().json;\n  } catch (e) {\n    out = { error: 'node did not run' };\n  }\n  if (!out || out.error) {\n    results[channel] = 'failed';\n    const detail = out && out.error ? (out.error.message || out.error) : 'no output';\n    failed.push(`${channel}: ${String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 200)}`);\n  } else {\n    results[channel] = 'ok';\n  }\n}\nconst summary = { slot: p.slot, date: p.date, topic: p.topic, results };\nconsole.log('jornada-campaign ' + JSON.stringify(summary));\nif (failed.length) {\n  throw new Error(`Post ${p.slot} (${p.date}): ${failed.join(' | ')}. Channels marked ok were published.`);\n}\nreturn [{ json: summary }];\n"
+      },
+      "id": "8d4ce8db-30aa-41a7-9abb-b4b6ef0c6077",
+      "name": "Check Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        240
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 08:30": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Pick Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Post": {
+      "main": [
+        [
+          {
+            "node": "Dry Run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dry Run?": {
+      "main": [
+        [
+          {
+            "node": "Check Image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Image": {
+      "main": [
+        [
+          {
+            "node": "Preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Image": {
+      "main": [
+        [
+          {
+            "node": "Facebook?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "LinkedIn Company?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "LinkedIn Personal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook?": {
+      "main": [
+        [
+          {
+            "node": "Get Page Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Page Token": {
+      "main": [
+        [
+          {
+            "node": "Post Facebook Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Facebook Photo": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Company?": {
+      "main": [
+        [
+          {
+            "node": "Post LinkedIn Company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Post LinkedIn Company": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "LinkedIn Personal?": {
+      "main": [
+        [
+          {
+            "node": "Post LinkedIn Personal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Post LinkedIn Personal": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Check Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Mexico_City",
+    "errorWorkflow": "REPLACE_ME",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}

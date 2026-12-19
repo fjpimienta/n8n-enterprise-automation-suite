@@ -1,0 +1,142 @@
+# Contrato con el backend (`v5/CRUD`)
+
+Qué espera el Hotel ERP del gateway Meta-CRUD `v5/CRUD` de n8n y cómo interpreta sus respuestas. Revisado contra el
+código y contra el export [`v5-crud.json`](../../../../workflows/06-dynamic-crud-engine/v5/v5-crud.json) el
+2026-12-18. El export describe el repositorio, no necesariamente lo publicado en n8n: el detalle del workflow y cómo
+importarlo están en el [README de v5](../../../../workflows/06-dynamic-crud-engine/v5/README.md).
+
+## 1. Llamada
+
+- `POST <apiUrl_crud>/<modelo>` con cuerpo JSON (`operation`: `getall`, `getone`, `insert`, `update`, `delete`, más
+  filtros, `limit` y `offset`). El `id` de un `update` va en la raíz del cuerpo.
+- El token lo agrega el interceptor de `core-auth`. La empresa sale del token verificado; el `id_company` que envíe la
+  app se reemplaza. Sin empresa válida: HTTP 403, código `NO_TENANT`.
+- Las lecturas largas se piden por páginas (`limit`/`offset`,
+  [`paged-fetch.ts`](../src/app/features/admin/logic/paged-fetch.ts)); el gateway no aplica rangos de fecha a todas
+  las tablas.
+
+## 2. Modelos
+
+Un modelo solo responde si está en el nodo `Model Allowlist` de `v5`, en `crud_models` (con operaciones y roles
+permitidos) **y** en la regla de Cloudflare de `crud/v5/`. Los tres deben coincidir.
+
+| Modelo | Usado por | Notas |
+|---|---|---|
+| `hotel_rooms` | panel, reservas, calendario, indicadores | |
+| `hotel_bookings` | panel, reservas, calendario, caja | `insert` funciona como upsert en `v5` |
+| `hotel_guests` | huéspedes, check-in, reservas | datos personales |
+| `hotel_room_inspections` | rondín | |
+| `hotel_maintenance_tickets` | mantenimiento | resolver: solo ADMIN en la interfaz |
+| `hotel_assets` | inventario | |
+| `hotel_expenses` | caja y gastos | `insert` como upsert (ver deuda en `CLAUDE.md`) |
+| `hotel_capital` | caja y gastos | aportes y tanda |
+| `hotel_booking_payments` | cobros, caja | H010; solo inserción |
+| `hotel_cash_movements` | caja, conciliación | H010; solo inserción |
+| `hotel_audit_log` | bitácora | H013; solo lectura, solo ADMIN |
+| `hotel_period_closes` | cierres, calendario, bitácora | H014; cerrar y reabrir solo ADMIN (lo exige la base) |
+| `hotel_cash_tracking` | conciliación | H015 |
+| `hotel_payment_method_corrections` | conciliación | H015; solo inserción, con motivo |
+| `hotel_expense_method_corrections` | caja y gastos | H016; solo inserción, con motivo |
+| `hotel_reviews` | no lo usa esta app (sitio público) | sin aislamiento por empresa, decisión pendiente |
+| `users` | personal | bloqueado en `v5` hasta migrar a `v6` |
+
+Qué propuestas están aplicadas en producción: [database/proposals/README.md](../database/proposals/README.md).
+
+## 3. Respuestas
+
+- **Éxito:** `{ data: [...] }`. Una colección vacía llega como `data: [{}]`: descarta filas sin `id`.
+- **Números como texto:** montos e ids pueden llegar como `"800.00"`. Convierte con `Number(...)` antes de sumar,
+  comparar u ordenar.
+- **Error de base de datos:** HTTP 200 con `error: true`, `code` y `message` seguro (el nodo `Normalize Data` nunca
+  devuelve SQL). La app lo convierte en excepción con
+  [`throwIfGatewayError`](../src/app/features/finance/logic/gateway-error.ts) y descarta cualquier mensaje que parezca
+  SQL.
+- **Rechazos que lanza `Build Query`:** pueden llegar como HTTP 200 con cuerpo vacío. Trata una respuesta sin `data`
+  como error.
+
+## 4. Códigos y mensajes
+
+Cuando PostgreSQL rechaza una operación, el nodo `Normalize Data` de `v5` responde HTTP 200 con `error: true`, un
+`code` estable y un `message` corto en español; nunca devuelve el texto SQL ni nombres de restricciones. La app muestra
+ese `message` (si es corto y no parece SQL) o un texto genérico de la pantalla. Fuente: el código del nodo en
+`v5-crud.json` y los `RAISE EXCEPTION` de cada propuesta, revisados el 2026-12-19.
+
+### 4.1 Del gateway
+
+| Código | Cuándo | Qué hace la app |
+|---|---|---|
+| `NO_TENANT` (HTTP 403) | El token no trae una empresa válida | Sin manejo propio |
+| `MODEL_NOT_ALLOWED` (o 403 "Operación no permitida") | El modelo no está en la lista permitida de `v5` | La pantalla pasa a "aún no está habilitada en el servidor" (`report.service.ts`, `payment-ledger.service.ts`, `expense.service.ts`, `reconciliation.service.ts`, `audit-log.service.ts`, `period-close.service.ts`) |
+| `MODEL_NOT_FOUND` | El modelo no existe en `crud_models` | Sin manejo propio |
+| `ACTOR_INVALID` | La base no pudo identificar al usuario (H013) | Muestra "No se pudo identificar al usuario de esta operación. Vuelve a iniciar sesión." |
+| `DB_ERROR` | Cualquier otro error de la base | Muestra "No se pudo guardar el cambio. Intenta de nuevo o contacta al administrador." |
+
+### 4.2 Cierre de periodos (H014)
+
+| Código | Mensaje del gateway |
+|---|---|
+| `PERIOD_CLOSED` (+ `closed_through`) | "El periodo hasta dd/mm/aaaa está cerrado. Reabre el mes para modificar." La app lo arma también en `gateway-error.ts` |
+| `PERIOD_DATE_REQUIRED` | "Este registro necesita una fecha mientras haya un periodo cerrado." |
+| `PERIOD_ADMIN_ONLY` | "Solo el administrador puede cerrar o reabrir periodos." (también en `period-close.ts`) |
+| `PERIOD_ACTOR_REQUIRED`, `PERIOD_COMPANY_MISMATCH`, `PERIOD_NOTHING_CLOSED`, `PERIOD_NOT_BACKWARD`, `PERIOD_NOT_FORWARD`, `PERIOD_NOT_COMPLETED`, `PERIOD_NOT_MONTH_END` | "No se pudo completar la operación de periodos." La pantalla de cierres valida estos casos antes de enviar (`period-close.ts`) |
+
+### 4.3 Conciliación (H015)
+
+| Código | Mensaje del gateway |
+|---|---|
+| `OPENING_EXISTS` | "Esa cuenta ya tiene saldo inicial. Corrígelo con un ajuste." |
+| `OPENING_DATE_MISMATCH` | "El saldo inicial debe tener la fecha de inicio del seguimiento." |
+| `OPENING_NO_TRACKING` | "La empresa no tiene fecha de inicio de seguimiento." |
+| `OPENING_ADMIN_ONLY` | "Solo el administrador puede registrar saldos iniciales." |
+| `CORRECTION_ADMIN_ONLY` | "Solo el administrador puede corregir el método de pago." |
+| `CORRECTION_NO_CHANGE` | "El cobro ya tiene ese método de pago." |
+| `CORRECTION_PAYMENT_NOT_FOUND` | "No se encontró el cobro." |
+| `OPENING_ACTOR_REQUIRED`, `OPENING_COMPANY_MISMATCH`, `CORRECTION_ACTOR_REQUIRED`, `CORRECTION_COMPANY_MISMATCH`, `TRACKING_LOCKED` | Sin mensaje propio: llegan como `DB_ERROR` (o `ACTOR_INVALID` si el texto menciona al actor) |
+
+### 4.4 Corrección del método de un gasto (H016)
+
+| Código | Mensaje del gateway |
+|---|---|
+| `EXPENSE_METHOD_USE_CORRECTION` | "El método de pago de un gasto solo se cambia con una corrección que explique el motivo." |
+| `EXPENSE_METHOD_ADMIN_ONLY` | "Solo el administrador puede corregir el método de pago de un gasto." |
+| `EXPENSE_METHOD_REASON_REQUIRED` | "El motivo es obligatorio (mínimo 5 caracteres)." |
+| `EXPENSE_METHOD_INVALID` | "Elige un método de pago válido: Efectivo, Transferencia o Tarjeta Corp." |
+| `EXPENSE_METHOD_INVALID_INPUT` | Igual que los dos anteriores, cuando lo rechaza una restricción de la tabla y no el trigger |
+| `EXPENSE_METHOD_NO_CHANGE` | "El gasto ya tiene ese método de pago." |
+| `EXPENSE_METHOD_NOT_FOUND` | "No se encontró el gasto." |
+| `EXPENSE_METHOD_DELETED` | "No se puede corregir un gasto eliminado." |
+| `EXPENSE_METHOD_NO_DATE` | "El gasto no tiene fecha y no se puede corregir." |
+| `EXPENSE_METHOD_ACTOR_REQUIRED`, `EXPENSE_METHOD_COMPANY_MISMATCH` | Sin mensaje propio: llegan como `DB_ERROR` (o `ACTOR_INVALID` si el texto menciona al actor) |
+
+Al agregar un código nuevo en una propuesta, agrégalo a `Normalize Data` y a estas tablas en el mismo PR.
+
+## 5. Qué pantallas muestran los errores al guardar
+
+Revisado en el código el 2026-12-19.
+
+**Sí los muestran.** Todas las llamadas a las mutaciones de `BookingService` (check-in, check-out, crear, editar,
+cancelar y confirmar reserva, abonos, limpieza) están dentro de un `try/catch` que muestra un aviso. También revisan
+`error: true` los servicios de gastos, libro de cobros, conciliación, cierres, resolución de fallas (next) y
+huéspedes.
+
+**Detalles menores:**
+- Confirmar una cotización (`reservation-manager`) y marcar limpia desde el panel muestran un texto genérico en vez del
+  mensaje del gateway; un `PERIOD_CLOSED` ahí no explica la causa.
+- Al crear una reserva, `createFutureReservation` muestra el error en un `alert` y el formulario lo muestra otra vez.
+
+**No los revisan (riesgo de "guardado" que no se guardó):** estos servicios devuelven `res.data` sin mirar `error`, así
+que un rechazo de la base con HTTP 200 se toma como éxito:
+- `MaintenanceService.createTicket` / `updateTicket` (reportar falla).
+- `HotelService.updateRoomMaintenance`, `finishMaintenance` y `saveChecklist` (mantenimiento de la habitación y rondín).
+- `AssetService.saveAsset` (inventario).
+
+Corregirlos es un cambio de código aparte: usar `throwIfGatewayError` en cada uno y mostrar el mensaje en la pantalla.
+
+## 6. Antes de agregar un modelo
+
+1. Propuesta `H###` con su runbook (base de datos primero).
+2. `crud_models` con operaciones y roles mínimos.
+3. `Model Allowlist` y `TENANT_COLUMN` de `Build Query` en `v5-crud.json`, importados según el runbook del
+   `CLAUDE.md` raíz.
+4. Regla de Cloudflare de `crud/v5/`.
+5. Frontend al final, con estado "no habilitada" mientras falte cualquiera de los pasos anteriores.

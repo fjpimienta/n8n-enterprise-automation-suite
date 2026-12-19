@@ -10,6 +10,6 @@ Frontend only. No schema, gateway or n8n workflow change. Fiscal math (IVA 16 %,
 - Income = collected amounts (`amount_paid` rules); CAPEX and tanda are excluded from the operating result.
 - The whole history is read client-side with `limit`/`offset` pages (the gateway ignores `date_range`
   and caps a page at 1,500 rows); a failed page shows an error instead of a partial balance.
-- Known gap left on purpose: the owner's real total (51,000.00) differs from the computed total
-  (54,421.25) by 3,421.25. It is a Phase 2 reconciliation adjustment; it is not forced here.
+- Known gap left on purpose: the owner's real total differs from the computed total (figures kept
+  outside this public repository). It is a Phase 2 reconciliation adjustment; it is not forced here.
 - Income is dated by `check_in` (there is no payment date yet).

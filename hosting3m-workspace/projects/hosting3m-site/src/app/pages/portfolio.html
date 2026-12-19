@@ -18,7 +18,10 @@
         <h2 [id]="'pf-' + item.id" class="h-display mb-2.5 text-[1.625rem] md:text-[2rem]">{{ item.title }}</h2>
         <p class="mb-3 font-mono text-[13px] text-teal">{{ item.since }}</p>
         <p class="mb-6 max-w-[38rem] text-base leading-relaxed text-body md:text-lg">{{ item.text }}</p>
-        <a routerLink="/" fragment="contacto" class="btn-primary" [attr.data-testid]="'demo-' + item.id" (click)="requestDemo(item.id)">{{ copy.cta }}</a>
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <a routerLink="/" fragment="contacto" class="btn-primary" [attr.data-testid]="'demo-' + item.id" (click)="requestDemo(item.id)">{{ copy.cta }}</a>
+          @if (item.page; as page) { <a [routerLink]="page.path" class="btn-secondary" [attr.data-testid]="'page-' + item.id">{{ page.label }}</a> }
+        </div>
       </div>
     </div>
   </article>

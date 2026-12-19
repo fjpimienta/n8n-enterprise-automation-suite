@@ -1,5 +1,5 @@
 <footer class="on-light border-t border-cream-line bg-cream py-8 text-soft">
-  <div class="container-page grid gap-8 text-sm md:grid-cols-2 lg:grid-cols-3">
+  <div class="container-page grid gap-8 text-sm md:grid-cols-2 lg:grid-cols-4">
     <section aria-labelledby="footer-contact">
       <h2 id="footer-contact" class="mb-3">
         <img src="/images/logo-112.webp" width="56" height="56" alt="Logotipo de Hosting3M" loading="lazy" decoding="async" class="size-14" />
@@ -22,9 +22,27 @@
         <li><button type="button" class="text-teal underline" (click)="consent.reopen()">Preferencias de cookies</button></li>
       </ul>
     </nav>
-    <section aria-labelledby="footer-open" class="md:col-span-2 lg:col-span-1">
+    <nav aria-labelledby="footer-systems">
+      <h2 id="footer-systems" class="mb-2 font-display text-lg font-semibold text-cta-ink">Servicios y sistemas</h2>
+      <ul class="space-y-1">
+        <li><a routerLink="/paginas-web-merida" class="text-teal underline" data-testid="footer-web">Páginas web en Mérida</a></li>
+        <li><a routerLink="/automatizacion-con-ia" class="text-teal underline" data-testid="footer-automation">Automatización con n8n e IA</a></li>
+        <li><a routerLink="/vps-administrado" class="text-teal underline" data-testid="footer-vps">Servidores VPS administrados</a></li>
+        <li><a routerLink="/jornada" class="text-teal underline" data-testid="footer-jornada">Jornada: registro de jornada laboral</a></li>
+        <li><a routerLink="/erp-hotelero" class="text-teal underline" data-testid="footer-hotel">ERP hotelero: reservas y caja</a></li>
+        <li><a routerLink="/agro-erp" class="text-teal underline" data-testid="footer-agro">Agro ERP: ganadería y palma</a></li>
+        <li><a routerLink="/registro-electronico-de-jornada-laboral-2027" class="text-teal underline">Registro electrónico de jornada 2027</a></li>
+        <li><a routerLink="/portfolio" class="text-teal underline">Portafolio</a></li>
+      </ul>
+    </nav>
+    <section aria-labelledby="footer-open">
       <h2 id="footer-open" class="mb-2 font-display text-lg font-semibold text-cta-ink">Código abierto</h2>
       <p><a class="text-teal underline" [href]="site.githubSuiteUrl" target="_blank" rel="noopener noreferrer">n8n Enterprise Automation Suite (MIT)</a></p>
+      <h2 id="footer-social" class="mb-2 mt-6 font-display text-lg font-semibold text-cta-ink">Síguenos</h2>
+      <ul class="flex gap-4" aria-labelledby="footer-social">
+        <li><a class="text-teal underline" [href]="site.social.linkedin" target="_blank" rel="noopener noreferrer" data-testid="social-linkedin">LinkedIn</a></li>
+        <li><a class="text-teal underline" [href]="site.social.facebook" target="_blank" rel="noopener noreferrer" data-testid="social-facebook">Facebook</a></li>
+      </ul>
     </section>
   </div>
   <p class="container-page mt-8 border-t border-cream-line pt-4 text-center text-sm">© {{ year }} {{ site.name }}. Todos los derechos reservados.</p>

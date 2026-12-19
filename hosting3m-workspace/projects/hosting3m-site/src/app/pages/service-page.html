@@ -1,0 +1,89 @@
+@let c = copy();
+<section class="section-dark" aria-labelledby="svc-title">
+  <div class="container-page">
+    <p class="eyebrow mb-3 text-mint">{{ c.eyebrow }}</p>
+    <h1 id="svc-title" class="h-display mb-4 max-w-4xl text-[2.25rem] leading-[1.1] md:text-5xl lg:text-6xl">{{ c.title }}</h1>
+    <p class="mb-7 max-w-3xl text-base leading-relaxed text-mist-2 md:text-[1.1875rem]">{{ c.lead }}</p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <a class="btn-primary !px-7 !py-3.5" [href]="whatsappHref()" target="_blank" rel="noopener noreferrer" data-testid="svc-whatsapp">{{ common.whatsappCta }}</a>
+      <a class="btn-outline-dark !px-7 !py-3.5" routerLink="/" fragment="contacto" (click)="toForm()" data-testid="svc-form">{{ common.formCta }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-light" aria-labelledby="svc-problems">
+  <div class="container-page grid gap-10 md:grid-cols-2">
+    <div>
+      <h2 id="svc-problems" class="h-display mb-5 text-2xl md:text-3xl">{{ c.problemsTitle }}</h2>
+      <ul class="space-y-3" data-testid="svc-problems">
+        @for (p of c.problems; track p) {
+          <li class="flex gap-3 text-base leading-relaxed text-body md:text-lg"><span class="mt-1 text-teal" aria-hidden="true">✓</span><span>{{ p }}</span></li>
+        }
+      </ul>
+    </div>
+    <div>
+      <h2 class="h-display mb-5 text-2xl md:text-3xl">{{ c.includesTitle }}</h2>
+      <ul class="list-disc space-y-2 pl-5 text-base leading-relaxed text-cta-ink md:text-lg" data-testid="svc-includes">
+        @for (item of c.includes; track item) { <li>{{ item }}</li> }
+      </ul>
+    </div>
+  </div>
+</section>
+
+@if (c.examples; as examples) {
+  <section class="section-light-2" aria-labelledby="svc-examples">
+    <div class="container-page">
+      <h2 id="svc-examples" class="h-display mb-6 text-2xl md:text-3xl">{{ c.examplesTitle }}</h2>
+      <ul class="grid gap-4 sm:grid-cols-2">
+        @for (e of examples; track e) { <li class="rounded-card border border-cream-line bg-white p-5 text-base leading-relaxed text-body">{{ e }}</li> }
+      </ul>
+    </div>
+  </section>
+}
+
+<section [class]="c.examples ? 'section-light' : 'section-light-2'" aria-labelledby="svc-steps">
+  <div class="container-page">
+    <h2 id="svc-steps" class="h-display mb-8 text-2xl md:text-3xl">{{ common.stepsTitle }}</h2>
+    <ol class="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+      @for (step of steps; track step.title; let i = $index) {
+        <li class="border-t-[3px] border-orange pt-5">
+          <p class="mb-2 font-mono text-sm text-teal">0{{ i + 1 }}</p>
+          <h3 class="mb-2 text-xl font-bold">{{ step.title }}</h3>
+          <p class="text-base leading-relaxed text-body">{{ step.text }}</p>
+        </li>
+      }
+    </ol>
+    <p class="mt-10 max-w-3xl text-base leading-relaxed text-body md:text-lg" data-testid="svc-proof">{{ c.proof.text }}
+      @if (c.proof.link; as link) {
+        @if (link.href) { <a class="font-bold text-teal underline" [href]="link.href" target="_blank" rel="noopener noreferrer">{{ link.label }}</a> }
+        @else { <a class="font-bold text-teal underline" [routerLink]="link.path" [fragment]="link.fragment">{{ link.label }}</a> }
+      }
+    </p>
+  </div>
+</section>
+
+<section [class]="c.examples ? 'section-light-2' : 'section-light'" aria-labelledby="svc-faq">
+  <div class="container-page">
+    <h2 id="svc-faq" class="h-display mb-6 text-2xl md:text-3xl">{{ common.faqTitle }}</h2>
+    <div class="grid max-w-4xl gap-6">
+      @for (item of c.faq; track item.q) {
+        <div>
+          <h3 class="mb-1.5 text-lg font-bold text-cta-ink">{{ item.q }}</h3>
+          <p class="text-base leading-relaxed text-body">{{ item.a }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" aria-labelledby="svc-cta">
+  <div class="container-page">
+    <h2 id="svc-cta" class="h-display mb-3 text-[2rem] leading-tight md:text-[2.5rem]">{{ common.ctaTitle }}</h2>
+    <p class="mb-7 max-w-2xl text-base text-mist-2 md:text-lg">{{ common.ctaText }}</p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <a class="btn-primary !px-7 !py-3.5" [href]="whatsappHref()" target="_blank" rel="noopener noreferrer" data-testid="svc-whatsapp-bottom">{{ common.whatsappCta }}</a>
+      <a class="btn-outline-dark !px-7 !py-3.5" routerLink="/" fragment="contacto" (click)="toForm()">{{ common.formCta }}</a>
+    </div>
+    <p class="mt-6 text-mist-2">{{ common.diagnosisText }} <a class="font-bold text-mint underline" routerLink="/" fragment="diagnostico" data-testid="svc-diagnosis">{{ common.diagnosisLink }}</a></p>
+  </div>
+</section>

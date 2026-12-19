@@ -23,18 +23,7 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/**"]
-      }
-    },
-    {
-      "name": "cdn-styles",
-      "installMode": "lazy",
-      "updateMode": "lazy",
-      "resources": {
-        "urls": [
-          "https://cdn.jsdelivr.net/npm/@tabler/**",
-          "https://rsms.me/inter/**"
-        ]
+        "files": ["/assets/**", "/media/**"]
       }
     }
   ]

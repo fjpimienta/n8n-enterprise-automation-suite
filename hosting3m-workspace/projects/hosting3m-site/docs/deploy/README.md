@@ -89,15 +89,56 @@ After saving, make sure the repository shows mode **Manual** and no webhook or "
 
 ## 3. Release steps
 
+### 3.0 From `develop` to `main` (branch rulesets in force since 2026-12-18)
+
+The repository has two active rulesets, "Protect develop" and "Protect main" (checked with `gh api .../rulesets` on 2026-12-18):
+both block deletion and force pushes, require a pull request and require five checks (Shell checks, v5 CRUD tests, CFDI service tests,
+core-auth tests, Workspace build). Only `main` requires the branch to be up to date before merging. `docs/ci/BRANCH_PROTECTION.md` has the details.
+
+Consequences for a release:
+- Nobody pushes to `develop` or `main` directly, so "Update branch" on the release PR fails when `develop` is behind `main`
+  (it would be a direct push to `develop`). That happens after every release, because the release merge commit exists only on `main`.
+- Fix: open a **sync PR `main` → `develop`** first, wait for its checks, merge it with a merge commit, and only then open the release PR.
+
+Commands (owner, from any clone with `gh` signed in; replace `N` with the number `gh` prints):
+
+```sh
+REPO=fjpimienta/n8n-enterprise-automation-suite
+# 1. Sync (only if develop is behind main; GitHub shows "This branch is out-of-date" on the release PR)
+gh pr create -R $REPO --base develop --head main --title "chore: sync main into develop" --body "Sync after the last release."
+sleep 60                                   # let the new checks start; right after creation gh sees the old, green checks of main
+gh pr checks N -R $REPO --watch --required
+gh pr merge N -R $REPO --merge
+# 2. Release
+gh pr create -R $REPO --base main --head develop --title "release(hosting3m-site): <what>" --body "<what changes on the site>"
+sleep 60
+gh pr checks N -R $REPO --watch --required
+gh pr merge N -R $REPO --merge
+```
+
+- Do not chain the release onto the sync before the sync is merged. A merge refused with "required status checks are queued" means the
+  checks had not started: wait and repeat. A single `401` on `gh pr merge` is transient: repeat it (or `gh auth login`).
+- Before merging the release, look at what else it carries: `git diff --stat origin/main origin/develop -- . ':!hosting3m-workspace/projects/hosting3m-site'`.
+  A merge to `main` also deploys `hotel-website`, `agro-erp` and `hotel-erp` (panel in automatic mode, section 7), and changes that depend on the
+  database or n8n must not reach `main` before their runbook (root `CLAUDE.md`, "Despliegue").
+- **Rule (approved by the owner, 2026-12-18):** release the whole of `develop` by default. Use a branch cut from `main` plus
+  cherry-picks (as PR #1168) only when that diff shows work of another app that is not ready for production. This replaces the older rule
+  "site-only releases always use cherry-picks while agro-erp work is unreleased" (formerly in the root `CLAUDE.md`); on 2026-12-18 `main` and `develop`
+  had the same content after release #1388, which included agro-erp work.
+
+### 3.1 From `main` to production
+
 1. **Merge to `main`.** CI builds the production artifact and publishes `deploy/prod`. Open the run in GitHub Actions: all steps green (the build and the site tests run there); the log prints
    `BUILD_INFO`. A failed legal or `TODO_` guard fails the run and `deploy/prod` stays on the previous release. If the release must carry new prices, the refreshed plans snapshot has to be
    merged before. `git ls-remote origin deploy/prod` shows the new commit.
-2. **Pull [laptop]:** Plesk > the production domain > Git > **Pull updates**.
+2. **Pull [laptop or servidor]:** Plesk > the production domain > Git > **Pull updates**, or with the panel CLI: `plesk ext git --fetch -domain <DOMAIN> -name <PANEL_REPO>`
+   **and then** `plesk ext git --deploy -domain <DOMAIN> -name <PANEL_REPO>`. A deploy without a fresh fetch copies the previous artifact into the staging directory
+   (seen 2026-12-16): always fetch first.
 3. **Dry run [servidor]**, inside a maintenance window within support hours (cutover runbook gate 8), as the subscription user: `<SERVER_BIN>/hosting3m-deploy-site prod`. It verifies the
-   artifact against `SHA256SUMS` and lists what would change. Read the list: only site files; any line for `webcard/` or `g/` means something is wrong: stop.
+   artifact against `SHA256SUMS` and lists what would change. Check that the commit it reports (from `BUILD_INFO`) is the new one and not the previous release; if it is the same, the fetch did not happen: go back to step 2. Read the list: only site files; any line for `webcard/` or `g/` means something is wrong: stop.
 4. **Apply [servidor]:** `<SERVER_BIN>/hosting3m-deploy-site prod --apply`. It takes a verified backup first, copies, checks the docroot against the manifest and prints the rollback command
    and the list of backups. Note the backup path.
-5. **Verify** (section 4), purge the CDN for the changed unhashed URLs, and keep the 48-hour watch list of cutover runbook section 9.
+5. **Verify** (section 4), purge the CDN for the changed unhashed URLs (Cloudflare dashboard, Caching > Purge; the free plan has no API token here), and keep the 48-hour watch list of cutover runbook section 9.
 
 The Cloudflare/nginx directives, redirects, CORS, Turnstile hostnames and Search Console steps are not part of this flow: they stay in the cutover runbook.
 
@@ -168,8 +209,8 @@ the panel UI** (no copy in the repo), so the descriptions below are summaries of
 | Site (panel) | Project in the repo | Branch and mode | What the post-deploy action does (summary) |
 |---|---|---|---|
 | `sanjose` | `hotel-website` | `main`, automatic | Runs on the VPS: removes the contents of the document root without a backup, then builds the Angular app there (`npm install`) and puts the build output in the document root. |
-| `agroerp` | `agro-erp` (inferred from the name; confirm) | `main`, automatic | Runs on the VPS: builds the Angular app there (`npm install`) and publishes the result to the site's document root (exact publish step: read it in the panel). |
-| `hotelerp.hosting3m.com` | `hotel-erp`, formerly `dashboard` | Not described in the repo (TODO(verify) in the panel) | Production site of the Hotel ERP since 2026-12 (reported by owner, 2026-12-11). It replaces `admin.sanjose`, which no longer serves the Hotel ERP; whether `admin.sanjose` is still connected to `main` is TODO(verify). |
+| `agroerp` | `agro-erp` (confirmed on 2026-12-18) | `main`, automatic as reported, but on 2026-12-18 the merge to `main` did not deploy it; it was deployed by hand over SSH with `plesk ext git --fetch` and `--deploy` (see the root `CLAUDE.md`). Why automatic mode did not run: TODO(verify) in the panel. | Runs on the VPS: builds the Angular app there (`npm install`) and publishes the result to the site's document root (exact publish step: read it in the panel). |
+| `hotelerp.hosting3m.com` | `hotel-erp`, formerly `dashboard` | Not described in the repo (TODO(verify) in the panel) | Production site of the Hotel ERP since 2026-12 (reported by owner, 2026-12-11). Automatic mode (confirmed by the owner, 2026-12-19). It replaces `admin.sanjose`, removed on 2026-12-19. |
 
 Common traits: the panel pulls `main` automatically and the **build runs on the VPS**; the three actions are separate, so a merge to `main` triggers all of them at once (and `hosting3m-site`
 is not part of that, because its `main` is only built by CI and deployed by hand through this runbook). The environment files these builds need are not in the repo and are not described here.
@@ -178,7 +219,7 @@ Backlog (documented, **not changed here**):
 - The hotel action deletes the document-root contents before copying and takes no backup: a failure after the delete can leave the public site empty.
 - Builds run on the VPS with `npm install` (not `npm ci`): not reproducible, uses VPS CPU/RAM, and depends on the registry at deploy time.
 - Any merge to `main` triggers all three actions, even when the change touches only one of the projects.
-- `admin.pistahielo` still auto-deploys although `pista-hielo` is legacy and out of production (root `CLAUDE.md`): decide whether to disconnect it.
+- ~~`admin.pistahielo` still auto-deploys~~: the owner removed the `admin.pistahielo`, `admin.sanjose`, `hoteldemo` and `rglass` subdomains on 2026-12-19, after backing up their files outside the repository.
 - The actions are not versioned: record them in a runbook (with placeholders instead of environment values) or move them to server-side scripts like this one.
 
 ---

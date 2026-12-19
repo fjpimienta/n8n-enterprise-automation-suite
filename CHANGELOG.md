@@ -19,6 +19,44 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-19]
+
+### 📚 Suite documentation aligned with the code
+
+* Root `README.md`: the workspace has 9 Angular projects (5 applications and 4 libraries); added `ui-rfid-scanner` (module 17),
+  the backend microservices (`jwt-service`, `cfdi-service`, `fea-signer-service`) and the support workflows (`00-global-error-handler`,
+  `08-public-booking-engine`). Updated the audit date, `hotel-erp` v0.12.0, the disabled reviews of `hotel-website` and the links of
+  modules 01 and 06 to the README of each workflow folder.
+* Root `CLAUDE.md`: four shared libraries, `ui-rfid-scanner` and `microservices/` in the module map, and the real Node base image of
+  each backend service.
+* Pending: no caller of `fea-signer-service` was found in the repository.
+
+---
+
+## [2026-12-18]
+
+### 🌐 hosting3m-site: Jornada, product and service pages
+
+* Added `/jornada` (with the STPS calendar calculator and an illustrative admin panel), `/erp-hotelero`, `/agro-erp`, the service pages
+  `/paginas-web-merida`, `/automatizacion-con-ia` and `/vps-administrado`, the article `/registro-electronico-de-jornada-laboral-2027`, the
+  problem-first home selector and the 5-question diagnosis, with per-page JSON-LD and consent-gated GA4 conversion events.
+  PRs #1343 to #1385; record in
+  [`hosting3m-workspace/projects/hosting3m-site/docs/changes/2026-12-18_jornada-and-service-pages.md`](hosting3m-workspace/projects/hosting3m-site/docs/changes/2026-12-18_jornada-and-service-pages.md).
+* Legal facts behind the Jornada copy (phased STPS register; 46-hour limit for all from 2027-01-01) in
+  [`docs/content/jornada-legal.md`](hosting3m-workspace/projects/hosting3m-site/docs/content/jornada-legal.md).
+
+### 📢 Omnichannel social: Jornada campaign
+
+* Added `workflows/04-omnichannel-social/campaigns/jornada-2026/` (8 posts, 18 Dec 2026 to 14 Jan 2027; sanitized template, import builder, tests, runbook). PRs #1352 and #1385.
+
+### 🔧 Release flow
+
+* The branch rulesets "Protect develop" and "Protect main" are active; documented the sync PR `main` → `develop`, the checks wait and the
+  fetch-before-deploy step (`docs/ci/BRANCH_PROTECTION.md`, `hosting3m-site/docs/deploy/README.md` section 3.0). Releases now take all of
+  `develop` by default; cherry-picks only when another app's work is not ready (approved by the owner, root `CLAUDE.md`).
+
+---
+
 ## [2026-11-27]
 
 ### 🌐 hosting3m-site (public marketing site)

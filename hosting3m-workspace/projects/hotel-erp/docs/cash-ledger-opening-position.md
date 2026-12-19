@@ -1,54 +1,66 @@
-# Cash ledger: opening position and known limits
+# Libro de banco y efectivo: posición inicial y límites conocidos
 
-Date: 2026-12-12. Documentation only. Describes how the Bank/Cash ledger (H010, H011, H012) reached the real balances in company 1, and what that history can and cannot tell you. The owner decided not to audit the historical bank/cash split further, because capture during the year had little control.
+Fecha: 2026-12-12. Solo documentación. Explica cómo el libro de banco y efectivo (H010, H011, H012) llegó a los saldos
+reales de la empresa 1 y qué puede y qué no puede decir esa historia. El dueño decidió no auditar más la división
+histórica entre banco y efectivo, porque la captura durante el año tuvo poco control.
 
-## 1. Opening position
+## 1. Posición inicial
 
-- Accounting starts on 2026-01-01 with opening balances of 0 in BANK and CASH. There was no initial capital contribution.
-- The bank account was opened mid-year and was fed mainly by cash deposits after the strongest income month (March).
-- Real balances at close of 2026-12-10: BANK 42,000.00, CASH 9,000.00, TOTAL 51,000.00 MXN. The total includes about 9,700 of advances for future bookings, which count on the day they were received.
+- La contabilidad empieza el 2026-01-01 con saldo inicial 0 en BANCO y en EFECTIVO. No hubo aportación de capital
+  inicial.
+- La cuenta bancaria se abrió a mitad de año y se alimentó sobre todo con depósitos de efectivo después del mes de
+  mayores ingresos (marzo).
+- Saldos reales al cierre del 2026-12-10: `<BANK_BALANCE>` en BANCO y `<CASH_BALANCE>` en EFECTIVO (las cifras
+  reales se guardan fuera de este repositorio público). El total incluye anticipos de reservas futuras, que cuentan el
+  día en que se recibieron.
 
-## 2. What H012 wrote (cut-off 2026-12-10, company 1)
+## 2. Qué escribió H012 (corte 2026-12-10, empresa 1)
 
-Two derived, immutable rows in `hotel_cash_movements`:
+Dos filas derivadas e inmutables en `hotel_cash_movements`:
 
-| Row | Amount | Meaning |
+| Fila | Monto | Significado |
 |---|---|---|
-| Calibration transfer, CASH to BANK | 470,227.10 | **Not a recorded deposit.** An inference so the ledger reaches the real balances. |
-| Reconciliation adjustment on BANK | -12,115.52 | Unexplained difference, shown on its own and never hidden. |
+| Traspaso de calibración, EFECTIVO a BANCO | `<T>` | **No es un depósito registrado.** Es una inferencia para que el libro llegue a los saldos reales. |
+| Ajuste de conciliación en BANCO | `<A>` | Diferencia sin explicar, mostrada aparte y nunca oculta. |
 
-The reference values depend on the data at 2026-12-12 06:23, including expense 800 (1,499.00, created after an earlier run) and the H011 time zone fix. A rerun on different data gives different figures.
+Los valores de referencia dependen de los datos al 2026-12-12 06:23, incluido un gasto creado después de una corrida
+anterior y la corrección de zona horaria de H011. Correrlo otra vez con otros datos da otras cifras.
 
-## 3. Why the transfer exists
+## 3. Por qué existe el traspaso
 
-By payment method, expenses paid from BANK exceed customer income received in BANK:
+Por método de pago, los gastos pagados desde BANCO superan los ingresos de clientes recibidos en BANCO:
 
-| Item | MXN |
+| Concepto | MXN (omitido en este repositorio público) |
 |---|---|
-| Expenses to BANK: Transferencia | 376,874.45 |
-| Expenses to BANK: Tarjeta Corp | 122,793.00 |
-| **Expenses to BANK, total** | **499,667.45** |
-| Customer income to BANK | 84,755.87 |
-| Expenses to CASH (Efectivo) | 729,163.28 |
+| Gastos a BANCO: Transferencia | `<omitido>` |
+| Gastos a BANCO: Tarjeta Corp | `<omitido>` |
+| **Gastos a BANCO, total** | `<omitido>` |
+| Ingresos de clientes a BANCO | `<omitido>` |
+| Gastos a EFECTIVO (Efectivo) | `<omitido>` |
 
-The gap had to enter the bank as cash deposits that were never captured. The transfer represents it.
+La diferencia tuvo que entrar al banco como depósitos de efectivo que nunca se capturaron. El traspaso la representa.
 
-## 4. Known limits
+## 4. Límites conocidos
 
-- `hotel_expenses` has no invoice flag in use: `is_tax_deductible` is false and `receipt_url` is NULL in all 794 approved expenses up to 2026-12-10. Classification by invoice is not possible.
-- Expense payment methods before bank control may be inaccurate.
-- Payment dates of old bookings are approximated (check-in date, or creation date when needed). Those payments are marked as approximated (`date_source`).
-- The bank statement for the year was not audited, by owner decision. Do not read the historical BANK/CASH split as exact.
+- `hotel_expenses` no usa ninguna marca de factura: `is_tax_deductible` es falso y `receipt_url` es NULL en todos los
+  gastos aprobados hasta el 2026-12-10. No se puede clasificar por factura.
+- Los métodos de pago de los gastos anteriores al control bancario pueden ser inexactos.
+- Las fechas de pago de reservas antiguas son aproximadas (fecha de check-in o, si hace falta, de creación). Esos
+  pagos quedan marcados como aproximados (`date_source`).
+- Por decisión del dueño no se auditó el estado de cuenta del año. No leas la división histórica BANCO/EFECTIVO como
+  exacta.
 
-## 5. How to improve it later (optional)
+## 5. Cómo mejorarlo después (opcional)
 
-- Register real deposits and withdrawals with the **Registrar depósito / retiro** button, using the bank statement. This reduces the derived transfer.
-- Compare the screen balances against bank and cash regularly.
-- Treat any new gap as new movements after 2026-12-10, not as a reason to touch the derived rows.
+- Registrar los depósitos y retiros reales con el botón **Registrar depósito / retiro**, usando el estado de cuenta.
+  Eso reduce el traspaso derivado.
+- Comparar con regularidad los saldos de la pantalla contra el banco y la caja.
+- Tratar cualquier diferencia nueva como movimientos posteriores al 2026-12-10, no como motivo para tocar las filas
+  derivadas.
 
-## 6. Rules to keep
+## 6. Reglas que se mantienen
 
-- Derived rows are never edited or deleted (the gateway denies update and delete).
-- H012 is applied once per company and cut-off.
+- Las filas derivadas nunca se editan ni se borran (el gateway niega `update` y `delete`).
+- H012 se aplica una sola vez por empresa y fecha de corte.
 
-See `database/proposals/H010_RUNBOOK.md` for the apply order, verification and rollback.
+Orden de aplicación, verificación y rollback: `database/proposals/H010_RUNBOOK.md`.
