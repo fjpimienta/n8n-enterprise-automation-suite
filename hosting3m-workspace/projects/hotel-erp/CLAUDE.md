@@ -1,116 +1,95 @@
-# 🏛️ CLAUDE.md - Hotel ERP (`hotel-erp`, formerly `dashboard`)
+# CLAUDE.md — Hotel ERP (`hotel-erp`, antes `dashboard`)
 
-## Scope of This File
-This file only covers what's specific to `hotel-erp` or adds to the suite root
-`CLAUDE.md`. Suite-wide rules (production safety, multi-tenant isolation, the Meta-CRUD
-error pattern, secrets handling, Conventional Commits) live in the root `CLAUDE.md` and
-already apply here — don't assume they're off just because they're not repeated below.
+## Alcance
 
-Architecture overview, tech stack, and data-flow diagram: @ARCHITECTURE.md
+Este archivo solo cubre lo propio de `hotel-erp`. Las reglas de la suite (seguridad en producción, aislamiento por
+empresa, patrón Meta-CRUD, secretos, Conventional Commits en inglés) están en el `CLAUDE.md` raíz y aplican aquí.
 
-## Project Identity
+Arquitectura: @ARCHITECTURE.md · Pantallas y comandos: [README.md](README.md) · Contrato con el gateway:
+[docs/contrato-backend.md](docs/contrato-backend.md) · Índice de documentos: [docs/README.md](docs/README.md).
 
-- **What it is:** the hotel's administrative intranet (AdminHotel / Hotel ERP): room rack, reservations,
-  check-in/out, guests, maintenance, inventory and daily finance. Angular 21 standalone components with
-  signals; derived state uses `computed()`.
-- **UI:** Tabler UI (`@tabler/core` and Tabler icons, loaded from the CDN in `src/index.html`).
-- **Backend:** n8n Meta-CRUD gateway `v5/CRUD` (see the root `CLAUDE.md` for its tenant scoping and the
-  pending migration to `v6/CRUD`). Auth through `core-auth`; PDFs through `ui-pdf-export`; chat through
-  `ui-chat`.
-- **Production site:** `hotelerp.hosting3m.com` (reported by owner, 2026-12-11; it replaced `admin.sanjose`).
-  Its panel deploy action is not in the repo; build command and published folder are TODO(verify).
-- **Renamed from `dashboard` (2026-12):** the folder (`projects/hotel-erp/`), the Angular project name
-  (`ng build hotel-erp`), the build output (`dist/hotel-erp/`) and the `@hotel-erp-*` TypeScript path aliases.
-  Intentionally **unchanged**, because they are runtime identities or internal domain names: the
-  `system_id` values in the environment files, the `/dashboard/...` routes, the `features/dashboard/`
-  folder and `DashboardComponent`. Do not rename those without a separate, verified change.
+**Idioma:** la documentación de este proyecto se escribe en español de México. Código, identificadores, comentarios
+de código, mensajes de commit y descripciones de PR van en inglés (regla de la suite). Los registros antiguos en
+inglés (`docs/changes/`, runbooks `H###`) se quedan como están.
 
-## Guardrails Specific to Hotel ERP
+## Identidad
 
-- **Timezone Armor:** NEVER use native `toISOString()` for checkin/checkout date
-  calculations. Always use local time evaluators (`getFullYear()`, `getMonth()`, etc.) —
-  operations run on UTC-6 (CDMX/Mérida), and `toISOString()` silently skips a day after
-  18:00 hrs local time. This already caused a real bug (see CHANGELOG v0.11.0).
-  - **Known deviation (#1039):** date-only keys now use `toLocalDateString()`
-    ([data-utils.service.ts](src/app/shared/services/data-utils.service.ts)). `toISOString()` is still
-    used for full timestamps (`check_in`/`check_out`, `created_at`, `now`):
-    [booking.service.ts](src/app/features/booking/services/booking.service.ts) (check-in/out and the
-    `isRoomFree` call in `processCheckin`/`processCheckout`);
-    [maintenance.service.ts](src/app/features/dashboard/services/maintenance.service.ts),
-    [dashboard.component.ts](src/app/features/dashboard/components/dashboard/dashboard.component.ts),
-    [maintenance-monitor-modal.component.ts](src/app/features/dashboard/components/maintenance-monitor-modal/maintenance-monitor-modal.component.ts).
-    TODO(verify): choosing the timezone policy for stored timestamps is not decided (#1039).
-- **MetaCRUD Silent Error Shield — implementation location:** `BookingService`
-  intercepts `HTTP 200 OK` responses carrying `error: true` and throws them as real
-  exceptions at the UI boundary. The pattern itself is suite-wide (root `CLAUDE.md`); this
-  is where it's actually implemented in this app.
-  - **Known deviation (#1039):** every `BookingService` mutation now throws on HTTP 200 with
-    `error: true` (`processCheckin`, `processCheckout`, `createFutureReservation`,
-    `updateCleaningStatus`, `updateReservation`, `registerPayment`, `cancelReservation`,
-    `confirmPendingReservation`). TODO(verify): callers must show the thrown error in the UI; the
-    guest insert in `createFutureReservation` still fails only indirectly. `loadUsers` still
-    sends `filter: { id_company }` from the client (`UserListComponent` passes none);
-    TODO(verify): how the gateway combines that filter with the token scope, and whether `users`
-    is served at all in v5. Client-side tenant scoping is not a control.
+- Intranet del hotel: panel de habitaciones, reservas, check-in/out, cobros, limpieza, mantenimiento, huéspedes,
+  inventario, caja y gastos, indicadores, conciliación, cierre de periodos y bitácora.
+- Angular 21 standalone con signals; el estado derivado usa `computed()`.
+- Backend: gateway `v5/CRUD` de n8n. Migración pendiente a `v6/CRUD` (deuda de la suite).
+- **Producción:** `hotelerp.hosting3m.com`, compilado con `production-next` (interfaz next; confirmado por el dueño
+  2026-12-18). Se despliega desde `main` por el panel en modo automático: todo merge a `main` llega a producción.
+- **Usuarios reales (2026-12-18):** un ADMIN (el dueño) y una cuenta de recepción. No escribir correos ni nombres
+  de usuarios en el repo.
+- **Renombre `dashboard` → `hotel-erp` (2026-12):** cambió la carpeta, el proyecto Angular, `dist/hotel-erp/` y los
+  alias `@hotel-erp-*`. **No** cambiaron, a propósito: `system_id` de los environments, las rutas `/dashboard/...`, la
+  carpeta `features/dashboard/` y `DashboardComponent`. No renombrarlos sin un cambio aparte y verificado.
 
-## Verified Pitfalls (pulled forward from CHANGELOG.md — don't repeat these)
+## Reglas de este proyecto
 
-- **Payload root-level ID (v0.11.0):** the update ID for `INSERT`/`UPDATE` requests must
-  sit at the **root** of the REST payload, not nested inside a sub-object. Nesting it
-  caused schema collisions and HTTP 500s that surfaced as CORS errors in the browser,
-  which is misleading — the real cause was payload shape, not CORS config.
-- **Walk-in Decoupling (v0.11.0):** if a room has a future reservation (e.g. in 3 days),
-  the system must let staff check in a walk-in guest **today** without overwriting the
-  future reservation's ID. This broke once in `room-detail-modal` — the walk-in flow and
-  the future-reservation flow must stay decoupled.
+- **Zona horaria.** El hotel opera en UTC-6. Nunca uses `toISOString()` para obtener un día: después de las 18:00
+  devuelve el día siguiente (bug real, v0.11.0). Para el día de hoy usa `todayInMexico()`
+  ([cash-ledger.ts](src/app/features/finance/logic/cash-ledger.ts)) o `toLocalDateString()`
+  ([data-utils.service.ts](src/app/shared/services/data-utils.service.ts)).
+  - Deuda conocida (#1039): `toISOString()` se sigue usando para timestamps completos (`check_in`/`check_out`,
+    `created_at`) en `booking.service.ts`, `maintenance.service.ts`, `dashboard.component.ts` y
+    `maintenance-monitor-modal.component.ts`. La política de zona para timestamps guardados no está decidida.
+- **Errores silenciosos del gateway.** `v5` responde HTTP 200 con `error: true`. Toda mutación nueva debe revisar
+  el cuerpo y mostrar el error al usuario. `BookingService` ya lanza excepción en todas sus mutaciones; usa
+  [`gateway-error.ts`](src/app/features/finance/logic/gateway-error.ts) para traducir códigos (`PERIOD_CLOSED`, etc.).
+  TODO(verify): que cada pantalla que llama a `BookingService` muestre la excepción.
+- **`data: [{}]` y números como texto:** filtra filas sin `id` antes de contar y convierte números explícitamente.
+- **Pantalla "no habilitada".** Las pantallas que dependen de una propuesta `H###` (conciliación, cierres, bitácora)
+  deben mostrar "aún no está habilitada en el servidor" cuando el modelo no se sirve, nunca fallar ni mostrar datos
+  parciales. Si una respuesta mezcla empresas, no mostrar nada.
+- **Cierre de periodo.** Cobros, movimientos de caja y gastos con fecha dentro de un mes cerrado los rechaza la base
+  (H014). No intentes evitarlo desde el cliente; muestra el mensaje y pide reabrir el mes.
+- **Permisos de la interfaz next:** solo en [`next/logic/permissions.ts`](src/app/next/logic/permissions.ts) y
+  [`next/logic/nav.ts`](src/app/next/logic/nav.ts). Son ayudas de interfaz, no seguridad.
+- **Reglas en `logic/`.** Toda regla de negocio nueva va como función pura en `features/<área>/logic/` o
+  `next/logic/`, con su `*.spec.ts`.
+- **Interfaz next vs clásica.** Cambios para producción van en la variante next (`production-next`). La clásica
+  (`production`) se conserva como rollback; no le agregues funciones nuevas salvo que se pida.
+- **Cambios de base de datos.** Nunca SQL suelto: cada cambio es una propuesta `database/proposals/H###_*.sql` con
+  dry run por defecto, `_tests.sql` (solo en contenedor desechable), `_rollback.sql`, `_state_check.sql` y
+  `_RUNBOOK.md`. El runbook abre con el recuadro ⛔ del `CLAUDE.md` raíz. Todo modelo nuevo se agrega al
+  `Model Allowlist` de `v5` y a la regla de Cloudflare de `crud/v5/`.
+- **Repo público.** Sin saldos, montos reales, nombres de clientes, correos de usuarios ni datos del servidor. Usa
+  marcadores (`<BANK_BALANCE>`) o cifras inventadas marcadas como ejemplo.
 
-## Known Debt (reported, not fixed here)
+## Errores ya cometidos (no repetir)
 
-- 🔴 **`UserListComponent` role gating (state checked 2026-11-13).**
-  - The "Manage Users" button described earlier does not exist. `room-filters.component.html`
-    has no such control, and `RoomFiltersComponent.onManageUsers`
-    ([room-filters.component.ts](src/app/features/dashboard/components/room-filters/room-filters.component.ts))
-    is never emitted. Its only binding is `dashboard.component.html` → `openUserManagement()`,
-    so the `viewMode === 'user_mgmt'` branch is unreachable from the UI.
-  - The reachable entry point is `/dashboard/personal`
-    ([app.routes.ts](src/app/app.routes.ts) L27), which has `roleGuard(['ADMIN'])` on top of the
-    parent `authGuard`. `UserListComponent` itself has no role check and calls
-    `adminService.loadUsers()` on init. The route guard runs in the browser; it does not restrict
-    the API.
-  - Data layer: `v5/CRUD` builds its SELECT as `${table}.*` with no column projection
-    ([v5-crud.json](../../../workflows/06-dynamic-crud-engine/v5/v5-crud.json)), so any model the
-    gateway serves returns every column, including the password hash. The suite-level note says
-    `users` is blocked in `v5` since v1.17.1; the live `crud_models` state is TODO(verify).
-  - Still open: a server-side role and tenant gate for `users` must come with the `v6/CRUD`
-    migration. The route guard alone does not close the gateway path. Closing the gateway path
-    needs a server-side role restriction, not a `crud_models` change: `users`' `allowed_roles_select`
-    already includes roles below ADMIN for other legitimate reasons. The `roleGuard(['ADMIN'])` on
-    `/dashboard/personal` is client-side and already in place. Not fixed here; this note only
-    records the state.
-  - Tenant on the list call: `loadUsers(id_company?: number)`
-    ([admin.service.ts](src/app/features/admin/services/admin.service.ts) L115–123) sends
-    `filter: { id_company }`. `UserListComponent` calls it with no argument
-    ([user-list.component.ts](src/app/features/admin/components/user-list/user-list.component.ts) L23, L61);
-    `id_company` is then `undefined`, which `JSON.stringify` drops, so the body sends `filter: {}`.
-    There is no fallback to the active tenant in this service. `DashboardComponent` L371 passes
-    `activeTenantId()` cast to `number`; that value is `_activeTenant()?.id_company || null`
-    ([tenant.service.ts](../core-auth/src/lib/services/tenant.service.ts) L22), so it can send
-    `id_company: null`. `v5` takes its scope from the token's `id_company` (`Extract Auth Context`,
-    rejects a missing one with `NO_TENANT`). How the body `filter` is combined with that scope, and
-    whether `users` is served at all, are TODO(verify) against the live gateway.
+- **ID en la raíz del payload (v0.11.0):** el `id` de un `UPDATE` va en la raíz del cuerpo. Anidado provocó HTTP 500
+  que el navegador mostró como error de CORS.
+- **Walk-in vs reserva futura (v0.11.0):** registrar un walk-in hoy no debe sobrescribir el `id` de una reserva
+  futura de la misma habitación (`room-detail-modal`).
+- **Environment de CI (2026-11-28):** `environment.ts` está en `.gitignore`; todo workflow que compile la app debe
+  crearlo antes (la primera publicación del demo falló por eso).
 
-## Build & Development Commands
-Always use these exact scripts:
-- **Install dependencies:** `npm install`
-- **Build core libraries (prerequisite, in this order):** `ng build ui-pdf-export && ng build ui-chat`
-- **Run local dev server:** `ng serve hotel-erp`
-- **Production build:** `ng build hotel-erp --configuration=production`
+## Deuda conocida
 
-## Code Style — Patterns Specific to This App
-- **Computed Reactivity:** totals/balances (e.g. in `ReportService`) are never calculated
-  in templates — use `readonly total = computed(() => ...)`.
-- **Async Critical Path:** `Room Rack (Grid)` renders first; defer secondary lookups
-  (Reservations, Users, Guests) to protect Time-to-Interactive.
-- **Polymorphic UI:** form modals like `AssetFormModal` detect contextual scope to switch
-  between Global (Warehouse) and Local (Room assignment) logic — don't fork them into
-  separate components.
+- 🔴 **Usuarios (`/dashboard/personal`):** sin servicio hasta migrar a `v6/CRUD` (`users` bloqueado en `v5`). La
+  vista `user_mgmt` de `DashboardComponent` no tiene acceso desde la interfaz. Al migrar, el control de rol y empresa
+  de `users` debe ir en el servidor.
+- **CI no corre `ng test hotel-erp` ni compila `production-next`.** Corre las pruebas a mano antes de cada PR.
+- **Comentario desactualizado** en `ui-variant/ui-variant.ts`: dice que solo `demo` reemplaza el archivo; también lo
+  hace `production-next`.
+- **Insert como upsert en `v5`:** un EDITOR puede sobrescribir un gasto existente insertando con su `id` (decisión del
+  dueño 2026-12-13: cambio de permisos aparte).
+
+## Comandos
+
+Desde `hosting3m-workspace/`:
+
+- Instalar: `npm ci`
+- Librerías (antes de compilar o probar): `npx ng build ui-pdf-export && npx ng build ui-chat`
+- Pruebas: `npx ng test hotel-erp --watch=false` (Vitest; 72 archivos, 850 pruebas el 2026-12-18)
+- Desarrollo sin backend: `npx ng serve hotel-erp --configuration=demo`
+- Producción: `npx ng build hotel-erp --configuration=production-next`
+
+## Estilo de código
+
+- Totales y saldos con `computed()`, nunca en plantillas.
+- El panel de habitaciones carga primero; reservas, huéspedes y usuarios se cargan después.
+- Los modales polimórficos (por ejemplo `AssetFormModal`, bodega vs habitación) no se separan en componentes.

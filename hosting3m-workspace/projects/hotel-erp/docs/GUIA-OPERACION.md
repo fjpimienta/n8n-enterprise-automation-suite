@@ -1,0 +1,145 @@
+# Guía de operación diaria del Hotel ERP
+
+Para quien opera el hotel: administrador y recepción. Describe la interfaz que está en producción (interfaz
+"next", compilación `production-next`). Los nombres de botones y mensajes están copiados del código al
+2026-12-18; si una pantalla cambia, actualiza esta guía en el mismo PR.
+
+> Las pantallas marcadas con 🔒 solo las ve el administrador (rol ADMIN). Recepción entra con su propia cuenta,
+> nunca con la del administrador.
+
+## 1. Entrar
+
+1. Abre el sitio del ERP en el navegador e inicia sesión con tu correo y contraseña.
+2. En el celular puedes instalarlo como aplicación: en el menú del navegador elige "Instalar app" o "Agregar a
+   pantalla de inicio". Necesita conexión a internet; sin conexión no guarda ni muestra datos.
+3. Si aparece "No hay una empresa activa verificada. Vuelve a iniciar sesión.", cierra sesión y vuelve a entrar.
+
+## 2. Panel de operación (pantalla de inicio)
+
+Arriba hay tarjetas con números del día. **Cada tarjeta es un filtro**: tócala para ver solo esas habitaciones. El
+sistema recuerda el último filtro que usaste.
+
+| Tarjeta | Qué cuenta |
+|---|---|
+| Disponibles | Listas para usar |
+| Salen hoy | Ocupadas con salida hoy |
+| Llegan hoy | Con reserva que llega hoy |
+| Por limpiar | Sucias |
+| Ocupadas | Con huésped |
+| Mantenimiento | Con reporte de falla |
+| Por cobrar | Estancias con saldo pendiente |
+
+- **Para hoy** (a la derecha, o arriba en el celular) ordena salidas, llegadas y limpiezas por urgencia. También
+  muestra lo que está "Por cobrar" y lo que "Sale mañana".
+- Cada habitación muestra una **acción rápida** según su estado: **Check-out** si está ocupada, **Marcar limpia** si
+  está sucia, **Check-in** si está disponible. El icono de reporte abre "Reportar daño".
+- Puedes ver las habitaciones como mosaico o como lista, usar «Buscar habitación…» y **Actualizar** para recargar.
+- El botón **+ / Registrar gasto** (abajo) abre el formulario de gasto desde cualquier pantalla.
+
+Al tocar una habitación se abre su detalle, con todas las acciones disponibles: Registrar Check-in (walk-in),
+Reservaciones, Realizar Check-out, Registrar Abono, Ampliar Estancia, Agregar cargo extra, Finalizar Limpieza,
+Reportar Falla, Realizar Rondín, Registrar Gasto en esta habitación y Cancelar Reserva.
+
+## 3. Reservas y cotizaciones
+
+Menú **Reservas**.
+
+1. **Crear Reserva**: elige habitación, fechas de entrada y salida y los datos del huésped. La salida debe ser
+   posterior a la entrada.
+2. Una reserva sin pago queda **pendiente** (cotización): aparta la habitación pero no hay dinero. Al registrar un
+   abono pasa a **confirmada**.
+3. **Imprimir PDF** genera el presupuesto o comprobante. Si la reserva requiere factura, el PDF desglosa IVA (16 %) e
+   ISH (2 %); si no, muestra el total sin desglose.
+4. **Abono Grupal**: selecciona varias habitaciones de un mismo cliente y registra un solo pago; el sistema lo reparte
+   entre ellas.
+5. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
+
+**Calendario**: muestra las reservas por habitación en una línea de tiempo. Con **Mover…** cambias habitación o fecha
+de una reserva **pendiente o confirmada**. No se puede mover una reserva que toca un mes cerrado.
+
+## 4. Check-in
+
+Desde la acción rápida **Check-in** o desde el detalle de la habitación:
+
+- **Confirmar Check-in / Usar datos de reserva** si el huésped ya tenía reserva.
+- **Registrar Check-in / Huésped sin reserva (Walk-in)** si llega sin reserva. Esto no borra una reserva futura de la
+  misma habitación.
+
+En el formulario:
+
+1. **Identificación**: nombre completo, documento (INE o pasaporte), correo, teléfono, ciudad, estado y país.
+2. **Tipo de estancia**: 🌙 Noche o ⏱️ Por hora (Descanso), con la fecha y hora real de llegada y la salida.
+3. **Acuerdo de pago**: Paga al finalizar (pendiente), Liquida ahora (cobrado total) o Deja un anticipo (pago
+   parcial). Método: Efectivo, Tarjeta de crédito o Transferencia.
+4. Marca **Requiere Factura** si el huésped la pide y **Huésped VIP** si aplica. Si das descuento, el motivo es
+   obligatorio.
+
+## 5. Durante la estancia
+
+- **💰 Registrar Abono**: muestra total, pagado y saldo; captura monto y método de pago.
+- **✏️ Ampliar Estancia**: agrega noches; el saldo se recalcula y la cuenta vuelve a "parcial" si falta pagar.
+- **➕ Agregar cargo extra**: horas extra u otro cargo.
+- **📋 Realizar Rondín**: inspección de calidad de la habitación.
+
+## 6. Check-out
+
+1. Usa **Check-out** en la habitación ocupada.
+2. Revisa total de la estancia, pagado y saldo, y verifica la devolución de artículos: control de TV, control de A/C
+   y llaves. Anota observaciones o daños.
+3. Si queda saldo, cóbralo antes de cerrar. Solo el administrador puede marcar **Salir con adeudo**; el saldo queda
+   en "Por cobrar".
+4. Al terminar, la habitación queda **por limpiar**.
+
+## 7. Limpieza
+
+Menú **Limpieza**. Ordena las habitaciones por prioridad: cambio el mismo día, sucias con llegada hoy, otras sucias,
+salidas de hoy, listas y bloqueadas por mantenimiento. Al terminar una habitación usa **Finalizar limpieza** (en el
+panel, la acción rápida se llama **Marcar limpia**).
+
+## 8. Mantenimiento
+
+- Para reportar: **Reportar daño** en la tarjeta de la habitación o **🛠 Reportar Falla** en su detalle.
+- Menú **Mantenimiento**: fallas abiertas agrupadas por prioridad (Crítica, Normal, Baja). Se marcan como
+  «Antiguo» las críticas desde 1 día y las demás desde 3 días. Las que tienen datos incompletos aparecen en
+  «Revisar datos».
+- **Resolver falla** y ver el costo de reparación: solo el administrador. Recepción puede consultarlas.
+
+## 9. Gastos y caja
+
+- **Registrar gasto** (botón + abajo, visible para todos, o desde la habitación): tipo, concepto, monto, fecha, categoría, método de pago
+  (Efectivo, Transferencia o Tarjeta Corp) y, si aplica, habitación o ticket de mantenimiento.
+- 🔒 **Caja y gastos**: ingresos, gastos y saldo por Día, Semana, Mes, Trimestre, Año o Personalizado; pestañas de
+  Ingresos, Gastos y Por habitación; **Descargar PDF**.
+- 🔒 **Registrar depósito / retiro**: cuando llevas efectivo al banco o retiras del banco a la caja chica.
+- Cambiar el método de pago de un gasto ya guardado exige un motivo (queda registrado).
+
+## 10. Fin de mes 🔒
+
+1. Revisa **Conciliación**: compara los saldos de banco y efectivo del sistema con tu estado de cuenta y tu caja. El
+   sistema no se conecta al banco; solo calcula con lo que capturas. Si un cobro tiene el método equivocado, usa
+   **Corregir método** con su motivo.
+2. Cuando el mes cuadre, ve a **Cierre de periodos** y usa **Cerrar mes** (solo meses completos). Desde ese momento
+   cobros, caja y gastos con fecha igual o anterior ya no se pueden crear, cambiar ni borrar.
+3. Si necesitas corregir algo de un mes cerrado, usa **Reabrir** con un motivo (mínimo 5 caracteres), corrige y
+   vuelve a cerrar.
+4. **Indicadores** muestra ocupación, tarifa promedio (ADR) y RevPAR del periodo.
+5. **Bitácora** muestra quién cambió qué y cuándo en cobros, caja y gastos.
+
+## 11. Mensajes frecuentes
+
+| Mensaje | Qué significa | Qué hacer |
+|---|---|---|
+| "El periodo hasta dd/mm/aaaa está cerrado. Reabre el mes para modificar." | La fecha cae en un mes cerrado | Cambia la fecha o pide al administrador reabrir el mes |
+| "… aún no está habilitada en el servidor." | Esa función necesita un cambio en el servidor que no se ha aplicado | Avisar al administrador del sistema |
+| "Solo un administrador puede …" | Tu rol no tiene ese permiso | Pedirlo al administrador |
+| "No hay habitaciones para mostrar. Si esperabas verlas, usa «Actualizar»." | No llegaron datos | Actualizar; si sigue, revisar la conexión |
+| "La respuesta no corresponde a la empresa activa; no se muestra por seguridad." | Respuesta inesperada del servidor | Cerrar sesión y volver a entrar; si sigue, avisar |
+
+Si un guardado parece no reflejarse, usa **Actualizar** antes de capturarlo otra vez para no duplicarlo.
+
+## 12. Lo que el sistema no hace (hoy)
+
+- No factura (CFDI/SAT), no cobra con tarjeta en línea, no se conecta a Booking, Airbnb u otras agencias y no envía
+  WhatsApp al huésped.
+- La pantalla **Personal** (usuarios) está sin servicio; las altas de usuarios se hacen por el administrador del
+  sistema.
