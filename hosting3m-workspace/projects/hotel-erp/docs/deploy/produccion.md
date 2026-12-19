@@ -20,9 +20,13 @@ el panel de hosting y en el servidor.
   [environment.md](environment.md).
 - **Salida:** `dist/hotel-erp/browser`.
 
-TODO(verify) en el panel y anotarlo aquí cuando se revise: rama configurada, modo, comando exacto de la acción y
-carpeta publicada. Si el subdominio anterior sigue conectado a `main` en modo automático, su siguiente despliegue
-fallará por el renombre `dashboard` → `hotel-erp`: decidir si se desconecta.
+Confirmado por el dueño (2026-12-19): el panel de `hotelerp.hosting3m.com` está en **modo automático** y el sitio
+está en uso desde hace varios días. TODO(verify): comando exacto de la acción y carpeta publicada.
+
+**Subdominio anterior:** sigue conectado a `main` en modo automático (2026-12-19), aunque ya nadie lo usa. Su acción
+compilaba el proyecto `dashboard`, que ya no existe tras el renombre a `hotel-erp`, así que sus despliegues fallan o
+dejan publicada una versión vieja. Recomendación: pasarlo a modo manual (o desconectarlo del repositorio) y conservar
+sus archivos un tiempo como respaldo antes de eliminar el sitio.
 
 ## 2. Antes de mergear a `main`
 
