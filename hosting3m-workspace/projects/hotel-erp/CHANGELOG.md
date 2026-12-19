@@ -12,6 +12,10 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   (`docs/contrato-backend.md`) y despliegue a producción (`docs/deploy/produccion.md`). El README de propuestas de base de
   datos pasa a español con su estado en producción.
 * Se quitaron de la documentación pública los saldos y montos reales y el nombre de un cliente.
+* Traducidos al español los documentos vigentes que seguían en inglés: indicadores, posición inicial de caja,
+  `production-next`, `environment` (ahora con todas sus claves) y publicación de la demo.
+* El contrato con el backend lista todos los códigos de error de H014 a H016 y del gateway, y qué pantallas los
+  muestran. Se documentan tres servicios que aún no revisan `error: true` (mantenimiento, rondín e inventario).
 
 ## [0.12.0] - 2026-12-18
 

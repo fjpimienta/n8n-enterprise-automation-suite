@@ -1,19 +1,20 @@
-# Hotel KPIs (occupancy, ADR, RevPAR)
+# Indicadores hoteleros (ocupación, ADR, RevPAR)
 
-Route: `/dashboard/indicadores` (ADMIN only). Code: `src/app/features/finance/logic/hotel-kpis.ts`
-(pure functions, unit-tested) and `components/hotel-kpis/`. Read-only: no writes, no SQL or n8n change.
+Ruta: `/dashboard/indicadores` (solo ADMIN). Código: `src/app/features/finance/logic/hotel-kpis.ts` (funciones puras
+con pruebas unitarias) y `components/hotel-kpis/`. Solo lectura: no escribe datos ni cambia SQL ni n8n.
 
-| Rule | Definition |
+| Regla | Definición |
 |---|---|
-| Sold room-nights | Nights of bookings with status `confirmed`, `checked_in`, `checked_out`. `cancelled`, no-show, `pending` and unknown never count. |
-| Night | Check-in day inclusive to check-out day exclusive (Mexico City days, string arithmetic). Same-day stay = 1 night. |
-| Period boundaries | Bookings are prorated: only nights inside the range count; revenue is spread equally over the booking's nights. |
-| Revenue | `total_amount / 1.18` (total includes IVA 16% + ISH 2%): room revenue before taxes. |
-| Available room-nights | rooms in the tenant × days of the period. Rooms in maintenance are **not** excluded (no status history exists). |
-| Occupancy / ADR / RevPAR | sold ÷ available / revenue ÷ sold / revenue ÷ available. |
-| Comparison | Previous period of equal length immediately before; ADR and RevPAR as % change, occupancy in percentage points. |
+| Noches vendidas | Noches de reservas con estado `confirmed`, `checked_in` o `checked_out`. `cancelled`, no-show, `pending` y estados desconocidos nunca cuentan. |
+| Noche | Del día de entrada (incluido) al día de salida (excluido), en días de Ciudad de México y con aritmética de texto. Una estancia del mismo día cuenta como 1 noche. |
+| Límites del periodo | Las reservas se prorratean: solo cuentan las noches dentro del rango, y el ingreso se reparte por igual entre las noches de la reserva. |
+| Ingreso | `total_amount / 1.18` (el total incluye IVA 16 % + ISH 2 %): ingreso por habitación antes de impuestos. |
+| Noches disponibles | Habitaciones de la empresa × días del periodo. Las habitaciones en mantenimiento **no** se descuentan (no existe historial de estados). |
+| Ocupación / ADR / RevPAR | vendidas ÷ disponibles / ingreso ÷ vendidas / ingreso ÷ disponibles. |
+| Comparación | Periodo anterior de la misma duración, inmediatamente antes; ADR y RevPAR como cambio en %, ocupación en puntos porcentuales. |
 
-Tenant isolation: rows come from the v5 gateway, which scopes by the company in the verified token
-(`NO_TENANT` 403 otherwise). The client `id_company` is informational only.
-Known limits: the room count is the current one (rooms added or removed later skew past periods); `/1.18` is
-an approximation if a booking was invoiced without ISH.
+Aislamiento por empresa: las filas vienen del gateway `v5`, que filtra por la empresa del token verificado (si no,
+403 `NO_TENANT`). El `id_company` que manda el cliente es solo informativo.
+
+Límites conocidos: se usa el número actual de habitaciones (si se agregan o quitan después, los periodos pasados se
+distorsionan); `/1.18` es una aproximación cuando una reserva se facturó sin ISH.

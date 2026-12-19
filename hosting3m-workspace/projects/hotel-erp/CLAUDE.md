@@ -9,8 +9,8 @@ Arquitectura: @ARCHITECTURE.md · Pantallas y comandos: [README.md](README.md) �
 [docs/contrato-backend.md](docs/contrato-backend.md) · Índice de documentos: [docs/README.md](docs/README.md).
 
 **Idioma:** la documentación de este proyecto se escribe en español de México. Código, identificadores, comentarios
-de código, mensajes de commit y descripciones de PR van en inglés (regla de la suite). Los registros antiguos en
-inglés (`docs/changes/`, runbooks `H###`) se quedan como están.
+de código, mensajes de commit y descripciones de PR van en inglés (regla de la suite). Los registros históricos en
+inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos vigentes ya están en español.
 
 ## Identidad
 
@@ -38,7 +38,8 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están.
 - **Errores silenciosos del gateway.** `v5` responde HTTP 200 con `error: true`. Toda mutación nueva debe revisar
   el cuerpo y mostrar el error al usuario. `BookingService` ya lanza excepción en todas sus mutaciones; usa
   [`gateway-error.ts`](src/app/features/finance/logic/gateway-error.ts) para traducir códigos (`PERIOD_CLOSED`, etc.).
-  TODO(verify): que cada pantalla que llama a `BookingService` muestre la excepción.
+  Todas las pantallas que llaman a `BookingService` muestran la excepción (revisado 2026-12-19). Lista de códigos y
+  servicios que aún no revisan `error`: [docs/contrato-backend.md](docs/contrato-backend.md), secciones 4 y 5.
 - **`data: [{}]` y números como texto:** filtra filas sin `id` antes de contar y convierte números explícitamente.
 - **Pantalla "no habilitada".** Las pantallas que dependen de una propuesta `H###` (conciliación, cierres, bitácora)
   deben mostrar "aún no está habilitada en el servidor" cuando el modelo no se sirve, nunca fallar ni mostrar datos
@@ -72,6 +73,9 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están.
 - 🔴 **Usuarios (`/dashboard/personal`):** sin servicio hasta migrar a `v6/CRUD` (`users` bloqueado en `v5`). La
   vista `user_mgmt` de `DashboardComponent` no tiene acceso desde la interfaz. Al migrar, el control de rol y empresa
   de `users` debe ir en el servidor.
+- 🔴 **Escrituras que no revisan `error: true`:** `MaintenanceService.createTicket`/`updateTicket`,
+  `HotelService.updateRoomMaintenance`/`finishMaintenance`/`saveChecklist` y `AssetService.saveAsset` devuelven
+  `res.data` sin mirar el error; un rechazo de la base se toma como éxito. Usar `throwIfGatewayError`.
 - **CI no corre `ng test hotel-erp` ni compila `production-next`.** Corre las pruebas a mano antes de cada PR.
 - **Comentario desactualizado** en `ui-variant/ui-variant.ts`: dice que solo `demo` reemplaza el archivo; también lo
   hace `production-next`.

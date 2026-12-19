@@ -103,6 +103,8 @@ panel, la acción rápida se llama **Marcar limpia**).
   «Antiguo» las críticas desde 1 día y las demás desde 3 días. Las que tienen datos incompletos aparecen en
   «Revisar datos».
 - **Resolver falla** y ver el costo de reparación: solo el administrador. Recepción puede consultarlas.
+- Después de reportar una falla, revisa que aparezca en **Mantenimiento**. Hoy el sistema no avisa si el servidor la
+  rechaza; lo mismo pasa con el rondín y con el inventario.
 
 ## 9. Gastos y caja
 

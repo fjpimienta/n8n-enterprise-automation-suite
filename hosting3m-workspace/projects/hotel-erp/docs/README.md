@@ -1,8 +1,8 @@
 # Documentación del Hotel ERP
 
 Mapa de todos los documentos del proyecto. Los **vigentes** describen el estado actual y se actualizan con cada
-cambio. Los **históricos** registran una decisión o un cambio en su fecha y no se reescriben; algunos están en
-inglés porque se escribieron antes de pasar la documentación a español (2026-12-18).
+cambio y están en español. Los **históricos** registran una decisión o un cambio en su fecha y no se reescriben; están
+en inglés porque se escribieron antes de pasar la documentación a español (2026-12-18).
 
 ## Vigentes
 
@@ -11,15 +11,15 @@ inglés porque se escribieron antes de pasar la documentación a español (2026-
 | [README del proyecto](../README.md) | Todos | Qué es, pantallas, configuraciones, cómo correrlo, limitaciones |
 | [GUIA-OPERACION.md](GUIA-OPERACION.md) | Administrador y recepción | Uso diario: panel, reservas, check-in/out, cobros, limpieza, mantenimiento, gastos, fin de mes |
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Desarrollo | Carpetas, interfaz clásica y next, rutas y permisos, tablas por pantalla |
-| [contrato-backend.md](contrato-backend.md) | Desarrollo | Modelos de `v5/CRUD`, formato de respuestas y códigos de error |
+| [contrato-backend.md](contrato-backend.md) | Desarrollo | Modelos de `v5/CRUD`, formato de respuestas, todos los códigos de error y qué pantallas los muestran |
 | [CLAUDE.md](../CLAUDE.md) | Asistente y desarrollo | Reglas del proyecto, errores ya cometidos, deuda, comandos |
 | [CHANGELOG.md](../CHANGELOG.md) | Todos | Cambios por versión |
-| [HOTEL-KPIS.md](HOTEL-KPIS.md) | Administrador y desarrollo | Definición de ocupación, ADR y RevPAR (en inglés) |
-| [cash-ledger-opening-position.md](cash-ledger-opening-position.md) | Administrador | Cómo se llegó a los saldos de banco y efectivo y sus límites (en inglés; cifras fuera del repo) |
+| [HOTEL-KPIS.md](HOTEL-KPIS.md) | Administrador y desarrollo | Definición de ocupación, ADR y RevPAR |
+| [cash-ledger-opening-position.md](cash-ledger-opening-position.md) | Administrador | Cómo se llegó a los saldos de banco y efectivo y sus límites (cifras fuera del repo) |
 | [deploy/produccion.md](deploy/produccion.md) | Dueño | Despliegue a producción, verificación y rollback |
-| [deploy/production-next.md](deploy/production-next.md) | Desarrollo | Diferencias entre `production` y `production-next` (en inglés) |
-| [deploy/environment.md](deploy/environment.md) | Dueño y desarrollo | Claves de `environment.ts` (en inglés) |
-| [deploy/hotel-demo-publish.md](deploy/hotel-demo-publish.md) | Dueño | Publicación de la demo (en inglés) |
+| [deploy/production-next.md](deploy/production-next.md) | Desarrollo | Diferencias entre `production` y `production-next` |
+| [deploy/environment.md](deploy/environment.md) | Dueño y desarrollo | Claves de `environment.ts` |
+| [deploy/hotel-demo-publish.md](deploy/hotel-demo-publish.md) | Dueño | Publicación de la demo |
 | [Propuestas de base de datos](../database/proposals/README.md) | Dueño y desarrollo | H001 a H016: qué hace cada una y si está aplicada |
 
 ## Históricos: registros de cambios (`changes/`)
