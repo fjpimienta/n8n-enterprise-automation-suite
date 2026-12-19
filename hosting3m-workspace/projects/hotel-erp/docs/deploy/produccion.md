@@ -23,10 +23,8 @@ el panel de hosting y en el servidor.
 Confirmado por el dueño (2026-12-19): el panel de `hotelerp.hosting3m.com` está en **modo automático** y el sitio
 está en uso desde hace varios días. TODO(verify): comando exacto de la acción y carpeta publicada.
 
-**Subdominio anterior:** sigue conectado a `main` en modo automático (2026-12-19), aunque ya nadie lo usa. Su acción
-compilaba el proyecto `dashboard`, que ya no existe tras el renombre a `hotel-erp`, así que sus despliegues fallan o
-dejan publicada una versión vieja. Recomendación: pasarlo a modo manual (o desconectarlo del repositorio) y conservar
-sus archivos un tiempo como respaldo antes de eliminar el sitio.
+**Subdominio anterior:** el dueño lo eliminó del panel el 2026-12-19, con respaldo previo de sus archivos fuera
+del repositorio. Ya no hay otro sitio que despliegue el ERP desde `main`.
 
 ## 2. Antes de mergear a `main`
 

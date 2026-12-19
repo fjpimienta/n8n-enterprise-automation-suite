@@ -8,6 +8,7 @@ en inglés porque se escribieron antes de pasar la documentación a español (20
 
 | Documento | Para quién | Contenido |
 |---|---|---|
+| [HANDOFF.md](HANDOFF.md) y [STARTER_PROMPT.md](STARTER_PROMPT.md) | Nuevo responsable | Guía de traspaso: lectura, accesos, primer día, pendientes; prompt de arranque para un asistente |
 | [README del proyecto](../README.md) | Todos | Qué es, pantallas, configuraciones, cómo correrlo, limitaciones |
 | [GUIA-OPERACION.md](GUIA-OPERACION.md) | Administrador y recepción | Uso diario: panel, reservas, check-in/out, cobros, limpieza, mantenimiento, gastos, fin de mes |
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Desarrollo | Carpetas, interfaz clásica y next, rutas y permisos, tablas por pantalla |
