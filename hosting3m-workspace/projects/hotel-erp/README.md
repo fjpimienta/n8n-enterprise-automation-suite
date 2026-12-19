@@ -98,8 +98,9 @@ Revisado contra el código el 2026-12-18.
    [docs/contrato-backend.md](docs/contrato-backend.md).
 4. **Fechas:** las claves de día usan hora local (`toLocalDateString()`), pero algunos timestamps siguen usando
    `toISOString()` (UTC). Lista exacta en [CLAUDE.md](CLAUDE.md#reglas-de-este-proyecto).
-5. **Varias escrituras sí pueden perderse en silencio:** el gateway responde HTTP 200 con `error: true`; las
-   mutaciones de `BookingService` lanzan excepción, pero no todas las pantallas lo muestran (TODO(verify) por pantalla).
+5. **Algunas escrituras pueden perderse en silencio:** el gateway responde HTTP 200 con `error: true`. Reservas,
+   cobros, caja, conciliación y cierres lo detectan y lo muestran; reportar falla, terminar mantenimiento, rondín e
+   inventario todavía no ([docs/contrato-backend.md](docs/contrato-backend.md), sección 5).
 6. **Sin funciones sin conexión:** el service worker guarda estáticos, no datos.
 
 ## Licencia y autoría
