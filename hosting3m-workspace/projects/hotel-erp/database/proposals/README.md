@@ -20,7 +20,7 @@ Los runbooks se escribieron en inglés y se conservan así. Los comandos llevan 
 ## Estado en producción
 
 "Reportado" = lo dijo el dueño; "verificado" = confirmado con `state_check` en producción. Última revisión:
-2026-12-18.
+2026-12-18 (H010, H013, H014, H015 y H016 verificadas ese día en la base del hotel).
 
 | Propuesta | Qué hace | Estado en producción |
 |---|---|---|
@@ -33,13 +33,13 @@ Los runbooks se escribieron en inglés y se conservan así. Los comandos llevan 
 | H007 | Borra dos filas de prueba del dueño en la empresa real (una reserva y su huésped) | Aplicada 2026-11-30 (reportado) |
 | H008 | Llave compuesta `hotel_expenses (room_id, id_company)` → `hotel_rooms` | **No aplicada** (solo archivo) |
 | H009 | `user_companies`: `ON DELETE CASCADE` → `RESTRICT` | Aplicada 2026-12-08 (reportado y verificado) |
-| H010 | Libro de banco y efectivo: `hotel_booking_payments`, `hotel_cash_movements`, vista `vw_booking_payment_drift` y sus modelos (solo inserción) | Aplicada según la precondición del runbook de H015 (verificada por el dueño 2026-12-12). **Confirmar con `state_check`** |
-| H011 | Relleno: un pago aproximado por reserva cobrada (fecha de check-in o de creación) | Igual que H010 |
-| H012 | Traspaso de calibración y ajuste visible para que el libro llegue a los saldos reales al corte | Igual que H010 |
-| H013 | Bitácora de auditoría: `hotel_audit_log` (solo agregar), triggers en tablas de dinero, `hotel_set_actor()` | Igual que H010 |
-| H014 | Cierre de periodos: `hotel_period_closes` y triggers que rechazan cambios en meses cerrados; solo ADMIN | Igual que H010 (primer cierre: hasta 2026-10-31) |
-| H015 | Conciliación: `hotel_cash_tracking` (inicio 2027-01-01 para la empresa real), saldos iniciales y `hotel_payment_method_corrections` | **Sin evidencia.** Confirmar con `state_check` |
-| H016 | Motivo obligatorio al corregir el método de pago de un gasto: `hotel_expense_method_corrections` | **Sin evidencia.** Confirmar con `state_check` |
+| H010 | Libro de banco y efectivo: `hotel_booking_payments`, `hotel_cash_movements`, vista `vw_booking_payment_drift` y sus modelos (solo inserción) | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`) |
+| H011 | Relleno: un pago aproximado por reserva cobrada (fecha de check-in o de creación) | Aplicada (precondición del runbook de H015, reportada por el dueño 2026-12-12; no tiene `state_check` propio) |
+| H012 | Traspaso de calibración y ajuste visible para que el libro llegue a los saldos reales al corte | Aplicada (igual que H011) |
+| H013 | Bitácora de auditoría: `hotel_audit_log` (solo agregar), triggers en tablas de dinero, `hotel_set_actor()` | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`) |
+| H014 | Cierre de periodos: `hotel_period_closes` y triggers que rechazan cambios en meses cerrados; solo ADMIN | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`); primer cierre hasta 2026-10-31 |
+| H015 | Conciliación: `hotel_cash_tracking` (inicio 2027-01-01 para la empresa real), saldos iniciales y `hotel_payment_method_corrections` | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`) |
+| H016 | Motivo obligatorio al corregir el método de pago de un gasto: `hotel_expense_method_corrections` | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`) |
 
 Pendiente fuera de H016: en `v5` el `insert` funciona como upsert, así que un EDITOR puede sobrescribir monto,
 descripción o estado de un gasto existente insertando con su `id`. Decisión del dueño (2026-12-13): resolverlo
