@@ -51,7 +51,8 @@ services:
       - DB_POSTGRESDB_USER=${n8n_user}
       - DB_POSTGRESDB_PASSWORD=${n8n_pass}
       - NODE_FUNCTION_ALLOW_EXTERNAL=jsonwebtoken
-      - NODE_FUNCTION_ALLOW_BUILTIN=crypto,fs
+      # fs is not allowed: with it, any Code node could read files mounted in the container
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
       - N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true
       - JWT_SECRET=${JWT_SECRET}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
@@ -70,8 +71,7 @@ services:
       - ${PROJECT_ROOT}/local-files:/files
       - ${PROJECT_ROOT}/custom:/home/node/.n8n/custom
       - ${LOGS_PATH}:/home/node/.n8n/logs
-      - /var/lib/psa/dumps:/var/lib/psa/dumps
-      - ./.env:/home/node/.env
+      # Do not mount Plesk dumps or the .env file here: n8n receives its settings through env_file.
     networks:
       - n8n_enterprise_net
     deploy:
