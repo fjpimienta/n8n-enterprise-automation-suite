@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: >-
-          shellcheck deploy.sh tests/deploy/test_deploy.sh
+          shellcheck deploy.sh tests/deploy/test_deploy.sh docs/ops/daily_backup/hosting3m-backup.sh
           hosting3m-workspace/projects/hosting3m-site/docs/deploy/deploy-site.sh
           hosting3m-workspace/projects/hosting3m-site/scripts/package-artifact.sh
           tests/deploy/test_deploy_site.sh tests/deploy/test_deploy_demo.sh
