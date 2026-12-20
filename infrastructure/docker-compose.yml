@@ -19,7 +19,8 @@ services:
       - N8N_LOG_FILE_SIZE_MAX=50
       - N8N_LOG_FILE_COUNT_MAX=10
       - EXECUTIONS_DATA_PRUNE=true
-      - EXECUTIONS_DATA_MAX_AGE=336
+      - EXECUTIONS_DATA_MAX_AGE=168
+      - EXECUTIONS_DATA_PRUNE_MAX_COUNT=20000
       - EXECUTIONS_DATA_SAVE_ON_ERROR=all
       - EXECUTIONS_DATA_SAVE_ON_SUCCESS=all
       - N8N_EXPRESS_TRUST_PROXY=loopback,linklocal,unicast
@@ -74,9 +75,16 @@ services:
       # Do not mount Plesk dumps or the .env file here: n8n receives its settings through env_file.
     networks:
       - n8n_enterprise_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+process.env.N8N_PORT+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     deploy:
       resources:
         limits:
+          cpus: '1.5'
           memory: 1280m
         reservations:
           memory: 512m
@@ -87,7 +95,22 @@ services:
         max-file: "3"
 
   postgres:
-    image: ankane/pgvector:latest
+    # Same PostgreSQL major (15) and Debian release as the data directory; pgvector pinned. Change only with a runbook.
+    image: pgvector/pgvector:0.8.7-pg15-bookworm@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=60
+      - -c
+      - log_min_duration_statement=1000
     container_name: n8n-enterprise-db
     restart: always
     environment:
@@ -107,13 +130,20 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    # postgres — darle techo explícito
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    stop_grace_period: 30s
     deploy:
       resources:
         limits:
-          memory: 256m      # usa solo 47MB
+          cpus: '1.0'
+          memory: 384m      # shared_buffers 96MB + connections; 256m left no headroom
         reservations:
-          memory: 64m
+          memory: 128m
 
   jwt-service:
     build:
@@ -140,10 +170,16 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    # jwt-service — darle techo
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(4000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     deploy:
       resources:
         limits:
+          cpus: '0.25'
           memory: 128m      # usa solo 48MB
         reservations:
           memory: 64m

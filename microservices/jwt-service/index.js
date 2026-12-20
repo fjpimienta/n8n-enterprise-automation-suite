@@ -56,7 +56,7 @@ const pool = new Pool({
   database: process.env.n8n_hosting3m_db,
   password: process.env.n8n_pass,
   port: process.env.port_db,
-  max: 20,
+  max: 5, // login traffic is low; keeps PostgreSQL connections within max_connections
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 2000,
 });
