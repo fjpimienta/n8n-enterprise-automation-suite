@@ -339,7 +339,8 @@ systemctl daemon-reload
 sha256sum "$INSTALLED" "$BIN/auto-deploy.sh"            # write the hashes down next to the commit
 ```
 
-**e. Dry run.** It fetches the artifact and lists what would change; the docroot is not written. Since the current release is already live, expect no page or script in the list:
+**e. Dry run.** It fetches the artifact and lists what would change; the docroot is not written. Since the current release is already live, lines that start with
+`.f..t` or `.d` (only dates or modes) are normal; there must be no line that starts with `>f` (new content):
 ```sh
 cd /tmp && sudo -u "$SUB" "$BIN/auto-deploy.sh"
 ```
