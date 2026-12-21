@@ -38,8 +38,8 @@ Run on the VPS from the compose folder (`n8n.hosting3m.com/n8n-compose/infrastru
    If either count is not `0`, stop. List the names with `SELECT id, name FROM workflow_entity WHERE ...` and decide
    per workflow before continuing.
 
-2. Compare the running compose file with the repository. Production has drifted before (for example, the n8n memory
-   limit is 1.5 GB on the VPS and 1280 MB in the repository).
+2. Compare the running compose file with the repository. Production has drifted before (until 2026-12-21 the n8n memory
+   limit was 1.5 GB on the VPS and 1280 MB in the repository).
 
    ```sh
    git fetch origin develop

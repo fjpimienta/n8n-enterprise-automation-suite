@@ -20,7 +20,9 @@ For CFDI: `gpg -d cfdi_<ts>.tar.gz.gpg | tar -tzf - | wc -l` must list the files
 
 > ⚠️ **Out of sync (checked 2026-12-21):** the installed script and cron entry on the VPS do not match the copies here
 > (SHA-256 prefixes: script `5a319c30b157` on the VPS vs `c9bb584538bc` here; cron `23b966a6f785` vs `6995f8ad9c94`).
-> Which one is current is not known yet: TODO(verify) with a `diff` before changing either.
+> Diff of 2026-12-21: only comments differ, and `CFDI_PARENT` is set in another place with the same value (the default of
+> `COMPOSE_DIR` is the path the VPS copy writes out). They are functionally equivalent; installing this copy with the steps
+> below makes the checksums match.
 
 **Changing the job:** back up the installed script, copy this file over it, run `bash -n`, then run it once by hand
 (`nice -n 19 ionice -c2 -n7 /usr/local/sbin/hosting3m-backup.sh; echo $?`) and check the new files and their lines in

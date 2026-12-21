@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile.n8n
     container_name: n8n-enterprise-core
     restart: always
+    # Matches the VPS (2026-12-21): time for N8N_GRACEFUL_SHUTDOWN_TIMEOUT plus margin.
+    stop_grace_period: 50s
     ports:
       - "127.0.0.1:${port}:${port}"
     dns:
@@ -37,7 +39,9 @@ services:
       - OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=false
       - N8N_RUNNERS_SERVER_ENABLED=false
       #- NODE_OPTIONS=--no-experimental-vm-modules
-      - NODE_OPTIONS=--no-experimental-vm-modules --max-old-space-size=896
+      - NODE_OPTIONS=--no-experimental-vm-modules --max-old-space-size=960
+      - N8N_CONCURRENCY_PRODUCTION_LIMIT=20
+      - N8N_GRACEFUL_SHUTDOWN_TIMEOUT=40
       - N8N_SKIP_TASK_RUNNER=true
       - NODE_ENV=production
       - WEBHOOK_URL=https://${SUBDOMAIN}.${DOMAIN_NAME}/
@@ -85,7 +89,7 @@ services:
       resources:
         limits:
           cpus: '1.5'
-          memory: 1280m
+          memory: 1536m      # value running on the VPS (2026-12-21)
         reservations:
           memory: 512m
     logging:
