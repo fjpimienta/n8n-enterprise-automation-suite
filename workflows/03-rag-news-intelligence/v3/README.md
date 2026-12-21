@@ -17,7 +17,7 @@ La v3.0 perfecciona el sistema de ingesta con una arquitectura de seguridad híb
 | :--- | :--- | :--- | :--- | :--- |
 | **v1** | `Legacy` | `/news` | Lanzamiento inicial. | `v1-rag.json` |
 | **v2** | `Legacy` | `/v2/news` | News 2. Ingesta, Procesamiento y Persistencia de Noticias. | `v2-news.json` |
-| **v3** | `Stable` | `/v3/news` | Dual-Auth (Auto-Login & Verify), Integración con CRUD v3 y Generación de Imagen mejorada (Flux). | `v3-news.json` |
+| **v3** | `Stable` | `/v3/news` | Dual-Auth (Auto-Login & Verify), Integración con CRUD v3 y Generación de Imagen mejorada (Flux). | `v3_news.json` |
 
 ---
 
@@ -46,7 +46,7 @@ La v3.0 perfecciona el sistema de ingesta con una arquitectura de seguridad híb
     * Autónoma: Configura el nodo "Set User" con las credenciales de sistema (n8n@hosting3m.com / password) para permitir que el cron job genere sus propios tokens.
     * SMTP: Asegúrate de que las credenciales de correo estén activas si se habilitan notificaciones de error.
 -   **Importación:**
-    * Importa v3-news.json.
+    * Importa `v3_news.json`.
     * Verifica que los IDs de los sub-workflows en los nodos "Execute Workflow" coincidan con los de tu instancia.
 
 ---
