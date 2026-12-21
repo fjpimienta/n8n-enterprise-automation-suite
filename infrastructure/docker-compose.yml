@@ -164,11 +164,17 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - N8N_CORS_ALLOW_HEADERS=Authorization,Content-Type
       - N8N_CORS_ORIGINS=https://hosting3m.com,https://cattle.hosting3m.com
-    volumes:
-      - ../microservices/jwt-service/index.js:/usr/src/app/index.js # Monta solo el archivo JS
-      - ../microservices/jwt-service/package.json:/usr/src/app/package.json # Monta el package.json
+    # No code bind mounts: the image carries index.js and package.json, so a change ships
+    # only with a rebuild (docker compose build jwt-service) and can be rolled back by tag.
     networks:
       - n8n_enterprise_net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     logging:
       driver: "json-file"
       options:
