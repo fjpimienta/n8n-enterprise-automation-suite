@@ -45,7 +45,7 @@
   <div class="container-page">
     <h2 id="svc-steps" class="h-display mb-8 text-2xl md:text-3xl">{{ common.stepsTitle }}</h2>
     <ol class="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
-      @for (step of steps; track step.title; let i = $index) {
+      @for (step of c.steps ?? steps; track step.title; let i = $index) {
         <li class="border-t-[3px] border-orange pt-5">
           <p class="mb-2 font-mono text-sm text-teal">0{{ i + 1 }}</p>
           <h3 class="mb-2 text-xl font-bold">{{ step.title }}</h3>

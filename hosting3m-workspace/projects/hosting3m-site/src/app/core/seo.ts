@@ -11,6 +11,7 @@ import { AGRO_FAQ, AGRO_PAGE } from '../data/agro-erp';
 import { HOTEL_FAQ, HOTEL_PAGE } from '../data/hotel-erp';
 import { JORNADA_FAQ, JORNADA_PAGE } from '../data/jornada';
 import { PROFILE } from '../data/profile';
+import { CONSULTING_TOPICS } from '../data/profile-consulting';
 
 const JSON_LD_ID = 'jsonld-site';
 
@@ -75,7 +76,7 @@ export function buildJsonLd(): Record<string, unknown> {
 
 /**
  * schema.org Person for /fjpimienta. Built only from what that page shows (data/profile.ts): name, title as written, location,
- * photo and the LinkedIn link. No certifications, employers, clients or personal contact data.
+ * photo, the LinkedIn and Facebook links, the business it works for and the consulting topics. No certifications, employers, clients or personal contact data.
  */
 export function buildPersonJsonLd(): Record<string, unknown> {
   const [locality, region] = PROFILE.location.split(',').map((part) => part.trim());
@@ -88,6 +89,8 @@ export function buildPersonJsonLd(): Record<string, unknown> {
     jobTitle: PROFILE.title,
     image: `${SITE.url}${PROFILE.photo.src}`,
     address: { '@type': 'PostalAddress', addressLocality: locality, addressRegion: region },
+    worksFor: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
+    knowsAbout: [...CONSULTING_TOPICS],
     sameAs: [PROFILE.linkedin.url, PROFILE.facebook.url],
   };
 }

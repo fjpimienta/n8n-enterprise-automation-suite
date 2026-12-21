@@ -5,6 +5,7 @@
  */
 import { SERVICE_LABELS } from './service-labels';
 import { SERVICE_PATHS, ServicePageKey } from './service-paths';
+import { CONSULTING_TOPICS } from './profile-consulting';
 
 export type { ServicePageKey };
 
@@ -24,6 +25,8 @@ export interface ServicePageCopy {
   readonly examples?: readonly string[];
   readonly includesTitle: string;
   readonly includes: readonly string[];
+  /** Own "how we work" steps; default: the home page steps (STEPS_SECTION), which describe installing a service. */
+  readonly steps?: readonly { readonly title: string; readonly text: string }[];
   readonly proof: { readonly text: string; readonly link?: { readonly label: string; readonly path?: string; readonly fragment?: string; readonly href?: string } };
   readonly faq: readonly { readonly q: string; readonly a: string }[];
 }
@@ -39,7 +42,7 @@ export const SERVICE_PAGE_COMMON = {
   diagnosisLink: 'Haz el diagnóstico gratis de 1 minuto',
 } as const; // MARKETING-REVIEW
 
-// MARKETING-REVIEW: service page copy (all three pages)
+// MARKETING-REVIEW: service page copy (all four pages)
 export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = {
   web: {
     key: 'web',
@@ -143,6 +146,46 @@ export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = 
       { q: '¿Qué diferencia hay con contratar directo con IONOS?', a: 'Contratas la misma infraestructura, con una persona de contacto directa y factura de Hosting3M. En la modalidad administrada, Hosting3M instala, configura, administra y da soporte; en la autoadministrada tú lo administras y la instalación inicial se cotiza aparte.' },
       { q: '¿Linux o Windows?', a: 'Los dos. Te ayudo a elegir según el sistema que vas a instalar.' },
       { q: '¿Cuánto cuesta?', a: 'Los precios de cada paquete, en pesos mexicanos, están en la sección Paquetes del inicio. Las configuraciones especiales se cotizan.' },
+    ],
+  },
+  // Consulting (asesoría): no price, format, client, testimonial or delivery time until the owner approves them.
+  consulting: {
+    key: 'consulting',
+    path: SERVICE_PATHS.consulting,
+    name: 'Asesoría tecnológica',
+    eyebrow: 'ASESORÍA · SISTEMAS · AUTOMATIZACIÓN · PROYECTOS DE TI',
+    title: 'Una segunda opinión antes de invertir en tecnología',
+    lead: 'Asesoría directa con Francisco Jesús Pérez Pimienta, ingeniero en Sistemas Computacionales y maestro en Administración de Proyectos, para decidir qué sistema, servidor o automatización le conviene a tu negocio y cómo llevar tu proyecto de TI.',
+    whatsappText: 'Hola, quiero una asesoría sobre: ',
+    service: SERVICE_LABELS.consulting,
+    formMessage: 'Quiero una asesoría sobre: ',
+    problemsTitle: 'Es para ti si…',
+    problems: [
+      'Vas a contratar o cambiar un sistema y quieres saber si te conviene',
+      'Quieres automatizar con n8n o IA y no sabes por dónde empezar',
+      'Tu proyecto de TI se retrasa o no tiene un plan claro',
+      'Necesitas decidir dónde y cómo alojar tus sistemas y tus datos',
+    ],
+    examplesTitle: 'Temas de asesoría',
+    examples: CONSULTING_TOPICS,
+    includesTitle: 'Cómo es la asesoría',
+    includes: [
+      'Revisión de tu caso antes de empezar',
+      'Alcance, formato y precio acordados por escrito antes de empezar',
+      'Atención directa con quien te asesora, sin intermediarios',
+      'Recomendaciones concretas para tu caso',
+    ],
+    steps: [
+      { title: 'Me cuentas tu caso', text: 'Por WhatsApp o por el formulario, sin compromiso.' },
+      { title: 'Acordamos el alcance', text: 'Formato y precio por escrito, en pesos mexicanos y más IVA.' },
+      { title: 'Revisamos tu caso', text: 'Tu situación, tus opciones y sus ventajas y riesgos.' },
+      { title: 'Te dejo recomendaciones', text: 'Para que decidas con información.' },
+    ],
+    proof: { text: 'Conoce la trayectoria y la formación de quien te asesora.', link: { label: 'Ver el perfil', path: '/fjpimienta' } },
+    faq: [
+      { q: '¿Qué tipo de asesoría das?', a: 'Asesoría tecnológica y de proyectos de TI: sistemas, automatización, servidores y bases de datos. No es asesoría legal, fiscal ni laboral.' },
+      { q: '¿Cuánto cuesta?', a: 'Depende de tu caso. El alcance y el precio se acuerdan por escrito antes de empezar.' },
+      { q: '¿Quién me atiende?', a: 'Francisco Jesús Pérez Pimienta, fundador de Hosting3M, directamente.' },
     ],
   },
 };

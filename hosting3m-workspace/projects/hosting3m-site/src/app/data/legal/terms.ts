@@ -9,7 +9,7 @@ export const TERMS: LegalDoc = {
       blocks: [
         {
           type: 'p',
-          text: '{legalName}, con domicilio en {address} ("Hosting3M"), vende e integra servicios de infraestructura en la nube: renta de servidores VPS, registro de dominios y hosting, que contrata a IONOS como proveedor, además de servicios propios de automatización con IA, creación de páginas web y correo profesional. Al contratar o usar el sitio aceptas estas condiciones.',
+          text: '{legalName}, con domicilio en {address} ("Hosting3M"), vende e integra servicios de infraestructura en la nube: renta de servidores VPS, registro de dominios y hosting, que contrata a IONOS como proveedor, además de servicios propios de automatización con IA, creación de páginas web, correo profesional y asesoría tecnológica. Al contratar o usar el sitio aceptas estas condiciones.',
         },
       ],
     },
