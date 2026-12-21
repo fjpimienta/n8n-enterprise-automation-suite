@@ -1,8 +1,5 @@
-# Pending content after phase 3
+# Pending content after phase 3 (historical, closed on 2026-12-21)
 
-All phase 2 tokens remain (see `../phase-2/TODO.md`). New in phase 3 (`TODO_STREET_ADDRESS` and `TODO_OPENING_HOURS` were resolved afterwards):
-
-| Token | Where | Needs from the owner |
-|---|---|---|
-
-A production build still fails while any of them (or a phase 2 token) is present: that is intended.
+Phase 3 added no new tokens; `TODO_STREET_ADDRESS` and `TODO_OPENING_HOURS` were resolved afterwards (`core/business.ts`).
+Current status of every pending item: [`../changes/2026-12-21_consulting-and-docs-status.md`](../changes/2026-12-21_consulting-and-docs-status.md), section 2.
+The production build still fails on any `TODO_*` token or legal marker in the output: that is intended.
