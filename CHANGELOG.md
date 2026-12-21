@@ -22,7 +22,22 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 ## [Unreleased] (on `develop`, not yet in `main`)
 
 Recorded on 2026-12-21 from `git diff origin/main origin/develop`. The date heading is set when these changes reach `main`.
-TODO(verify): whether each change below is already applied on the VPS; the repository does not record it.
+**State on the VPS, checked on 2026-12-21** (read-only script, compose folder
+`/var/www/vhosts/hosting3m.com/n8n.hosting3m.com/n8n-compose/infrastructure`):
+
+| Change | On the VPS |
+|---|---|
+| n8n mounts and `fs` builtin (#1412) | Applied: no Plesk dumps or `.env` mount; `NODE_FUNCTION_ALLOW_BUILTIN=crypto` |
+| Executions kept 7 days, at most 20,000 (#1413) | Applied |
+| pgvector image by digest, 384 MB (#1413) | Applied |
+| Healthchecks and CPU limits on n8n, postgres, `jwt-service`, `upload-file` (#1413) | Applied, all four healthy |
+| `jwt-service` pool 20 -> 5 (#1413) | Applied |
+| `cfdi-service` RFC `&amp;` fix (#1342) | **Not applied**: the running container predates the fix; needs a rebuild of `cfdi-service` |
+| `fea-signer-service` profile `fea` | **Not applied**: container `n8n-fea-signer` exists and has been running for two weeks |
+| Daily backup job matches the repo copy (#1414) | **No**: script and cron entry on the VPS differ from `docs/ops/daily_backup/`; diff pending |
+
+The VPS `docker-compose.yml` matches neither `main` nor `develop` (checksum `a27eb4349e3b`); its differences are
+not known yet (TODO(verify) with a diff). `upload-file/docker-compose.yml` matches `develop`.
 
 ### 🔒 Infrastructure hardening (#1412, #1413)
 

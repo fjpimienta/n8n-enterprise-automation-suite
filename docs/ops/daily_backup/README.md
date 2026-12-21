@@ -18,6 +18,10 @@ success and `fail` pings; the URL is read from `/root/.hosting3m-monitor.env` (`
 [`../restore_test/restore_test_n8n.sh`](../restore_test/restore_test_n8n.sh).
 For CFDI: `gpg -d cfdi_<ts>.tar.gz.gpg | tar -tzf - | wc -l` must list the files of `infrastructure/data/cfdi`.
 
+> ⚠️ **Out of sync (checked 2026-12-21):** the installed script and cron entry on the VPS do not match the copies here
+> (SHA-256 prefixes: script `5a319c30b157` on the VPS vs `c9bb584538bc` here; cron `23b966a6f785` vs `6995f8ad9c94`).
+> Which one is current is not known yet: TODO(verify) with a `diff` before changing either.
+
 **Changing the job:** back up the installed script, copy this file over it, run `bash -n`, then run it once by hand
 (`nice -n 19 ionice -c2 -n7 /usr/local/sbin/hosting3m-backup.sh; echo $?`) and check the new files and their lines in
 `SHA256SUMS_<ts>`. Keep this copy and the installed one identical (`diff` them after every change).
