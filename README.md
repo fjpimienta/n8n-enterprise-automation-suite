@@ -198,7 +198,7 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 |---|---|---|---|
 | `jwt-service` | Node.js, Express | Emite y verifica los JWT del Auth Gateway (`/generate-token`, `/verify-token`), con límite de intentos. Lo llaman los workflows de `01-auth-jwt-gateway`. | [README](microservices/jwt-service/README.md) |
 | `cfdi-service` | Node.js 20, sin framework | Lee XML CFDI 4.0 de ingreso, consulta el estatus del UUID en el SAT y guarda el XML original. Exige el header `x-internal-token`. Lo usa el agente agropecuario (`09-MCP-Agent-Cattle/v6`) para ventas desde XML. | [README](microservices/cfdi-service/README.md) |
-| `fea-signer-service` | .NET 10, iText 9 | Firma PAdES de un PDF (`POST /api/sign/internal`) con el certificado y la llave montados en solo lectura. ⏸️ **Propuesta, no en operación** (dueño, 2026-12-21): ningún workflow ni app lo llama; queda pausado mientras se evalúa si se comercializa. Ojo: el compose lo declara sin perfil, así que un `docker compose up -d` completo lo construye y lo arranca. | [README](microservices/fea-signer-service/README.md) |
+| `fea-signer-service` | .NET 10, iText 9 | Firma PAdES de un PDF (`POST /api/sign/internal`) con el certificado y la llave montados en solo lectura. ⏸️ **Propuesta, no en operación** (dueño, 2026-12-21): ningún workflow ni app lo llama; queda pausado mientras se evalúa si se comercializa. El compose lo deja en el perfil `fea`: `docker compose up`, `build` y `deploy.sh` no lo construyen ni lo arrancan; solo `--profile fea` lo hace. | [README](microservices/fea-signer-service/README.md) |
 
 ### ⚙️ Workflows de soporte
 

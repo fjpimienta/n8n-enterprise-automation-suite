@@ -184,7 +184,10 @@ services:
         reservations:
           memory: 64m
 
+  # Paused proposal, not in operation (owner, 2026-12-21). The profile keeps it out of
+  # `docker compose up`, `build` and `deploy.sh`; it only starts with `--profile fea`.
   fea-signer-service:
+    profiles: ["fea"]
     build:
       context: ../microservices/fea-signer-service/FeaSignerAPI
       dockerfile: Dockerfile

@@ -8,9 +8,9 @@ privada montados en el contenedor. Usa iText 9 con el adaptador de BouncyCastle.
 > digitales que no se ha echado a andar; ningún workflow ni aplicación del repositorio lo llama. Se retoma solo si se
 > decide comercializarlo.
 >
-> ⚠️ `infrastructure/docker-compose.yml` lo declara sin `profiles` y con `restart: always` (límite de 512 MB), así que un
-> `docker compose up -d` sin nombrar servicios lo construye y lo arranca. TODO(verify): si existe el contenedor
-> `n8n-fea-signer` en el VPS (`docker ps -a --filter name=n8n-fea-signer`).
+> En `infrastructure/docker-compose.yml` está en el perfil `fea` (desde 2026-12-21): `docker compose up`, `build` y
+> `deploy.sh` lo omiten, y solo se construye o arranca con `docker compose --profile fea ...`. El perfil no detiene un
+> contenedor que ya exista: TODO(verify) en el VPS con `docker ps -a --filter name=n8n-fea-signer`.
 
 ## Endpoint
 
