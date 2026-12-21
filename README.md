@@ -40,7 +40,7 @@ El ecosistema opera en un entorno de alta densidad, maximizando los recursos del
 
 El changelog raíz registra los cambios de suite por fecha desde 2026-08-14; no existe una
 versión SemVer global vigente. Cada módulo conserva su versión independiente. La última
-entrada registrada en el changelog raíz es 2026-12-19.
+entrada registrada en el changelog raíz es 2026-12-21.
 
 ### Proyectos Angular del workspace
 

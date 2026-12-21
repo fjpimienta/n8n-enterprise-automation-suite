@@ -19,9 +19,9 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
-## [Unreleased] (on `develop`, not yet in `main`)
+## [2026-12-21]
 
-Recorded on 2026-12-21 from `git diff origin/main origin/develop`. The date heading is set when these changes reach `main`.
+Released to `main` on 2026-12-21 (#1426). The backend changes are applied on the VPS by hand, as the table says.
 **State on the VPS, checked on 2026-12-21** (read-only script, compose folder
 `/var/www/vhosts/hosting3m.com/n8n.hosting3m.com/n8n-compose/infrastructure`):
 
