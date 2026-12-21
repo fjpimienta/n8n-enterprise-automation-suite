@@ -1,0 +1,47 @@
+# Change record: technology consulting and documentation status (2026-12-21)
+
+Documentation only, written on 2026-12-21 from `origin/develop` (`1d2aab0`) and `origin/main` (`f0d62b7`).
+Status vocabulary as in the 2026-11-27 record: **verified in repo** (checked in the code or the workflow exports),
+**reported by owner** (not verifiable in the repo) and **inferred**.
+
+## 1. What changed
+
+| Commit | Date | Purpose |
+|---|---|---|
+| `5b9694b` | 12-21 | Technology consulting: service page `/asesoria-tecnologica-merida` (shared service-page component), "Asesorías" block on `/fjpimienta`, home and FAQ links, sitemap entry; copy in `data/profile-consulting.ts`. Terms and privacy notice name the service. |
+| `17160d4` | 12-21 | `LEGAL_LAST_UPDATED` set to `21 de diciembre de 2026` (owner date for the updated terms and privacy notice). |
+
+Release state: both commits are on `develop` and **not on `main`** (verified in repo: `git log origin/main..origin/develop`).
+They reach production only with the next `develop` → `main` release and the `deploy/prod` publish of `docs/deploy/README.md`.
+
+## 2. Status of the pending lists (`docs/phase-2/TODO.md`, `docs/phase-3/TODO.md`)
+
+| Item | Status | Evidence |
+|---|---|---|
+| `TODO_PRICE`, `TODO_BILLING`, `TODO_FEATURES` | Resolved (verified in repo) | No such token in `src/`. Prices come from `POST /v6/plans` (`plans-snapshot.json`); `data/plans.json` only holds quote cards without prices. |
+| `TODO_CFDI_CLAIM_TITLE`, `TODO_CFDI_CLAIM_TEXT` | Open, intentional (verified in repo) | Still in `data/cfdi-claim.ts`; the card is off through the `false` literal in `data/content.ts`, so the tokens never reach the build. |
+| `TODO_STREET_ADDRESS`, `TODO_OPENING_HOURS` | Resolved (verified in repo) | Street address and hours in `core/business.ts` (`address.street`, `openingHours`). |
+| Legal texts | Reviewed and published (reported by owner, 2026-12-21) | No editorial marker left in `src/app/data/legal/` (verified in repo); `LEGAL_LAST_UPDATED` = `21 de diciembre de 2026`. |
+| Brand and `og:image` | Resolved (verified in repo) | No `TODO_BRAND` in `src/`; `public/images/logo-112.webp`, `og-image.jpg`, `og-jornada.jpg`, `og-agro.jpg`; `core/seo.ts` sets `og:image`. |
+| Contact form required fields | Resolved (verified in repo) | `workflows/02-leads-contact/v6/README.md`: the workflow requires `names`, `lastname`, `message` and a valid email, and answers 400 otherwise. The form uses one "Nombre y apellido" field and splits it (`core/contact.ts`, `splitFullName`). |
+| Trust section (`TRUSTED_CLIENTS`) | Open (verified in repo) | Still an empty array in `data/content.ts`, so it is not rendered. Real clients only with written approval. |
+| Fallback news, services copy | Open: marketing review | Covered by the `MARKETING-REVIEW` comments: 125 in `src/app` on 2026-12-21 (120 on 2026-12-18; the consulting copy added 5). |
+
+## 3. Status of "Mismatches with other docs" (2026-11-27 record, section 8)
+
+| Mismatch | Status (2026-12-21) |
+|---|---|
+| Root `README.md` and `CHANGELOG.md` did not mention the site | Resolved (verified in repo) |
+| Root `CLAUDE.md` omitted the site and described one deploy model | Resolved (verified in repo): module map and "Despliegue" list both models |
+| Project `CLAUDE.md` vs code on "two"/"three" endpoints | Resolved (verified in repo): code calls `v6/contact`, `v6/news`, `v6/plans` |
+| Cutover runbook (`--legacy-peer-deps`, lawyer approval, analytics residue) | Resolved (verified in repo): those phrases are gone |
+| `docs/nginx-security-headers.conf` labels the CSP Report-Only | **Open.** The file still has the Report-Only line active; production serves the enforcing policy (reported by owner, 2026-11-27). Update the file from the live directives before anyone pastes it again. |
+
+## 4. Pending
+
+- Release `develop` → `main` with the consulting page and the new legal date, then publish `deploy/prod`.
+- `docs/nginx-security-headers.conf`: copy the live Plesk directives into the file (owner reads them; the file is not pasted while it disagrees).
+- Cloudflare: zone settings read on 2026-12-21 are in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). Its section 5 lists the differences
+  with the cutover runbook (SSL mode Full instead of Full (strict), Always Use HTTPS off, minimum TLS 1.0, beta hostname still on the Turnstile
+  widget, a WAF challenge on the legacy `v3/contact`). Each one is an owner decision in the dashboard.
+- Still open from 2026-12-18: Jornada FAQ answers, real testimonials, initial bundle over the 360 kB warning, marketing review.
