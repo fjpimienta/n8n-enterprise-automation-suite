@@ -361,9 +361,13 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   - **Riesgo residual aceptado (decisión del dueño, 2026-10-17):** el tema no tiene token; quien conozca el
     nombre puede leerlo. Propuesta no implementada: tema protegido con token de acceso (credencial Bearer de n8n).
   - Nota: en n8n 2.x un workflow de errores **inactivo no se ejecuta** ("is not active and cannot be executed").
-- ⚠️ **`hotel-erp` y `hotel-website` apuntan a producción incluso en dev** (`environment.ts` con
-  `https://n8n.hosting3m.com/...crud/v5`, `v3/genera-token`): correr el hotel en local lee y
-  escribe la base de producción. `pista-hielo` igual (legacy).
+- ⚠️ **`hotel-website` puede apuntar a producción incluso en dev** (`environment.ts` con
+  `https://n8n.hosting3m.com/...crud/v5`, `v3/genera-token`): correr el sitio en local lee y
+  escribe la base de producción. `pista-hielo` igual (legacy). Estado al 2026-12-21: `environment.ts` está en
+  `.gitignore` en las dos apps, así que el repo no confirma su contenido; TODO(verify) en cada clon.
+  `hotel-erp` ya no está en este caso por defecto: `ng serve hotel-erp` usa la configuración `local`
+  (`environment.local.ts`, `http://localhost:5678`); los builds `development` y `production` siguen leyendo
+  el `environment.ts` fuera de git.
 - ⚠️ **El hotel vive en la empresa 1 ("Hosting3m"), no en la 2 ("Hotel San Jose").** Todos sus datos y
   usuarios están en `id_company = 1`, y el Public Booking Engine lo toma de `Site Config` (v1.18.3). Mover el
   hotel a la empresa 2 es una migración aparte (datos, usuarios, `Site Config`), por decidir.

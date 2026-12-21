@@ -36,7 +36,7 @@ El ecosistema opera en un entorno de alta densidad, maximizando los recursos del
 
 ---
 
-## 📦 Catálogo de módulos y proyectos (documentación auditada al 2026-12-19)
+## 📦 Catálogo de módulos y proyectos (documentación auditada al 2026-12-21)
 
 El changelog raíz registra los cambios de suite por fecha desde 2026-08-14; no existe una
 versión SemVer global vigente. Cada módulo conserva su versión independiente. La última
@@ -196,9 +196,9 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 
 | Servicio | Stack | Función | Documentación |
 |---|---|---|---|
-| `jwt-service` | Node.js, Express | Emite y verifica los JWT del Auth Gateway (`/generate-token`, `/verify-token`), con límite de intentos. Lo llaman los workflows de `01-auth-jwt-gateway`. | [`microservices/jwt-service`](microservices/jwt-service/) — sin README todavía |
+| `jwt-service` | Node.js, Express | Emite y verifica los JWT del Auth Gateway (`/generate-token`, `/verify-token`), con límite de intentos. Lo llaman los workflows de `01-auth-jwt-gateway`. | [README](microservices/jwt-service/README.md) |
 | `cfdi-service` | Node.js 20, sin framework | Lee XML CFDI 4.0 de ingreso, consulta el estatus del UUID en el SAT y guarda el XML original. Exige el header `x-internal-token`. Lo usa el agente agropecuario (`09-MCP-Agent-Cattle/v6`) para ventas desde XML. | [README](microservices/cfdi-service/README.md) |
-| `fea-signer-service` | .NET 10, iText 9 | Firma PAdES de un PDF (`POST /api/sign/internal`) con el certificado y la llave montados en solo lectura. ⏳ Pendiente: no hay en el repo ningún workflow ni app que lo llame; confirmar si está en uso. | [`microservices/fea-signer-service`](microservices/fea-signer-service/) — sin README todavía |
+| `fea-signer-service` | .NET 10, iText 9 | Firma PAdES de un PDF (`POST /api/sign/internal`) con el certificado y la llave montados en solo lectura. ⏳ Pendiente: no hay en el repo ningún workflow ni app que lo llame; confirmar si está en uso. | [README](microservices/fea-signer-service/README.md) |
 
 ### ⚙️ Workflows de soporte
 
