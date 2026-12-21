@@ -19,6 +19,34 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [Unreleased] (on `develop`, not yet in `main`)
+
+Recorded on 2026-12-21 from `git diff origin/main origin/develop`. The date heading is set when these changes reach `main`.
+TODO(verify): whether each change below is already applied on the VPS; the repository does not record it.
+
+### 🔒 Infrastructure hardening (#1412, #1413)
+
+* `infrastructure/docker-compose.yml`: n8n no longer mounts the Plesk dumps or the stack `.env`, and Code nodes lose `fs`
+  access, so a workflow can no longer read them around `N8N_BLOCK_ENV_VARS_INCLUDE`. No workflow in the repository used them.
+  Runbook: [`docs/ops/N8N_MOUNTS_HARDENING_RUNBOOK.md`](docs/ops/N8N_MOUNTS_HARDENING_RUNBOOK.md) (checks the production workflows first).
+* PostgreSQL moves from `ankane/pgvector:latest` to `pgvector/pgvector:0.8.7-pg15-bookworm` pinned by digest (same major and Debian
+  release as the data directory), memory raised from 256 MB to 384 MB with explicit tuning (`max_connections=60`); healthchecks and CPU
+  limits on n8n, postgres, `jwt-service` and `upload-file` (`infrastructure/upload-file/docker-compose.yml`); n8n keeps executions
+  for 7 days instead of 14, with at most 20,000.
+  Runbook: [`docs/ops/COMPOSE_LIMITS_PGVECTOR_RUNBOOK.md`](docs/ops/COMPOSE_LIMITS_PGVECTOR_RUNBOOK.md).
+* `jwt-service`: the PostgreSQL pool goes from 20 to 5 connections (`max` in `index.js`), to stay within `max_connections`.
+
+### 💾 Daily encrypted backup versioned (#1414)
+
+* The GPG backup job that lived only on the VPS is now in [`docs/ops/daily_backup/`](docs/ops/daily_backup/README.md) (script, cron entry,
+  README), including the CFDI tarball added on 2026-12-20. CI runs ShellCheck on the script.
+
+### 🧾 `cfdi-service`
+
+* The parser decodes an escaped `&amp;` in the `Emisor`/`Receptor` RFC before validating it (#1342), with a test.
+
+---
+
 ## [2026-12-19]
 
 ### 📚 Suite documentation aligned with the code
