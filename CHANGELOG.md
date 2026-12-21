@@ -33,13 +33,13 @@ Recorded on 2026-12-21 from `git diff origin/main origin/develop`. The date head
 | Healthchecks and CPU limits on n8n, postgres, `jwt-service`, `upload-file` (#1413) | Applied, all four healthy |
 | `jwt-service` pool 20 -> 5 (#1413) | Applied |
 | `cfdi-service` RFC `&amp;` fix (#1342) | **Not applied**: the running container predates the fix; needs a rebuild of `cfdi-service` |
-| `fea-signer-service` profile `fea` | **Not applied**: container `n8n-fea-signer` exists and has been running for two weeks |
+| `fea-signer-service` profile `fea` | Applied by hand on 2026-12-21: profile added to the VPS compose (backup `docker-compose.yml.bak-20261221`), container `n8n-fea-signer` stopped and removed |
 | Daily backup job matches the repo copy (#1414) | Functionally yes: only comments differ, and `CFDI_PARENT` resolves to the same path |
 
 The VPS `docker-compose.yml` matched neither `main` nor `develop` (checksum `a27eb4349e3b`). Diff of the same day: the VPS had
 newer n8n tuning (1536 MB, `--max-old-space-size=960`, `N8N_CONCURRENCY_PRODUCTION_LIMIT=20`, `N8N_GRACEFUL_SHUTDOWN_TIMEOUT=40`,
 `stop_grace_period: 50s`), now copied into the repository; the rest is comments, the postgres `command` written as one line
-(same arguments) and the missing `fea` profile. `upload-file/docker-compose.yml` matches `develop`.
+(same arguments) and the `fea` profile (added on the VPS the same day). `upload-file/docker-compose.yml` matches `develop`.
 The backup script and cron entry differ only in comments and in where `CFDI_PARENT` is set (same path): functionally equivalent.
 
 ### 🔒 Infrastructure hardening (#1412, #1413)
