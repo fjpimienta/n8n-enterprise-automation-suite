@@ -19,6 +19,54 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [Unreleased] (on `develop`, not yet in `main`)
+
+Recorded on 2026-12-21 from `git diff origin/main origin/develop`. The date heading is set when these changes reach `main`.
+**State on the VPS, checked on 2026-12-21** (read-only script, compose folder
+`/var/www/vhosts/hosting3m.com/n8n.hosting3m.com/n8n-compose/infrastructure`):
+
+| Change | On the VPS |
+|---|---|
+| n8n mounts and `fs` builtin (#1412) | Applied: no Plesk dumps or `.env` mount; `NODE_FUNCTION_ALLOW_BUILTIN=crypto` |
+| Executions kept 7 days, at most 20,000 (#1413) | Applied |
+| pgvector image by digest, 384 MB (#1413) | Applied |
+| Healthchecks and CPU limits on n8n, postgres, `jwt-service`, `upload-file` (#1413) | Applied, all four healthy |
+| `jwt-service` pool 20 -> 5 (#1413) | Applied |
+| `cfdi-service` RFC `&amp;` fix (#1342) | **Not applied**: the running container predates the fix; rebuild after the release with [`docs/ops/CFDI_RFC_FIX_RUNBOOK.md`](docs/ops/CFDI_RFC_FIX_RUNBOOK.md) |
+| `fea-signer-service` profile `fea` | Applied by hand on 2026-12-21: profile added to the VPS compose (backup `docker-compose.yml.bak-20261221`), container `n8n-fea-signer` stopped and removed |
+| Daily backup job matches the repo copy (#1414) | Functionally yes: only comments differ, and `CFDI_PARENT` resolves to the same path |
+
+The VPS `docker-compose.yml` matched neither `main` nor `develop` (checksum `a27eb4349e3b`). Diff of the same day: the VPS had
+newer n8n tuning (1536 MB, `--max-old-space-size=960`, `N8N_CONCURRENCY_PRODUCTION_LIMIT=20`, `N8N_GRACEFUL_SHUTDOWN_TIMEOUT=40`,
+`stop_grace_period: 50s`), now copied into the repository; the rest is comments, the postgres `command` written as one line
+(same arguments) and the `fea` profile (added on the VPS the same day). `upload-file/docker-compose.yml` matches `develop`.
+The backup script and cron entry differ only in comments and in where `CFDI_PARENT` is set (same path): functionally equivalent.
+
+### 🔒 Infrastructure hardening (#1412, #1413)
+
+* `infrastructure/docker-compose.yml`: n8n no longer mounts the Plesk dumps or the stack `.env`, and Code nodes lose `fs`
+  access, so a workflow can no longer read them around `N8N_BLOCK_ENV_VARS_INCLUDE`. No workflow in the repository used them.
+  Runbook: [`docs/ops/N8N_MOUNTS_HARDENING_RUNBOOK.md`](docs/ops/N8N_MOUNTS_HARDENING_RUNBOOK.md) (checks the production workflows first).
+* PostgreSQL moves from `ankane/pgvector:latest` to `pgvector/pgvector:0.8.7-pg15-bookworm` pinned by digest (same major and Debian
+  release as the data directory), memory raised from 256 MB to 384 MB with explicit tuning (`max_connections=60`); healthchecks and CPU
+  limits on n8n, postgres, `jwt-service` and `upload-file` (`infrastructure/upload-file/docker-compose.yml`); n8n keeps executions
+  for 7 days instead of 14, with at most 20,000.
+  Runbook: [`docs/ops/COMPOSE_LIMITS_PGVECTOR_RUNBOOK.md`](docs/ops/COMPOSE_LIMITS_PGVECTOR_RUNBOOK.md).
+* `jwt-service`: the PostgreSQL pool goes from 20 to 5 connections (`max` in `index.js`), to stay within `max_connections`.
+* `fea-signer-service` (paused proposal, not in operation) moves to the compose profile `fea`: `docker compose up`, `build` and
+  `deploy.sh` no longer build or start it. A container that already exists is not stopped by this change.
+
+### 💾 Daily encrypted backup versioned (#1414)
+
+* The GPG backup job that lived only on the VPS is now in [`docs/ops/daily_backup/`](docs/ops/daily_backup/README.md) (script, cron entry,
+  README), including the CFDI tarball added on 2026-12-20. CI runs ShellCheck on the script.
+
+### 🧾 `cfdi-service`
+
+* The parser decodes an escaped `&amp;` in the `Emisor`/`Receptor` RFC before validating it (#1342), with a test.
+
+---
+
 ## [2026-12-19]
 
 ### 📚 Suite documentation aligned with the code

@@ -31,12 +31,12 @@ El ecosistema opera en un entorno de alta densidad, maximizando los recursos del
 | **Capa de Datos** | PostgreSQL + pgvector | Almacenamiento Relacional + Vectorial (RAG). |
 | **Auth Gateway** | Node.js / JWT (`jwt-service`) | Gestión de Sesiones Multi-Tenant e Identidad (RBAC). Mismo secreto compartido que protege el Media Server. |
 | **CFDI Service** | Node.js (`cfdi-service`) | Lectura de XML CFDI 4.0, consulta de estatus en el SAT y guardado del XML original. Solo en la red interna de Docker. |
-| **FEA Signer** | .NET 10 (`fea-signer-service`) | Firma PAdES de PDF con el certificado montado en el contenedor. Solo en la red interna de Docker. |
+| **FEA Signer** | .NET 10 (`fea-signer-service`) | Propuesta pausada (no en operación): firma PAdES de PDF con el certificado montado en el contenedor. Solo en la red interna de Docker. |
 | **Frontends** | Angular 21 (Signals) | Cuatro aplicaciones activas (tres SPAs más el sitio público estático `hosting3m-site`), una aplicación histórica fuera de producción y cuatro librerías compartidas dentro del workspace Angular. |
 
 ---
 
-## 📦 Catálogo de módulos y proyectos (documentación auditada al 2026-12-19)
+## 📦 Catálogo de módulos y proyectos (documentación auditada al 2026-12-21)
 
 El changelog raíz registra los cambios de suite por fecha desde 2026-08-14; no existe una
 versión SemVer global vigente. Cada módulo conserva su versión independiente. La última
@@ -196,9 +196,9 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 
 | Servicio | Stack | Función | Documentación |
 |---|---|---|---|
-| `jwt-service` | Node.js, Express | Emite y verifica los JWT del Auth Gateway (`/generate-token`, `/verify-token`), con límite de intentos. Lo llaman los workflows de `01-auth-jwt-gateway`. | [`microservices/jwt-service`](microservices/jwt-service/) — sin README todavía |
+| `jwt-service` | Node.js, Express | Emite y verifica los JWT del Auth Gateway (`/generate-token`, `/verify-token`), con límite de intentos. Lo llaman los workflows de `01-auth-jwt-gateway`. | [README](microservices/jwt-service/README.md) |
 | `cfdi-service` | Node.js 20, sin framework | Lee XML CFDI 4.0 de ingreso, consulta el estatus del UUID en el SAT y guarda el XML original. Exige el header `x-internal-token`. Lo usa el agente agropecuario (`09-MCP-Agent-Cattle/v6`) para ventas desde XML. | [README](microservices/cfdi-service/README.md) |
-| `fea-signer-service` | .NET 10, iText 9 | Firma PAdES de un PDF (`POST /api/sign/internal`) con el certificado y la llave montados en solo lectura. ⏳ Pendiente: no hay en el repo ningún workflow ni app que lo llame; confirmar si está en uso. | [`microservices/fea-signer-service`](microservices/fea-signer-service/) — sin README todavía |
+| `fea-signer-service` | .NET 10, iText 9 | Firma PAdES de un PDF (`POST /api/sign/internal`) con el certificado y la llave montados en solo lectura. ⏸️ **Propuesta, no en operación** (dueño, 2026-12-21): ningún workflow ni app lo llama; queda pausado mientras se evalúa si se comercializa. El compose lo deja en el perfil `fea`: `docker compose up`, `build` y `deploy.sh` no lo construyen ni lo arrancan; solo `--profile fea` lo hace. | [README](microservices/fea-signer-service/README.md) |
 
 ### ⚙️ Workflows de soporte
 

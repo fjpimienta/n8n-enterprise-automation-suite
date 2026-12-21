@@ -471,7 +471,7 @@ sesión para seguir usando la app.
 
 ### 4. Entorno de build (⚠️ riesgo abierto)
 
-* El único archivo de entorno es [`src/environments/environment.ts`](./src/environments/environment.ts), con URLs de desarrollo (`http://localhost:5678/...`). No existe `environment.production.ts` y `angular.json` no declara `fileReplacements` para `agro-erp`, así que `--configuration=production` compila esas mismas URLs.
+* La app lee sus URLs de `src/environments/environment.ts` (alias `@env/*` en `tsconfig.app.json`). Ese archivo **no está en git** (`.gitignore` excluye `projects/**/src/environments/environment.ts`): cada clon y el servidor tienen el suyo, y el repo no confirma su contenido. CI genera uno de marcador con `https://example.invalid` antes de compilar (`.github/workflows/ci.yml`, paso "Generate agro-erp environment file"); para compilar en local, ver [`docs/HANDOFF.md`](docs/HANDOFF.md). No existe `environment.production.ts` y `angular.json` no declara `fileReplacements` para `agro-erp`, así que `--configuration=production` compila el `environment.ts` que haya en esa copia.
 * `TODO(verify)`: cómo se genera el artefacto que publica Plesk desde `main` (si se sustituye el entorno antes de publicar). Mientras no se confirme, no asumir que el build de producción apunta al gateway de producción.
 
 ---

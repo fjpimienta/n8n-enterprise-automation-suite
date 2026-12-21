@@ -5,6 +5,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+> Versions 1.16.0 to 1.20.0 have their own headings below. Dates come from `CLAUDE.md` of this app and from the text of each entry (split on 2026-12-21, approved by the owner).
+
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
 ### Tabler styles and icons served from the build (no CDN)
@@ -392,6 +394,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 El prompt de Chat Web de fase 5 se restauró conservando el flujo CFDI (#953), se publicó en `main` con #954, se importó en n8n y se verificó con una re-exportación idéntica a `develop` y una consulta de solo lectura por el canal real en company 3. Lección: todo release que cambie un workflow de agente debe ejecutar el checker de consistencia de reproducción antes de publicar.
 
+## [1.20.0] - 2026-10-24
+
 ### 🌴 Palma, fase 2b, etapa 2: agente de palma en Chat Web y WhatsApp (migración 083) — v1.20.0 (desplegada 2026-10-24)
 
 *Runbook: `database/migrations/083_RUNBOOK.md` (⛔ orden estricto base → n8n; sin cambios de frontend). Diseño y decisiones: `docs/PALM_2B_STAGE2_DESIGN.md`. ✅ **Desplegada en producción el 2026-10-24** (PR #854 y #855): base (083 `COMMITTED`, `state_check applied` OK, 6 huellas iguales, pruebas 116/116), Chat Web (`versionId` `c8d530a0…`) y WhatsApp (`versionId` `e260e402…`), ambos iguales a `main` por huella. Verificadas por el canal real el 2026-10-24: Chat Web ADMIN (gasto con una sola confirmación, balance, conteo 22→18 con 'Sí', intento de otra empresa ignorado), WhatsApp empresa 10 (diésel $300 con 'Sí'), EDITOR (captura y rechazo del balance sin cifras) y ganadería empresa 3 sin cambios. Pendiente opcional: captura con qa-editor-palma. (Ver también el punto de producción más abajo.)*
@@ -431,6 +435,8 @@ categoría y descripción de un gasto cuyo mensaje las traía.
   Va junto con la etapa 2 (agente de palma) o en un cambio aparte de ganadería.
 * Pendientes de `register_ranch_expense` en el mismo cambio: `expense_date` se guarda en UTC (después de las 18:00 de
   CDMX queda al día siguiente), la cantidad dictada se pierde (la tool no tiene campo) y `CUSTOMER` puede registrar.
+
+## [1.19.1] - 2026-10-24
 
 ### 🐛 Chat de ganadería: la baja por mortandad ya no exige estatus ACTIVO (corrección aplicada a mano en producción) — v1.19.1
 
@@ -514,6 +520,8 @@ pruebas.
   `n8n_error_logs`. Antes se repitió con la imagen local de n8n reconstruida (un archivo corrupto rompía la CLI) y con
   el DNS del contenedor corregido (no resolvía nombres externos tras un apagado brusco del equipo).
 
+## [1.19.0] - 2026-10-20
+
 ### 🌴 Palma, fase 2a: gastos agrícolas (migración 081, `v6/CRUD` y frontend) — v1.19.0
 
 *Incluye la migración 081, `v6/CRUD` (`spConfigByModel` y la corrección de fechas de abajo) y el frontend (pantalla
@@ -587,6 +595,10 @@ aplicar sin error con la 081 cargada.
 | `080_state_check.sql` | `4e45ffb9f21c71b415a146739230feb3` | `25d5aa29f7407a9db397eb6b56277f2b` |
 | `080_tests.sql` | `f700ccb6174ad5dcfa1a18f797b5039c` | `e545f93d3a2e39ce6c7d126b2fe4fbda` |
 
+## [1.18.3] - 2026-10-17
+
+> Deployed on 2026-10-17 and verified in production on 2026-10-19.
+
 ### 🔒 Public Booking Engine (B2C): parámetros como arreglo, filtro por empresa y huésped existente intacto — v1.18.3
 
 *Workflow de n8n únicamente (`v4/Public Booking Engine (B2C)`, `FImcPayB8gqFlxwq`); sin migración ni frontend.
@@ -635,6 +647,8 @@ que ahora reemplaza al del repo antes del cambio.
 * Consultas para producción (README) validadas en LOCAL: conteos de campos recorridos (0 en los datos
   históricos) y ejecuciones fallidas con su nodo, sin texto del error.
 
+## [1.18.2] - 2026-10-17
+
 ### 🔒 Global Error Handler: parámetros como texto y alerta primero — v1.18.2
 
 *Workflow de n8n únicamente (sin migración ni frontend). Corrige v1.17.2, que se desplegó y se revirtió en
@@ -673,6 +687,8 @@ una ejecución real del nodo.
 **Hallazgo pendiente, sin cambiar:** ntfy recibe el cuerpo JSON completo como texto del mensaje y no aplica
 la prioridad `high` (el JSON se publica en la URL del tema, no en la raíz).
 
+## [1.18.1] - 2026-10-17
+
 ### 🔒 Upsert del `insert` acotado por empresa (`v6/CRUD`) y "Nueva Empresa" oculta — v1.18.1
 
 *Workflow `v6/CRUD` y frontend; sin migración. Probado en LOCAL el 2026-10-17. Huellas: Build Query
@@ -706,6 +722,8 @@ con el `id` de un registro temporal de la empresa 6 desde la 3 → `error:true` 
 una empresa nueva y deja la 3 sin cambios (md5); regresiones de `agri_lots`, `production_unit_lots` y `users`
 (`DO NOTHING`) en verde. Los registros de prueba quedaron desactivados, no borrados. Build de producción sin
 errores; Vitest 176/176.
+
+## [1.18.0] - 2026-10-17
 
 ### 🌴 Palma, fase 1: plantaciones, lotes y filas (migración 080) — v1.18.0
 
@@ -770,6 +788,10 @@ la empresa 7 es cliente real.
 * Aislamiento en ambos sentidos entre las empresas 3 y 10: lecturas vacías, escrituras con `error:true`
   y sin cambios en la base; sin membresía o sin header → 403. `v5` no atiende ningún `agri_*`.
 
+## [1.17.2] - 2026-10-17
+
+> Deployed and reverted in production the same day; replaced by 1.18.2.
+
 ### 🔒 Global Error Handler: URL de ntfy fuera del repo e `INSERT` de errores parametrizado — v1.17.2
 
 ⚠️ **Desplegada y revertida en producción el 2026-10-17:** el `INSERT` fallaba con un `execution.id` numérico
@@ -805,6 +827,8 @@ nulos, vacíos, comillas/`DROP TABLE` como texto literal y recorte a 255/255/100
 **Deuda documentada:** `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` deja a cualquier workflow leer todas las
 variables de entorno de n8n (incluido `INTERNAL_SECRET`); no se cambia porque `GenerateToken` depende de
 ello.
+
+## [1.17.1] - 2026-10-17
 
 ### 🔒 Contención de seguridad del gateway `v5/CRUD` y `companys` pública — v1.17.1
 
@@ -867,6 +891,8 @@ de uso**; sus modelos (`ph_*`, `transactions`) ya no pasan por `v5`.
 resto); errores de producción publicados en un tema público de ntfy.sh; `dashboard`/`hotel-website`
 apuntan a producción en dev; modelos y datos de `pista-hielo` en la base; modelos con PII sin
 consumidor; `sp_upsert_producer_pii` sin tenant.
+
+## [1.17.0] - 2026-10-16
 
 ### 🧾 Órdenes de venta: una sola orden para muchos animales, varias UPP y varias empresas (migración 074) — v1.17.0
 
@@ -946,6 +972,10 @@ VENDIDO. PRODUCCIÓN — orden de prueba en la empresa 3 (2 animales, aprobada).
 * El webhook del chat en producción sigue aceptando `http://localhost:4200` en CORS.
 * "Usuarios y Accesos, fases 1–2" pasa a la migración **075+**.
 
+## [1.16.1] - TODO(verify)
+
+> Release date not recorded in the repository (the entry says it is set when deployed to production).
+
 ### 🔒 Hotfix de seguridad: cuentas de usuario compartidas entre empresas (migración 073) — v1.16.1
 
 *Parche sobre v1.16.0; la fecha de liberación se fija al desplegarse en producción.*
@@ -1023,6 +1053,12 @@ pantalla mostraba ese mensaje en verde sin haber escrito nada.
 * "Solo lectura" aplica en el panel web; el Agente IA (WhatsApp/Chat) y las tools MCP todavía no
   validan rol — Fase 3.
 * `jwt-service` compara el correo del login de forma exacta (sensible a mayúsculas).
+
+## [1.16.0] - TODO(verify)
+
+> Release date not recorded in the repository. Grouping inferred: these are the entries between `[1.15.1]` and
+> `[1.16.1]`; the eight MCP tools are v1.16.0 according to `CLAUDE.md` (Rule 15, 2026-10-03/04). TODO(verify)
+> that every entry below belongs to 1.16.0.
 
 ### 🔒 "Ver detalle" (metadata) ocultaba todo menos lo financiero — ahora también oculta lo financiero para no-ADMIN
 

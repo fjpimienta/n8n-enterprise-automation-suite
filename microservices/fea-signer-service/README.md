@@ -4,9 +4,15 @@ Servicio interno en .NET 10 (ASP.NET Core minimal API) que firma digitalmente un
 privada montados en el contenedor. Usa iText 9 con el adaptador de BouncyCastle. Proyecto en
 [`FeaSignerAPI/`](FeaSignerAPI/).
 
-> ⏳ **Pendiente de verificar:** no hay en este repositorio ningún workflow ni aplicación que llame a este servicio.
-> El contenedor está declarado en `infrastructure/docker-compose.yml`, pero no se puede confirmar desde el repo si
-> corre en producción ni quién lo usa.
+> ⏸️ **Propuesta pausada, no en operación** (confirmado por el dueño el 2026-12-21). Es una propuesta para firmas
+> digitales que no se ha echado a andar; ningún workflow ni aplicación del repositorio lo llama. Se retoma solo si se
+> decide comercializarlo.
+>
+> En `infrastructure/docker-compose.yml` está en el perfil `fea` (desde 2026-12-21): `docker compose up`, `build` y
+> `deploy.sh` lo omiten, y solo se construye o arranca con `docker compose --profile fea ...`. El perfil no detiene un
+> contenedor que ya exista. **Estado en el VPS (2026-12-21):** el compose del VPS ya tiene el perfil `fea` (respaldo
+> `docker-compose.yml.bak-20261221`) y el contenedor `n8n-fea-signer` se detuvo y se quitó. La imagen
+> `infrastructure-fea-signer-service` y el certificado en `./certs/fea` siguen en el servidor.
 
 ## Endpoint
 
