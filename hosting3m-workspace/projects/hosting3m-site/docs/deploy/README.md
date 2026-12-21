@@ -128,15 +128,19 @@ gh pr merge N -R $REPO --merge
 
 ### 3.1 From `main` to production
 
+> The panel's "Deploy now" only updates the staging directory. Nothing reaches the site until step 4 runs: on 2026-12-21 the site kept serving the
+> previous release after the panel deploy until the script ran with `--apply`. Check `https://hosting3m.com/BUILD_INFO` after step 4.
+> The installed script's file name and location on the server are in the owner's private notes, not in this public repo.
+
 1. **Merge to `main`.** CI builds the production artifact and publishes `deploy/prod`. Open the run in GitHub Actions: all steps green (the build and the site tests run there); the log prints
    `BUILD_INFO`. A failed legal or `TODO_` guard fails the run and `deploy/prod` stays on the previous release. If the release must carry new prices, the refreshed plans snapshot has to be
    merged before. `git ls-remote origin deploy/prod` shows the new commit.
 2. **Pull [laptop or servidor]:** Plesk > the production domain > Git > **Pull updates**, or with the panel CLI: `plesk ext git --fetch -domain <DOMAIN> -name <PANEL_REPO>`
    **and then** `plesk ext git --deploy -domain <DOMAIN> -name <PANEL_REPO>`. A deploy without a fresh fetch copies the previous artifact into the staging directory
    (seen 2026-12-16): always fetch first.
-3. **Dry run [servidor]**, inside a maintenance window within support hours (cutover runbook gate 8), as the subscription user: `<SERVER_BIN>/hosting3m-deploy-site prod`. It verifies the
+3. **Dry run [servidor]**, inside a maintenance window within support hours (cutover runbook gate 8), as the subscription user: `cd /tmp && sudo -u <SUBSCRIPTION_USER> <SERVER_BIN>/hosting3m-deploy-site prod` (from root, start in a directory that user can read: from `/root`, `find` prints "Failed to restore initial working directory", which is harmless). It verifies the
    artifact against `SHA256SUMS` and lists what would change. Check that the commit it reports (from `BUILD_INFO`) is the new one and not the previous release; if it is the same, the fetch did not happen: go back to step 2. Read the list: only site files; any line for `webcard/` or `g/` means something is wrong: stop.
-4. **Apply [servidor]:** `<SERVER_BIN>/hosting3m-deploy-site prod --apply`. It takes a verified backup first, copies, checks the docroot against the manifest and prints the rollback command
+4. **Apply [servidor]:** `cd /tmp && sudo -u <SUBSCRIPTION_USER> <SERVER_BIN>/hosting3m-deploy-site prod --apply`. It takes a verified backup first, copies, checks the docroot against the manifest and prints the rollback command
    and the list of backups. Note the backup path.
 5. **Verify** (section 4), purge the CDN for the changed unhashed URLs (Cloudflare dashboard, Caching > Purge; the free plan has no API token here), and keep the 48-hour watch list of cutover runbook section 9.
 
