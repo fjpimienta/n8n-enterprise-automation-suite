@@ -52,12 +52,15 @@ jobs:
       - run: >-
           shellcheck deploy.sh tests/deploy/test_deploy.sh docs/ops/daily_backup/hosting3m-backup.sh
           hosting3m-workspace/projects/hosting3m-site/docs/deploy/deploy-site.sh
+          hosting3m-workspace/projects/hosting3m-site/docs/deploy/auto-deploy.sh
+          hosting3m-workspace/projects/hosting3m-site/scripts/verify-live.sh
           hosting3m-workspace/projects/hosting3m-site/scripts/package-artifact.sh
-          tests/deploy/test_deploy_site.sh tests/deploy/test_deploy_demo.sh
+          tests/deploy/test_deploy_site.sh tests/deploy/test_auto_deploy.sh tests/deploy/test_deploy_demo.sh
           hosting3m-workspace/tools/demo-artifact/package-demo.sh
           hosting3m-workspace/tools/demo-artifact/leak-check.sh
       - run: bash tests/deploy/test_deploy.sh
       - run: bash tests/deploy/test_deploy_site.sh
+      - run: bash tests/deploy/test_auto_deploy.sh
       - run: bash tests/deploy/test_deploy_demo.sh
 
   v5-crud-tests:

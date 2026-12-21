@@ -5,6 +5,7 @@ Replaces the manual `rsync` release of `docs/phase-4/cutover-runbook.md` (sectio
 
 Status: **in use for production** (reported by owner, see section 8). There is **no beta environment**: the beta subdomain, docroot and panel repository were deleted by the owner on 2026-11-27
 (reported by owner); section 9 says what to create to bring one back.
+**Automatic deploy:** section 10 replaces the manual steps of 3.1 (2 to 5) once it is installed; until then the manual flow applies.
 This file only documents the procedure: it does not run anything against the VPS, Plesk or Cloudflare. Placeholders: `<SUBSCRIPTION_USER>`,
 `<ARTIFACT_DIR_PROD>`, `<SERVER_BIN>`. Never paste a token in a chat or a file.
 
@@ -82,7 +83,7 @@ Plesk > Websites & Domains > the production domain > **Git** > add a **remote re
   the staging directory equal to the branch. If it refuses, or leaves stale files from an earlier artifact, the script stops with "files in the pulled artifact differ from SHA256SUMS":
   the staging directory is only a disposable copy, so empty it (or re-create the panel repository) and pull again. Do not work around it inside the docroot.
 
-### 2.3 Confirm nothing deploys by itself
+### 2.3 Confirm the panel deploys nothing by itself
 After saving, make sure the repository shows mode **Manual** and no webhook or "auto-deploy" option is on. Nothing in this flow needs a webhook.
 
 ---
@@ -189,11 +190,11 @@ Backups are never deleted by the script. List them with `ls -lh <BACKUP_ROOT>`; 
 
 ## 6. What NOT to do
 
-- Do not let the panel deploy into a docroot, and do not turn on automatic mode or a webhook for these repositories.
+- Do not let the panel deploy into a docroot, and do not turn on the panel's automatic mode or a webhook for this site: the only automatic path is the server timer of section 10.
 - Do not write to `deploy/prod` by hand, and never put source, secrets or the `.env` of anything on it. CI force-pushes it; any manual commit is lost on the next run.
 - Do not edit the installed script in place or make it writable by the subscription user; do not call anything from the pulled directory in the post-deploy action.
 - Do not add `--delete` to the `rsync`, and do not touch `/webcard` or `/g`.
-- Do not skip the dry run before the first `--apply` of a release, and do not apply without the printed backup path written down.
+- In a manual release, do not skip the dry run before the first `--apply`, and do not apply without the printed backup path written down.
 - Do not deploy an artifact that was not built with the production configuration: the script refuses it (`BUILD_INFO` `config` must be `production`), but check anyway.
 - Do not run a production build by hand to "fix" the artifact; fix the cause in `develop` and let CI publish.
 - Do not pull an artifact whose CI run was red, and do not pull while another deployment is running (the script holds a lock and refuses).
@@ -253,3 +254,130 @@ There is none today (removed 2026-11-27, reported by owner). To bring one back, 
    (the publish step currently accepts only `deploy/prod`).
 4. **A script target** in `deploy-site.sh`: a second allowlisted docroot, its own `SRC_*` variable, a `BUILD_INFO` configuration check for it, and the matching tests; install the new script root-owned
    on the server (section 2.1). The server copy is separate from the repo template, so it must be updated by hand.
+
+---
+
+## 10. Automatic deploy (server timer)
+
+Chosen by the owner on 2026-12-21. Status: **in the repo, not installed on the server yet**. Until 10.3 is done, releases stay manual (section 3.1).
+
+### 10.1 How it works
+
+1. A merge to `main` that touches the site makes CI publish `deploy/prod`, as before. **That merge is now the last human control**: there is no manual dry run and no maintenance window.
+2. Every 3 minutes `hosting3m-site-deploy.timer` starts `auto-deploy.sh --apply` as the subscription user. If the artifact branch did not change, it ends without output.
+3. If it changed, the script fetches it into its **own** staging directory, runs the installed `deploy-site.sh` as a dry run and then with `--apply` (same checksums, `BUILD_INFO` check, backup,
+   `rsync` without `--delete`, `/webcard` and `/g` excluded).
+4. If the copy or its verification fails, it restores from the backup of that same run **only the files listed in the artifact's manifest**, and checks them. The failed artifact is recorded and not
+   attempted again. Network errors, or a manual deploy in progress, are retried on the next run.
+5. The CI job `verify-live` waits up to 20 minutes for `https://hosting3m.com/BUILD_INFO` to show the commit, purges the CDN for `hosting3m.com` and `www.hosting3m.com` only (n8n is not affected) and runs smoke checks.
+   A red job is the alert. It does not roll back: if the files are right but a page is wrong, the owner decides (10.6).
+
+Nothing listens for incoming calls: no webhook, no SSH key in GitHub, no panel action. The hosting panel's Git repository is no longer part of the release.
+
+**Accepted consequence:** whoever can push to `deploy/prod` can publish. The checksums prove that the artifact is complete, not who made it. Keep write access to the repository minimal.
+
+**Disk:** every release adds a backup and nothing removes them. Check `df -h` and the backup folder from time to time (section 5).
+
+### 10.2 GitHub and Cloudflare settings **[laptop]**
+
+1. Cloudflare dashboard > My Profile > API Tokens > Create Token > custom token: permission **Zone / Cache Purge / Purge**, zone resources **only `hosting3m.com`**.
+2. Store both values; each command asks for the value, so it stays out of the shell history. Never paste them in a chat or a file.
+   ```sh
+   REPO=fjpimienta/n8n-enterprise-automation-suite
+   gh secret set CLOUDFLARE_PURGE_TOKEN -R $REPO
+   gh secret set CLOUDFLARE_ZONE_ID -R $REPO
+   ```
+3. Do **not** set the variable `SITE_AUTODEPLOY` yet: it turns on `verify-live`, which fails while the timer is not installed.
+
+### 10.3 Install on the server **[servidor]**
+
+Precondition: the release that contains these files is on `main` and was deployed by hand (section 3.1). All blocks run in the same root shell.
+
+**a. Values.** Fill in the placeholders. `ART` and `STATE` are new directories, outside the docroot; `ART` must not be the panel's directory.
+```sh
+SUB=<SUBSCRIPTION_USER>
+BIN=<SERVER_BIN>                       # folder of the installed deploy-site.sh
+INSTALLED=$BIN/deploy-site.sh          # its real file name on this server
+BACKUPS=<BACKUP_ROOT>                  # same value as in the installed script
+ART=<ARTIFACT_DIR_AUTO>
+STATE=<STATE_DIR>
+COMMIT=<MAIN_COMMIT>                   # full 40-character commit of main that contains these files
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+command -v git rsync flock tar curl    # five paths expected
+grep -E '^(SRC_PROD|BACKUP_ROOT)=' "$INSTALLED"
+```
+
+**b. Backup** of the installed script, and new directories (nothing existing is changed):
+```sh
+cp -a "$INSTALLED" "$INSTALLED.pre-auto-$STAMP"
+install -d -o "$SUB" -g "$(id -gn "$SUB")" -m 0750 "$ART" "$STATE"
+```
+
+**c. Prepare the files** in a temporary folder and read them before installing:
+```sh
+W=$(mktemp -d); cd "$W"
+RAW=https://raw.githubusercontent.com/fjpimienta/n8n-enterprise-automation-suite/$COMMIT/hosting3m-workspace/projects/hosting3m-site/docs/deploy
+curl -fsSO "$RAW/auto-deploy.sh"
+curl -fsSO "$RAW/systemd/hosting3m-site-deploy.service"
+curl -fsSO "$RAW/systemd/hosting3m-site-deploy.timer"
+sed -i -e "s#^ARTIFACT_DIR=.*#ARTIFACT_DIR=\"$ART\"#" -e "s#^STATE_DIR=.*#STATE_DIR=\"$STATE\"#" \
+       -e "s#^DEPLOY_SCRIPT=.*#DEPLOY_SCRIPT=\"$INSTALLED\"#" auto-deploy.sh
+sed -i -e "s#<SUBSCRIPTION_USER>#$SUB#" -e "s#<SERVER_BIN>#$BIN#" -e "s#<BACKUP_ROOT>#$BACKUPS#" \
+       -e "s#<ARTIFACT_DIR_AUTO>#$ART#" -e "s#<STATE_DIR>#$STATE#" hosting3m-site-deploy.service
+sed "s#^SRC_PROD=.*#SRC_PROD=\"$ART\"#" "$INSTALLED" > deploy-site.new.sh
+diff "$INSTALLED" deploy-site.new.sh                    # exactly one changed line: SRC_PROD
+bash -n auto-deploy.sh && bash -n deploy-site.new.sh && echo "syntax OK"
+grep -E '^(ARTIFACT_DIR|STATE_DIR|DEPLOY_SCRIPT)=' auto-deploy.sh; cat hosting3m-site-deploy.service
+```
+
+**d. Install** (the timer is not started yet):
+```sh
+install -o root -g root -m 0755 deploy-site.new.sh "$INSTALLED"
+install -o root -g root -m 0755 auto-deploy.sh "$BIN/auto-deploy.sh"
+install -o root -g root -m 0644 hosting3m-site-deploy.service hosting3m-site-deploy.timer /etc/systemd/system/
+systemctl daemon-reload
+sha256sum "$INSTALLED" "$BIN/auto-deploy.sh"            # write the hashes down next to the commit
+```
+
+**e. Dry run.** It fetches the artifact and lists what would change; the docroot is not written. Since the current release is already live, lines that start with
+`.f..t` or `.d` (only dates or modes) are normal; there must be no line that starts with `>f` (new content):
+```sh
+cd /tmp && sudo -u "$SUB" "$BIN/auto-deploy.sh"
+```
+Stop if it prints `ERROR` or any line for `webcard/` or `g/`.
+
+**f. First real run**, through systemd, to test the same restrictions that the timer will use. It publishes the current release again, with its own backup:
+```sh
+systemctl start hosting3m-site-deploy.service; systemctl status hosting3m-site-deploy.service --no-pager
+journalctl -u hosting3m-site-deploy.service -n 40 --no-pager    # ends with "Published source commit ..."
+stat -c '%A %U:%G %n' /var/www/vhosts/hosting3m.com/httpdocs    # same mode and owner as before
+```
+Check the site (section 4), then turn on the timer:
+```sh
+systemctl enable --now hosting3m-site-deploy.timer
+systemctl list-timers hosting3m-site-deploy.timer --no-pager
+```
+
+**g. Turn on the CI check [laptop]:** `gh variable set SITE_AUTODEPLOY -R fjpimienta/n8n-enterprise-automation-suite --body true`
+
+### 10.4 First automatic release
+
+Use a small change. After merging to `main`, follow the "hosting3m-site artifact" run: `build`, `publish` and `verify-live` must be green. If `verify-live` reports `no answer`, read
+`https://hosting3m.com/BUILD_INFO` in a browser: if it shows the commit, the CDN is blocking GitHub's runners (not tested before installing) and the release itself is fine.
+
+### 10.5 Pause, resume, retry **[servidor]**
+
+```sh
+systemctl disable --now hosting3m-site-deploy.timer     # pause (also survives a reboot)
+systemctl enable --now hosting3m-site-deploy.timer      # resume
+journalctl -u hosting3m-site-deploy.service --since '2 hours ago' --no-pager
+rm "$STATE/failed"                                      # retry an artifact that failed, after fixing the cause
+```
+While paused, set `SITE_AUTODEPLOY` to `false` so that `verify-live` does not fail. To release by hand with the timer paused: `cd /tmp && sudo -u "$SUB" "$BIN/auto-deploy.sh"` (dry run), then with `--apply`.
+
+### 10.6 Rollback
+
+- **A bad release:** restore from its backup as in section 5, as the subscription user, and purge the CDN. The timer does not undo it, because it acts only when CI publishes another artifact.
+  Any later site merge to `main` publishes again, so revert the bad change in `develop` first, or pause the timer.
+- **Back to the manual flow:** pause the timer, set `SITE_AUTODEPLOY` to `false` and restore the previous script, which reads the panel's directory again:
+  `install -o root -g root -m 0755 "$INSTALLED.pre-auto-<STAMP>" "$INSTALLED"`. From there section 3.1 applies unchanged. The new files can stay; nothing starts them.

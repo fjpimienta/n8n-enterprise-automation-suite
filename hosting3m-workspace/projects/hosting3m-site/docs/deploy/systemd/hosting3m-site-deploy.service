@@ -1,0 +1,16 @@
+# TEMPLATE: replace every <PLACEHOLDER> when installing (docs/deploy/README.md, section 10).
+[Unit]
+Description=Publish new hosting3m-site artifacts to production
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=<SUBSCRIPTION_USER>
+ExecStart=<SERVER_BIN>/auto-deploy.sh --apply
+TimeoutStartSec=15min
+UMask=0022
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/www/vhosts/hosting3m.com/httpdocs <BACKUP_ROOT> <ARTIFACT_DIR_AUTO> <STATE_DIR>

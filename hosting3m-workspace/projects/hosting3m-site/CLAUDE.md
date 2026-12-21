@@ -92,7 +92,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - Official build (off the VPS): `PLANS_SKIP_FETCH=1 node projects/hosting3m-site/scripts/build.mjs --configuration production|beta|development`
   (output: `dist/hosting3m-site/browser/`). `production` FAILS on any `TODO_*` token or legal marker; `beta`/`development` warn.
 - `ng serve` uses `runtime-config.development.ts`: the API is simulated (CORS only allows the production origin and, historically, the beta one).
-- Deploy-script tests (from the repo root): `bash tests/deploy/test_deploy_site.sh`; ShellCheck covers `docs/deploy/deploy-site.sh`, `scripts/package-artifact.sh` and the test.
+- Deploy-script tests (from the repo root): `bash tests/deploy/test_deploy_site.sh` and `bash tests/deploy/test_auto_deploy.sh` (not as root); ShellCheck covers the scripts in `docs/deploy/`, `scripts/package-artifact.sh`, `scripts/verify-live.sh` and the tests.
 
 ## Deploy flow (git-based; details in `docs/deploy/README.md`)
 - Release `develop` → `main` with the branch rulesets in force (PR required on both, strict checks on `main`): `docs/deploy/README.md`, section 3.0.
@@ -103,6 +103,8 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   installed by hand, never run from the repo). It verifies the checksums, backs up the docroot, copies with `rsync` **without `--delete`** (excluding `/webcard` and `/g`) and prints the rollback.
 - Production only: the owner fetches **and then** deploys `deploy/prod` in the panel (a deploy without a fresh fetch copies the previous artifact), runs the script as a dry run,
   checks that `BUILD_INFO` shows the new commit, then runs it with `--apply`. The build and the site tests run in CI; the dry run shows what would change. The manual `rsync` of the cutover runbook is the fallback.
+- Automatic deploy (chosen by the owner on 2026-12-21; **not installed yet**): a server timer runs `docs/deploy/auto-deploy.sh`, which calls the same `deploy-site.sh` and restores the backup if the copy fails;
+  the CI job `verify-live` then purges the CDN. Once installed, a merge to `main` publishes with no other step. Install, pause and rollback: `docs/deploy/README.md`, section 10.
 - The panel's Git for `hotel-website`, `agro-erp` and the dashboard works differently (automatic pull of `main`, build on the VPS); see section 7 of `docs/deploy/README.md`.
 
 ## Docs

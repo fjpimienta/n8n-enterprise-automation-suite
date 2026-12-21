@@ -186,7 +186,8 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
      (desde `main`); el panel lo descarga en modo manual, sin acciones post-despliegue, y el dueño ejecuta a mano un script del servidor,
      propiedad de root, que verifica SHA-256, respalda y copia sin `--delete`. Solo producción (el entorno beta se eliminó el 2026-11-27): el dueño descarga la rama en el panel, ejecuta el script en simulacro y luego con `--apply`. Procedimiento completo, rollback y
      qué no hacer: [`hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md)
-     (no se copia aquí).
+     (no se copia aquí). Publicación automática con una tarea del servidor: elegida por el dueño el 2026-12-21, **todavía sin instalar** (sección 10 de ese
+     documento); una vez instalada, un merge a `main` con cambios del sitio lo publica sin más pasos.
 
   **Releases `develop` → `main` con las reglas de rama activas (desde 2026-12-18):** `develop` y `main` exigen PR y cinco checks; `main`
   además exige la rama al día. Si `develop` quedó atrás de `main`, primero un PR de sincronización `main` → `develop` y después el release.
