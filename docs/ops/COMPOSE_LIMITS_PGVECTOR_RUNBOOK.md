@@ -21,7 +21,7 @@ outside working hours.
 
 **Production has drifted from the repository before.** Diff of 2026-12-21: the repository now carries the VPS values for n8n
 (1536 MB, `--max-old-space-size=960`, concurrency 20, graceful shutdown 40 s, `stop_grace_period: 50s`); the remaining
-differences are comments, the formatting of the postgres `command` and the `fea` profile. Still compare before every change and
+differences are comments and the formatting of the postgres `command` (the `fea` profile was added on the VPS the same day). Still compare before every change and
 do not copy the repository file over the VPS file without that diff.
 
 ## Part 0. Preparation (no downtime, read-only)
