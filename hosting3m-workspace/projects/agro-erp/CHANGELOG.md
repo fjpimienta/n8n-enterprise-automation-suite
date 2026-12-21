@@ -5,7 +5,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
-> Versions 1.16.0 to 1.20.0 have their own headings below. Dates come from `CLAUDE.md` of this app and from the text of each entry (split on 2026-12-21, approved by the owner).
+> Versions 1.16.0 to 1.20.0 have their own headings below (1.16.x dates added on 2026-12-21 from the release PRs). Dates come from `CLAUDE.md` of this app and from the text of each entry (split on 2026-12-21, approved by the owner).
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
@@ -972,9 +972,9 @@ VENDIDO. PRODUCCIÓN — orden de prueba en la empresa 3 (2 animales, aprobada).
 * El webhook del chat en producción sigue aceptando `http://localhost:4200` en CORS.
 * "Usuarios y Accesos, fases 1–2" pasa a la migración **075+**.
 
-## [1.16.1] - TODO(verify)
+## [1.16.1] - 2026-10-12
 
-> Release date not recorded in the repository (the entry says it is set when deployed to production).
+> Date: migration 073 merged to `develop` (#799) and released to `main` (#800) on 2026-10-12 (CDMX).
 
 ### 🔒 Hotfix de seguridad: cuentas de usuario compartidas entre empresas (migración 073) — v1.16.1
 
@@ -1054,11 +1054,10 @@ pantalla mostraba ese mensaje en verde sin haber escrito nada.
   validan rol — Fase 3.
 * `jwt-service` compara el correo del login de forma exacta (sensible a mayúsculas).
 
-## [1.16.0] - TODO(verify)
+## Between 1.16.0 and 1.16.1 (no version number) - 2026-10-05 to 2026-10-11
 
-> Release date not recorded in the repository. Grouping inferred: these are the entries between `[1.15.1]` and
-> `[1.16.1]`; the eight MCP tools are v1.16.0 according to `CLAUDE.md` (Rule 15, 2026-10-03/04). TODO(verify)
-> that every entry below belongs to 1.16.0.
+> These entries reached `main` after v1.16.0 and before v1.16.1 (release PRs #763, #777, #783, #796 and #798,
+> 2026-10-05 to 2026-10-11) without a version number of their own. They are kept here instead of being renumbered.
 
 ### 🔒 "Ver detalle" (metadata) ocultaba todo menos lo financiero — ahora también oculta lo financiero para no-ADMIN
 
@@ -1519,6 +1518,12 @@ de devolver `[]`. Verificado que el único otro llamador de `getAllLivestock()`
 (`production-unit-lot.service.ts#getLots()`, sin try/catch propio) ya propaga el rechazo hasta
 `lot-list.component.ts`, que sí lo captura y muestra `loadError` — un fallo ahora se ve como error
 real, no como "0 lotes/0 animales por lote" engañoso. `getExpenses()` no tiene otros llamadores.
+
+## [1.16.0] - 2026-10-04
+
+> Date: the eight MCP tools were tested in production on 2026-10-03/04 (`CLAUDE.md`, Rule 15) and the last 1.16.0
+> frontend PRs reached `main` on 2026-10-04 (#756, #758). Entries below also include work released to `main` from
+> 2026-10-01 (#748) that had no version number of its own.
 
 ### 🐄 Ocho herramientas MCP nuevas: traslado, reproducción, desparasitación, castración, cambio de arete, autorización y anulación de eventos
 
