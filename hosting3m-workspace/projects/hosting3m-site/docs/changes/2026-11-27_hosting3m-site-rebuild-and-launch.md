@@ -132,6 +132,8 @@ Read them from the live system before changing anything:
 
 ## 8. Mismatches with other docs (list only)
 
+> Status on 2026-12-21: all resolved except the `nginx-security-headers.conf` item; see `2026-12-21_consulting-and-docs-status.md`, section 3.
+
 - `docs/ARCHITECTURE.md` and `docs/DATABASE_SCHEMA.md`: neither exists, at the repo root `docs/` or under the project `docs/`.
 - Root `README.md`: no mention of `hosting3m-site` (module table, diagram, roadmap).
 - `CHANGELOG.md`: no entry for the site or its launch.

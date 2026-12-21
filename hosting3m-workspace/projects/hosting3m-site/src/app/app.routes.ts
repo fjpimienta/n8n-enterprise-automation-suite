@@ -72,6 +72,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/service-page').then((m) => m.ServicePage),
   },
   {
+    path: SERVICE_PATHS.consulting,
+    title: `Asesoría tecnológica y de proyectos de TI en Mérida | ${SITE_NAME}`,
+    // MARKETING-REVIEW: page description
+    data: {
+      servicePage: 'consulting',
+      description: 'Asesoría tecnológica en Mérida: sistemas, automatización con n8n e IA, servidores, bases de datos y proyectos de TI. Alcance y precio por escrito.',
+    },
+    loadComponent: () => import('./pages/service-page').then((m) => m.ServicePage),
+  },
+  {
     path: 'erp-hotelero',
     title: `ERP hotelero: reservas, check-in y caja | ${SITE_NAME}`,
     // MARKETING-REVIEW: page description
@@ -107,9 +117,12 @@ export const routes: Routes = [
   },
   {
     path: 'fjpimienta',
-    title: `Francisco Jesús Pérez Pimienta | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
-    data: { jsonLd: 'person', description: 'Francisco Jesús Pérez Pimienta, ingeniero en Sistemas Computacionales y fundador de Hosting3M en Mérida, Yucatán.' },
+    title: `Francisco Jesús Pérez Pimienta: asesoría tecnológica | ${SITE_NAME}`,
+    // MARKETING-REVIEW: page title and description
+    data: {
+      jsonLd: 'person',
+      description: 'Francisco Jesús Pérez Pimienta, ingeniero en Sistemas Computacionales y fundador de Hosting3M en Mérida, Yucatán. Asesoría tecnológica y de proyectos de TI.',
+    },
     loadComponent: () => import('./pages/profile').then((m) => m.Profile),
   },
   {

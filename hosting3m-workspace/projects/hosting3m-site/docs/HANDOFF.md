@@ -14,7 +14,7 @@ Prompt para empezar con un asistente de IA: [`docs/STARTER_PROMPT.md`](STARTER_P
 - Sin backend propio: el navegador solo llama tres webhooks públicos de n8n (`v6/contact`, `v6/news`, `v6/plans`). Sus exports están en
   `workflows/02-leads-contact/v6/` (contacto y planes). Cambiar esos workflows es trabajo de n8n, fuera de este traspaso, salvo acuerdo.
 - Páginas: home (`#sistemas`, `#diagnostico`), `/jornada`, `/erp-hotelero`, `/agro-erp`, `/paginas-web-merida`, `/automatizacion-con-ia`,
-  `/vps-administrado`, el artículo `/registro-electronico-de-jornada-laboral-2027`, `/portfolio`, `/fjpimienta` y las páginas legales.
+  `/vps-administrado`, `/asesoria-tecnologica-merida`, el artículo `/registro-electronico-de-jornada-laboral-2027`, `/portfolio`, `/fjpimienta` y las páginas legales.
   Mapa de páginas y de dónde sale cada texto: `CLAUDE.md` de esta carpeta, sección "Pages and where their copy lives".
 - Analítica: GA4 solo después de que el visitante acepta cookies; eventos de conversión listados en `CLAUDE.md` ("Analytics events").
 
@@ -82,7 +82,7 @@ Si las tres cosas funcionan, abre un PR pequeño de prueba (por ejemplo, una cor
 
 ## 7. Estado y pendientes al momento del traspaso
 
-Se mantiene en el registro de cambios más reciente de `docs/changes/` (sección "Pending") y en la sección "Lessons" de `CLAUDE.md`.
+Se mantiene en el registro de cambios más reciente de `docs/changes/` (hoy `2026-12-21_consulting-and-docs-status.md`, sección "Pending") y en la sección "Lessons" de `CLAUDE.md`.
 Actualiza esta guía si cambia el flujo o la lista de accesos.
 
 ## 8. Checklist de entrega

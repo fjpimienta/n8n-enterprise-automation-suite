@@ -1,4 +1,10 @@
-# Pending content after phase 2
+# Pending content after phase 2 (historical, closed on 2026-12-21)
+
+> **Closed.** The status of every item below, checked against the code on 2026-12-21, is in
+> [`../changes/2026-12-21_consulting-and-docs-status.md`](../changes/2026-12-21_consulting-and-docs-status.md), section 2.
+> Only the CFDI claim tokens (intentional, card off), the trust section and the marketing review remain open there.
+> The list below is kept as it was written after phase 2.
+
 
 A **production** build fails while any `TODO_*` token is in the output (`scripts/check-todo.mjs`). Beta and development builds only warn.
 Tokens present in the build today, and what resolves each one:

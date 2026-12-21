@@ -19,9 +19,9 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
-## [Unreleased] (on `develop`, not yet in `main`)
+## [2026-12-21]
 
-Recorded on 2026-12-21 from `git diff origin/main origin/develop`. The date heading is set when these changes reach `main`.
+Released to `main` on 2026-12-21 (#1426). The backend changes are applied on the VPS by hand, as the table says.
 **State on the VPS, checked on 2026-12-21** (read-only script, compose folder
 `/var/www/vhosts/hosting3m.com/n8n.hosting3m.com/n8n-compose/infrastructure`):
 
@@ -32,7 +32,7 @@ Recorded on 2026-12-21 from `git diff origin/main origin/develop`. The date head
 | pgvector image by digest, 384 MB (#1413) | Applied |
 | Healthchecks and CPU limits on n8n, postgres, `jwt-service`, `upload-file` (#1413) | Applied, all four healthy |
 | `jwt-service` pool 20 -> 5 (#1413) | Applied |
-| `cfdi-service` RFC `&amp;` fix (#1342) | **Not applied**: the running container predates the fix; rebuild after the release with [`docs/ops/CFDI_RFC_FIX_RUNBOOK.md`](docs/ops/CFDI_RFC_FIX_RUNBOOK.md) |
+| `cfdi-service` RFC `&amp;` fix (#1342) | Applied on 2026-12-21 after the release with [`docs/ops/CFDI_RFC_FIX_RUNBOOK.md`](docs/ops/CFDI_RFC_FIX_RUNBOOK.md): container `healthy`, parser checksum `78b7b55a…` inside it; rollback tag `infrastructure-cfdi-service:pre-rfc-amp-20261221` and file `index.js.bak-pre-rfc-amp` kept |
 | `fea-signer-service` profile `fea` | Applied by hand on 2026-12-21: profile added to the VPS compose (backup `docker-compose.yml.bak-20261221`), container `n8n-fea-signer` stopped and removed |
 | Daily backup job matches the repo copy (#1414) | Functionally yes: only comments differ, and `CFDI_PARENT` resolves to the same path |
 

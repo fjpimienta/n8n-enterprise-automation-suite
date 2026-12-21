@@ -23,14 +23,14 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - Contacts, legal entity, address and hours come only from `core/business.ts` (single source; `LEGAL_LAST_UPDATED` is the publication date of the legal texts).
 - The invoicing-claim section (`data/cfdi-claim.ts`) stays hidden until that service exists.
 - `data/*.ts` (and `app.routes.ts`) carry `// MARKETING-REVIEW: <what>` comments for copy that marketing has not reviewed yet (50 in `src/app` on 2026-11-27, list in
-  `docs/redesign-d-report.md`; 120 on 2026-12-18 after the December pages). They are plain comments: no guard checks them and they never reach the build. Keep them when you edit that copy; remove one only when the review is done.
+  `docs/redesign-d-report.md`; 120 on 2026-12-18 after the December pages; 125 on 2026-12-21 after the consulting copy). They are plain comments: no guard checks them and they never reach the build. Keep them when you edit that copy; remove one only when the review is done.
 
 ## Legal pages and the guard
 - Routes `/aviso-de-privacidad`, `/politica-de-cookies`, `/terminos-y-condiciones` (title "Condiciones de servicio") and `/eliminardatosusuarios` render structured data in
   `src/app/data/legal/*.ts` through one `LegalPage` component. Legacy URLs are redirected by `docs/nginx-legacy-redirects.conf`.
 - Unreviewed legal text carries an editorial marker (`[VERIFICAR]`, `[DECIDIR]`, `[REVISAR]`, `[FECHA DE PUBLICACIÓN]`). `scripts/check-legal-markers.mjs` makes a **production** build fail while one is
   in the output (beta/development only warn); `scripts/check-todo.mjs` does the same for `TODO_` tokens. Both have tests and run in `build.mjs` and in CI. Never weaken them to get a build through.
-- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reported approved as-is by the owner (not verifiable in the repo).
+- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `21 de diciembre de 2026`.
 - Analytics is consent-gated (`core/consent.ts`, Consent Mode v2 default denied; only `analytics_storage` is granted on Accept). Do not add any tag or script that loads before consent.
 
 ## Plans (catalog) and the snapshot
@@ -52,6 +52,9 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - `/erp-hotelero` and `/agro-erp` (`pages/hotel-erp.*`, `pages/agro-erp.*`, copy in `data/hotel-erp.ts`, `data/agro-erp.ts`).
 - Service pages `/paginas-web-merida`, `/automatizacion-con-ia`, `/vps-administrado`: one `pages/service-page.*` component, copy in
   `data/service-pages.ts`, paths in `data/service-paths.ts` (kept apart so the router does not pull the copy into the initial bundle).
+- Consulting (asesoría, 2026-12-21): service page `/asesoria-tecnologica-merida` (same component; its own `steps`) and the "Asesorías" block on
+  `/fjpimienta`, both from `data/profile-consulting.ts` (kept out of `data/profile.ts` so `core/seo.ts` only pulls `CONSULTING_TOPICS`).
+  No price, format, clients or delivery times until the owner approves them; it is technology consulting, never legal, tax or labor advice.
 - Articles live at top-level slugs, never under `/noticias/` (the server answers 410 there; the home "Noticias" block comes from the n8n news API).
   Metadata (and the Article JSON-LD) in `data/articles/index.ts`, body in `data/articles/<slug>.ts`. First one: `/registro-electronico-de-jornada-laboral-2027`.
 - `public/sitemap.xml` and `public/robots.txt` are hand-maintained: add every new route and update `lastmod` whenever a page changes
@@ -104,8 +107,9 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 
 ## Docs
 - `docs/HANDOFF.md` (handoff guide for a new maintainer of this site, in Spanish) and `docs/STARTER_PROMPT.md` (first prompt for their assistant). Update both when the release flow or the list of accesses changes.
+- `docs/changes/2026-12-21_consulting-and-docs-status.md` (latest: consulting page, legal date, and the verified status of every older pending item; start here).
 - `docs/changes/2026-12-18_jornada-and-service-pages.md` (December change record: Jornada, articles, product and service pages, diagnosis, GA4,
   release flow with the branch rulesets) and `docs/content/jornada-legal.md` (legal facts and sources for Jornada copy).
-- `docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md` (change record), `docs/deploy/README.md` (git-based deploy runbook) and `docs/deploy/deploy-site.sh` (server script template).
-- `docs/phase-1-report.md`, `docs/phase-2/report.md`, `docs/phase-2/TODO.md` and `docs/phase-3/TODO.md` (pending content); `docs/phase-3/beta-runbook.md` (historical beta deploy);
-  `docs/phase-4/cutover-runbook.md` (production cutover); `docs/nginx-*.conf` (manual paste in Plesk).
+- `docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md` (change record), `docs/deploy/README.md` (git-based deploy runbook), `docs/deploy/deploy-site.sh` (server script template) and `docs/deploy/cloudflare.md` (zone settings read on 2026-12-21 and the differences to resolve).
+- `docs/phase-1-report.md`, `docs/phase-2/report.md`, `docs/phase-2/TODO.md` and `docs/phase-3/TODO.md` (historical pending lists, closed on 2026-12-21); `docs/phase-3/beta-runbook.md` (historical beta deploy);
+  `docs/phase-4/cutover-runbook.md` (production cutover); `docs/nginx-*.conf` (manual paste in Plesk; `nginx-security-headers.conf` still shows the CSP as Report-Only while production enforces it, so read the live directives before pasting).

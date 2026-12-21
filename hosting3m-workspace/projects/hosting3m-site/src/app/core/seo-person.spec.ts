@@ -14,6 +14,7 @@ const ld = () => document.head.querySelector<HTMLScriptElement>('script#jsonld-s
 describe('Person JSON-LD', () => {
   it('parses and every field matches what /fjpimienta shows', () => {
     const person = JSON.parse(JSON.stringify(buildPersonJsonLd()));
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(Profile);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -28,7 +29,9 @@ describe('Person JSON-LD', () => {
     for (const url of person.sameAs as string[]) expect(links).toContain(url);
     expect(person.sameAs).toEqual([PROFILE.linkedin.url, PROFILE.facebook.url]);
     expect(JSON.stringify(person)).not.toMatch(/gmail|[a-z]@[a-z]|tel:|github/i);
-    expect(Object.keys(person).sort()).toEqual(['@context', '@id', '@type', 'address', 'image', 'jobTitle', 'name', 'sameAs', 'url']);
+    expect(person.worksFor['@id']).toBe(`${SITE.url}/#business`);
+    for (const topic of person.knowsAbout as string[]) expect(text).toContain(topic);
+    expect(Object.keys(person).sort()).toEqual(['@context', '@id', '@type', 'address', 'image', 'jobTitle', 'knowsAbout', 'name', 'sameAs', 'url', 'worksFor']);
   });
 
   it('is emitted only on /fjpimienta; home keeps its graph', async () => {

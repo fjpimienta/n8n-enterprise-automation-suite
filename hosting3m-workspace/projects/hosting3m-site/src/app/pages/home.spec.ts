@@ -36,6 +36,12 @@ describe('Home page (redesign D)', () => {
     expect(el.querySelector('[style]')).toBeNull(); // no inline styles (CSP style-src 'self')
   });
 
+  it('links to the consulting page from the services grid and from "Quién te atiende"', () => {
+    const el = render();
+    expect(el.querySelector('#servicios [data-testid="consulting-card"] a')?.getAttribute('href')).toBe('/asesoria-tecnologica-merida');
+    expect(el.querySelector('[data-testid="who-consulting"]')?.getAttribute('href')).toBe('/asesoria-tecnologica-merida');
+  });
+
   it('does not hardcode prices: with an empty catalog no peso amount is shown outside the illustrative mocks', () => {
     const el = render();
     el.querySelectorAll('figure').forEach((f) => f.remove());

@@ -48,6 +48,19 @@ describe('Profile page (/fjpimienta)', () => {
     expect(hrefs).toContain('tel:+529993902625');
   });
 
+  it('offers consulting with its own WhatsApp text, links to the consulting page and to every service, with no price', () => {
+    const el = render();
+    const block = el.querySelector('[data-testid="profile-consulting"]')!;
+    expect(block.querySelector('h2')?.textContent).toContain('Asesorías');
+    expect(block.textContent).toContain('no es asesoría legal, fiscal ni laboral');
+    const wa = block.querySelector('[data-testid="profile-consulting-whatsapp"]')!.getAttribute('href')!;
+    expect(decodeURIComponent(wa)).toContain('quiero una asesoría');
+    expect(block.querySelector('[data-testid="profile-consulting-page"]')?.getAttribute('href')).toBe('/asesoria-tecnologica-merida');
+    const services = Array.from(el.querySelectorAll('[data-testid="profile-services"] a')).map((a) => a.getAttribute('href'));
+    expect(services).toEqual(['/asesoria-tecnologica-merida', '/paginas-web-merida', '/automatizacion-con-ia', '/vps-administrado', '/jornada', '/erp-hotelero', '/agro-erp']);
+    expect(el.textContent).not.toMatch(/\$\s?\d/);
+  });
+
   it('never mentions certifications, employers, language level, courses, GitHub or a personal email', () => {
     const text = render().textContent ?? '';
     expect(text).not.toMatch(/PMP|certific|nivel de ingl|inglés|curso|github|gmail|fjpimienta@/i);
