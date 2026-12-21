@@ -41,6 +41,7 @@ They reach production only with the next `develop` → `main` release and the `d
 
 - Release `develop` → `main` with the consulting page and the new legal date, then publish `deploy/prod`.
 - `docs/nginx-security-headers.conf`: copy the live Plesk directives into the file (owner reads them; the file is not pasted while it disagrees).
-- Cloudflare zone configuration (TLS mode, cache rules, redirects, Turnstile hostnames, WAF): not yet documented. The read-only connector was
-  connected on 2026-12-21 but lacked zone read permissions. Only generic settings go in this public repo; no zone ids, account ids or tokens.
+- Cloudflare: zone settings read on 2026-12-21 are in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). Its section 5 lists the differences
+  with the cutover runbook (SSL mode Full instead of Full (strict), Always Use HTTPS off, minimum TLS 1.0, beta hostname still on the Turnstile
+  widget, a WAF challenge on the legacy `v3/contact`). Each one is an owner decision in the dashboard.
 - Still open from 2026-12-18: Jornada FAQ answers, real testimonials, initial bundle over the 360 kB warning, marketing review.

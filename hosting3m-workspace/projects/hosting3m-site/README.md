@@ -13,6 +13,7 @@ Google gets is `public/sitemap.xml` (hand-maintained).
 - Change record and status of every older pending item (consulting page, legal date; 2026-12-21): [`docs/changes/2026-12-21_consulting-and-docs-status.md`](docs/changes/2026-12-21_consulting-and-docs-status.md)
 - Legal facts and sources behind the Jornada copy: [`docs/content/jornada-legal.md`](docs/content/jornada-legal.md)
 - Git-based deploy and the `develop` → `main` release flow (CI builds the artifact on `main` and publishes `deploy/prod`; server script, rollback; production only): [`docs/deploy/README.md`](docs/deploy/README.md)
+- Cloudflare zone settings (read 2026-12-21) and the differences with the runbook: [`docs/deploy/cloudflare.md`](docs/deploy/cloudflare.md)
 - Production cutover runbook (Cloudflare, headers, SEO, smoke tests): [`docs/phase-4/cutover-runbook.md`](docs/phase-4/cutover-runbook.md)
 - Beta runbook (historical: the beta environment was removed on 2026-11-27): [`docs/phase-3/beta-runbook.md`](docs/phase-3/beta-runbook.md)
 - Jornada social campaign (images served from `public/images/social/jornada/`): [`workflows/04-omnichannel-social/campaigns/jornada-2026/`](../../../workflows/04-omnichannel-social/campaigns/jornada-2026/README.md)

@@ -110,6 +110,6 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - `docs/changes/2026-12-21_consulting-and-docs-status.md` (latest: consulting page, legal date, and the verified status of every older pending item; start here).
 - `docs/changes/2026-12-18_jornada-and-service-pages.md` (December change record: Jornada, articles, product and service pages, diagnosis, GA4,
   release flow with the branch rulesets) and `docs/content/jornada-legal.md` (legal facts and sources for Jornada copy).
-- `docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md` (change record), `docs/deploy/README.md` (git-based deploy runbook) and `docs/deploy/deploy-site.sh` (server script template).
+- `docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md` (change record), `docs/deploy/README.md` (git-based deploy runbook), `docs/deploy/deploy-site.sh` (server script template) and `docs/deploy/cloudflare.md` (zone settings read on 2026-12-21 and the differences to resolve).
 - `docs/phase-1-report.md`, `docs/phase-2/report.md`, `docs/phase-2/TODO.md` and `docs/phase-3/TODO.md` (historical pending lists, closed on 2026-12-21); `docs/phase-3/beta-runbook.md` (historical beta deploy);
   `docs/phase-4/cutover-runbook.md` (production cutover); `docs/nginx-*.conf` (manual paste in Plesk; `nginx-security-headers.conf` still shows the CSP as Report-Only while production enforces it, so read the live directives before pasting).

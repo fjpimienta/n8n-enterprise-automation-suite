@@ -158,6 +158,9 @@ Verify the new file is served (the logo favicon is ~7.9 kB): `curl -sI https://h
 - **Speed/optimization:** Brotli on. *Rocket Loader* and *Auto Minify* **off** (they rewrite scripts and can break the CSP and hydration).
 - **WAF/Bot settings:** the contact endpoint is on `n8n.hosting3m.com`, not on this zone; make sure no rule blocks `challenges.cloudflare.com` traffic.
 
+> Status on 2026-12-21: the zone as read is in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). It differs from this section (SSL mode Full, Always Use HTTPS off),
+> and `n8n.hosting3m.com` **is** in this zone, so its WAF rules apply to the n8n webhooks.
+
 ### 3.3 Turnstile allows the production hostname **[laptop]** (dashboard)
 Cloudflare > Turnstile > the widget with sitekey `0x4AAAAAACaIUH9TvGOgcFq7` > Hostname Management: both `hosting3m.com` and
 `beta.hosting3m.com` must be listed. (No new secret: the secret key stays in the n8n container as `CLOUDFREE_SECRET_KEY`.)
