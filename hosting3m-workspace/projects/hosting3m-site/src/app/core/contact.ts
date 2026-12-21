@@ -35,6 +35,7 @@ export const CONTACT_SERVICES: readonly string[] = [
   'Creación de Páginas Web',
   'Sistemas de Cómputo en la Nube',
   'Correo electrónico',
+  'Asesoría tecnológica',
 ];
 
 export interface ContactFormValue {

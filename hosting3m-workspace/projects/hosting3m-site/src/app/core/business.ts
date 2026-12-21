@@ -23,4 +23,5 @@ export const BUSINESS = {
 export const BUSINESS_ADDRESS_LINE = `${BUSINESS.address.street}, ${BUSINESS.address.locality}, ${BUSINESS.address.region}`;
 
 /** Date shown in the privacy notice and the terms of service. Change it here only. */
-export const LEGAL_LAST_UPDATED = '21 de noviembre de 2026';
+// The terms and the privacy notice changed (consulting service added): the owner sets the publication date before the release.
+export const LEGAL_LAST_UPDATED = '[FECHA DE PUBLICACIÓN]';

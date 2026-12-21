@@ -4,6 +4,7 @@
  * Rules: no prices, no client names, no legal dates here (the Jornada page has the official calendar).
  */
 import { SERVICE_LABELS } from './service-labels';
+import { SERVICE_PATHS } from './service-paths';
 
 export type QuestionId = 'business' | 'size' | 'pain' | 'today' | 'urgency';
 export type SolutionId = 'jornada' | 'hotel' | 'agro' | 'automation' | 'web' | 'vps' | 'email' | 'talk';
@@ -142,5 +143,6 @@ export const SOLUTIONS: Readonly<Record<SolutionId, Solution>> = {
     title: 'Platiquemos tu caso',
     text: 'Cuéntame un poco más y te propongo una solución a la medida.',
     service: '',
+    page: { path: `/${SERVICE_PATHS.consulting}`, label: 'Si tu caso necesita un análisis más a fondo, conoce la asesoría' },
   },
 };

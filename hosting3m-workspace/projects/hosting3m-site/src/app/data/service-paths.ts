@@ -3,5 +3,6 @@ export const SERVICE_PATHS = {
   web: 'paginas-web-merida',
   automation: 'automatizacion-con-ia',
   vps: 'vps-administrado',
+  consulting: 'asesoria-tecnologica-merida',
 } as const;
 export type ServicePageKey = keyof typeof SERVICE_PATHS;

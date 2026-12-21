@@ -1,6 +1,7 @@
 /**
  * Profile page (/fjpimienta). Approved content only. Do NOT add certifications, past employers by name, language levels,
  * course lists, GitHub or any personal email or phone: contact goes through the business data in core/site.config.ts.
+ * The consulting block lives in data/profile-consulting.ts (kept apart so core/seo.ts does not pull it into the initial bundle).
  */
 export const PROFILE = {
   name: 'Francisco Jesús Pérez Pimienta',

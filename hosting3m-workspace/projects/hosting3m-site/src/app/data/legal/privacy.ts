@@ -34,7 +34,7 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'Responder tu solicitud y cotizar; contratar, instalar, configurar y dar soporte a los servicios (VPS, dominios, hosting, automatización y páginas web); facturar y cumplir obligaciones fiscales y legales; proteger el sitio contra abuso y fraude.',
+          text: 'Responder tu solicitud y cotizar; contratar, instalar, configurar y dar soporte a los servicios (VPS, dominios, hosting, automatización, páginas web y asesoría tecnológica); facturar y cumplir obligaciones fiscales y legales; proteger el sitio contra abuso y fraude.',
         },
       ],
     },

@@ -5,6 +5,7 @@
  */
 import { BUSINESS } from '../core/business';
 import { SERVICE_LABELS } from './service-labels';
+import { SERVICE_PATHS } from './service-paths';
 import type { IconName } from '../sections/icon';
 
 // ---- 1 · Hero (dark) ----
@@ -140,6 +141,13 @@ export const SERVICES_SECTION = {
     { icon: 'web', title: 'Páginas web', text: 'Modernas, responsivas y optimizadas para buscadores.', page: { path: '/paginas-web-merida', label: 'Ver páginas web' } },
     { icon: 'cloud', title: 'Cómputo en la nube', text: 'Tus sistemas y datos accesibles desde cualquier lugar.' },
   ] as readonly ServiceCard[],
+  // MARKETING-REVIEW: consulting card (full width, after the grid so the 4-column layout stays intact)
+  consulting: {
+    title: 'Asesoría tecnológica',
+    text: 'Una segunda opinión antes de invertir: sistemas, automatización, servidores, bases de datos y proyectos de TI, directo con Francisco Jesús Pérez Pimienta.',
+    cta: 'Conoce la asesoría',
+    path: `/${SERVICE_PATHS.consulting}`,
+  },
   // Open-source suite (kept from the previous site, see the project goal): a wide card after the bento grid.
   suite: {
     title: 'Suite de automatización de código abierto',
@@ -167,6 +175,7 @@ export const WHY_SECTION = {
     name: 'Francisco Jesús Pérez Pimienta',
     text: 'Ingeniero en Sistemas Computacionales con más de 20 años de experiencia. Fundó Hosting3M en 2020 en Mérida, Yucatán.',
     link: 'Conoce mi perfil',
+    consultingLink: 'Pide una asesoría',
   }, // MARKETING-REVIEW
   items: [
     { title: 'Atención directa', text: 'Hablas con la persona que instala y administra tu servicio, sin tickets ni intermediarios.' },

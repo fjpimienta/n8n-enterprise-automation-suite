@@ -18,7 +18,7 @@ async function render(legal: 'privacy' | 'cookies' | 'terms' | 'deletion') {
 describe('legal data and inline syntax', () => {
   it('resolves placeholders from the single sources and leaves unknown ones visible', () => {
     expect(fillPlaceholders('{legalName} / {address} / {email} / {phone} / {lastUpdated}')).toBe(
-      `${BUSINESS.legalName} / ${BUSINESS_ADDRESS_LINE} / contacto@hosting3m.com / 999 390 2625 / 21 de noviembre de 2026`,
+      `${BUSINESS.legalName} / ${BUSINESS_ADDRESS_LINE} / contacto@hosting3m.com / 999 390 2625 / ${LEGAL_LAST_UPDATED}`,
     );
     expect(fillPlaceholders('{nope}')).toBe('{nope}');
   });
@@ -37,7 +37,8 @@ describe('legal data and inline syntax', () => {
   });
 
   it('keeps LEGAL_LAST_UPDATED as the single date', () => {
-    expect(LEGAL_LAST_UPDATED).toBe('21 de noviembre de 2026');
+    // Pending owner date (consulting added to the terms and the privacy notice); the production build fails until it is set.
+    expect(LEGAL_LAST_UPDATED).toBe('[FECHA DE PUBLICACIÓN]');
   });
 });
 
@@ -53,7 +54,7 @@ describe('LegalPage', () => {
     expect(text).toContain('llama al 999 390 2625');
     expect(text).toContain('en un máximo de 20 días');
     expect(text).toContain('los 15 días siguientes');
-    expect(text).toContain('Última actualización: 21 de noviembre de 2026.');
+    expect(text).toContain(`Última actualización: ${LEGAL_LAST_UPDATED}.`);
     expect(text).not.toMatch(/\{\w+\}|\[VERIFICAR|TODO_/);
     expect(el.querySelectorAll('li')).toHaveLength(5);
   });
@@ -95,7 +96,7 @@ describe('LegalPage', () => {
     expect(text).toContain('Ningún servicio se renueva de forma automática');
     expect(text).toContain('con 30 días de anticipación');
     expect(text).toContain('tribunales competentes de Mérida, Yucatán');
-    expect(text).toContain('Última actualización: 21 de noviembre de 2026.');
+    expect(text).toContain(`Última actualización: ${LEGAL_LAST_UPDATED}.`);
     expect(text).toContain(`pertenecen a ${BUSINESS.legalName}`);
     expect(el.querySelector('em')?.textContent).toBe('autoadministrado');
   });

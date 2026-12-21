@@ -28,6 +28,29 @@
       </section>
     </div>
 
+    <section class="mt-12 rounded-card border border-cream-line bg-white p-6 md:p-8" aria-labelledby="asesorias-title" data-testid="profile-consulting">
+      <h2 id="asesorias-title" class="h-display mb-4 text-2xl md:text-3xl">{{ consulting.title }}</h2>
+      <p class="max-w-3xl text-base leading-relaxed text-body md:text-lg">{{ consulting.text }}</p>
+      <h3 class="mb-3 mt-6 text-lg font-bold text-cta-ink">{{ consulting.topicsTitle }}</h3>
+      <ul class="grid list-disc gap-x-8 gap-y-1.5 pl-5 text-base leading-relaxed text-cta-ink sm:grid-cols-2 md:text-[1.0625rem]">
+        @for (topic of consulting.topics; track topic) { <li>{{ topic }}</li> }
+      </ul>
+      <p class="mt-4 text-sm text-body">{{ consulting.note }}</p>
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <a class="btn-primary" [href]="consultingWhatsappHref" target="_blank" rel="noopener noreferrer" data-testid="profile-consulting-whatsapp">{{ consulting.whatsappCta }}</a>
+        <a class="font-semibold text-teal underline" [routerLink]="consulting.pageLink.path" data-testid="profile-consulting-page">{{ consulting.pageLink.label }}</a>
+      </div>
+    </section>
+
+    <section class="mt-12" aria-labelledby="servicios-perfil-title">
+      <h2 id="servicios-perfil-title" class="h-display mb-4 text-2xl md:text-3xl">{{ services.title }}</h2>
+      <ul class="grid gap-2 text-base sm:grid-cols-2 md:text-[1.0625rem]" data-testid="profile-services">
+        @for (svc of services.links; track svc.path) {
+          <li><a class="font-semibold text-teal underline" [routerLink]="svc.path">{{ svc.label }}</a></li>
+        }
+      </ul>
+    </section>
+
     <section class="mt-12" aria-labelledby="contacto-perfil-title">
       <h2 id="contacto-perfil-title" class="h-display mb-4 text-2xl md:text-3xl">{{ profile.contactTitle }}</h2>
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">

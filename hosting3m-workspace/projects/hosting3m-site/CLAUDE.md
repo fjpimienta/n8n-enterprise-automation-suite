@@ -52,6 +52,9 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - `/erp-hotelero` and `/agro-erp` (`pages/hotel-erp.*`, `pages/agro-erp.*`, copy in `data/hotel-erp.ts`, `data/agro-erp.ts`).
 - Service pages `/paginas-web-merida`, `/automatizacion-con-ia`, `/vps-administrado`: one `pages/service-page.*` component, copy in
   `data/service-pages.ts`, paths in `data/service-paths.ts` (kept apart so the router does not pull the copy into the initial bundle).
+- Consulting (asesoría, 2026-12-21): service page `/asesoria-tecnologica-merida` (same component; its own `steps`) and the "Asesorías" block on
+  `/fjpimienta`, both from `data/profile-consulting.ts` (kept out of `data/profile.ts` so `core/seo.ts` only pulls `CONSULTING_TOPICS`).
+  No price, format, clients or delivery times until the owner approves them; it is technology consulting, never legal, tax or labor advice.
 - Articles live at top-level slugs, never under `/noticias/` (the server answers 410 there; the home "Noticias" block comes from the n8n news API).
   Metadata (and the Article JSON-LD) in `data/articles/index.ts`, body in `data/articles/<slug>.ts`. First one: `/registro-electronico-de-jornada-laboral-2027`.
 - `public/sitemap.xml` and `public/robots.txt` are hand-maintained: add every new route and update `lastmod` whenever a page changes

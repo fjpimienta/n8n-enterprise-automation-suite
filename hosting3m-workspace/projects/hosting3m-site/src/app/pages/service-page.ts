@@ -39,7 +39,7 @@ export function buildServiceJsonLd(key: ServicePageKey): Record<string, unknown>
   };
 }
 
-/** /paginas-web-merida, /automatizacion-con-ia, /vps-administrado: one component, copy picked by the route data `servicePage`. */
+/** /paginas-web-merida, /automatizacion-con-ia, /vps-administrado, /asesoria-tecnologica-merida: one component, copy picked by the route data `servicePage`. */
 @Component({
   selector: 'app-service-page',
   imports: [RouterLink],
