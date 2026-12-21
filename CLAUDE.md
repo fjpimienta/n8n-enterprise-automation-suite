@@ -88,7 +88,8 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
 - `projects/ui-rfid-scanner/` — lector de chips FDX-B por Web Serial; sin lógica de tenant (la app host
   y el backend filtran por `id_company`)
 - `microservices/` — `jwt-service` (firma y verifica JWT), `cfdi-service` (CFDI 4.0, solo red interna,
-  header `x-internal-token`) y `fea-signer-service` (firma PAdES; sin consumidor en el repo, TODO(verify))
+  header `x-internal-token`) y `fea-signer-service` (firma PAdES; **propuesta pausada, no en operación**, confirmado por el dueño 2026-12-21;
+  el compose lo declara sin perfil, así que `docker compose up -d` sin nombrar servicios también lo arranca)
 - `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers
 
 ## ⚠️ Gotchas Transversales (aplican a más de un módulo)
