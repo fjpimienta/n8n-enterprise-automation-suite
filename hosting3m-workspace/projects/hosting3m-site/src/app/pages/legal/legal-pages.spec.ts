@@ -37,8 +37,7 @@ describe('legal data and inline syntax', () => {
   });
 
   it('keeps LEGAL_LAST_UPDATED as the single date', () => {
-    // Pending owner date (consulting added to the terms and the privacy notice); the production build fails until it is set.
-    expect(LEGAL_LAST_UPDATED).toBe('[FECHA DE PUBLICACIÓN]');
+    expect(LEGAL_LAST_UPDATED).toBe('21 de diciembre de 2026');
   });
 });
 
