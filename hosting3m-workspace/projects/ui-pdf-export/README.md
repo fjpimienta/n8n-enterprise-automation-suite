@@ -128,7 +128,7 @@ The library is structured to enforce separation of concerns between Data and Ren
 ## 🔒 Multi-tenant Behavior
 
 - The library has no tenant context. `PdfExportConfig` has no `id_company` field, and `PdfExportService` performs no data access or network calls. It renders only what the host passes.
-- Tenant validation is the host's responsibility: the host must build `items` only from rows of the active company before calling `generate()`. TODO(verify) that each caller ([reservation-manager](../dashboard/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts), [daily-report-modal](../dashboard/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)) filters by `id_company` upstream.
+- Tenant validation is the host's responsibility: the host must build `items` only from rows of the active company before calling `generate()`. TODO(verify) that each caller ([reservation-manager](../hotel-erp/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts), [daily-report-modal](../hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)) filters by `id_company` upstream.
 - `companyName` and `companyAddress` are free text supplied by the host. Nothing checks them against the active company, so a wrong mapping prints another issuer's name without an error.
 
 ## ⚠️ Error Handling
@@ -149,13 +149,13 @@ The library is structured to enforce separation of concerns between Data and Ren
 ## 🚧 Limitations & TODO(verify)
 
 - **Hard-coded text.** Labels are fixed in Spanish ("PREPARADO PARA:", "Fecha de emisión", table headers, "Cotización válida por 15 días"). The footer line "Gracias por elegir el Hotel San José, Catazajá, Chiapas, México." is always drawn ([pdf-export.service.ts](src/lib/services/pdf-export.service.ts)). The library is therefore not domain-agnostic for other hosts, and there is no option to change these strings. RISK.
-- **Taxes and totals.** IVA (`taxRate`, default `0.16`) and ISH (`ishRate`, default `0.02`) are applied to the sum of `total` ([pdf-export.service.ts](src/lib/services/pdf-export.service.ts)). `showTaxes` and `showTotals` only hide the breakdown lines; TOTAL NETO still includes both taxes. The daily cash report sets `showTaxes: false` and `showTotals: false` without `taxRate`/`ishRate` ([daily-report-modal.component.ts](../dashboard/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)), so its TOTAL NETO includes 16% + 2% that the PDF does not itemize. RISK; owner decision required.
+- **Taxes and totals.** IVA (`taxRate`, default `0.16`) and ISH (`ishRate`, default `0.02`) are applied to the sum of `total` ([pdf-export.service.ts](src/lib/services/pdf-export.service.ts)). `showTaxes` and `showTotals` only hide the breakdown lines; TOTAL NETO still includes both taxes. The daily cash report sets `showTaxes: false` and `showTotals: false` without `taxRate`/`ishRate` ([daily-report-modal.component.ts](../hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)), so its TOTAL NETO includes 16% + 2% that the PDF does not itemize. RISK; owner decision required.
 - **Rounding.** Each figure is formatted separately with `DecimalPipe` (`1.2-2`). The displayed IVA, ISH and TOTAL NETO may differ by 0.01 from the sum of the displayed lines. TODO(verify) with a test case.
 - **Pagination.** Totals and footer are placed at `lastAutoTable.finalY` with no page-break check, and the header is drawn only on page 1. Long tables may push totals or the disclaimer off the page. TODO(verify) visually.
 - **Unused field.** `unitPrice` is not read by the service.
 - **Locale.** Dates use `es-MX`. Amounts use `en-US` separators with the symbol from `currencySymbol` (default `$`).
 - **Filename.** Accents, spaces and symbols become `_`, so "Cotización Juan" becomes "Cotizaci_n_Juan".
-- **Package metadata.** [package.json](hosting3m-workspace/projects/ui-pdf-export/package.json) declares peer dependencies on Angular `^17 || ^18`, while the workspace runs Angular 21. It also does not list `jspdf-autotable`, which the service imports. The workspace resolves it from the root [package.json](../../package.json), which declares `jspdf-autotable` `^5.0.9`. Its version is `0.10.0`, while the top [CHANGELOG.md](CHANGELOG.md) entry is `1.0.0`. TODO(verify) which one is authoritative.
+- **Package metadata.** [package.json](package.json) declares peer dependencies on Angular `^17 || ^18`, while the workspace runs Angular 21. It also does not list `jspdf-autotable`, which the service imports. The workspace resolves it from the root [package.json](../../package.json), which declares `jspdf-autotable` `^5.0.9`. Its version is `0.10.0`, while the top [CHANGELOG.md](CHANGELOG.md) entry is `1.0.0`. TODO(verify) which one is authoritative.
 
 ## 📦 Authors
 
