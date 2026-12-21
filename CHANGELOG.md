@@ -35,6 +35,8 @@ TODO(verify): whether each change below is already applied on the VPS; the repos
   for 7 days instead of 14, with at most 20,000.
   Runbook: [`docs/ops/COMPOSE_LIMITS_PGVECTOR_RUNBOOK.md`](docs/ops/COMPOSE_LIMITS_PGVECTOR_RUNBOOK.md).
 * `jwt-service`: the PostgreSQL pool goes from 20 to 5 connections (`max` in `index.js`), to stay within `max_connections`.
+* `fea-signer-service` (paused proposal, not in operation) moves to the compose profile `fea`: `docker compose up`, `build` and
+  `deploy.sh` no longer build or start it. A container that already exists is not stopped by this change.
 
 ### 💾 Daily encrypted backup versioned (#1414)
 
