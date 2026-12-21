@@ -10,7 +10,8 @@ privada montados en el contenedor. Usa iText 9 con el adaptador de BouncyCastle.
 >
 > En `infrastructure/docker-compose.yml` está en el perfil `fea` (desde 2026-12-21): `docker compose up`, `build` y
 > `deploy.sh` lo omiten, y solo se construye o arranca con `docker compose --profile fea ...`. El perfil no detiene un
-> contenedor que ya exista: TODO(verify) en el VPS con `docker ps -a --filter name=n8n-fea-signer`.
+> contenedor que ya exista. ⚠️ **Estado en el VPS al 2026-12-21:** el contenedor `n8n-fea-signer` existe y lleva dos semanas
+> corriendo (sin healthcheck). Pendiente: detenerlo y quitarlo con la confirmación del dueño, y llevar el perfil `fea` al compose del VPS.
 
 ## Endpoint
 
