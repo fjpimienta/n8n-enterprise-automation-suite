@@ -3,7 +3,8 @@ name: hosting3m-site artifact
 # Builds hosting3m-site and publishes ONLY the built output to an artifact branch:
 #   push to main -> deploy/prod (production configuration, including the legal-markers guard)
 # The artifact branch is an orphan, single-commit branch that CI force-pushes. It never carries source,
-# and nothing else may write to it. The hosting panel pulls it by hand; see
+# and nothing else may write to it. A timer on the production server fetches it (or the owner deploys it by hand); then the
+# verify-live job waits for the new commit on the public site, purges the CDN and runs smoke checks. See
 # hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md.
 # No pull_request or fork trigger on purpose: only pushes to main reach the write token.
 
@@ -152,3 +153,25 @@ jobs:
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
             push --force "https://github.com/${REPOSITORY}.git" "HEAD:refs/heads/${TARGET_BRANCH}"
           echo "Published ${SOURCE_COMMIT} to ${TARGET_BRANCH}."
+
+  verify-live:
+    name: Verify production and purge the CDN
+    needs: publish
+    # Off until the server timer is installed (README.md, section 10): set the repository variable SITE_AUTODEPLOY to true.
+    if: vars.SITE_AUTODEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Wait for the release, purge the CDN and run the smoke checks
+        env:
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: bash hosting3m-workspace/projects/hosting3m-site/scripts/verify-live.sh "$SOURCE_COMMIT"
