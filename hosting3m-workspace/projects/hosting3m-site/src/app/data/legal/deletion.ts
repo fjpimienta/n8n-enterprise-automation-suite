@@ -23,7 +23,7 @@ export const DELETION: LegalDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'Escribe a {email} o llama al {phone}, con el asunto "Solicitud de eliminación de datos de usuario". Incluye tu nombre, un medio para responderte, un documento que acredite tu identidad o representación y una descripción clara de lo que pides.',
+          text: 'Escribe a {email} o llama por WhatsApp al {phone}, con el asunto "Solicitud de eliminación de datos de usuario". Incluye tu nombre, un medio para responderte, un documento que acredite tu identidad o representación y una descripción clara de lo que pides.',
         },
       ],
     },

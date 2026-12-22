@@ -4,13 +4,15 @@
  */
 import { BUSINESS } from './business';
 
+const PHONE_DIGITS = BUSINESS.phone.replaceAll(' ', '');
+
 export const SITE = {
   name: 'Hosting3M',
   url: 'https://hosting3m.com',
   locale: 'es-MX',
   phoneDisplay: `+52 ${BUSINESS.phone}`,
-  phoneTel: '+529993902625',
-  whatsappNumber: `521${BUSINESS.whatsapp.replaceAll(' ', '')}`,
+  phoneTel: `+52${PHONE_DIGITS}`,
+  whatsappNumber: `521${PHONE_DIGITS}`,
   emails: {
     general: BUSINESS.email,
     projects: 'proyectos@hosting3m.com',

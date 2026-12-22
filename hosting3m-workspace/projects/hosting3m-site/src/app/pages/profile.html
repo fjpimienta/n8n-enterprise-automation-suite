@@ -59,7 +59,7 @@
         <a class="btn-secondary" [href]="profile.facebook.url" target="_blank" rel="noopener noreferrer me">{{ profile.facebook.label }}</a>
       </div>
       <p class="mt-4 text-base text-body">
-        <a class="text-teal underline" [href]="'tel:' + site.phoneTel">{{ site.phoneDisplay }}</a> ·
+        <a class="text-teal underline" [href]="whatsappHref" target="_blank" rel="noopener noreferrer">WhatsApp: {{ site.phoneDisplay }}</a> ·
         <a class="text-teal underline" [href]="'mailto:' + site.emails.general">{{ site.emails.general }}</a>
       </p>
     </section>
