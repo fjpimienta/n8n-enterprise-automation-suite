@@ -19,6 +19,14 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-21] (third release)
+
+* `hotel-erp` and `hotel-website` load fixed CDN versions of Tabler (`@tabler/core@1.8.5`, `@tabler/icons-webfont@3.31.0`)
+  instead of `@latest`. The old icon URL pointed to a file the package no longer has since 3.0.0, so Tabler icons outside the
+  new shell were not drawn.
+* `hotel-erp`: two empty states of the room board use icons that exist (`ti-building`, `ti-door`).
+* Workspace minor and patch updates (#1455).
+
 ## [2026-12-21] (second release)
 
 Applied on the VPS by the owner on 2026-12-21 (terminal output): both services `healthy`, uid 1000, read-only root filesystem,

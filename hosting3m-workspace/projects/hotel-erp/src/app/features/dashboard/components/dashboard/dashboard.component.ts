@@ -94,13 +94,13 @@ export class DashboardComponent {
 
     const configs: Record<string, { icon: string; title: string; description: string; color: string }> = {
       'available': {
-        icon: 'ti ti-hotel',
+        icon: 'ti ti-building',
         title: 'No hay habitaciones disponibles',
         description: 'Todas las habitaciones están ocupadas, en limpieza o reportadas.',
         color: 'text-success'
       },
       'occupied': {
-        icon: 'ti ti-door-open',
+        icon: 'ti ti-door',
         title: 'El hotel está vacío',
         description: 'No hay huéspedes registrados en este momento.',
         color: 'text-danger'
