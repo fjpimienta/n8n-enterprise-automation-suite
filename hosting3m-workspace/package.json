@@ -37,7 +37,8 @@
     "css-what": "^8.1.0",
     "undici": "^6.29.1",
     "@hono/node-server": "$@hono/node-server",
-    "body-parser": "^2.4.0"
+    "body-parser": "^2.4.0",
+    "probe-image-size": "^7.5.0"
   },
   "dependencies": {
     "@angular/animations": "^21.2.25",
