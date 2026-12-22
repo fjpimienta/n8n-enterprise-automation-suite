@@ -7,6 +7,8 @@ export const BUSINESS = {
   /** Contact data of the controller (privacy notice, terms, footer). */
   email: 'contacto@hosting3m.com',
   phone: '999 390 2625',
+  /** WhatsApp line for sales and support; `phone` stays the number for calls and legal texts. */
+  whatsapp: '983 471 1729',
   address: {
     street: 'Calle 12D #895, Fracc. Solana',
     locality: 'Mérida',

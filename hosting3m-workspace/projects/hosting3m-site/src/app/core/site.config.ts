@@ -10,7 +10,7 @@ export const SITE = {
   locale: 'es-MX',
   phoneDisplay: `+52 ${BUSINESS.phone}`,
   phoneTel: '+529993902625',
-  whatsappNumber: '5219993902625',
+  whatsappNumber: `521${BUSINESS.whatsapp.replaceAll(' ', '')}`,
   emails: {
     general: BUSINESS.email,
     projects: 'proyectos@hosting3m.com',

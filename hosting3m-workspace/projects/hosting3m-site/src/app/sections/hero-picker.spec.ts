@@ -34,7 +34,7 @@ describe('Hero', () => {
     expect(img.getAttribute('fetchpriority')).toBe('high');
     expect(img.getAttribute('alt')?.length).toBeGreaterThan(10);
     expect(el.textContent).toContain('Respuesta en 1 día hábil');
-    expect(el.querySelector('a[href^="https://wa.me/5219993902625"]')).not.toBeNull();
+    expect(el.querySelector('a[href^="https://wa.me/5219834711729"]')).not.toBeNull();
   });
 });
 
