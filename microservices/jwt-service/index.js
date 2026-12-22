@@ -44,6 +44,15 @@ if (!JWT_SECRET || !INTERNAL_SECRET) {
   process.exit(1);
 }
 
+// Constant-time comparison for secrets and password hashes. Hashing both sides first gives
+// equal-length buffers, so neither the content nor the length leaks through timing.
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const digestA = crypto.createHash('sha256').update(a).digest();
+  const digestB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
+}
+
 console.log("Intentando conectar a DB con:");
 console.log("Host:", process.env.n8n_host);
 console.log("User:", process.env.n8n_user);
@@ -70,7 +79,7 @@ pool.on('error', (err) => {
 app.post('/generate-token', loginLimiter, async (req, res) => {
   const { user, pass, system_id, id_company, internal_secret } = req.body;
 
-  if (internal_secret !== INTERNAL_SECRET) {
+  if (!safeEqual(internal_secret, INTERNAL_SECRET)) {
     return res.status(403).json({ error: 'Unauthorized' });
   }
 
@@ -112,7 +121,7 @@ app.post('/generate-token', loginLimiter, async (req, res) => {
     
     if (!isMatch && dbHash) {
       const inputHash = crypto.createHash('sha256').update(pass).digest('hex');
-      isMatch = (inputHash === dbHash);
+      isMatch = safeEqual(inputHash, dbHash);
     }
 
     if (!isMatch) {
@@ -184,7 +193,7 @@ app.post('/generate-token', loginLimiter, async (req, res) => {
 // ENDPOINT DE VERIFICACIÓN
 app.post('/verify-token', verifyLimiter, (req, res) => {
   const internalSecret = req.headers['internal_secret'];
-  if (internalSecret !== INTERNAL_SECRET) {
+  if (!safeEqual(internalSecret, INTERNAL_SECRET)) {
     return res.status(403).json({ valid: false, error: 'Unauthorized: invalid internal secret' });
   }
 
