@@ -36,7 +36,7 @@
     "glob": "^14.0.9",
     "css-what": "^8.1.0",
     "undici": "^6.29.1",
-    "@hono/node-server": "^2.1.6",
+    "@hono/node-server": "$@hono/node-server",
     "body-parser": "^2.4.0"
   },
   "dependencies": {
