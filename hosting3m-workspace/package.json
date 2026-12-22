@@ -28,7 +28,7 @@
     "qs": "^6.14.2",
     "minimatch": "^11.0.1",
     "picomatch": "^4.0.4",
-    "vite": "^7.3.7",
+    "vite": "^7.3.8",
     "piscina": "^5.3.2",
     "ip-address": "^10.7.4",
     "fast-uri": "^3.1.9",
@@ -37,7 +37,8 @@
     "css-what": "^8.1.0",
     "undici": "^6.29.1",
     "@hono/node-server": "$@hono/node-server",
-    "body-parser": "^2.4.0"
+    "body-parser": "^2.4.0",
+    "probe-image-size": "^7.5.0"
   },
   "dependencies": {
     "@angular/animations": "^21.2.25",
