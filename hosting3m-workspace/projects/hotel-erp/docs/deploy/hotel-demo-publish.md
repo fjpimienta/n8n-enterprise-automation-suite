@@ -210,10 +210,10 @@ fragmento de nginx (los mismos dos cambios, en cada `location`). Es un commit re
 
 ## 8. Dependencias y pendientes
 
-- **La demo depende de tres hojas de estilo de terceros servidas desde CDN públicos con versiones flotantes**
-  (`@tabler/core@latest`, `font-awesome 6.0.0`, `@tabler/icons-webfont@latest`, desde `index.html`). La demo es un
-  material de venta que puede cambiar de aspecto, o romperse, sin ningún commit aquí. Fijar versiones exactas con hashes
-  de integridad (o servirlas desde el artefacto) está **pendiente**. La CSP permite exactamente esos dos hosts de CDN.
+- **La demo depende de tres hojas de estilo de terceros servidas desde CDN públicos** (`@tabler/core@1.8.5`,
+  `font-awesome 6.0.0`, `@tabler/icons-webfont@3.31.0`, desde `index.demo.html`). Las versiones están fijas desde el
+  2026-12-21; agregar hashes de integridad (o servirlas desde el artefacto) está **pendiente**. La CSP permite exactamente
+  esos dos hosts de CDN.
 - **La protección contra indexación no descansa en `robots.txt`**: un CDN delante puede servir el suyo; los controles
   son el encabezado y la meta etiqueta (verificados). No está verificado si el `robots.txt` del artefacto sobrevive.
 - **Respaldo de app de una página demasiado amplio:** cualquier ruta inexistente responde 200 con la página HTML,
