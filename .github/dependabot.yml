@@ -40,6 +40,9 @@ updates:
       # Keep in sync with the "~31.0.1" range in package.json; retry with a newer jsdom or vitest.
       - dependency-name: "jsdom"
         versions: [">=31.1.0"]
+      # Pinned on purpose: newer builds split the icon font into about 50 files that agro-erp's service worker
+      # caches lazily, so an icon not seen before could be missing offline (see #1447).
+      - dependency-name: "@tabler/icons-webfont"
 
   - package-ecosystem: "npm"
     directory: "/workflows/06-dynamic-crud-engine/v5/tests"
