@@ -43,6 +43,8 @@ Cadena: `Webhook Plans` → `Select Plans` → `Build Array` → `Respond Plans`
 
 ## Pendientes
 
+- ⏳ Número de WhatsApp nuevo (983 471 1729) en el acuse al visitante: ya está en el export, falta aplicarlo en n8n con
+  [`WHATSAPP_NUMBER_RUNBOOK.md`](WHATSAPP_NUMBER_RUNBOOK.md).
 - ⏳ `allowedOrigins` del export todavía incluye el origen del entorno beta, que se eliminó el 2026-11-27. Falta
   confirmar si la versión viva lo conserva y quitarlo en n8n con el procedimiento de despliegue.
 - ⏳ No se puede confirmar desde el repositorio que el export coincida con la versión publicada hoy; compáralo por huella
