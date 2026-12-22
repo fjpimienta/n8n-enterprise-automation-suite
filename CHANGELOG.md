@@ -19,7 +19,10 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
-## [Unreleased] (on `develop`, not yet in `main`)
+## [2026-12-21] (second release)
+
+Applied on the VPS by the owner on 2026-12-21 (terminal output): both services `healthy`, uid 1000, read-only root filesystem,
+Node 22.24.0. `jwt-service` stays on Node 22 there while the repository `Dockerfile` says Node 24; that upgrade is pending.
 
 ### 🔒 Service hardening
 
@@ -32,6 +35,10 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 * Removed obsolete root scripts and compose copies (`backup_*.sh`, `restore_*.sh`, `export_credentials.js`,
   `docker-compose.yml.bak`, `dockercompose.yml.2025.10.19`). They targeted volumes that no longer exist; the daily backup lives in
   [`docs/ops/daily_backup/`](docs/ops/daily_backup/).
+
+### 🐛 agro-erp
+
+* The empty user list uses `ti-user-off`; `ti-users-off` does not exist in the icon font (#1456).
 
 ## [2026-12-21]
 
