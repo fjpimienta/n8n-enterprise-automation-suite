@@ -25,8 +25,6 @@
       "Bash(git reset*)",
       "Bash(git rebase*)",
       "Bash(./deploy.sh*)",
-      "Bash(./restore_docker_n8n.sh*)",
-      "Bash(./restore_n8n.sh*)",
       "Bash(npm publish*)",
       "Edit(**/AUTH_ENV_CONFIG*)",
       "Edit(**/migrations/**)"
@@ -42,9 +40,7 @@
       "Bash(npm test:*)",
       "Bash(ng build:*)",
       "Bash(ng serve:*)",
-      "Bash(ng test:*)",
-      "Bash(./backup_docker_n8n.sh)",
-      "Bash(./backup_n8n.sh)"
+      "Bash(ng test:*)"
     ]
   }
 }

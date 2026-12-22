@@ -19,6 +19,27 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-21] (second release)
+
+Applied on the VPS by the owner on 2026-12-21 (terminal output): both services `healthy`, uid 1000, read-only root filesystem,
+Node 22.24.0. `jwt-service` stays on Node 22 there while the repository `Dockerfile` says Node 24; that upgrade is pending.
+
+### 🔒 Service hardening
+
+* `jwt-service` and `upload-file` run as the unprivileged `node` user with a read-only root filesystem, `/tmp` as tmpfs, all
+  capabilities dropped and `no-new-privileges`. `jwt-service` no longer bind-mounts `index.js` and `package.json`: code ships
+  in the image. Both compare secrets in constant time (`crypto.timingSafeEqual`).
+* `upload-file` rejects executable or script file types (`.html`, `.svg`, `.js`, `.php`, `.exe`, …) with HTTP 415, serves
+  files with `nosniff` and a sandboxing CSP, and returns JSON for upload errors (413 above 25 MB).
+  Runbook: [`docs/ops/SERVICE_HARDENING_RUNBOOK.md`](docs/ops/SERVICE_HARDENING_RUNBOOK.md) (includes a `chown` of the upload folder).
+* Removed obsolete root scripts and compose copies (`backup_*.sh`, `restore_*.sh`, `export_credentials.js`,
+  `docker-compose.yml.bak`, `dockercompose.yml.2025.10.19`). They targeted volumes that no longer exist; the daily backup lives in
+  [`docs/ops/daily_backup/`](docs/ops/daily_backup/).
+
+### 🐛 agro-erp
+
+* The empty user list uses `ti-user-off`; `ti-users-off` does not exist in the icon font (#1456).
+
 ## [2026-12-21]
 
 Released to `main` on 2026-12-21 (#1426). The backend changes are applied on the VPS by hand, as the table says.
