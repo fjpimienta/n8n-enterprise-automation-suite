@@ -25,6 +25,8 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
   (`docs/ops/panel_autodeploy/`), with a backup before each deploy. The panel's automatic mode does not publish because the
   repository has no webhooks; the documentation that said otherwise is corrected. Installed and
   started on the server on 2026-12-23.
+* `hotel-website` loads a fixed version of the Lucide icons (`lucide@1.96.0`) once, instead of `lucide@latest` twice, so its
+  icons no longer change without a release.
 
 ## [2026-12-21] (third release)
 
