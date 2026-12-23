@@ -5,6 +5,7 @@
  * Every "Qué hace hoy" item is backed by code in projects/agro-erp (evidence table in the analysis document of 2026-12-17).
  * The mock uses only "Rancho Demo" with fictitious data and is labeled "Ejemplo ilustrativo".
  */
+import { SUPPORT_CONTACT } from '../core/business';
 import { whatsappLink } from '../core/site.config';
 import { SERVICE_LABELS } from './service-labels';
 
@@ -105,7 +106,7 @@ export const AGRO_PAGE = {
     'Carga de tu padrón',
     'Capacitación para ti y tu personal',
     'Alojamiento del sistema y respaldo diario',
-    'Soporte por WhatsApp al 983 471 1729, de lunes a viernes de 9:00 a 18:00',
+    `Soporte por ${SUPPORT_CONTACT}`,
   ], // MARKETING-REVIEW (service scope)
   pricingModel: 'Se cobra por servicio, según la cantidad de animales.', // MARKETING-REVIEW (pricing model, no amounts)
   excludesTitle: 'No incluye',
