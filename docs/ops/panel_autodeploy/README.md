@@ -1,6 +1,7 @@
 # Automatic publishing of hotel-erp, agro-erp and hotel-website
 
-**Status (2026-12-23): in the repo, not installed on the server.** Until step 6 is done, publish by hand after each release.
+**Status: installed and started on the server on 2026-12-23** (owner output). The first run published the three sites in under
+two minutes, with their backups. The steps below are kept for a new server.
 To pause or undo it, see [ROLLBACK.md](ROLLBACK.md).
 
 ## Why
@@ -76,7 +77,8 @@ systemctl daemon-reload; sha256sum /opt/h3m-deploy/panel-autodeploy.sh; cd /tmp
 /opt/h3m-deploy/panel-autodeploy.sh                     # three "would publish" lines and no "not complete"
 ```
 
-**5. First real run**, through systemd. It rebuilds the three sites, about one minute each:
+**5. First real run**, through systemd. It rebuilds the three sites, up to one minute each. The first command
+prints nothing until it ends; Ctrl+C only stops the waiting, not the deploy:
 ```sh
 systemctl start hosting3m-panel-deploy.service
 journalctl -u hosting3m-panel-deploy.service -n 60 --no-pager | grep -E 'backup|published|FAILED|incomplete|ERROR'
