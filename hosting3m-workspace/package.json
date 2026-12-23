@@ -38,7 +38,8 @@
     "undici": "^6.29.1",
     "@hono/node-server": "$@hono/node-server",
     "body-parser": "^2.4.0",
-    "probe-image-size": "^7.5.0"
+    "probe-image-size": "^7.5.0",
+    "beasties": "^0.5.5"
   },
   "dependencies": {
     "@angular/animations": "^21.2.25",
@@ -78,7 +79,7 @@
     "autoprefixer": "^10.7.1",
     "eslint": "^10.17.0",
     "fake-indexeddb": "^6.2.9",
-    "hono": "^4.13.23",
+    "hono": "^4.13.28",
     "jsdom": "~31.0.1",
     "ng-packagr": "^21.2.7",
     "postcss": "^8.5.35",
