@@ -6,7 +6,8 @@ export const BUSINESS = {
   legalName: 'Francisco Jesús Pérez Pimienta',
   /** Contact data of the controller (privacy notice, terms, footer). */
   email: 'contacto@hosting3m.com',
-  phone: '999 390 2625',
+  /** One number for messages and calls, both on WhatsApp: link it with `whatsappLink()`, not `tel:`. */
+  phone: '983 471 1729',
   address: {
     street: 'Calle 12D #895, Fracc. Solana',
     locality: 'Mérida',
@@ -23,4 +24,4 @@ export const BUSINESS = {
 export const BUSINESS_ADDRESS_LINE = `${BUSINESS.address.street}, ${BUSINESS.address.locality}, ${BUSINESS.address.region}`;
 
 /** Date shown in the privacy notice and the terms of service. Change it here only. */
-export const LEGAL_LAST_UPDATED = '21 de diciembre de 2026';
+export const LEGAL_LAST_UPDATED = '22 de diciembre de 2026';

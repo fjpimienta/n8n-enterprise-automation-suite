@@ -12,7 +12,7 @@ export const SERVICES = [
 ] as const;
 
 export const DIFFERENTIATORS: readonly { readonly title: string; readonly text: string }[] = [
-  { title: 'Atención local en Mérida', text: 'Hablas con personas de Mérida, Yucatán, por WhatsApp, teléfono o correo.' },
+  { title: 'Atención local en Mérida', text: 'Hablas con personas de Mérida, Yucatán, por WhatsApp (mensaje o llamada) o correo.' },
   { title: 'En español', text: 'Propuestas, soporte y documentación en español, sin intermediarios.' },
   { title: 'Automatización administrada', text: 'Operamos tu n8n y tus integraciones para que te concentres en tu negocio.' },
   // CFDI claim card: OFF until the invoicing service exists (flag = the `false` literal below). Keep it a literal: the

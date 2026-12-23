@@ -36,7 +36,7 @@ describe('Diagnosis (diagnóstico gratis)', () => {
     expect(text('diagnosis-title')).toBe('Jornada');
     expect(text('diagnosis-secondary')).toContain('ERP hotelero');
     const href = el.querySelector<HTMLAnchorElement>('[data-testid="diagnosis-whatsapp"]')!.getAttribute('href')!;
-    expect(href.startsWith('https://wa.me/5219993902625?text=')).toBe(true);
+    expect(href.startsWith('https://wa.me/5219834711729?text=')).toBe(true);
     const message = decodeURIComponent(href.split('text=')[1]);
     expect(message).toContain('Negocio: Hotel u hospedaje.');
     expect(message).toContain('Me recomendaron: Jornada y ERP hotelero.');
