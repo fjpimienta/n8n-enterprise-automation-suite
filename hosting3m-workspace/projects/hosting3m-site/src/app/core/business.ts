@@ -23,5 +23,8 @@ export const BUSINESS = {
 
 export const BUSINESS_ADDRESS_LINE = `${BUSINESS.address.street}, ${BUSINESS.address.locality}, ${BUSINESS.address.region}`;
 
+/** Support line of the systems (Jornada, ERP hotelero, Agro ERP). */
+export const SUPPORT_CONTACT = `WhatsApp al ${BUSINESS.phone}, de lunes a viernes de 9:00 a 17:00`;
+
 /** Date shown in the privacy notice and the terms of service. Change it here only. */
 export const LEGAL_LAST_UPDATED = '22 de diciembre de 2026';

@@ -6,6 +6,7 @@
  * payments, OTA or channel-manager sync, and an assistant that writes bookings (the hotel MCP tools are read-only).
  * The mock is the shared "Hotel Demo" screen with fictitious data, labeled "Ejemplo ilustrativo".
  */
+import { SUPPORT_CONTACT } from '../core/business';
 import { whatsappLink } from '../core/site.config';
 import { SERVICE_LABELS } from './service-labels';
 
@@ -97,7 +98,7 @@ export const HOTEL_PAGE = {
     'Alta de tus habitaciones, tipos y usuarios',
     'Capacitación para recepción y administración',
     'Alojamiento del sistema y respaldo diario',
-    'Soporte por WhatsApp al 983 471 1729, de lunes a viernes de 9:00 a 18:00',
+    `Soporte por ${SUPPORT_CONTACT}`,
   ], // MARKETING-REVIEW (service scope: not yet confirmed by the owner)
   pricingModel: 'Te enviamos la cotización según el número de habitaciones de tu hotel.', // MARKETING-REVIEW (pricing model, no amounts)
   excludesTitle: 'No incluye',
