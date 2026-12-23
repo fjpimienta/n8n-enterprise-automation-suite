@@ -23,7 +23,8 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 * New server timer that publishes `hotel-erp`, `agro-erp` and `hotel-website` when `main` changes
   (`docs/ops/panel_autodeploy/`), with a backup before each deploy. The panel's automatic mode does not publish because the
-  repository has no webhooks; the documentation that said otherwise is corrected. Not installed on the server yet.
+  repository has no webhooks; the documentation that said otherwise is corrected. Installed and
+  started on the server on 2026-12-23.
 
 ## [2026-12-21] (third release)
 
