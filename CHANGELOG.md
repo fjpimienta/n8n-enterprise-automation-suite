@@ -25,6 +25,8 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
   (`docs/ops/panel_autodeploy/`), with a backup before each deploy. The panel's automatic mode does not publish because the
   repository has no webhooks; the documentation that said otherwise is corrected. Installed and
   started on the server on 2026-12-23.
+* Workspace build tools: `hono` 4.13.28, and `beasties` overridden to `^0.5.5` so that `domutils` resolves to a patched 4.1.x
+  without moving to Angular 22. Closes Dependabot alerts 239, 240, 241 and 244. Remove the override with the Angular 22 upgrade.
 
 ## [2026-12-21] (third release)
 
