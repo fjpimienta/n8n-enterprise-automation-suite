@@ -30,7 +30,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   `src/app/data/legal/*.ts` through one `LegalPage` component. Legacy URLs are redirected by `docs/nginx-legacy-redirects.conf`.
 - Unreviewed legal text carries an editorial marker (`[VERIFICAR]`, `[DECIDIR]`, `[REVISAR]`, `[FECHA DE PUBLICACIÓN]`). `scripts/check-legal-markers.mjs` makes a **production** build fail while one is
   in the output (beta/development only warn); `scripts/check-todo.mjs` does the same for `TODO_` tokens. Both have tests and run in `build.mjs` and in CI. Never weaken them to get a build through.
-- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `21 de diciembre de 2026`.
+- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `22 de diciembre de 2026` (contact number changed).
 - Analytics is consent-gated (`core/consent.ts`, Consent Mode v2 default denied; only `analytics_storage` is granted on Accept). Do not add any tag or script that loads before consent.
 
 ## Plans (catalog) and the snapshot
@@ -103,7 +103,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   installed by hand, never run from the repo). It verifies the checksums, backs up the docroot, copies with `rsync` **without `--delete`** (excluding `/webcard` and `/g`) and prints the rollback.
 - Production only: the owner fetches **and then** deploys `deploy/prod` in the panel (a deploy without a fresh fetch copies the previous artifact), runs the script as a dry run,
   checks that `BUILD_INFO` shows the new commit, then runs it with `--apply`. The build and the site tests run in CI; the dry run shows what would change. The manual `rsync` of the cutover runbook is the fallback.
-- Automatic deploy (chosen by the owner on 2026-12-21; **not installed yet**): a server timer runs `docs/deploy/auto-deploy.sh`, which calls the same `deploy-site.sh` and restores the backup if the copy fails;
+- Automatic deploy (installed by the owner on 2026-12-21): a server timer runs `docs/deploy/auto-deploy.sh`, which calls the same `deploy-site.sh` and restores the backup if the copy fails;
   the CI job `verify-live` then purges the CDN. Once installed, a merge to `main` publishes with no other step. Install, pause and rollback: `docs/deploy/README.md`, section 10.
 - The panel's Git for `hotel-website`, `agro-erp` and the dashboard works differently (build of `main` on the VPS, see `docs/ops/panel_autodeploy/`); see section 7 of `docs/deploy/README.md`.
 

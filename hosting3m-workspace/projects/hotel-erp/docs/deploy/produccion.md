@@ -6,9 +6,9 @@ el panel de hosting y en el servidor.
 ## 1. Modelo
 
 - **Sitio:** `hotelerp.hosting3m.com` (desde 2026-12-11; antes se publicaba en otro subdominio).
-- **Origen:** rama `main`. El panel de hosting (Git) está en **modo manual** (leído por el dueño, 2026-12-23): se publica a
-  mano o con la tarea del servidor de [`docs/ops/panel_autodeploy/`](../../../../../docs/ops/panel_autodeploy/README.md),
-  todavía sin instalar. Al publicar, una acción post-despliegue, que vive solo en el panel, instala dependencias y compila en el servidor.
+- **Origen:** rama `main`. El panel de hosting (Git) está en **modo manual** (leído por el dueño, 2026-12-23): lo publica
+  la tarea del servidor de [`docs/ops/panel_autodeploy/`](../../../../../docs/ops/panel_autodeploy/README.md),
+  encendida desde el 2026-12-23. Al publicar, una acción post-despliegue, que vive solo en el panel, instala dependencias y compila en el servidor.
 - **Compilación:** configuración `production-next` (interfaz next; confirmado por el dueño 2026-12-18):
 
   ```sh
