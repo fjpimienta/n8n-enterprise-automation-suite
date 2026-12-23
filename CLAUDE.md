@@ -164,12 +164,13 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
 - **Despliegue del frontend: dos modelos.**
   1. **Sitios con Git del panel (`hotel-website`/sanjose, `agro-erp`/agroerp, `hotel-erp`/hotelerp.hosting3m.com):** el panel (Plesk Git)
      descarga `main` y una acción post-despliegue —que vive solo en la interfaz del panel, no en el repo— compila en el VPS
-     (`npm install` y build) y publica el resultado. El panel está en **modo automático** (reportado por el dueño, 2026-11-27): cualquier
-     merge a `main` los despliega a todos. Resumen por sitio y deuda en la sección 7 de
-     [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md). Esta sección decía antes que se despliegan
-     manualmente con **Deploy now**; ya no es así.
-     ⚠️ **`hotel-erp` en producción:** se publica en `hotelerp.hosting3m.com` desde `main`, en modo automático (confirmado
-     por el dueño 2026-12-19), con `production-next`. TODO(verify) en el panel: comando exacto y carpeta publicada. El
+     (`npm install` y build) y publica el resultado. ⚠️ **El modo automático del panel no publica solo:** el repositorio no tiene
+     webhooks y el panel no consulta GitHub por su cuenta (leído por el dueño, 2026-12-23). La publicación automática la hará una tarea del
+     servidor, [`docs/ops/panel_autodeploy/`](docs/ops/panel_autodeploy/README.md), con los repositorios del panel en modo **manual**;
+     **todavía sin instalar**: hasta entonces se publica a mano después de cada release. Trata cualquier merge a `main` como publicación. Resumen
+     por sitio y deuda en la sección 7 de [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md).
+     ⚠️ **`hotel-erp` en producción:** se publica en `hotelerp.hosting3m.com` desde `main`, con `production-next` (su repositorio del
+     panel estaba en modo manual, leído por el dueño 2026-12-23). TODO(verify) en el panel: comando exacto y carpeta publicada. El
      subdominio anterior (`admin.sanjose`) se eliminó el 2026-12-19. Detalle: `projects/hotel-erp/docs/deploy/produccion.md`.
      ⚠️ **`agro-erp` (agroerp.hosting3m.com) no se desplegó solo el 2026-12-18:** tras el merge del release #1388 a `main`,
      el sitio siguió sirviendo la versión anterior (también con la caché de Cloudflare purgada). Se publicó a mano por SSH,
@@ -180,8 +181,8 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
      ssh <alias-del-vps> 'plesk ext git --list -domain agroerp.hosting3m.com'
      ssh <alias-del-vps> 'cd /tmp && plesk ext git --fetch -domain agroerp.hosting3m.com -name <repositorio-de-list> && plesk ext git --deploy -domain agroerp.hosting3m.com -name <repositorio-de-list>'
      ```
-     `--deploy` corre la acción del panel (`npm install` y build) y puede tardar minutos sin imprimir nada. Causa del
-     fallo del modo automático: TODO(verify) en el panel.
+     `--deploy` corre la acción del panel (`npm install` y build) y puede tardar minutos sin imprimir nada. Causa:
+     faltan los webhooks (ver arriba).
   2. **`hosting3m-site`:** GitHub Actions construye y publica **solo el artefacto** en `deploy/prod`
      (desde `main`); el panel lo descarga en modo manual, sin acciones post-despliegue, y el dueño ejecuta a mano un script del servidor,
      propiedad de root, que verifica SHA-256, respalda y copia sin `--delete`. Solo producción (el entorno beta se eliminó el 2026-11-27): el dueño descarga la rama en el panel, ejecuta el script en simulacro y luego con `--apply`. Procedimiento completo, rollback y
@@ -224,7 +225,7 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
   comentario del PR lo repite en su primera línea):
 
   > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
-  > `main` se despliega automáticamente desde el panel de hosting (modo automático): si el frontend se despliega antes, la pantalla nueva falla en producción.
+  > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
   Motivo: el frontend llegó a `main` antes que la base **dos veces** (v1.18.0 el 2026-10-17 y v1.19.0 el
   2026-10-20). La parte del frontend es siempre la última del runbook y empieza con "solo si 1 y 2 están OK".

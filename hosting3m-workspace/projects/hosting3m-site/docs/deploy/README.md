@@ -210,16 +210,18 @@ the panel UI** (no copy in the repo), so the descriptions below are summaries of
 | Site (panel) | Project in the repo | Branch and mode | What the post-deploy action does (summary) |
 |---|---|---|---|
 | `sanjose` | `hotel-website` | `main`, automatic | Runs on the VPS: removes the contents of the document root without a backup, then builds the Angular app there (`npm install`) and puts the build output in the document root. |
-| `agroerp` | `agro-erp` (confirmed on 2026-12-18) | `main`, automatic as reported, but on 2026-12-18 the merge to `main` did not deploy it; it was deployed by hand over SSH with `plesk ext git --fetch` and `--deploy` (see the root `CLAUDE.md`). Why automatic mode did not run: TODO(verify) in the panel. | Runs on the VPS: builds the Angular app there (`npm install`) and publishes the result to the site's document root (exact publish step: read it in the panel). |
-| `hotelerp.hosting3m.com` | `hotel-erp`, formerly `dashboard` | Not described in the repo (TODO(verify) in the panel) | Production site of the Hotel ERP since 2026-12 (reported by owner, 2026-12-11). Automatic mode (confirmed by the owner, 2026-12-19). It replaces `admin.sanjose`, removed on 2026-12-19. |
+| `agroerp` | `agro-erp` (confirmed on 2026-12-18) | `main`, automatic, but it does not run by itself (see below) | Runs on the VPS: builds the Angular app there (`npm install`) and publishes the result to the site's document root (exact publish step: read it in the panel). |
+| `hotelerp.hosting3m.com` | `hotel-erp`, formerly `dashboard` | `main`, manual (read by the owner on 2026-12-23) | Production site of the Hotel ERP since 2026-12 (reported by owner, 2026-12-11). It replaces `admin.sanjose`, removed on 2026-12-19. |
 
-Common traits: the panel pulls `main` automatically and the **build runs on the VPS**; the three actions are separate, so a merge to `main` triggers all of them at once (and `hosting3m-site`
+**Automatic mode does not publish by itself:** the GitHub repository has no webhooks and the panel does not poll GitHub (read by the owner on 2026-12-23). A server timer replaces it, with the panel in manual mode:
+[`docs/ops/panel_autodeploy/README.md`](../../../../../docs/ops/panel_autodeploy/README.md) (not installed yet; until then these sites are published by hand).
+
+Common traits: the **build runs on the VPS** and the three actions are separate (and `hosting3m-site`
 is not part of that, because its `main` is only built by CI and deployed by hand through this runbook). The environment files these builds need are not in the repo and are not described here.
 
 Backlog (documented, **not changed here**):
 - The hotel action deletes the document-root contents before copying and takes no backup: a failure after the delete can leave the public site empty.
 - Builds run on the VPS with `npm install` (not `npm ci`): not reproducible, uses VPS CPU/RAM, and depends on the registry at deploy time.
-- Any merge to `main` triggers all three actions, even when the change touches only one of the projects.
 - ~~`admin.pistahielo` still auto-deploys~~: the owner removed the `admin.pistahielo`, `admin.sanjose`, `hoteldemo` and `rglass` subdomains on 2026-12-19, after backing up their files outside the repository.
 - The actions are not versioned: record them in a runbook (with placeholders instead of environment values) or move them to server-side scripts like this one.
 

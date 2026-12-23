@@ -55,6 +55,7 @@ jobs:
           hosting3m-workspace/projects/hosting3m-site/docs/deploy/auto-deploy.sh
           hosting3m-workspace/projects/hosting3m-site/scripts/verify-live.sh
           hosting3m-workspace/projects/hosting3m-site/scripts/package-artifact.sh
+          docs/ops/panel_autodeploy/panel-autodeploy.sh tests/deploy/test_panel_autodeploy.sh
           tests/deploy/test_deploy_site.sh tests/deploy/test_auto_deploy.sh tests/deploy/test_deploy_demo.sh
           hosting3m-workspace/tools/demo-artifact/package-demo.sh
           hosting3m-workspace/tools/demo-artifact/leak-check.sh
@@ -62,6 +63,7 @@ jobs:
       - run: bash tests/deploy/test_deploy_site.sh
       - run: bash tests/deploy/test_auto_deploy.sh
       - run: bash tests/deploy/test_deploy_demo.sh
+      - run: bash tests/deploy/test_panel_autodeploy.sh
 
   v5-crud-tests:
     name: v5 CRUD tests
