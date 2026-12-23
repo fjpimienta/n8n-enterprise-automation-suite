@@ -6,8 +6,9 @@ el panel de hosting y en el servidor.
 ## 1. Modelo
 
 - **Sitio:** `hotelerp.hosting3m.com` (desde 2026-12-11; antes se publicaba en otro subdominio).
-- **Origen:** rama `main`. El panel de hosting (Git) está en **modo automático**: cada merge a `main` descarga el
-  código y una acción post-despliegue, que vive solo en el panel, instala dependencias y compila en el servidor.
+- **Origen:** rama `main`. El panel de hosting (Git) está en **modo manual** (leído por el dueño, 2026-12-23): se publica a
+  mano o con la tarea del servidor de [`docs/ops/panel_autodeploy/`](../../../../../docs/ops/panel_autodeploy/README.md),
+  todavía sin instalar. Al publicar, una acción post-despliegue, que vive solo en el panel, instala dependencias y compila en el servidor.
 - **Compilación:** configuración `production-next` (interfaz next; confirmado por el dueño 2026-12-18):
 
   ```sh
@@ -20,8 +21,7 @@ el panel de hosting y en el servidor.
   [environment.md](environment.md).
 - **Salida:** `dist/hotel-erp/browser`.
 
-Confirmado por el dueño (2026-12-19): el panel de `hotelerp.hosting3m.com` está en **modo automático** y el sitio
-está en uso desde hace varios días. TODO(verify): comando exacto de la acción y carpeta publicada.
+Confirmado por el dueño (2026-12-19): el sitio está en uso desde hace varios días. TODO(verify): comando exacto de la acción y carpeta publicada.
 
 **Subdominio anterior:** el dueño lo eliminó del panel el 2026-12-19, con respaldo previo de sus archivos fuera
 del repositorio. Ya no hay otro sitio que despliegue el ERP desde `main`.
@@ -32,7 +32,7 @@ del repositorio. Ya no hay otro sitio que despliegue el ERP desde `main`.
    runbook (recuadro ⛔ del `CLAUDE.md` raíz). El frontend siempre va al final.
 2. Pruebas en verde: `npx ng test hotel-erp --watch=false` (CI no las corre).
 3. Compilación sin errores de presupuesto: `npx ng build hotel-erp --configuration production-next`.
-4. Un merge a `main` también despliega `hotel-website` y `agro-erp`: revisa qué más trae `develop` antes del release.
+4. Un merge a `main` también puede publicar `hotel-website` y `agro-erp`: revisa qué más trae `develop` antes del release.
 
 ## 3. Después del despliegue
 
@@ -44,7 +44,7 @@ del repositorio. Ya no hay otro sitio que despliegue el ERP desde `main`.
 
 ## 4. Rollback
 
-- Revierte el merge en `main` (PR de revert) y deja que el panel despliegue, o
+- Revierte el merge en `main` (PR de revert) y publica de nuevo, o
 - cambia temporalmente el comando de la acción a `--configuration production` (interfaz clásica), que sigue
   compilando y no depende de la interfaz next.
 

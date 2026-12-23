@@ -1,0 +1,9 @@
+[Unit]
+Description=Check main for changes of the panel sites every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target

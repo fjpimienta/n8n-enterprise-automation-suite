@@ -19,6 +19,12 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-23]
+
+* New server timer that publishes `hotel-erp`, `agro-erp` and `hotel-website` when `main` changes
+  (`docs/ops/panel_autodeploy/`), with a backup before each deploy. The panel's automatic mode does not publish because the
+  repository has no webhooks; the documentation that said otherwise is corrected. Not installed on the server yet.
+
 ## [2026-12-21] (third release)
 
 * `hotel-erp` and `hotel-website` load fixed CDN versions of Tabler (`@tabler/core@1.8.5`, `@tabler/icons-webfont@3.31.0`)
