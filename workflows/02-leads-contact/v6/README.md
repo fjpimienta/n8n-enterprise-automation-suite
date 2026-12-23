@@ -43,9 +43,9 @@ Cadena: `Webhook Plans` → `Select Plans` → `Build Array` → `Respond Plans`
 
 ## Pendientes
 
-- ⏳ Número de WhatsApp nuevo (983 471 1729) en el acuse al visitante: ya está en el export, falta aplicarlo en n8n con
-  [`WHATSAPP_NUMBER_RUNBOOK.md`](WHATSAPP_NUMBER_RUNBOOK.md).
-- ⏳ `allowedOrigins` del export todavía incluye el origen del entorno beta, que se eliminó el 2026-11-27. Falta
-  confirmar si la versión viva lo conserva y quitarlo en n8n con el procedimiento de despliegue.
-- ⏳ No se puede confirmar desde el repositorio que el export coincida con la versión publicada hoy; compáralo por huella
-  antes de cualquier cambio.
+- ⏳ Número de WhatsApp nuevo (983 471 1729) en el acuse al visitante: aplicado en n8n el 2026-12-23 con
+  [`WHATSAPP_NUMBER_RUNBOOK.md`](WHATSAPP_NUMBER_RUNBOOK.md) (salida del dueño). Falta la prueba del formulario en producción.
+- ⏳ `allowedOrigins` todavía incluye el origen del entorno beta, que se eliminó el 2026-11-27. En `v6/contact` la versión
+  viva también lo conserva (2026-12-23); en `v6/plans` falta confirmarlo. Quitarlo en n8n con el procedimiento de despliegue.
+- El 2026-12-23 `v6/contact` coincidía con este export, salvo el `ccEmail` real de `SendMailContact` (comparación de
+  `parameters` y `connections`, salida del dueño). `v6/plans` no se ha comparado. Compara siempre antes de cualquier cambio.

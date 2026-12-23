@@ -3,6 +3,9 @@
 
 # Runbook: new WhatsApp number in the contact auto-reply (`v6/contact`)
 
+**Status:** steps 1 to 3 and the file comparison of step 4 done on 2026-12-23 (owner output): only `SendMail` changed, the old
+number is gone, and the result matches `contact.json` except the real `ccEmail`. Pending: the test with the live form.
+
 **Goal:** the auto-reply of the contact form gives 983 471 1729 instead of the retired number.
 Only the `SendMail` node changes: its `text` and `html` parameters.
 
