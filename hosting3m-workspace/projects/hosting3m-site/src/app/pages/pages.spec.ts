@@ -45,7 +45,8 @@ describe('Profile page (/fjpimienta)', () => {
     expect(hrefs).toContain('https://www.facebook.com/fjpimienta/');
     expect(hrefs.some((h) => h.includes('github'))).toBe(false);
     expect(hrefs).toContain('mailto:contacto@hosting3m.com');
-    expect(hrefs).toContain('tel:+529993902625');
+    expect(hrefs.some((h) => h.startsWith('tel:'))).toBe(false);
+    expect(el.querySelector('a[href^="https://wa.me/5219834711729"]')).not.toBeNull();
   });
 
   it('offers consulting with its own WhatsApp text, links to the consulting page and to every service, with no price', () => {

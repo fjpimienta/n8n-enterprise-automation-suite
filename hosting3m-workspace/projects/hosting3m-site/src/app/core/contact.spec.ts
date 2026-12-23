@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { CONTACT_LIMITS, CONTACT_SERVICES, ContactError, buildContactPayload, toContactError } from './contact';
 
-const base = { names: ' Ana ', middlename: '', lastname: 'López', phone: '+52 999 390 2625', email: 'ana@example.com', message: 'Hola', service: CONTACT_SERVICES[0], empresa: '' };
+const base = { names: ' Ana ', middlename: '', lastname: 'López', phone: '+52 983 471 1729', email: 'ana@example.com', message: 'Hola', service: CONTACT_SERVICES[0], empresa: '' };
 
 describe('buildContactPayload', () => {
   it('matches the server contract and never carries a tenant id', () => {

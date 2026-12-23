@@ -63,7 +63,7 @@ export const TERMS: LegalDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'Atendemos por WhatsApp, correo y teléfono de lunes a viernes de 9:00 a 17:00 y sábados de 9:00 a 14:00, hora del Centro de México. No ofrecemos atención 24/7; respondemos tu primer mensaje en un día hábil dentro del horario de atención.',
+          text: 'Atendemos por WhatsApp (mensajes y llamadas) y correo de lunes a viernes de 9:00 a 17:00 y sábados de 9:00 a 14:00, hora del Centro de México. No ofrecemos atención 24/7; respondemos tu primer mensaje en un día hábil dentro del horario de atención.',
         },
       ],
     },

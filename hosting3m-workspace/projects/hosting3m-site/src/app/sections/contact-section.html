@@ -6,7 +6,7 @@
       <p class="mb-7 text-base leading-relaxed text-mist-2 md:text-[1.1875rem]">{{ copy.intro }}</p>
       <a class="btn-primary !px-8 !py-4 md:text-[1.0625rem]" [href]="quoteHref" target="_blank" rel="noopener noreferrer">{{ copy.whatsapp }}</a>
       <address class="mt-7 not-italic">
-        <p class="mb-1 text-base text-mist"><a class="hover:underline" [href]="'tel:' + site.phoneTel">{{ site.phoneDisplay }}</a></p>
+        <p class="mb-1 text-base text-mist"><a class="hover:underline" [href]="quoteHref" target="_blank" rel="noopener noreferrer">WhatsApp: {{ site.phoneDisplay }}</a></p>
         <p class="mb-1 text-base text-mist-2"><a class="hover:underline" [href]="'mailto:' + site.emails.general">{{ site.emails.general }}</a></p>
         <p class="text-[15px] text-mist-3">{{ business.hoursText }}</p>
       </address>

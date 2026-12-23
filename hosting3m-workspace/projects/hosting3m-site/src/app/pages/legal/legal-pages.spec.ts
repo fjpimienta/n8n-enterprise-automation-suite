@@ -18,7 +18,7 @@ async function render(legal: 'privacy' | 'cookies' | 'terms' | 'deletion') {
 describe('legal data and inline syntax', () => {
   it('resolves placeholders from the single sources and leaves unknown ones visible', () => {
     expect(fillPlaceholders('{legalName} / {address} / {email} / {phone} / {lastUpdated}')).toBe(
-      `${BUSINESS.legalName} / ${BUSINESS_ADDRESS_LINE} / contacto@hosting3m.com / 999 390 2625 / ${LEGAL_LAST_UPDATED}`,
+      `${BUSINESS.legalName} / ${BUSINESS_ADDRESS_LINE} / contacto@hosting3m.com / 983 471 1729 / ${LEGAL_LAST_UPDATED}`,
     );
     expect(fillPlaceholders('{nope}')).toBe('{nope}');
   });
@@ -37,7 +37,7 @@ describe('legal data and inline syntax', () => {
   });
 
   it('keeps LEGAL_LAST_UPDATED as the single date', () => {
-    expect(LEGAL_LAST_UPDATED).toBe('21 de diciembre de 2026');
+    expect(LEGAL_LAST_UPDATED).toBe('22 de diciembre de 2026');
   });
 });
 
@@ -50,7 +50,7 @@ describe('LegalPage', () => {
     expect(h2).toEqual(['Responsable', 'Datos que recabamos', 'Finalidades necesarias', 'Finalidades que puedes rechazar', 'Con quién compartimos tus datos', 'Derechos ARCO y revocación', 'Conservación', 'Seguridad', 'Cambios a este aviso']);
     const text = el.textContent ?? '';
     expect(text).toContain(`${BUSINESS.legalName}, con domicilio en ${BUSINESS_ADDRESS_LINE}`);
-    expect(text).toContain('llama al 999 390 2625');
+    expect(text).toContain('llama por WhatsApp al 983 471 1729');
     expect(text).toContain('en un máximo de 20 días');
     expect(text).toContain('los 15 días siguientes');
     expect(text).toContain(`Última actualización: ${LEGAL_LAST_UPDATED}.`);

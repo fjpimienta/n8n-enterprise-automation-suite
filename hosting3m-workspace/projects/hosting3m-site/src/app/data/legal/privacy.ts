@@ -9,7 +9,7 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         {
           type: 'p',
-          text: '{legalName}, con domicilio en {address}, es responsable del tratamiento de tus datos personales en hosting3m.com. Para cualquier asunto de privacidad escribe a {email} o llama al {phone}.',
+          text: '{legalName}, con domicilio en {address}, es responsable del tratamiento de tus datos personales en hosting3m.com. Para cualquier asunto de privacidad escribe a {email} o llama por WhatsApp al {phone}.',
         },
       ],
     },
