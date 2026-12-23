@@ -1,0 +1,11 @@
+[Unit]
+Description=Publish hotel-erp, agro-erp and hotel-website when main changes
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Root: the hosting panel's command line requires it. The build itself runs as each subscription's user.
+ExecStart=/opt/h3m-deploy/panel-autodeploy.sh --apply
+TimeoutStartSec=60min
+Nice=10

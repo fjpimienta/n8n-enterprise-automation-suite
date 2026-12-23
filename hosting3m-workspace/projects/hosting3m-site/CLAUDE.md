@@ -103,9 +103,9 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   installed by hand, never run from the repo). It verifies the checksums, backs up the docroot, copies with `rsync` **without `--delete`** (excluding `/webcard` and `/g`) and prints the rollback.
 - Production only: the owner fetches **and then** deploys `deploy/prod` in the panel (a deploy without a fresh fetch copies the previous artifact), runs the script as a dry run,
   checks that `BUILD_INFO` shows the new commit, then runs it with `--apply`. The build and the site tests run in CI; the dry run shows what would change. The manual `rsync` of the cutover runbook is the fallback.
-- Automatic deploy (chosen by the owner on 2026-12-21; **not installed yet**): a server timer runs `docs/deploy/auto-deploy.sh`, which calls the same `deploy-site.sh` and restores the backup if the copy fails;
+- Automatic deploy (installed by the owner on 2026-12-21): a server timer runs `docs/deploy/auto-deploy.sh`, which calls the same `deploy-site.sh` and restores the backup if the copy fails;
   the CI job `verify-live` then purges the CDN. Once installed, a merge to `main` publishes with no other step. Install, pause and rollback: `docs/deploy/README.md`, section 10.
-- The panel's Git for `hotel-website`, `agro-erp` and the dashboard works differently (automatic pull of `main`, build on the VPS); see section 7 of `docs/deploy/README.md`.
+- The panel's Git for `hotel-website`, `agro-erp` and the dashboard works differently (build of `main` on the VPS, see `docs/ops/panel_autodeploy/`); see section 7 of `docs/deploy/README.md`.
 
 ## Docs
 - `docs/HANDOFF.md` (handoff guide for a new maintainer of this site, in Spanish) and `docs/STARTER_PROMPT.md` (first prompt for their assistant). Update both when the release flow or the list of accesses changes.
