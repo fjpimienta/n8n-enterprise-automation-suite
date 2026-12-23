@@ -59,7 +59,7 @@ describe('PlansSection', () => {
 
   it('renders "Cotiza por WhatsApp" with a prefilled wa.me link for quote plans, with no price', () => {
     const { el } = render([api({ billing_period: 'quote', price_amount: null })]);
-    const link = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/5219993902625"]');
+    const link = el.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/5219834711729"]');
     expect(link?.textContent).toContain('Cotiza por WhatsApp');
     expect(decodeURIComponent(link!.href)).toContain('Hosting A');
     expect(el.querySelector('[data-testid="price"]')).toBeNull();
