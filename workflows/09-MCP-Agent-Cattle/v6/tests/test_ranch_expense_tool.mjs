@@ -102,7 +102,7 @@ ROLLBACK;`;
     assert.equal(run(args).result.message, ['Vista previa del gasto (todavía no se guarda):', ...lines, '¿Confirmas? (Sí/No)'].join('\n'));
     assert.equal(run({ ...args, ...yes }).result.message, ['Gasto registrado.', ...lines].join('\n'));
     assert.ok(!run({}).result.message.includes('Cantidad'));
-    assert.equal(run({ amount: '' }).result.message, 'Falta el monto del gasto.');
+    assert.equal(run({ amount: '' }).result.message, '¿Cuál fue el monto total del gasto?');
   });
   check('SQL: at 20:30 in Mexico City the expense keeps that day, not the next one', () => {
     const { result, rows } = run(yes);
@@ -134,9 +134,18 @@ ROLLBACK;`;
   });
   check('SQL: everything missing is reported at once and nothing is written', () => {
     const { result, rows } = run({ ...yes, category: '', amount: '', description: '' });
-    assert.equal(result.issues.length, 3);
+    assert.deepEqual(result.issues, ['¿Cuál fue el monto total del gasto?', '¿De qué fue el gasto?']);
     assert.equal(rows.length, 0);
   });
+  check('SQL: a missing category is never asked to the user: the agent is told to choose it, and nothing is written', () => {
+    const { result, rows } = run({ ...yes, category: '' });
+    assert.equal(result.status, 'choose_category');
+    assert.equal(result.message, undefined);
+    assert.equal(rows.length, 0);
+    assert.equal(run({ category: '', amount: '', description: 'flete' }).result.message, '¿Cuál fue el monto total del gasto?');
+  });
+  check('SQL: without a description the category names the expense', () =>
+    assert.equal(run({ ...yes, category: 'COMBUSTIBLE', description: '' }).rows[0].description, 'combustible'));
   check('SQL: zero, negative and non-numeric amounts are rejected', () => {
     for (const amount of ['0', '-5', 'mil', '1,3']) assert.equal(run({ ...yes, amount }).result.status, 'need_info');
   });
