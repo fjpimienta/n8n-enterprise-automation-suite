@@ -96,7 +96,7 @@ describe('LegalPage', () => {
     expect(text).toContain('con 30 días de anticipación');
     expect(text).toContain('Salvo Jornada, se cobran por periodos anuales');
     expect(text).toContain('en archivos CSV en un plazo de 30 días');
-    expect(text).toContain('penalización del 50 % de las mensualidades que falten');
+    expect(text).toContain('penalización del 50 % de las mensualidades que falten para terminar el contrato, calculada sobre la última mensualidad facturada');
     expect(text).toContain('tribunales competentes de Mérida, Yucatán');
     expect(text).toContain(`Última actualización: ${LEGAL_LAST_UPDATED}.`);
     expect(text).toContain(`pertenecen a ${BUSINESS.legalName}`);
