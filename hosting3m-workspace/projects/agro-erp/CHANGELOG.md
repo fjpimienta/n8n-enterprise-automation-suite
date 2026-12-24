@@ -9,6 +9,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Remaining client data replaced with fictitious examples
+
+* Animal detail (legacy create form and edit form): the "UPP origin" list had two fixed values shown to every company. It now offers the active company's name and, when different, the label already stored in the animal. No stored value changes.
+* Agent prompts and tool descriptions (Web Chat, WhatsApp and the cattle MCP server) use fictitious lots, guide numbers and `S/N` identifiers as examples. No rule, query or connection changes. **The n8n import is manual:** `workflows/09-MCP-Agent-Cattle/v6/PROMPT_EXAMPLES_RUNBOOK.md`.
+* Placeholders, error texts, comments, tests and `docs/CONTEXT_098.md` no longer carry real unit codes, guide numbers or names.
+* No database change.
+
 ### CURP / RFC encryption key rotation (migration 122, applied to production on 2026-12-24)
 
 * The pgcrypto key of the `*_enc` columns was committed in clear text (migration 011) and is compromised. Migration 122 generates a new one inside the database (`agro_private.pii_keys`), re-encrypts every value and makes `fn_pii_key()`, `view_employee_credentials` and `trigger_manage_credentials()` read it from there. Dry run by default, rollback, state check and tests included; see `database/migrations/122_RUNBOOK.md`.

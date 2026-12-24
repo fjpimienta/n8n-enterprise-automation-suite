@@ -80,7 +80,7 @@ export class SaleApprovalModalComponent implements OnInit {
   items = input.required<SaleApprovalItem[]>();
   referencePrices = input<SaleReferencePrice[]>([]);
   variant = input<'single' | 'batch'>('single');
-  /** Batch only: heading set by the parent (e.g. "Aprobar guía 14287 · OV-000003"). */
+  /** Batch only: heading set by the parent (e.g. "Aprobar guía 99001 · OV-000003"). */
   title = input<string | null>(null);
   submitting = input<boolean>(false);
   /** Backend error of the last attempt, shown inline; the form keeps everything typed. */

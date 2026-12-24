@@ -225,6 +225,45 @@ describe('CattleDetailModalComponent — ALTA', () => {
     });
   });
 
+  describe('UPP origin options', () => {
+    const optionsOf = () => Array.from((el().querySelector('select[formcontrolname="upp_origen"]') as HTMLSelectElement).options).map(o => o.value);
+
+    function edit(uppOrigen: string | null) {
+      TestBed.overrideProvider(TenantService, {
+        useValue: { activeTenant: () => ({ role, company_name: 'Rancho Demo' }), activeTenantId: () => tenantId }
+      });
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'EDITAR';
+      component.livestockId = '55';
+      component.selectedAnimal = {
+        rfid_siniiga: '99-0000001', electronic_rfid: null, business_model: 'CRIA', category: 'VACA',
+        current_status: 'ACTIVO', current_weight_kg: 350, birth_date: '2022-01-01', upp_origen: uppOrigen,
+      };
+      fixture.detectChanges();
+    }
+
+    it('offers only the active company', () => {
+      edit(null);
+      expect(optionsOf()).toEqual(['', 'Rancho Demo']);
+      expect(component.editForm.value.upp_origen).toBe('');
+    });
+
+    it('does not repeat the company when the animal already has it', () => {
+      edit('Rancho Demo');
+      expect(optionsOf()).toEqual(['', 'Rancho Demo']);
+      expect(component.editForm.value.upp_origen).toBe('Rancho Demo');
+    });
+
+    it('keeps a stored label that is not the current company name', () => {
+      edit('Nombre anterior');
+      expect(optionsOf()).toEqual(['', 'Rancho Demo', 'Nombre anterior']);
+      const select = el().querySelector('select[formcontrolname="upp_origen"]') as HTMLSelectElement;
+      expect(select.value).toBe('Nombre anterior');
+      expect(component.editForm.value.upp_origen).toBe('Nombre anterior');
+    });
+  });
+
   describe('duplicate identifier on the legacy create and edit saves', () => {
     const FIXED = DUPLICATE_IDENTIFIER_MESSAGE;
     const CASES = [

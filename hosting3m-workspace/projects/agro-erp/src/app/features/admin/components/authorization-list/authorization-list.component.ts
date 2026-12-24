@@ -106,7 +106,7 @@ interface SanitaryExceptionOffer {
 interface SaleModalContext {
   variant: 'single' | 'batch';
   items: SaleApprovalItem[];
-  /** Batch heading, e.g. "Aprobar guía 14287 · OV-000003". */
+  /** Batch heading, e.g. "Aprobar guía 99001 · OV-000003". */
   title?: string;
 }
 

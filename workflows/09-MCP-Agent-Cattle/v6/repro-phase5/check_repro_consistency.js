@@ -48,7 +48,7 @@ const EXPECTED = {
 };
 const REQUIRED_G_WORDS = ['not_examined', 'needs_explicit_result', 'NEEDS_EXPLICIT_RESULT', 'DIAGNOSIS_UNRECOGNIZED', 'DIAGNOSIS_CONFLICT', 'vet_flag', 'POSTPARTUM', 'UNFIT',
   'rp_without_registered_birth', 'palpation_code_contradicts_result', 'known_meanings', 'composite_unconfirmed', 'known_pending', 'possible_duplicate', "force='true'",
-  'duplicate_skipped', 'S/N-1450-16', 'stale_data', 'date_is_stale_import', 'sire_not_resolved', 'semen_batch_missing', 'can_register', 'nunca digas que un veterinario los confirmó',
+  'duplicate_skipped', 'S/N-9900-16', 'stale_data', 'date_is_stale_import', 'sire_not_resolved', 'semen_batch_missing', 'can_register', 'nunca digas que un veterinario los confirmó',
   'date_precision', 'list_lots', 'lot_id', 'production_unit_id', '15 meses o 300 kg',
   'lot_id_resolved', 'production_unit_id_resolved', 'dam_status_warning', 'no se resolvió ningún lote/UPP',
   'Interpreta RP, NR, NO APTO y MATRIZ OCUPADA solo como lo devuelve la herramienta (vet_flag, not_examined, unmapped_codes)'];
@@ -343,7 +343,7 @@ for (const ch of Object.keys(AGENTS)) {
   ok('R2-1 register_birth_checked description opens with "UN solo parto. Para 2 o más, usar el flujo de bloque"', descOf('register_birth_checked').startsWith('UN solo parto. Para 2 o más, usar el flujo de bloque'));
 
   // R2-2: the model remembers only what it wrote
-  const w2a = ['NO recuerdas lo que devolvió una herramienta', 'DEBE listar de CADA candidato', 'el arete SINIIGA (rfid_siniiga)', 'la categoría y el estatus', 'dam_identifier igual a ESE arete SINIIGA', 'nunca con el número de fuego repetido', 'S/N-1450-16'];
+  const w2a = ['NO recuerdas lo que devolvió una herramienta', 'DEBE listar de CADA candidato', 'el arete SINIIGA (rfid_siniiga)', 'la categoría y el estatus', 'dam_identifier igual a ESE arete SINIIGA', 'nunca con el número de fuego repetido', 'S/N-9900-16'];
   ok(`${ch}: R2-2a G2 lists arete SINIIGA + category + status of EVERY candidate and re-calls with THAT arete, not the repeated fire number`, has(G2, w2a), missing(G2, w2a));
   const w2b = ['escribe cada UPP con su nombre', "vuelve a llamar a 'list_lots'", 'la fila cuyo lote Y cuya UPP coinciden', 'sin depender de ids que recuerdes'];
   ok(`${ch}: R2-2b G3 lists each UPP by name for a repeated lot and calls list_lots again instead of remembering ids`, has(G3, w2b), missing(G3, w2b));

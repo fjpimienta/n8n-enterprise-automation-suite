@@ -190,6 +190,14 @@ export class CattleDetailModalComponent implements OnInit {
   public uppOptionsLoaded = signal<boolean>(false);
   private previewHash = '';
 
+  /** Label stored in the animal being edited; it stays selectable even if the company was renamed. */
+  private readonly storedOriginUpp = signal<string>('');
+  /** `upp_origen` holds the name of the company that owns the animal (migration 023): offer only the active one. */
+  public readonly originUppOptions = computed(() => {
+    const names = [this.tenantService.activeTenant()?.company_name, this.storedOriginUpp()];
+    return [...new Set(names.filter((name): name is string => !!name?.trim()))];
+  });
+
   public panelForm: FormGroup = this.fb.group({
     upp: [''],
     lot: [''],
@@ -485,6 +493,7 @@ export class CattleDetailModalComponent implements OnInit {
     }
     if (this.selectedAnimal && this.actionType === 'EDITAR') {
       this.storedElectronicRfid = this.selectedAnimal.electronic_rfid ?? '';
+      this.storedOriginUpp.set(this.selectedAnimal.upp_origen ?? '');
       this.editForm.patchValue({
         rfid_siniiga: this.selectedAnimal.rfid_siniiga,
         numero_fuego: this.selectedAnimal.numero_fuego ?? '',

@@ -11,7 +11,7 @@ describe('PagedTable', () => {
   function animals(): Animal[] {
     return [
       { rfid: '0710070001', fuego: 'A1', lot: 'El Peñón' },
-      { rfid: '0710070002', fuego: 'A2', lot: 'La Bendición' },
+      { rfid: '0710070002', fuego: 'A2', lot: 'Rancho Ejemplo' },
       { rfid: '0710070003', fuego: 'A3', lot: null }
     ];
   }

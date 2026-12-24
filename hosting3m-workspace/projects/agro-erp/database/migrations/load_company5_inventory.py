@@ -79,7 +79,7 @@ def sql_jsonb_literal(d: dict) -> str:
     return f"'{sql_escaped}'::jsonb"
 
 
-ID_COMPANY = 5  # "UPP Ejemplo A" (Ejemplo A y La Pita), confirmed by client 2026-08-05
+ID_COMPANY = 5  # "UPP Ejemplo A", confirmed by client 2026-08-05
 BRAND_CODE_DEFAULT = "R"
 BREED_LABEL = "Droughtmaster (DM)"
 
