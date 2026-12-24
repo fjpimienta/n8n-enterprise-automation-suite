@@ -49,9 +49,11 @@ now in `docs/deploy/README.md`, sections 3.0 and 3.1. The owner approved on 2026
 
 ## 5. Pending
 
-- Owner answers for the Jornada FAQ. Published from the owner's answers of 2026-12-24 (reported by owner; Jornada's code is not in this repo):
-  location only at punch time, several sites, one-week implementation. Still open: who gives employees the privacy notice, and the format and
-  delivery time of the client's data when the contract ends.
+- Owner answers for the Jornada FAQ: resolved on 2026-12-24 with the owner's answers (reported by owner; Jornada's code is not in this repo):
+  location only at punch time, several sites, one-week implementation, Hosting3M gives the privacy notice text to the client company (which
+  delivers it to its employees), and the client's data is handed over as CSV within 30 days of cancelling.
+- The terms of service do not cover Jornada (monthly billing per active person, data handover on cancellation); changing them needs the owner's
+  legal review and a new `LEGAL_LAST_UPDATED`.
 - Testimonials and Google Business Profile reviews: only real ones, with permission.
 - Initial bundle over the 360 kB warning (about 379 kB on `develop`).
 - The `MARKETING-REVIEW` comments grew to 120.

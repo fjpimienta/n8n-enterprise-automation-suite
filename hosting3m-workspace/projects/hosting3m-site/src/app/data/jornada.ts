@@ -61,6 +61,10 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
     a: 'No. La ubicación se registra solo al momento de marcar la entrada o la salida, para validarla contra la sede.',
   },
   {
+    q: '¿Quién entrega el aviso de privacidad a los empleados?',
+    a: 'Tu empresa. Nosotros te damos el texto del aviso para que lo entregues a tu personal.',
+  },
+  {
     q: '¿Puedo usarlo en varias sucursales?',
     a: 'Sí. Damos de alta cada sucursal como una sede, y en el panel ves a tu personal por sede.',
   },
@@ -91,6 +95,10 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   {
     q: '¿Cuánto cuesta?',
     a: 'Se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato. Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización para tu empresa.',
+  },
+  {
+    q: '¿Qué pasa con mis datos si cancelo?',
+    a: 'Te entregamos los datos de tu empresa en archivos CSV en 30 días.',
   },
 ];
 
