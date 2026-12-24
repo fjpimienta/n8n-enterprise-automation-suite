@@ -49,7 +49,9 @@ now in `docs/deploy/README.md`, sections 3.0 and 3.1. The owner approved on 2026
 
 ## 5. Pending
 
-- Owner answers for the Jornada FAQ (location only at punch time, privacy notice for employees, several sites, implementation time, data handover).
+- Owner answers for the Jornada FAQ. Published from the owner's answers of 2026-12-24 (reported by owner; Jornada's code is not in this repo):
+  location only at punch time, several sites, one-week implementation. Still open: who gives employees the privacy notice, and the format and
+  delivery time of the client's data when the contract ends.
 - Testimonials and Google Business Profile reviews: only real ones, with permission.
 - Initial bundle over the 360 kB warning (about 379 kB on `develop`).
 - The `MARKETING-REVIEW` comments grew to 120.

@@ -57,6 +57,14 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
     a: 'Sí: las marcas se hacen desde el celular o una tablet, sin comprar ni instalar un reloj checador. La hora la pone el servidor, no el teléfono.',
   },
   {
+    q: '¿Jornada registra la ubicación de mi personal todo el día?',
+    a: 'No. La ubicación se registra solo al momento de marcar la entrada o la salida, para validarla contra la sede.',
+  },
+  {
+    q: '¿Puedo usarlo en varias sucursales?',
+    a: 'Sí. Damos de alta cada sucursal como una sede, y en el panel ves a tu personal por sede.',
+  },
+  {
     q: '¿Qué pasa si alguien se equivoca al marcar?',
     a: 'La marca original no se edita ni se borra. La corrección queda como un registro nuevo, aprobado por otra persona, y las dos quedan en el historial.',
   },
@@ -67,6 +75,10 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   {
     q: '¿Qué incluye la implementación?',
     a: `Damos de alta tus sedes, a tu personal y las tablets que uses para marcar, y capacitamos a tu equipo. El servicio incluye el alojamiento del sistema, respaldo diario y soporte por ${SUPPORT_CONTACT}.`,
+  },
+  {
+    q: '¿Cuánto tarda la implementación?',
+    a: 'La implementación tarda una semana.',
   },
   {
     q: '¿Tengo que comprar equipo?',
