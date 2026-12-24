@@ -89,7 +89,7 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
   y el backend filtran por `id_company`)
 - `microservices/` — `jwt-service` (firma y verifica JWT), `cfdi-service` (CFDI 4.0, solo red interna,
   header `x-internal-token`) y `fea-signer-service` (firma PAdES; **propuesta pausada, no en operación**, confirmado por el dueño 2026-12-21;
-  en el compose está en el perfil `fea`, así que no se construye ni arranca salvo con `--profile fea`)
+  en el compose está en el perfil `fea`, así que no se construye ni arranca salvo con `--profile fea`); cada uno tiene su README
 - `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers
 
 ## ⚠️ Gotchas Transversales (aplican a más de un módulo)
@@ -194,6 +194,9 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
   además exige la rama al día. Si `develop` quedó atrás de `main`, primero un PR de sincronización `main` → `develop` y después el release.
   Comandos y detalles: sección 3.0 de [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md) y
   [`docs/ci/BRANCH_PROTECTION.md`](docs/ci/BRANCH_PROTECTION.md).
+
+  Los PR desde un fork no ejecutan el CI hasta que alguien con permisos lo aprueba en la pestaña **Actions** (**Approve and run
+  workflows**): mientras tanto solo reporta GitGuardian y el PR sigue bloqueado (caso #1342, 2026-12-19). Revisa el diff antes de aprobar.
 
   **Qué se libera (aprobado por el dueño, 2026-12-18):** por defecto se libera todo `develop`. Antes de cada release se revisa
   `git diff --stat origin/main origin/develop -- . ':!hosting3m-workspace/projects/hosting3m-site'`: un merge a `main` despliega también
