@@ -339,7 +339,7 @@ export class DashboardComponent {
         this.activeBooking.update(val => ({ ...val, payment_status: newStatus, amount_paid: newPaid }));
       }
 
-      this.paymentSuccess.set(`Abono de $${check.value.amount.toFixed(2)} (${methodLabel(check.value.method)}) registrado.`);
+      this.paymentSuccess.set(`Abono de $${check.value.amount.toFixed(2)} (${methodLabel(check.value.method)}) registrado${v.paidAt ? ` con fecha ${v.paidAt}` : ''}.`);
 
       if (this.showReportModal) this.generateDailyReport();
       this.bookingService.loadRooms();

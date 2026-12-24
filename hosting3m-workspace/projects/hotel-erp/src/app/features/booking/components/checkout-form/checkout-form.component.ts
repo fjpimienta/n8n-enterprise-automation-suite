@@ -37,6 +37,8 @@ export class CheckoutFormComponent {
   /** Real departure typed by an ADMIN (`YYYY-MM-DDTHH:mm`); empty means "now". */
   readonly departureAt = signal('');
   readonly nowLocal = nowInMexico();
+  /** Departure that was written (past dates only), shown on the success screen so the admin can confirm it. */
+  readonly savedDeparture = signal('');
 
   @Output() saved = new EventEmitter<void>();
   @Output() canceled = new EventEmitter<void>();
@@ -110,6 +112,7 @@ export class CheckoutFormComponent {
         allowDebt: this.canLeaveWithDebt(),
         checkOutAt: departure || undefined
       });
+      this.savedDeparture.set(departure);
       this.result.set(out);
     } catch (error) {
       console.error(error);

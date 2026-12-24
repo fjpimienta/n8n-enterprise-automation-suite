@@ -12,6 +12,9 @@
                 @if (r.alreadyOut) {
                 <p class="text-muted mb-2">La salida ya estaba registrada; se terminó de liberar la habitación.</p>
                 }
+                @if (savedDeparture()) {
+                <p class="mb-2">Salida registrada con fecha: <strong>{{ savedDeparture().replace('T', ' ') }}</strong></p>
+                }
                 @if (r.collected > 0) {
                 <p class="mb-2">Cobrado ahora: <strong>{{ money(r.collected) }}</strong></p>
                 }
