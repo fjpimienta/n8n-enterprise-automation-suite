@@ -16,7 +16,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * Only active ADMIN, EDITOR and OWNER members can register; `CUSTOMER` gets `forbidden`.
 * The web expense form proposes the Mexico City day too. Expenses already stored are not changed.
 * The tool returns the full summary text (`message`), so the category the agent chose is always shown. In the first production test the agent left it out.
-* No migration. The three workflows were imported to production on 2026-12-24; the `message` change was imported the same day. Rule D6 (call the tool first, never ask for the date) is imported in Web Chat and pending in WhatsApp; the MCP server change that makes the agent choose a missing category instead of asking for it is pending too: `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md`.
+* The tool decides what is missing and returns the exact question (only the amount or the concept). A category the agent left out is chosen by the agent, never asked.
+* No migration. The three workflows were imported to production on 2026-12-24: `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md`.
 
 ### Remaining client data replaced with fictitious examples
 
