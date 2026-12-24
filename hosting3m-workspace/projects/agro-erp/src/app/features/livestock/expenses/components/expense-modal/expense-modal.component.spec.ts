@@ -25,6 +25,19 @@ describe('ExpenseModalComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('proposes the Mexico City day after 18:00, when the UTC date is already the next one', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T02:30:00Z') });
+    try {
+      const evening = TestBed.createComponent(ExpenseModalComponent).componentInstance;
+      expect(evening.expenseForm.value.expense_date).toBe('2026-12-24');
+      evening.expenseForm.controls.expense_date.setValue('2026-12-01');
+      evening['resetForm']();
+      expect(evening.expenseForm.value.expense_date).toBe('2026-12-24');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   describe('layout', () => {
     const render = () => {
       fixture.detectChanges();
