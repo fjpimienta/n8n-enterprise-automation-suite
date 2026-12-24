@@ -23,9 +23,9 @@ Status vocabulary: **read on 2026-12-21** (from the API), **expected** (what the
 
 | Setting | Read on 2026-12-21 | Expected | Note |
 |---|---|---|---|
-| SSL/TLS mode | **Full** | Full (strict) | The runbook asks for strict (the origin has a valid Plesk certificate). See section 5. |
-| Always Use HTTPS | **Off** | On | See section 5. |
-| Minimum TLS version | **1.0** | Not set by the runbook | 1.2 is the usual baseline. |
+| SSL/TLS mode | Full → **Full (strict)** since 2026-12-24 | Full (strict) | Changed by the owner after every proxied name passed the origin-certificate check (section 6). |
+| Always Use HTTPS | Off → **On** on 2026-12-24 | On | Changed by the owner; read through the API (01:42 UTC). The origin also redirects HTTP to HTTPS (section 6). |
+| Minimum TLS version | 1.0 → **1.2** on 2026-12-24 | Not set by the runbook | Changed by the owner; read through the API. |
 | TLS 1.3 | On | | |
 | HSTS | Off | Off | Intentional: not enabled until the owner decides (2026-11-27 record). |
 | Automatic HTTPS Rewrites | On | | |
@@ -70,14 +70,46 @@ None of them touches the site's three endpoints (`v6/contact`, `v6/news`, `v6/pl
 
 Nothing below was changed. Each item needs the owner's decision, made in the dashboard.
 
-1. **SSL/TLS mode Full → Full (strict).** First confirm that the origin certificate in Plesk is valid for `hosting3m.com` **and** `n8n.hosting3m.com`
-   (same zone). Rollback: set it back to Full.
-2. **Always Use HTTPS on.** Check first whether nginx already redirects HTTP to HTTPS (`curl -sI http://hosting3m.com/` must answer 301 to `https://`).
-   If it does, this setting is defense in depth. Rollback: turn it off.
-3. **Minimum TLS 1.0 → 1.2.** It affects every hostname in the zone, n8n included. Rollback: set it back.
+1. ~~**SSL/TLS mode Full → Full (strict).**~~ Done on 2026-12-24, see section 6.
+2. ~~**Always Use HTTPS on.**~~ Done on 2026-12-24 (read through the API). Rollback: turn it off. Do not enable HSTS: browsers keep it for
+   months and it cannot be rolled back quickly.
+3. ~~**Minimum TLS 1.0 → 1.2.**~~ Done on 2026-12-24 (read through the API). Rollback: set it back to 1.0.
 4. **Turnstile:** remove `beta.hosting3m.com` from the widget hostnames.
 5. **"Protección Webhook Contacto":** decide whether to retire it (if `v3/contact` is no longer used) or point it at the endpoint that needs it.
    Do not add a Managed Challenge on `v6/contact`: a `fetch` from the browser cannot solve a challenge, so the form would fail.
 6. **Email Obfuscation:** decide whether to keep it. If it stays on, compare hashes over the CDN with it in mind (`docs/deploy/README.md`).
 
 After each change: purge the cache, load the home page and `/jornada`, send a test from the contact form, and check that n8n still answers.
+
+## 6. Full (strict) and origin certificates (2026-12-24)
+
+**What changed.** The zone's SSL/TLS mode is **Full (strict)** since 2026-12-24 01:24 UTC (read through the Cloudflare API). With strict,
+Cloudflare refuses an origin whose certificate is expired, self-signed or does not name the host: visitors get **526**. The mode applies to
+every proxied name in the zone, n8n and the other suite sites included, not only this site.
+
+**Why the certificates were reissued (reported by owner, from the panel log).** Every origin certificate was a wildcard Let's Encrypt
+certificate (`*.name`). A wildcard can only be validated with a DNS TXT record; the zone's DNS is in Cloudflare, so the hosting panel cannot
+write it and each renewal needed a manual TXT. Three origins had already expired and two more were close to expiry. One subdomain also failed
+because its document root had no `.well-known/acme-challenge` folder.
+
+**Rule: no wildcard origin certificates.** Issue each Let's Encrypt certificate in the panel for the exact names (the main name, `www` only if it
+has a DNS record, mail and webmail on the main domain), with HTTP validation, and keep the panel's "keep secured" option on, so renewal runs
+without manual steps. A Cloudflare Origin Certificate was considered and not used: it is trusted only behind the proxy, so it does not cover
+DNS-only names (mail) and breaks if a name loses the proxy.
+
+**State on 2026-12-24 (reported by owner, command output):** all proxied names in use answer `Verify return code: 0` with a certificate that
+names the host and expires in March 2027; the public check answers 200 on every name in use (301 on `www`). The DNS records of the
+removed subdomains were deleted (reported by owner; a public resolver no longer answers for them on 2026-12-24).
+
+**HTTP to HTTPS (reported by owner, command output, 2026-12-24):** `http://` answers 301 to the matching `https://` URL on the six sites in use
+(the main site, n8n, upload and the three panel sites), so the redirect does not depend on Cloudflare. HSTS stays off on purpose.
+
+**Not yet verified:** an automatic renewal. The first one is due about 30 days before expiry (February 2027): check the panel log and the
+expiry dates then.
+
+**Check before any certificate change** [servidor], read-only: for each proxied name, `openssl s_client -connect <origin>:443 -servername <name>
+-verify_hostname <name>` must print `Verify return code: 0 (ok)`, and `openssl x509 -noout -enddate -ext subjectAltName` must show the name and
+a future date. After the change [laptop]: no proxied name answers 525 or 526.
+
+**Rollback.** Cloudflare > SSL/TLS > Overview > **Full** > Save (seconds, free plan, no data loss). For one origin, select the previous
+certificate in the panel's hosting settings of that domain (the panel keeps it in the list unless removed).

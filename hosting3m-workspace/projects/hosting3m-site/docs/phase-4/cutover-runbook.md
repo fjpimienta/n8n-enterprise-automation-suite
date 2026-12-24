@@ -158,7 +158,7 @@ Verify the new file is served (the logo favicon is ~7.9 kB): `curl -sI https://h
 - **Speed/optimization:** Brotli on. *Rocket Loader* and *Auto Minify* **off** (they rewrite scripts and can break the CSP and hydration).
 - **WAF/Bot settings:** the contact endpoint is on `n8n.hosting3m.com`, not on this zone; make sure no rule blocks `challenges.cloudflare.com` traffic.
 
-> Status on 2026-12-21: the zone as read is in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). It differs from this section (SSL mode Full, Always Use HTTPS off),
+> Status on 2026-12-21: the zone as read is in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). SSL mode is Full (strict) since 2026-12-24 (its section 6); Always Use HTTPS is on since 2026-12-24,
 > and `n8n.hosting3m.com` **is** in this zone, so its WAF rules apply to the n8n webhooks.
 
 ### 3.3 Turnstile allows the production hostname **[laptop]** (dashboard)
