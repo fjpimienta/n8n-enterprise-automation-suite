@@ -132,7 +132,7 @@ Read them from the live system before changing anything:
 
 ## 8. Mismatches with other docs (list only)
 
-> Status on 2026-12-21: all resolved except the `nginx-security-headers.conf` item; see `2026-12-21_consulting-and-docs-status.md`, section 3.
+> Status on 2026-12-24: all resolved, the `nginx-security-headers.conf` item included; see `2026-12-21_consulting-and-docs-status.md`, section 3.
 
 - `docs/ARCHITECTURE.md` and `docs/DATABASE_SCHEMA.md`: neither exists, at the repo root `docs/` or under the project `docs/`.
 - Root `README.md`: no mention of `hosting3m-site` (module table, diagram, roadmap).
@@ -187,7 +187,7 @@ All of this is **reported by owner, not verifiable in repo**:
 - Optional: disable the CDN email obfuscation, or account for it when comparing hashes of pages fetched through the CDN (**proposed**).
 - Mark the cutover runbook's rsync steps as fully superseded now that the flow ran on production (**proposed**; they were kept as fallback and the rollback was not exercised on production).
 - **Done** (merged on the docs branch, pending merge to develop; `4b4d3ab`): the root `CONTRIBUTING.md` and the root `CLAUDE.md` (deploy section and the database/n8n runbook box) now state that the panel is in automatic mode for the suite sites, and describe site-only releases cut from `main` with cherry-picks and the expected red "Agent workflow consistency" check.
-- **Done** (merged on the docs branch, pending merge to develop; `b05a8d3`): the comments in `core/runtime-config.ts` and `docs/nginx-security-headers.conf` now say three endpoints. That file still labels the policy Report-Only although the enforcing policy is served (**pending, proposed**).
+- **Done** (merged on the docs branch, pending merge to develop; `b05a8d3`): the comments in `core/runtime-config.ts` and `docs/nginx-security-headers.conf` now say three endpoints. That file still labeled the policy Report-Only although the enforcing policy is served (**done on 2026-12-24**: it matches the live directives).
 - **Done** (merged on the docs branch, pending merge to develop; `b9c0819`): the two `ci.yml` jobs that used the legacy peer-deps flag now run plain `npm ci` (verified locally on the committed lockfile). The `find` working-directory fix in the deploy script (`39e62d8`) is preventive: the noise was not reproduced locally.
 - Backlog of the panel-git sites, not changed: the hotel action removes the document-root contents without a backup; builds run on the server with `npm install`; any merge to `main` triggers all three actions; one legacy site still auto-deploys; the actions are not versioned (**proposed**).
 - Repository rules that could block force-pushes to `deploy/*`: the flow works, so none blocks CI today (**inferred** from the successful runs).

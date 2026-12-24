@@ -62,7 +62,8 @@ None of them touches the site's three endpoints (`v6/contact`, `v6/news`, `v6/pl
 
 ## 4. Turnstile and bots
 
-- One widget, "Formulario Contacto", mode **Managed**. Hostnames: `hosting3m.com` and **`beta.hosting3m.com`** (beta was removed on 2026-11-27).
+- One widget, "Formulario Contacto", mode **Managed**. Hostname: only `hosting3m.com` (reported by owner, 2026-12-24;
+  not re-read through the API). The 2026-12-21 reading also listed `beta.hosting3m.com`, whose site was removed on 2026-11-27.
 - Bot Fight Mode off; AI-crawler blocking off; managed `robots.txt` on, AI training set to "disallow". Since Cloudflare manages `robots.txt`,
   what visitors get can differ from `public/robots.txt`: check the live file after changing either one.
 
@@ -74,7 +75,8 @@ Nothing below was changed. Each item needs the owner's decision, made in the das
 2. ~~**Always Use HTTPS on.**~~ Done on 2026-12-24 (read through the API). Rollback: turn it off. Do not enable HSTS: browsers keep it for
    months and it cannot be rolled back quickly.
 3. ~~**Minimum TLS 1.0 → 1.2.**~~ Done on 2026-12-24 (read through the API). Rollback: set it back to 1.0.
-4. **Turnstile:** remove `beta.hosting3m.com` from the widget hostnames.
+4. ~~**Turnstile:** remove `beta.hosting3m.com` from the widget hostnames.~~ Done (reported by owner, 2026-12-24): the widget lists only
+   `hosting3m.com`. Rollback: add the hostname again in the widget settings.
 5. **"Protección Webhook Contacto":** decide whether to retire it (if `v3/contact` is no longer used) or point it at the endpoint that needs it.
    Do not add a Managed Challenge on `v6/contact`: a `fetch` from the browser cannot solve a challenge, so the form would fail.
 6. **Email Obfuscation:** decide whether to keep it. If it stays on, compare hashes over the CDN with it in mind (`docs/deploy/README.md`).
