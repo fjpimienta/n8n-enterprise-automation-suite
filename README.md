@@ -111,11 +111,11 @@ La suite se compone de módulos interconectados que operan como una malla de ser
 ### 1. 🔐 Secure Token Gateway (Backend)
 Sistema centralizado de **Gestión de Identidad**. Administra la validación de peticiones externas, orquesta el acceso Multi-Tenant y auto-genera tokens bajo un esquema "Zero Trust". Los workflows de n8n reciben las peticiones y el microservicio `jwt-service` firma y verifica los tokens (`/generate-token`, `/verify-token`).
 
-### 2. 🛠️ Contact & CRM Bridge v2
-Orquestador de entrada de leads. Realiza validación estricta de tipos (`Strong Typing`) y sanitización de datos antes de la persistencia en el CRM PostgreSQL.
+### 2. 🛠️ Contact & CRM Bridge
+Orquestador de entrada de leads. Realiza validación estricta de tipos (`Strong Typing`) y sanitización de datos antes de la persistencia en el CRM PostgreSQL. El sitio `hosting3m-site` usa los webhooks públicos de [`v6`](workflows/02-leads-contact/v6/README.md): `v6/contact`, con Turnstile y honeypot, y `v6/plans`.
 
-### 3. 📰 Automated News Curator (v4.0)
-Motor de inteligencia competitiva actualizado a **Sovereign Media** con inyección DALL-E 3.
+### 3. 📰 Automated News Curator
+Motor de inteligencia competitiva con **Sovereign Media** e inyección DALL-E 3 (`v4`). La sección de noticias del sitio lee de [`v6`](workflows/03-rag-news-intelligence/v6/README.md): `v6/news` (webhook público) y `v6/news-ingest` (lee feeds RSS/Atom dos veces al día con un rol de base de datos de privilegios mínimos).
 
 ### 4. 📢 Social Media Orchestrator (v4.0)
 Orquestador omnicanal con arquitectura **Self-Hosted** y persistencia binaria avanzada.

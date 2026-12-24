@@ -122,6 +122,24 @@ The backup script and cron entry differ only in comments and in where `CFDI_PARE
   each backend service.
 * Pending: no caller of `fea-signer-service` was found in the repository.
 
+### 📖 Project documentation
+
+* `hotel-erp`: documentation rewritten in Spanish and aligned with the code, hand-off guide and starter prompt (#1397 to #1399).
+* `agro-erp`: phase 1 improvements and manual deploy documented (#1400); hand-off guide, starter prompt and the read-only
+  `database/migrations/migration_status_check.sql` (#1401).
+* READMEs for `jwt-service` and `fea-signer-service` (#1403) and for the `v6` contact, plans and news workflows (#1405); unreleased
+  changes recorded in the changelogs of the shared libraries and `hotel-website` (#1404).
+
+### 🔒 Security
+
+* `hotel-erp` and `ui-pdf-export`: real financial figures and a client name removed from the public documentation (#1396).
+
+### 🔧 Release flow
+
+* A `develop` → `main` release needs a `main` → `develop` sync PR first when the previous release left its merge commit only on `main`
+  (#1407 and #1408, before releases #1406 and #1409).
+* CI on a pull request from a fork waits for a maintainer's approval in the Actions tab (seen on #1342).
+
 ---
 
 ## [2026-12-18]
