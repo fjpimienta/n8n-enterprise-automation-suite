@@ -86,7 +86,7 @@ describe('PlansSection', () => {
     expect(cards[0]).toContain('Servidores virtuales con acceso root, autoadministrados o administrados por Hosting3M.');
     expect(cards[1]).toContain('Hosting para tu sitio web, autoadministrado o administrado por Hosting3M.');
     expect(cards[2]).toContain('Registro y administración de dominios .com, .mx, .com.mx, .org, .net y .ai.');
-    expect(cards[3]).toContain('n8n instalado y operado por Hosting3M, listo para tus flujos de automatización.');
+    expect(cards[3]).toContain('Flujos de automatización con n8n, creados y administrados por Hosting3M.');
     expect(el.textContent).not.toContain('TODO_');
   });
 });

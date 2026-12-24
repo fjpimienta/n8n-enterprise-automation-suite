@@ -18,6 +18,8 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 ## Content rules
 - No invented prices, clients, testimonials, certifications or SLA claims. "uptime", "24/7" and "enterprise security" stay out until an SLA exists.
   Unapproved copy stays `TODO_*` (the production build fails on it).
+- n8n: say that Hosting3M builds and manages the flows. Never offer n8n itself or access to its editor: its license restricts hosting it for clients who edit
+  workflows (license FAQ read on 2026-12-24; the owner reported that day that no client can edit). The catalog plan name "n8n administrado" comes from the API.
 - No third-party logos. Only the owner's own brand assets and photo are used.
 - Demo screens (`data/systems-demo.ts`) use fictitious data and are labeled **"Ejemplo ilustrativo"**; they never call an ERP API.
 - Contacts, legal entity, address and hours come only from `core/business.ts` (single source; `LEGAL_LAST_UPDATED` is the publication date of the legal texts).

@@ -16,7 +16,7 @@ export const routes: Routes = [
     title: `${SITE_NAME} | Servicios en la nube, VPS y automatización con n8n`,
     data: {
       description:
-        'Hosting3M en Mérida, Yucatán: VPS, n8n administrado, dominios y correo, y una suite de automatización de código abierto. Cotiza por WhatsApp.',
+        'Hosting3M en Mérida, Yucatán: VPS, flujos de automatización con n8n, dominios y correo, y una suite de automatización de código abierto. Cotiza por WhatsApp.',
     },
     loadComponent: () => import('./pages/home').then((m) => m.Home),
   },
@@ -51,7 +51,7 @@ export const routes: Routes = [
     title: `Automatización de procesos con n8n e IA | ${SITE_NAME}`,
     data: {
       servicePage: 'automation',
-      description: 'Automatiza tareas repetitivas de tu negocio con n8n e inteligencia artificial: formularios, correo, CRM y WhatsApp. Instalado y operado por Hosting3M.',
+      description: 'Automatiza tareas repetitivas de tu negocio con n8n e inteligencia artificial: formularios, correo, CRM y WhatsApp. Flujos creados y operados por Hosting3M.',
     },
     loadComponent: () => import('./pages/service-page').then((m) => m.ServicePage),
   },
