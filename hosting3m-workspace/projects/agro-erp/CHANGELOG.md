@@ -950,7 +950,7 @@ Corre **cada 5 minutos**.
 (llamadas en secuencia, filas fallidas quedan PENDIENTES), confirmación del total del lote, aviso
 "Esta orden incluye N animal(es) de otras empresas; su ADMIN los autoriza por separado."
 
-**Alta por regularización de padrón (`alta_38_bendicion_20261015.sql`, LOCAL y PRODUCCIÓN):** 38 animales
+**Alta por regularización de padrón (`alta_38_company5_20261015.sql`, LOCAL y PRODUCCIÓN):** 38 animales
 que existían físicamente pero nunca se capturaron, tomados de las guías de tránsito
 (`metadata.source = 'REGULARIZACION_PADRON'`, fecha de nacimiento aproximada por edad de la guía):
 30 BECERRO en el nuevo lote **Lote Ejemplo** (empresa 5), 5 NOVILLONA en
