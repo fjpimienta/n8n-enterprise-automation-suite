@@ -1,8 +1,8 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (base de datos, verificada con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación. Este cambio no trae pantallas ni workflows: la Parte 2 (n8n) y la Parte 3 (frontend) no aplican.
 
-> **Estado: probado solo en bases desechables con PostgreSQL 16 y datos ficticios. NO aplicado en producción.**
-> Producción usa PostgreSQL 15.20: el dry run (paso 5) es la prueba en esa versión.
+> **Estado: APLICADA en producción el 2026-12-24 (PostgreSQL 15.20) y verificada: `STATE OK: applied`, 7 valores cifrados de nuevo, las cuatro
+> huellas `DATA` iguales antes y después, y `RESPALDO OK`.** La Parte 1 está completa; no la repitas (la migración se detiene si ya está aplicada).
 
 # Runbook 122 — rotación de la clave que cifra CURP, RFC y NSS
 

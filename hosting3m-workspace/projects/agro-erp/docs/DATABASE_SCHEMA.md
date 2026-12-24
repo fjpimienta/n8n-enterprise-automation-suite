@@ -309,7 +309,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
 * `full_name`, `producer_role` (TITULAR / SOCIO / REPRESENTANTE)
 * `curp_enc`/`rfc_enc` (BYTEA, pgcrypto) + `curp_hash`/`rfc_hash` (SHA-256, equality lookup
   without decrypting). Written exclusively via `sp_upsert_producer_pii()`.
-* **Encryption key (migration 122; proposed, not applied yet):** `fn_pii_key()` reads the active key from
+* **Encryption key (migration 122, in production since 2026-12-24):** `fn_pii_key()` reads the active key from
   `agro_private.pii_keys`, generated inside the database. Never write the key in a function, view, workflow
   or file, and never register that table in `crud_models`.
 * **Deliberately replicated per tenant, not global.** The same physical person (confirmed:
