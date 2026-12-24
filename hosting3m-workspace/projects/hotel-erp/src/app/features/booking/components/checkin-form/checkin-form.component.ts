@@ -11,6 +11,8 @@ import {
   DEFAULT_HOURLY_HOURS, HOURLY_PRESETS, HOURLY_SUGGESTED_PRICE, MAX_HOURLY_HOURS, StayMode, StayReport, defaultCheckOut,
   defaultGuestName, dayOf, localToMs, normalizeHours, nowInMexico, stayTimestamps, validateStay, HOURLY_GUEST_NAME
 } from '../../logic/stay-capture';
+import { checkBackdate } from '../../logic/backdate';
+import { todayInMexico } from '../../../finance/logic/cash-ledger';
 
 @Component({
   selector: 'app-checkin-form',
@@ -29,6 +31,8 @@ export class CheckinFormComponent implements OnInit {
   /** Driven by the parent while the check-in is being written (its alert used to be the only feedback). */
   submitting = input(false);
   errorMessage = input('');
+  /** ADMIN only: an arrival before today is refused for everyone else. */
+  canBackdate = input(false);
 
   @Output() saved = new EventEmitter<any>();
   @Output() onClose = new EventEmitter<void>();
@@ -263,6 +267,13 @@ export class CheckinFormComponent implements OnInit {
   /** Live validation report (errors block the button, warnings only inform). */
   get report(): StayReport {
     const f = this.checkinForm.getRawValue();
+    const base = this.stayReport(f);
+    const when = checkBackdate({ value: this.arrival, today: todayInMexico(), canBackdate: this.canBackdate() });
+    if (when.ok || base.errors.some(e => e.code === 'bad_arrival' || e.code === 'future_arrival')) return base;
+    return { ...base, errors: [{ code: 'bad_arrival', message: when.error }, ...base.errors], canSubmit: false };
+  }
+
+  private stayReport(f: any): StayReport {
     return validateStay({
       mode: this.stayMode,
       arrival: this.arrival,

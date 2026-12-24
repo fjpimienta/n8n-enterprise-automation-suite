@@ -48,19 +48,22 @@ export class PaymentLedgerService {
   private apiUrl = environment.apiUrl_crud;
 
   /**
-   * Records one collection (negative amount = refund) dated today (Mexico City).
+   * Records one collection (negative amount = refund) dated `paidAt` (`YYYY-MM-DD`, Mexico City) or today.
+   * A malformed or future `paidAt` falls back to today; who may backdate is decided by the caller (ADMIN only).
    * Resolves 'unavailable' when the ledger is not deployed yet, so the app keeps working
    * with the phase 1 rule until database and n8n are updated.
    */
-  async recordPayment(p: { bookingId: number | string; amount: number; method: unknown }): Promise<'recorded' | 'unavailable'> {
+  async recordPayment(p: { bookingId: number | string; amount: number; method: unknown; paidAt?: string }): Promise<'recorded' | 'unavailable'> {
     const amount = Math.round((Number(p.amount) || 0) * 100) / 100;
     if (!amount) return 'recorded'; // nothing was collected
+    const today = todayInMexico();
+    const paidAt = typeof p.paidAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.paidAt) && p.paidAt <= today ? p.paidAt : today;
     try {
       const res: any = await lastValueFrom(this.http.post(`${this.apiUrl}/hotel_booking_payments`, {
         operation: 'insert',
         fields: {
           booking_id: Number(p.bookingId),
-          paid_at: todayInMexico(),
+          paid_at: paidAt,
           amount,
           method: normalizeMethod(p.method)
         }

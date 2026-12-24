@@ -5,6 +5,18 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ## [Sin publicar]
 
+### Agregado
+
+* **Captura atrasada (solo ADMIN).** Nueva pantalla `/dashboard/captura-atrasada` para registrar en una sola sesión lo
+  que no se capturó en días pasados: estancias que ya terminaron, estancias que siguen «en casa» en el sistema y
+  reservas con llegada pasada sin check-in. Los cobros quedan con la fecha en que ocurrieron y no se toca el estado de
+  las habitaciones en estancias pasadas.
+* Fecha y hora real de salida en el check-out y fecha del cobro en el modal de abono, visibles solo para ADMIN. Una llegada,
+  salida o cobro anterior a hoy lo rechaza el servicio si el rol no es ADMIN; el cierre de periodo (H014) sigue rechazando
+  cobros de un mes cerrado.
+* Aviso en el inicio (ADMIN) con los últimos 7 días sin check-in, check-out ni cobros, con enlace a la captura atrasada.
+* Nueva acción `backdateCapture` en `next/logic/permissions.ts` (solo ADMIN). Sin cambios de base de datos ni de n8n.
+
 ### Documentación
 
 * Documentación reescrita en español y alineada con el código: README, ARCHITECTURE y CLAUDE.md. Nuevos: guía de

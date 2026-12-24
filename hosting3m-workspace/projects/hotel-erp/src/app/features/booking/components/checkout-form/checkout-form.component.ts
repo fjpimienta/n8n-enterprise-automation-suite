@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, computed, inject, input, Output, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Room } from '@core/models/hotel.types';
 import { BookingService, CheckoutResult } from '@features/booking/services/booking.service';
 import { TenantService } from 'core-auth';
@@ -8,6 +8,9 @@ import { PAYMENT_METHOD_OPTIONS, DEFAULT_PAYMENT_METHOD } from '../../logic/paym
 import { CheckoutMode, decideCheckout, stayAccount } from '../../logic/stay-account';
 import { CollectionMethod } from '@features/finance/services/payment-ledger.service';
 import { formatMoney } from '../../../../next/logic/balance-due';
+import { checkBackdate } from '../../logic/backdate';
+import { nowInMexico } from '../../logic/stay-capture';
+import { todayInMexico } from '../../../finance/logic/cash-ledger';
 
 /**
  * One-step check-out: final account (total, paid, balance), item return checklist and, when money is owed, the
@@ -17,7 +20,7 @@ import { formatMoney } from '../../../../next/logic/balance-due';
 @Component({
   selector: 'app-checkout-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule],
   templateUrl: './checkout-form.component.html',
   styleUrl: './checkout-form.component.css',
 })
@@ -29,6 +32,13 @@ export class CheckoutFormComponent {
   reservation = input.required<any>();
   /** ADMIN only (see `can(role, 'leaveWithDebt')`). */
   canLeaveWithDebt = input(false);
+  /** ADMIN only (see `can(role, 'backdateCapture')`): lets the departure be recorded with a past date and time. */
+  canBackdate = input(false);
+  /** Real departure typed by an ADMIN (`YYYY-MM-DDTHH:mm`); empty means "now". */
+  readonly departureAt = signal('');
+  readonly nowLocal = nowInMexico();
+  /** Departure that was written (past dates only), shown on the success screen so the admin can confirm it. */
+  readonly savedDeparture = signal('');
 
   @Output() saved = new EventEmitter<void>();
   @Output() canceled = new EventEmitter<void>();
@@ -82,6 +92,13 @@ export class CheckoutFormComponent {
     const booking = this.reservation();
     if (!room || !booking) return;
 
+    const departure = this.canBackdate() ? this.departureAt().trim() : '';
+    if (departure) {
+      const when = checkBackdate({ value: departure, today: todayInMexico(), canBackdate: this.canBackdate(), tenantId: this.tenantService.activeTenantId() });
+      if (!when.ok) { this.error.set(when.error); return; }
+      if (departure > this.nowLocal) { this.error.set('La salida no puede estar en el futuro.'); return; }
+    }
+
     const values = this.checkoutForm.value;
     const report = `TV: ${values.tvRemote ? '✅' : '❌'}, AC: ${values.acRemote ? '✅' : '❌'}. Obs: ${values.notes}`;
     const checks = { tvRemote: values.tvRemote, acRemote: values.acRemote, keys: values.keys, notes: values.notes };
@@ -92,8 +109,10 @@ export class CheckoutFormComponent {
       const out = await this.bookingService.processCheckout(room, booking.id, report, checks, {
         collect: decision.collect ? { method: decision.collect.method } : undefined,
         leaveWithDebt: decision.debt > 0,
-        allowDebt: this.canLeaveWithDebt()
+        allowDebt: this.canLeaveWithDebt(),
+        checkOutAt: departure || undefined
       });
+      this.savedDeparture.set(departure);
       this.result.set(out);
     } catch (error) {
       console.error(error);

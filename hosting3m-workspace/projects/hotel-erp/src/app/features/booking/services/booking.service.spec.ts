@@ -9,8 +9,10 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { ReportService } from '@features/finance/services/report.service';
 import { PaymentLedgerService } from '@features/finance/services/payment-ledger.service';
 import { PeriodCloseService } from '@features/period-close/services/period-close.service';
+import { todayInMexico } from '../../finance/logic/cash-ledger';
 
 describe('BookingService', () => {
+  const today = todayInMexico();
   let role: string | null;
   let periodLoad: () => Promise<any>;
   let service: BookingService;
@@ -93,7 +95,7 @@ describe('BookingService', () => {
     const p = service.registerPayment({ id: 7, amount_paid: 0, total_amount: 10, status: 'confirmed', payment_method: 'cash' }, 5, false, 'transfer');
     await Promise.resolve(); await Promise.resolve();
     expect(order).toEqual(['payment']);
-    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 7, amount: 5, method: 'transfer' });
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 7, amount: 5, method: 'transfer', paidAt: today });
     http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush({ data: [{ id: 7 }] });
     await p;
   });
@@ -109,7 +111,7 @@ describe('BookingService', () => {
     const ledger = TestBed.inject(PaymentLedgerService) as any;
     const p = service.registerPayment({ id: 8, amount_paid: 0, total_amount: 10, status: 'confirmed', payment_method: 'credit_card' }, 5);
     await Promise.resolve(); await Promise.resolve();
-    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 8, amount: 5, method: 'credit_card' });
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 8, amount: 5, method: 'credit_card', paidAt: today });
     http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush({ data: [{ id: 8 }] });
     await p;
   });
@@ -122,8 +124,8 @@ describe('BookingService', () => {
     await Promise.resolve(); await Promise.resolve();
     http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush({ error: true, message: 'boom' });
     await assertion;
-    expect(ledger.recordPayment).toHaveBeenNthCalledWith(1, { bookingId: 9, amount: 5, method: 'cash' });
-    expect(ledger.recordPayment).toHaveBeenNthCalledWith(2, { bookingId: 9, amount: -5, method: 'cash' });
+    expect(ledger.recordPayment).toHaveBeenNthCalledWith(1, { bookingId: 9, amount: 5, method: 'cash', paidAt: today });
+    expect(ledger.recordPayment).toHaveBeenNthCalledWith(2, { bookingId: 9, amount: -5, method: 'cash', paidAt: today });
   });
 
   // --- One-step check-out / idempotency (feat/hotel-erp-checkin-checkout) ---
@@ -167,7 +169,7 @@ describe('BookingService', () => {
     await respond('/hotel_bookings', 'getone', { data: [stayRow()] });
     const payUpd = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] }); // registerPayment
     expect(payUpd.fields).toMatchObject({ amount_paid: 1000, payment_status: 'paid' });
-    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 70, amount: 600, method: 'credit_card' });
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 70, amount: 600, method: 'credit_card', paidAt: today });
     const outUpd = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
     expect(outUpd.fields.status).toBe('checked_out');
     await respond('/hotel_maintenance_tickets', 'getall', { data: [] });
@@ -241,6 +243,88 @@ describe('BookingService', () => {
     expect(roomUpd.fields).toEqual({ status: 'occupied', cleaning_status: 'clean' });
     expect(ledger.recordPayment).not.toHaveBeenCalled();
     http.expectNone(r => r.url.endsWith('/hotel_bookings') && (r.body as any)?.operation === 'update');
+  });
+
+  // --- Backdated capture (ADMIN only) ---
+  it('processCheckout with a past departure (ADMIN) stores it and dates the collection on that day', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    ledger.recordPayment.mockClear();
+    const p = service.processCheckout(room, 70, '', null, { collect: { method: 'cash' }, checkOutAt: '2026-12-21T11:30' });
+    await respond('/hotel_bookings', 'getone', { data: [stayRow({ check_in: '2026-12-20T15:00:00-06:00' })] });
+    await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] }); // registerPayment
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 70, amount: 600, method: 'cash', paidAt: '2026-12-21' });
+    const outUpd = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    expect(outUpd.fields.check_out).toBe('2026-12-21T11:30:00-06:00');
+    await respond('/hotel_maintenance_tickets', 'getall', { data: [] });
+    await respond('/hotel_rooms', 'update', { data: [{ id: 5 }] });
+    await p;
+  });
+
+  it('processCheckout refuses a past departure for a non-ADMIN before writing anything', async () => {
+    role = 'EDITOR';
+    const p = service.processCheckout(room, 70, '', null, { collect: { method: 'cash' }, checkOutAt: '2026-12-21T11:30' });
+    const assertion = expect(p).rejects.toThrow(/administrador/);
+    await respond('/hotel_bookings', 'getone', { data: [stayRow({ check_in: '2026-12-20T15:00:00-06:00' })] });
+    await assertion;
+    http.expectNone(r => (r.body as any)?.operation === 'update');
+    expect((TestBed.inject(PaymentLedgerService) as any).recordPayment).not.toHaveBeenCalledWith(expect.objectContaining({ paidAt: '2026-12-21' }));
+  });
+
+  it('processCheckout refuses a departure before the arrival', async () => {
+    const p = service.processCheckout(room, 70, '', null, { checkOutAt: '2026-12-19T11:30' });
+    const assertion = expect(p).rejects.toThrow(/anterior a la llegada/);
+    await respond('/hotel_bookings', 'getone', { data: [stayRow({ check_in: '2026-12-20T15:00:00-06:00' })] });
+    await assertion;
+  });
+
+  it('registerPayment with a past day (ADMIN) dates the ledger row on that day; a non-ADMIN is refused', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    ledger.recordPayment.mockClear();
+    const p = service.registerPayment({ id: 3, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5, false, 'cash', '2026-12-20');
+    await respond('/hotel_bookings', 'update', { data: [{ id: 3 }] });
+    await p;
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 3, amount: 5, method: 'cash', paidAt: '2026-12-20' });
+
+    role = 'EDITOR';
+    ledger.recordPayment.mockClear();
+    await expect(service.registerPayment({ id: 3, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5, false, 'cash', '2026-12-20')).rejects.toThrow(/administrador/);
+    expect(ledger.recordPayment).not.toHaveBeenCalled();
+  });
+
+  it('processCheckin with a past arrival is refused for a non-ADMIN before any request', async () => {
+    role = 'EDITOR';
+    await expect(service.processCheckin({ total_amount: 1, amount_paid: 0, arrival_at: '2026-12-01T10:00:00-06:00' }, room, 70)).rejects.toThrow(/administrador/);
+    http.expectNone(() => true);
+  });
+
+  it('captureCompletedStay (ADMIN) writes a checked-out booking, dates the collection on the arrival day and leaves the room alone', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    ledger.recordPayment.mockClear();
+    const p = service.captureCompletedStay({
+      roomId: 5, guestName: 'Descanso', checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00',
+      total: 800, paid: 800, method: 'cash', paidAt: '2026-12-20'
+    });
+    await respond('/hotel_bookings', 'getall', { data: [{}] }); // no conflicts
+    await respond('/hotel_guests', 'insert', { data: [{ id: 33 }] });
+    const ins = await respond('/hotel_bookings', 'insert', { data: [{ id: 91 }] });
+    expect(await p).toBe(91);
+    expect(ins.fields).toMatchObject({ room_id: 5, guest_id: 33, status: 'checked_out', payment_status: 'paid', id_company: 1, amount_paid: 800 });
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 91, amount: 800, method: 'cash', paidAt: '2026-12-20' });
+    http.expectNone(r => r.url.endsWith('/hotel_rooms'));
+  });
+
+  it('captureCompletedStay refuses a non-ADMIN and a busy room without writing', async () => {
+    const value = { roomId: 5, guestName: 'X', checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00', total: 800, paid: 0, method: null, paidAt: '2026-12-20' };
+    role = 'EDITOR';
+    await expect(service.captureCompletedStay(value)).rejects.toThrow(/administrador/);
+    http.expectNone(() => true);
+
+    role = 'ADMIN';
+    const p = service.captureCompletedStay(value);
+    const assertion = expect(p).rejects.toThrow(/choca/);
+    await respond('/hotel_bookings', 'getall', { data: [{ id: 2, id_company: 1, room_id: 5, status: 'checked_in', check_in: '2026-12-20T20:00:00-06:00', check_out: '2026-12-21', total_amount: '900' }] });
+    await assertion;
+    http.expectNone(r => (r.body as any)?.operation === 'insert');
   });
 
   it('processCheckin refuses a cancelled or checked-out reservation', async () => {

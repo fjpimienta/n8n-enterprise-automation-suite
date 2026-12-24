@@ -10,7 +10,8 @@ const NAV: NavGroup[] = [
     { label: 'Limpieza', route: '/dashboard/limpieza', icon: 'brush', adminOnly: false },
     { label: 'Mantenimiento', route: '/dashboard/mantenimiento', icon: 'tool', adminOnly: false },
     { label: 'Reservas', route: '/dashboard/reservas', icon: 'calendar', adminOnly: false },
-    { label: 'Calendario', route: '/dashboard/calendario', icon: 'calendar', adminOnly: false }
+    { label: 'Calendario', route: '/dashboard/calendario', icon: 'calendar', adminOnly: false },
+    { label: 'Captura atrasada', route: '/dashboard/captura-atrasada', icon: 'list', adminOnly: true }
   ] },
   { title: 'Administración', links: [
     { label: 'Huéspedes', route: '/dashboard/huespedes', icon: 'users', adminOnly: false },
@@ -41,6 +42,7 @@ const TITLES: Record<string, string> = {
   '/dashboard/mantenimiento': 'Mantenimiento',
   '/dashboard/reservas': 'Reservas',
   '/dashboard/calendario': 'Calendario',
+  '/dashboard/captura-atrasada': 'Captura atrasada',
   '/dashboard/huespedes': 'Huéspedes',
   '/dashboard/personal': 'Personal',
   '/dashboard/inventario': 'Inventario',
