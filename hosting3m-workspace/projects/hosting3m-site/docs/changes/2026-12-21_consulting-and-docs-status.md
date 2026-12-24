@@ -39,15 +39,16 @@ first, the copy made without `--delete`, and `index.html` matching the manifest.
 | Root `CLAUDE.md` omitted the site and described one deploy model | Resolved (verified in repo): module map and "Despliegue" list both models |
 | Project `CLAUDE.md` vs code on "two"/"three" endpoints | Resolved (verified in repo): code calls `v6/contact`, `v6/news`, `v6/plans` |
 | Cutover runbook (`--legacy-peer-deps`, lawyer approval, analytics residue) | Resolved (verified in repo): those phrases are gone |
-| `docs/nginx-security-headers.conf` labels the CSP Report-Only | **Open.** The file still has the Report-Only line active; production serves the enforcing policy (reported by owner, 2026-11-27). Update the file from the live directives before anyone pastes it again. |
+| `docs/nginx-security-headers.conf` labels the CSP Report-Only | Resolved on 2026-12-24: the file now has the enforcing policy active and matches the live directives (output of the server file pasted by the owner, compared directive by directive). |
 
 ## 4. Pending
 
 - After this release: purge the CDN for the changed URLs and run the smoke checks of `docs/deploy/README.md`, section 4.
 - Backups: 24 docroot backups are kept on the server (none is removed by the script); prune old ones by hand, keeping the last few releases.
-- `docs/nginx-security-headers.conf`: copy the live Plesk directives into the file (owner reads them; the file is not pasted while it disagrees).
+- ~~`docs/nginx-security-headers.conf`: copy the live Plesk directives into the file.~~ Done on 2026-12-24.
 - Cloudflare: zone settings read on 2026-12-21 are in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). Its section 5 lists the differences
   with the cutover runbook (SSL mode Full instead of Full (strict), Always Use HTTPS off, minimum TLS 1.0, beta hostname still on the Turnstile
   widget, a WAF challenge on the legacy `v3/contact`). Each one is an owner decision in the dashboard.
+  Update 2026-12-24: the first three and the beta hostname (reported by owner) are done; that file has the current state.
 - Still open from 2026-12-18: real testimonials. The Jornada FAQ answers, the marketing review and the initial bundle warning
   (355.41 kB, verified with a production build) were resolved on 2026-12-24.

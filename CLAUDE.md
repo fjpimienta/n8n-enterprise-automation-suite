@@ -279,7 +279,8 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
      PY
      ```
   4b. **`v5-crud.json` es una plantilla saneada (no importar tal cual):** sus `id` de credenciales y `errorWorkflow` son `REPLACE_ME` y el `webhookId` de `WebhookCRUD` es `null`. Construye el archivo a importar desde el export de producción, copiando del repo solo los `parameters` de los nodos que cambiaron, y verifícalo con `workflows/06-dynamic-crud-engine/v5/workflow_import_tools.py` (ver su README, sección "Importing into production"). La regla de Cloudflare "Block v5 CRUD except hotel models" lista cada modelo permitido: todo modelo nuevo hay que agregarlo ahí.
-  5. **Importación:** en n8n, selecciona **⋯ → Import from file…**, elige el JSON de `develop`, pulsa **Save** y
+  5. **Importación:** en n8n, vacía primero el lienzo (selecciona todo y borra): *Import from file* **agrega** nodos, no los
+     reemplaza, y dejaría disparadores duplicados. Luego selecciona **⋯ → Import from file…**, elige el JSON de `develop`, pulsa **Save** y
      luego **Publish**. En esta versión, producción conserva la versión publicada anteriormente hasta pulsar
      **Publish**. No uses `n8n import:workflow`: puede desactivar el workflow y cambiar el `versionId`.
   6. **Estado tras importar:** confirma que el nombre del workflow y su estado publicado no cambiaron al importar
@@ -292,7 +293,7 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
      y JSON limpio (`{message, code}`); después ejecuta una acción autenticada normal en el dashboard y confirma
      que funciona. Abre la ejecución más reciente y verifica la ruta esperada. Usa únicamente placeholders para
      URLs y tokens.
-  9. **Rollback:** vuelve a importar el respaldo del paso 2, pulsa **Save** y **Publish**.
+  9. **Rollback:** vacía el lienzo, vuelve a importar el respaldo del paso 2, pulsa **Save** y **Publish**.
   10. **Release:** finalmente publica `develop` → `main` con `gh pr merge N --merge` y confirma que
      `git diff --stat origin/main origin/develop` no imprime diferencias.
 - **Una consulta parametrizada de n8n se prueba ejecutando el nodo con datos reales, no solo con SQL preparado.**

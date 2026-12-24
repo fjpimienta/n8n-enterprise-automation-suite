@@ -162,8 +162,8 @@ Verify the new file is served (the logo favicon is ~7.9 kB): `curl -sI https://h
 > and `n8n.hosting3m.com` **is** in this zone, so its WAF rules apply to the n8n webhooks.
 
 ### 3.3 Turnstile allows the production hostname **[laptop]** (dashboard)
-Cloudflare > Turnstile > the widget with sitekey `0x4AAAAAACaIUH9TvGOgcFq7` > Hostname Management: both `hosting3m.com` and
-`beta.hosting3m.com` must be listed. (No new secret: the secret key stays in the n8n container as `CLOUDFREE_SECRET_KEY`.)
+Cloudflare > Turnstile > the widget with sitekey `0x4AAAAAACaIUH9TvGOgcFq7` > Hostname Management: `hosting3m.com` must be
+listed. It is the only hostname since the beta one was removed (reported by owner, 2026-12-24). (No new secret: the secret key stays in the n8n container as `CLOUDFREE_SECRET_KEY`.)
 Proof: in section 7 the widget renders on `https://hosting3m.com` without error `110200`.
 
 ### 3.4 Redirect and host checks **[laptop]**
