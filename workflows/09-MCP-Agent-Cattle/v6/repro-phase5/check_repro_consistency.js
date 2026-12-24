@@ -42,9 +42,9 @@ const NEW_CONFIRM = ['births_batch_register', 'register_historical_birth', 'void
 const EXPECTED = {
   1: ['get_livestock_info', 'find_livestock_by_criteria', 'find_calf_by_dam', 'count_livestock', 'list_pending_requests', 'list_lots', 'preview_livestock_sale_order', ...NEW_READS],
   2: ['log_cattle_weight', 'log_health_event', 'log_vaccination_event', 'log_supplement_event', 'log_palpation_event', 'log_breeding_event', 'log_deworming_event',
-      'log_weaning_event', 'register_ranch_expense', 'move_livestock', ...NEW_ROUTINE],
+      'log_weaning_event', 'move_livestock', ...NEW_ROUTINE],
   3: ['log_mortality_event', 'request_livestock_sale_order', 'request_livestock_sale', 'review_pending_request', 'cancel_pending_request', 'cancel_tag_change',
-      'log_castration_event', 'void_event', ...NEW_CONFIRM, ...AGENT_DIRECT_TOOLS],
+      'log_castration_event', 'void_event', 'register_ranch_expense', ...NEW_CONFIRM, ...AGENT_DIRECT_TOOLS],
 };
 const REQUIRED_G_WORDS = ['not_examined', 'needs_explicit_result', 'NEEDS_EXPLICIT_RESULT', 'DIAGNOSIS_UNRECOGNIZED', 'DIAGNOSIS_CONFLICT', 'vet_flag', 'POSTPARTUM', 'UNFIT',
   'rp_without_registered_birth', 'palpation_code_contradicts_result', 'known_meanings', 'composite_unconfirmed', 'known_pending', 'possible_duplicate', "force='true'",
@@ -189,6 +189,13 @@ for (const ch of Object.keys(AGENTS)) {
   const reproductionDict = dict[ch].filter((t) => !CFDI_TOOLS.includes(t));
   ok(`${ch}: every reproduction dictionary tool has a level`, setEq(all.filter((t) => !AGENT_DIRECT_TOOLS.includes(t) && !TAG_DIRECT_TOOLS.includes(t)).sort(), reproductionDict), fmt(diff(all.filter((t) => !AGENT_DIRECT_TOOLS.includes(t) && !TAG_DIRECT_TOOLS.includes(t)).sort(), reproductionDict)));
 }
+
+// production tests of 2026-12-24: with the amount missing, the agent asked for the optional date too
+ok('both prompts carry the same expense rule (D6): call first, never ask for the date',
+  Object.keys(AGENTS).every((ch) => {
+    const d6 = (sys[ch].match(/^D6\. .*$/m) || [''])[0];
+    return d6 === (sys.chat.match(/^D6\. .*$/m) || [''])[0] && d6.includes('AUNQUE falte el monto') && d6.includes('NUNCA preguntes ni menciones la fecha');
+  }));
 
 // each new tool's description agrees with its level
 const descOf = (n) => toolNodes.find((x) => x.name === n).parameters.toolDescription || '';

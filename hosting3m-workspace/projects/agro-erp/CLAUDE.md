@@ -523,10 +523,12 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   tools y, con una empresa de palma, Chat Web y WhatsApp responden un mensaje fijo sin llamar al agente. Detalle y
   pruebas: CHANGELOG v1.19.1 y `database/migrations/082_RUNBOOK.md`. Verificado por completo en producción el 2026-10-24 (Chat Web y WhatsApp,
   empresas 10 y 3). Queda el agente de palma (etapa 2), que reemplaza ese desvío por un `Switch` por dominio.
-- ⚠️ **Captura del agente de ganadería (pendiente, etapa 2/3 de la fase 2b):** pide datos de más (B5 del `systemMessage`
-  le impide tomar categoría y descripción del mensaje: 3 preguntas antes de registrar un gasto el 2026-10-20; pidió
-  filtros dos veces antes de contar el 2026-10-24), `register_ranch_expense` guarda `expense_date` en UTC (después de las
-  18:00 de CDMX queda al día siguiente), pierde la cantidad dictada y deja registrar a `CUSTOMER`.
+- ⚠️ **Captura del agente de ganadería:** los gastos (fecha en UTC, preguntas de más, cantidad perdida y registro por
+  `CUSTOMER`) están corregidos e importados en n8n de producción el 2026-12-24: `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md`.
+  Los gastos ya guardados con la fecha corrida no se corrigieron. Sigue pendiente que pide filtros dos veces antes de
+  contar (2026-10-24).
+- ⚠️ **`cattle-detail-modal` propone fechas en UTC** (alta, evento de salud y pesaje usan `toISOString()`): desde las 18:00
+  de CDMX propone el día siguiente. Usar `todayInMexicoCity()` como en el formulario de gastos.
 - ⚠️ **Rotación de `INTERNAL_SECRET` no confirmada** tras la exposición del 2026-08-13 (ver regla 8). Verificar en ambos servicios (`n8n-jwt-service`, `upload-file`) y ambos ambientes (espejo local, VPS) antes de tratar el subsistema de archivos como seguro.
 - ✅ **Fuga de aislamiento multi-tenant en `production_unit_lots` — RESUELTA Y VERIFICADA, 2026-09-21.** (Antes 🔴 urgente, confirmada con evidencia en vivo el 2026-09-20 18:47 UTC.) Causa raíz: el parche "Zero-Trust" del `Build Query` (`v6/crud`) solo inyectaba el tenant del header cuando la columna se llamaba literalmente `tenant_id` (`modelHasTenantId = allowed_fields.includes('tenant_id')`); `production_unit_lots` usa `id_company`, así que nunca se filtraba — mismo patrón de bug ya corregido antes para `users` (Regla 9, `HOTFIX ARQUITECTÓNICO 2`), pero sin ese hotfix aquí.
   **Fix aplicado:** se generalizó la inyección de tenant en `Build Query` para reconocer también `id_company` (`modelHasIdCompany`), cubriendo `getall`/`insert`/`update` vía el objeto `fields` compartido. Adicionalmente se detectó y cerró un **segundo hallazgo, previamente indocumentado**: `getone` y `delete` no pasaban por `fields` en absoluto y no aplicaban ningún filtro de tenant, sin importar el nombre de la columna — se agregó el mismo filtro explícito a ambos casos (excluyendo el modelo `users`, que resuelve tenant vía la tabla pivote `user_companies`, no por columna directa).

@@ -8,6 +8,7 @@ import { CattleDataService } from '@core/services/cattle-data.service';
 import { CategoryChipsComponent } from '@shared/expenses-ui/category-chips.component';
 import { formatMoney } from '@shared/expenses-ui/expenses-ui.util';
 import { EXPENSE_CATEGORY_LABELS } from '../../livestock-expense.util';
+import { todayInMexicoCity } from '../../../panel-livestock.util';
 
 @Component({
   selector: 'app-expense-modal',
@@ -50,7 +51,7 @@ export class ExpenseModalComponent implements OnChanges {
   });
 
   public expenseForm = this.fb.group({
-    expense_date: [new Date().toISOString().split('T')[0], Validators.required],
+    expense_date: [todayInMexicoCity(), Validators.required],
     category:     ['', Validators.required],
     amount:       [null as number | null, [Validators.required, Validators.min(0.01)]],
     quantity:     [null as number | null],
@@ -142,7 +143,7 @@ export class ExpenseModalComponent implements OnChanges {
 
   private resetForm() {
     this.expenseForm.reset({
-      expense_date: new Date().toISOString().split('T')[0],
+      expense_date: todayInMexicoCity(),
       unit_measure: 'KG'
     });
     if (!this.isAnimalLocked) this.clearAnimal();
