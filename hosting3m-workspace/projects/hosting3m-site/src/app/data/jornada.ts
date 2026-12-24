@@ -54,7 +54,7 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   },
   {
     q: '¿Jornada registra la ubicación de mi personal todo el día?',
-    a: 'No. La ubicación se registra solo al momento de marcar la entrada o la salida, para validarla contra la sede.',
+    a: 'No. La ubicación se usa solo al momento de marcar la entrada o la salida, para validarla contra la sede. Guardamos las coordenadas de tus sedes, no las de tu personal.',
   },
   {
     q: '¿Quién entrega el aviso de privacidad a los empleados?',
