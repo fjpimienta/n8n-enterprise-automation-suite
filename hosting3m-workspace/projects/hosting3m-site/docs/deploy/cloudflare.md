@@ -24,7 +24,7 @@ Status vocabulary: **read on 2026-12-21** (from the API), **expected** (what the
 | Setting | Read on 2026-12-21 | Expected | Note |
 |---|---|---|---|
 | SSL/TLS mode | Full → **Full (strict)** since 2026-12-24 | Full (strict) | Changed by the owner after every proxied name passed the origin-certificate check (section 6). |
-| Always Use HTTPS | **Off** (still off on 2026-12-24) | On | The origin already redirects HTTP to HTTPS (section 6). See section 5. |
+| Always Use HTTPS | Off → **On** on 2026-12-24 | On | Changed by the owner; read through the API (01:42 UTC). The origin also redirects HTTP to HTTPS (section 6). |
 | Minimum TLS version | 1.0 → **1.2** on 2026-12-24 | Not set by the runbook | Changed by the owner; read through the API. |
 | TLS 1.3 | On | | |
 | HSTS | Off | Off | Intentional: not enabled until the owner decides (2026-11-27 record). |
@@ -71,8 +71,8 @@ None of them touches the site's three endpoints (`v6/contact`, `v6/news`, `v6/pl
 Nothing below was changed. Each item needs the owner's decision, made in the dashboard.
 
 1. ~~**SSL/TLS mode Full → Full (strict).**~~ Done on 2026-12-24, see section 6.
-2. **Always Use HTTPS on.** Pending (recommended, not confirmed). The origin already answers 301 to `https://` on the six sites (section 6), so this
-   is defense in depth. Rollback: turn it off. Do not enable HSTS: browsers keep it for months and it cannot be rolled back quickly.
+2. ~~**Always Use HTTPS on.**~~ Done on 2026-12-24 (read through the API). Rollback: turn it off. Do not enable HSTS: browsers keep it for
+   months and it cannot be rolled back quickly.
 3. ~~**Minimum TLS 1.0 → 1.2.**~~ Done on 2026-12-24 (read through the API). Rollback: set it back to 1.0.
 4. **Turnstile:** remove `beta.hosting3m.com` from the widget hostnames.
 5. **"Protección Webhook Contacto":** decide whether to retire it (if `v3/contact` is no longer used) or point it at the endpoint that needs it.
