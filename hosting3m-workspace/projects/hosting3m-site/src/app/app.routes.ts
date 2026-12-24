@@ -15,7 +15,6 @@ export const routes: Routes = [
     pathMatch: 'full',
     title: `${SITE_NAME} | Servicios en la nube, VPS y automatización con n8n`,
     data: {
-      jsonLd: 'home',
       description:
         'Hosting3M en Mérida, Yucatán: VPS, n8n administrado, dominios y correo, y una suite de automatización de código abierto. Cotiza por WhatsApp.',
     },
@@ -33,7 +32,6 @@ export const routes: Routes = [
     title: `Jornada: registro electrónico de jornada laboral | ${SITE_NAME}`,
     // MARKETING-REVIEW: page description
     data: {
-      jsonLd: 'jornada',
       ogImage: 'jornada',
       description:
         'Registro electrónico de jornada laboral para empresas en México: marcas desde el celular, hora del servidor, ubicación validada y reportes en PDF y CSV.',
@@ -86,7 +84,6 @@ export const routes: Routes = [
     title: `ERP hotelero: reservas, check-in y caja | ${SITE_NAME}`,
     // MARKETING-REVIEW: page description
     data: {
-      jsonLd: 'hotel',
       description:
         'Sistema para hoteles pequeños en México: reservas, check-in y check-out, mantenimiento, inventario, caja e indicadores, desde el celular. Pide una demo.',
     },
@@ -97,7 +94,6 @@ export const routes: Routes = [
     title: `Agro ERP: control de ganado y palma por WhatsApp | ${SITE_NAME}`,
     // MARKETING-REVIEW: page description
     data: {
-      jsonLd: 'agro',
       ogImage: 'agro',
       description:
         'Software para ranchos y plantaciones del sureste: hato, arete SINIIGA, palpaciones, gastos con factura y registro por WhatsApp con texto o audio.',
@@ -108,8 +104,6 @@ export const routes: Routes = [
     path: ARTICLES['registro-electronico-de-jornada-laboral-2027'].slug,
     title: `${ARTICLES['registro-electronico-de-jornada-laboral-2027'].seoTitle} | ${SITE_NAME}`,
     data: {
-      jsonLd: 'article',
-      article: 'registro-electronico-de-jornada-laboral-2027',
       ogImage: 'jornada',
       description: ARTICLES['registro-electronico-de-jornada-laboral-2027'].description,
     },
@@ -120,7 +114,6 @@ export const routes: Routes = [
     title: `Francisco Jesús Pérez Pimienta: asesoría tecnológica | ${SITE_NAME}`,
     // MARKETING-REVIEW: page title and description
     data: {
-      jsonLd: 'person',
       description: 'Francisco Jesús Pérez Pimienta, ingeniero en Sistemas Computacionales y fundador de Hosting3M en Mérida, Yucatán. Asesoría tecnológica y de proyectos de TI.',
     },
     loadComponent: () => import('./pages/profile').then((m) => m.Profile),

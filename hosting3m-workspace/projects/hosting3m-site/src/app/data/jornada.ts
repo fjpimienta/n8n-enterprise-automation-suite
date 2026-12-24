@@ -6,11 +6,8 @@
  */
 import { SUPPORT_CONTACT } from '../core/business';
 import { whatsappLink } from '../core/site.config';
+import { JORNADA_WHATSAPP_TEXT } from './jornada-whatsapp';
 import { SERVICE_LABELS } from './service-labels';
-
-/** Pre-filled WhatsApp text for the price request (the site never shows the price). */
-// MARKETING-REVIEW: WhatsApp message
-export const JORNADA_WHATSAPP_TEXT = 'Hola, quiero información y el precio de Jornada, el registro electrónico de jornada laboral.';
 
 export const JORNADA_CTA = {
   price: { label: 'Solicitar precio por WhatsApp', href: whatsappLink(JORNADA_WHATSAPP_TEXT) },
