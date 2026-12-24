@@ -27,7 +27,7 @@ export const TERMS: LegalDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'El servicio de registro electrónico de jornada laboral se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato. Si cancelas, te entregamos los datos de tu empresa en archivos CSV en un plazo de 30 días. Tu empresa entrega el aviso de privacidad a su personal; nosotros te damos el texto.',
+          text: 'El servicio de registro electrónico de jornada laboral se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato. Si cancelas antes de cumplir los 12 meses, pagas una penalización del 50 % de las mensualidades que falten para terminar el contrato, calculada sobre la última mensualidad facturada. Al cancelar, te entregamos los datos de tu empresa en archivos CSV en un plazo de 30 días. Tu empresa entrega el aviso de privacidad a su personal; nosotros te damos el texto.',
         },
       ],
     },
