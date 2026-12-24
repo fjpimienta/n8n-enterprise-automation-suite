@@ -15,7 +15,7 @@
 - **Design System:** Biophilic "Eco-Boutique" styling powered natively by Tailwind CSS v4 using custom design tokens (`eco`, `tierra`).
 - **Visual Pattern:** Immersive layouts utilizing fluid responsive scaling, "Fat-Finger Design" rules for forms, and Glassmorphism layers via backdrop filters (`backdrop-filter`).
 - **State Management:** Strict lifecycle management tracking explicit asynchronous UI states (`isSubmitting`, `success`, `error`) for interactive user feedback.
-  - **Known deviation (#1042):** `submitForm()` in `src/app/app.ts` sets `formStatus` to `success` on any 2xx response without checking the payload. A failed n8n execution can return HTTP 200 with an empty body, so the visitor sees a success message even when no booking is saved.
+  - **Explicit success (#1061):** `submitForm()` in `src/app/app.ts` sets `formStatus` to `success` only when the response carries `status: 'success'` and a `booking_id`. A failed n8n execution can return HTTP 200 with an empty body, so any other 2xx response must be shown as an error. Do not relax this check.
 - **Shared Modules Integration:** - `@hosting3m/ui-chat` (AI Concierge): Injected cleanly via `CHAT_CONFIG_TOKEN`.
   - `@hosting3m/ui-pdf-export` (Optional): Pre-allocated for public quotation previews.
 

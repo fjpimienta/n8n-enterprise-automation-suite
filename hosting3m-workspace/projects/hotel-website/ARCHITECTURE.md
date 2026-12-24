@@ -118,8 +118,9 @@ configured AI webhook (`apiUrl_ai`). These services mediate persistence in Postg
 The app registers `provideHttpClient()` without interceptors and does not import `core-auth`, so none of
 these requests carries an `Authorization` header.
 
-Known deviation (#1042): `submitForm()` (the `/lead` call) sets `formStatus` to `success` on any 2xx
-response without checking the payload, so an empty HTTP 200 from a failed n8n execution is shown as success.
+`submitForm()` (the `/lead` call) sets `formStatus` to `success` only when the response carries
+`status: 'success'` and a `booking_id`. Any other 2xx response, such as the empty HTTP 200 of a failed n8n
+execution, is shown as an error (#1061).
 
 No `hotel_metrics` table, energy readings, CFE/water sub-meter integration, or `ui-pdf-export`
 usage was found in the website source. Such items should be treated as proposals only, not as
