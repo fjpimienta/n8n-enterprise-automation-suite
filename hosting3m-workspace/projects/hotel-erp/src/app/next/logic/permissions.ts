@@ -15,11 +15,11 @@
  *
  * Owner decisions (2026-11-28): only ADMIN resolves a fault and sees repair cost; ADMIN and EDITOR mark a room clean.
  */
-export type NextAction = 'resolveTicket' | 'finishCleaning' | 'viewRepairCost' | 'addExtraCharge' | 'leaveWithDebt' | 'editReservation' | 'editPastReservation';
+export type NextAction = 'resolveTicket' | 'finishCleaning' | 'viewRepairCost' | 'addExtraCharge' | 'leaveWithDebt' | 'editReservation' | 'editPastReservation' | 'backdateCapture';
 
 /** Role (upper-case) to the actions it may perform. A role that is not listed may do nothing. */
 export const ROLE_ACTIONS: ReadonlyMap<string, ReadonlySet<NextAction>> = new Map<string, ReadonlySet<NextAction>>([
-  ['ADMIN', new Set<NextAction>(['resolveTicket', 'finishCleaning', 'viewRepairCost', 'addExtraCharge', 'leaveWithDebt', 'editReservation', 'editPastReservation'])],
+  ['ADMIN', new Set<NextAction>(['resolveTicket', 'finishCleaning', 'viewRepairCost', 'addExtraCharge', 'leaveWithDebt', 'editReservation', 'editPastReservation', 'backdateCapture'])],
   ['EDITOR', new Set<NextAction>(['finishCleaning', 'addExtraCharge', 'editReservation'])]
 ]);
 

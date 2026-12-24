@@ -3,8 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CollectionMethod } from '../../../finance/services/payment-ledger.service';
 import { DEFAULT_PAYMENT_METHOD, PAYMENT_METHOD_OPTIONS, validatePayment } from '../../logic/payment-form';
+import { checkBackdate } from '../../logic/backdate';
+import { todayInMexico } from '../../../finance/logic/cash-ledger';
 
-export interface PaymentSubmit { amount: number; method: CollectionMethod; }
+export interface PaymentSubmit { amount: number; method: CollectionMethod; /** `YYYY-MM-DD`; set only when an ADMIN backdates the collection. */ paidAt?: string; }
 
 /**
  * Presentational "Registrar abono" modal. It validates with `validatePayment` and emits `submitted`;
@@ -30,6 +32,10 @@ export class PaymentModalComponent {
   readonly balance = input(0);
   /** Active company; the modal refuses to submit without it. */
   readonly tenantId = input<unknown>(null);
+  /** ADMIN only: shows the "Fecha del cobro" field so a past collection keeps its real day. */
+  readonly canBackdate = input(false);
+  readonly paidOn = signal('');
+  readonly today = todayInMexico();
   readonly submitting = input(false);
   readonly errorMessage = input('');
   readonly successMessage = input('');
@@ -51,6 +57,7 @@ export class PaymentModalComponent {
       if (!this.open()) return;
       this.amount.set(String(this.balance() > 0 ? this.balance() : ''));
       this.method.set(DEFAULT_PAYMENT_METHOD);
+      this.paidOn.set('');
       this.localError.set('');
       setTimeout(() => { const el = this.amountInput()?.nativeElement; el?.focus(); el?.select(); });
     });
@@ -60,8 +67,13 @@ export class PaymentModalComponent {
     if (this.submitting() || this.successMessage()) return;
     const result = validatePayment({ amount: this.amount(), balance: this.balance(), method: this.method(), tenantId: this.tenantId() });
     if (!result.ok) { this.localError.set(result.error); return; }
+    const chosen = this.canBackdate() ? this.paidOn().trim() : '';
+    if (chosen) {
+      const when = checkBackdate({ value: chosen, today: todayInMexico(), canBackdate: this.canBackdate(), tenantId: this.tenantId() });
+      if (!when.ok) { this.localError.set(when.error); return; }
+    }
     this.localError.set('');
-    this.submitted.emit(result.value);
+    this.submitted.emit(chosen ? { ...result.value, paidAt: chosen } : result.value);
   }
 
   close(): void {

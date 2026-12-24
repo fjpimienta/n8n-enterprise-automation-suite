@@ -27,6 +27,7 @@ aplica el gateway y la base de datos.
 | `/dashboard/mantenimiento` | Mantenimiento | Todos | En next: fallas abiertas por prioridad y antigüedad; "Resolver falla" solo ADMIN. En clásica: monitor de tickets. |
 | `/dashboard/reservas` | Reservas | Todos | Alta y edición de reservas, abono grupal y PDF de cotización o comprobante. |
 | `/dashboard/calendario` | Calendario | Todos | Línea de tiempo por habitación; mover reservas pendientes o confirmadas. |
+| `/dashboard/captura-atrasada` | Captura atrasada | ADMIN | Registra estancias, salidas y cobros de días sin captura, con la fecha real. |
 | `/dashboard/huespedes` | Huéspedes | Todos | Lista y edición de huéspedes. |
 | `/dashboard/personal` | Personal | ADMIN | Sin servicio a propósito: `users` está bloqueado en `v5/CRUD` hasta migrar a `v6/CRUD`. |
 | `/dashboard/inventario` | Inventario | ADMIN | Activos por habitación o bodega (categoría, estado, costo, fecha de compra). |

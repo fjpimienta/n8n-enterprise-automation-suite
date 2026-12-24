@@ -35,6 +35,17 @@
             </div>
           </fieldset>
 
+          @if (canBackdate()) {
+          <div class="mb-3">
+            <label class="form-label" for="pay-date">Fecha del cobro <span class="text-muted">(opcional)</span></label>
+            <input id="pay-date" name="paidOn" type="date" class="form-control" [max]="today" [ngModel]="paidOn()"
+              (ngModelChange)="paidOn.set($event); localError.set('')" [disabled]="submitting() || !!successMessage()">
+            <small class="form-hint" [class.text-warning]="!!paidOn() && paidOn() < today">
+              @if (paidOn() && paidOn() < today) { ⚠️ Captura tardía: el cobro se registrará con esa fecha en caja. } @else { Vacío = hoy. }
+            </small>
+          </div>
+          }
+
           <div id="pay-feedback" aria-live="polite">
             @if (shownError()) { <div class="alert alert-danger py-2 mb-0" role="alert">{{ shownError() }}</div> }
             @if (successMessage()) { <div class="alert alert-success py-2 mb-0" role="status">{{ successMessage() }}</div> }
