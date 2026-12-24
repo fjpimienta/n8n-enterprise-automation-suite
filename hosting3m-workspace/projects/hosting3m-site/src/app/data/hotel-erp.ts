@@ -11,14 +11,13 @@ import { whatsappLink } from '../core/site.config';
 import { SERVICE_LABELS } from './service-labels';
 
 /** Pre-filled WhatsApp text for the demo and quote request (the site never shows the price). */
-// MARKETING-REVIEW: WhatsApp message
 export const HOTEL_WHATSAPP_TEXT = 'Hola, quiero una demo y el precio del ERP hotelero para mi hotel.';
 
 export const HOTEL_CTA = {
   price: { label: 'Pedir demo por WhatsApp', href: whatsappLink(HOTEL_WHATSAPP_TEXT) },
   contact: { label: 'Pedir información', service: SERVICE_LABELS.demoHotel, message: 'Quiero una demo del ERP hotelero.' },
   page: { label: 'Conocer el ERP hotelero', path: '/erp-hotelero' },
-} as const; // MARKETING-REVIEW (button labels and form message)
+} as const;
 
 /** Status line of the page (same date as the systems tabs). */
 export const HOTEL_SINCE = 'En operación desde enero de 2026';
@@ -29,7 +28,6 @@ export interface HotelFaq {
   readonly a: string;
 }
 
-// MARKETING-REVIEW: FAQ
 export const HOTEL_FAQ: readonly HotelFaq[] = [
   {
     q: '¿Para qué tipo de hotel es?',
@@ -74,10 +72,10 @@ export const HOTEL_PAGE = {
   eyebrow: 'SISTEMAS PROPIOS',
   title: 'ERP hotelero: la operación de tu hotel en un solo lugar',
   lead:
-    'Habitaciones, reservas, check-in y check-out, mantenimiento, inventario, caja e indicadores. Tu recepción lo usa en la computadora y tú lo revisas desde el celular.', // MARKETING-REVIEW
+    'Habitaciones, reservas, check-in y check-out, mantenimiento, inventario, caja e indicadores. Tu recepción lo usa en la computadora y tú lo revisas desde el celular.',
   whoTitle: 'Para quién es',
   who:
-    'Para hoteles independientes, posadas y hoteles boutique que hoy llevan las reservas en una libreta, una hoja de cálculo o el chat. Recepción y administración trabajan sobre la misma información, cada quien con su rol.', // MARKETING-REVIEW
+    'Para hoteles independientes, posadas y hoteles boutique que hoy llevan las reservas en una libreta, una hoja de cálculo o el chat. Recepción y administración trabajan sobre la misma información, cada quien con su rol.',
   featuresTitle: 'Qué hace hoy',
   features: [
     { title: 'Tus habitaciones de un vistazo', text: 'Libre, ocupada, sucia o en mantenimiento, con las llegadas y salidas del día.' },
@@ -92,33 +90,29 @@ export const HOTEL_PAGE = {
     { title: 'Inventario por habitación', text: 'Televisores, aires, muebles y blancos, con estado, costo y ubicación en habitación o bodega.' },
     { title: 'Caja y gastos', text: 'Ingresos y gastos por día, semana, mes o año, con reporte en PDF.' },
     { title: 'Indicadores', text: 'Ocupación, tarifa promedio (ADR) y RevPAR, comparados con el periodo anterior.' },
-  ] as readonly HotelFeature[], // MARKETING-REVIEW (feature list)
+    { title: 'Conciliación bancaria', text: 'Saldos de efectivo y banco, conciliados con el estado de cuenta.' },
+    { title: 'Cierre de mes', text: 'Nadie modifica cobros ni gastos de un mes cerrado.' },
+    { title: 'Bitácora de cambios', text: 'Queda registro de los cambios en cobros, caja y gastos.' },
+    { title: 'Tablero de limpieza', text: 'Las habitaciones por limpiar, ordenadas por urgencia.' },
+  ] as readonly HotelFeature[],
   includesTitle: 'Qué incluye el servicio',
   includes: [
     'Alta de tus habitaciones, tipos y usuarios',
     'Capacitación para recepción y administración',
     'Alojamiento del sistema y respaldo diario',
     `Soporte por ${SUPPORT_CONTACT}`,
-  ], // MARKETING-REVIEW (service scope: not yet confirmed by the owner)
-  pricingModel: 'Te enviamos la cotización según el número de habitaciones de tu hotel.', // MARKETING-REVIEW (pricing model, no amounts)
+  ],
+  pricingModel: 'Te enviamos la cotización según el número de habitaciones de tu hotel.',
   excludesTitle: 'No incluye',
   excludes: [
     'Facturación electrónica (CFDI)',
     'Cobro con tarjeta en línea',
     'Conexión con Booking, Expedia o Airbnb',
     'Computadoras, tablets o celulares',
-  ], // MARKETING-REVIEW (service scope)
+  ],
   faqTitle: 'Preguntas frecuentes',
-  roadmapTitle: 'En desarrollo',
-  roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:', // MARKETING-REVIEW
-  roadmap: [
-    'Saldos de efectivo y banco con conciliación bancaria',
-    'Cierre de mes: nadie modifica cobros ni gastos de un mes cerrado',
-    'Bitácora de cambios en cobros, caja y gastos',
-    'Nueva pantalla de operación, con tablero de limpieza por urgencia',
-  ], // MARKETING-REVIEW (in-development list)
-  suiteText: 'El ERP hotelero es parte de los sistemas propios de Hosting3M, junto al Agro ERP y Jornada.', // MARKETING-REVIEW
+  suiteText: 'El ERP hotelero es parte de los sistemas propios de Hosting3M, junto al Agro ERP y Jornada.',
   suiteLink: 'Ver el portafolio',
   ctaTitle: 'Pide una demo para tu hotel',
-  ctaText: 'Cuéntanos cuántas habitaciones tienes y te mostramos el sistema con datos de ejemplo.', // MARKETING-REVIEW
+  ctaText: 'Cuéntanos cuántas habitaciones tienes y te mostramos el sistema con datos de ejemplo.',
 } as const;

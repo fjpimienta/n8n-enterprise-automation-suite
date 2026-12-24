@@ -8,7 +8,7 @@ import { PAYMENT_METHOD_OPTIONS, DEFAULT_PAYMENT_METHOD } from '../../logic/paym
 import { CheckoutMode, decideCheckout, stayAccount } from '../../logic/stay-account';
 import { CollectionMethod } from '@features/finance/services/payment-ledger.service';
 import { formatMoney } from '../../../../next/logic/balance-due';
-import { checkBackdate } from '../../logic/backdate';
+import { checkBackdate, departureLooksForgotten } from '../../logic/backdate';
 import { nowInMexico } from '../../logic/stay-capture';
 import { todayInMexico } from '../../../finance/logic/cash-ledger';
 
@@ -36,6 +36,10 @@ export class CheckoutFormComponent {
   canBackdate = input(false);
   /** Real departure typed by an ADMIN (`YYYY-MM-DDTHH:mm`); empty means "now". */
   readonly departureAt = signal('');
+  /** "now" (default) or "past": the explicit choice avoids a half-filled date-time input silently meaning "now". */
+  readonly departureMode = signal<'now' | 'past'>('now');
+  /** Set after the admin saw the "this will be dated now" warning and pressed the button again. */
+  private nowAcknowledged = false;
   readonly nowLocal = nowInMexico();
   /** Departure that was written (past dates only), shown on the success screen so the admin can confirm it. */
   readonly savedDeparture = signal('');
@@ -67,6 +71,15 @@ export class CheckoutFormComponent {
     canLeaveWithDebt: this.canLeaveWithDebt(), tenantId: this.tenantService.activeTenantId()
   }));
 
+  setDepartureMode(mode: 'now' | 'past') {
+    if (this.submitting()) return;
+    this.departureMode.set(mode);
+    // A full value from the start: a date-time input that is only partly typed would read as empty.
+    this.departureAt.set(mode === 'past' ? this.nowLocal : '');
+    this.nowAcknowledged = false;
+    this.error.set('');
+  }
+
   setMode(mode: CheckoutMode) { if (!this.submitting()) { this.mode.set(mode); this.error.set(''); } }
   setMethod(value: string) { this.method.set(value as CollectionMethod); }
 
@@ -92,7 +105,16 @@ export class CheckoutFormComponent {
     const booking = this.reservation();
     if (!room || !booking) return;
 
-    const departure = this.canBackdate() ? this.departureAt().trim() : '';
+    const departure = this.canBackdate() && this.departureMode() === 'past' ? this.departureAt().trim() : '';
+    if (this.canBackdate() && this.departureMode() === 'past' && !departure) {
+      this.error.set('Escriba la fecha y hora completas de la salida (día, mes, año, hora y minutos), o elija «Salida ahora».');
+      return;
+    }
+    if (this.canBackdate() && !departure && !this.nowAcknowledged && departureLooksForgotten(booking.check_in, todayInMexico())) {
+      this.nowAcknowledged = true;
+      this.error.set('Esta estancia empezó antes de hoy y la salida se guardará con la fecha y hora de AHORA. Si salió otro día, elija «Salida en otra fecha». Si es correcto, pulse de nuevo «Finalizar Salida».');
+      return;
+    }
     if (departure) {
       const when = checkBackdate({ value: departure, today: todayInMexico(), canBackdate: this.canBackdate(), tenantId: this.tenantService.activeTenantId() });
       if (!when.ok) { this.error.set(when.error); return; }

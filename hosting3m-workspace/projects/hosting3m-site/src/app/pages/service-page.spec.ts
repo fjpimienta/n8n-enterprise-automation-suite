@@ -23,7 +23,7 @@ describe('Service pages', () => {
       expect(el.textContent).not.toMatch(/\$\s?\d/);
       expect(el.querySelector('[style]')).toBeNull();
       expect(el.querySelector('[data-testid="svc-diagnosis"]')?.getAttribute('href')).toBe('/#diagnostico');
-      const ld = document.getElementById('ld-service')?.textContent ?? '';
+      const ld = document.getElementById('jsonld-site')?.textContent ?? '';
       expect(ld).toContain(`"https://hosting3m.com/${SERVICE_PAGES[key].path}"`);
     });
   }

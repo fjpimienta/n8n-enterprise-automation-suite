@@ -1,9 +1,12 @@
 import { Component } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { PROFILE } from '../data/profile';
-import { Profile } from '../pages/profile';
-import { SeoService, buildPersonJsonLd } from './seo';
+import { Home } from '../pages/home';
+import { Profile, buildPersonJsonLd } from '../pages/profile';
 import { SITE } from './site.config';
 
 @Component({ template: '' })
@@ -38,21 +41,22 @@ describe('Person JSON-LD', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: '', pathMatch: 'full', component: Blank, data: { jsonLd: 'home' } },
-          { path: 'fjpimienta', component: Blank, data: { jsonLd: 'person' } },
+          { path: '', pathMatch: 'full', component: Home },
+          { path: 'fjpimienta', component: Profile },
           { path: 'portfolio', component: Blank },
         ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     });
-    TestBed.inject(SeoService).init();
-    const router = TestBed.inject(Router);
-    await router.navigateByUrl('/fjpimienta');
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/fjpimienta');
     expect(JSON.parse(ld()!.textContent!)['@type']).toBe('Person');
-    await router.navigateByUrl('/portfolio');
+    await harness.navigateByUrl('/portfolio');
     expect(ld()).toBeNull();
-    await router.navigateByUrl('/');
+    await harness.navigateByUrl('/');
     expect(JSON.parse(ld()!.textContent!)['@graph'][0]['@type']).toBe('LocalBusiness');
-    await router.navigateByUrl('/fjpimienta');
+    await harness.navigateByUrl('/fjpimienta');
     expect(document.head.querySelectorAll('script#jsonld-site')).toHaveLength(1);
   });
 });

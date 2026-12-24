@@ -124,3 +124,12 @@ export function describeDays(days: readonly string[]): string {
   const head = days.slice(0, -1).map(label).join(', ');
   return `${head} y ${label(days[days.length - 1])}`;
 }
+
+/**
+ * True when a check-out recorded "now" would be dated at least one whole day after the arrival day, which is the usual
+ * sign that an administrator forgot to enter the real departure. The screen asks for a second confirmation then.
+ */
+export function departureLooksForgotten(checkIn: unknown, today: string): boolean {
+  const day = bookingDay(checkIn);
+  return day !== '' && day < today;
+}

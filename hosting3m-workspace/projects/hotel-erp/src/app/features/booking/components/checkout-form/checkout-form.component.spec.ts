@@ -3,7 +3,7 @@ import { TenantService } from 'core-auth';
 import { CheckoutFormComponent } from './checkout-form.component';
 import { BookingService } from '@features/booking/services/booking.service';
 
-function setup(booking: Record<string, unknown>, canLeaveWithDebt = false, process: any = vi.fn(async (..._a: unknown[]) => ({ collected: 0, balanceLeft: 0, alreadyOut: false }))) {
+function setup(booking: Record<string, unknown>, canLeaveWithDebt = false, process: any = vi.fn(async (..._a: unknown[]) => ({ collected: 0, balanceLeft: 0, alreadyOut: false })), backdate = false) {
   TestBed.configureTestingModule({
     imports: [CheckoutFormComponent],
     providers: [
@@ -15,6 +15,7 @@ function setup(booking: Record<string, unknown>, canLeaveWithDebt = false, proce
   f.componentRef.setInput('room', { id: 5, room_number: '105' });
   f.componentRef.setInput('reservation', { id: 70, ...booking });
   f.componentRef.setInput('canLeaveWithDebt', canLeaveWithDebt);
+  f.componentRef.setInput('canBackdate', backdate);
   f.detectChanges();
   const el = f.nativeElement as HTMLElement;
   const check = () => { f.componentInstance.checkoutForm.patchValue({ tvRemote: true, acRemote: true, keys: true }); f.detectChanges(); };
@@ -89,5 +90,44 @@ describe('CheckoutFormComponent', () => {
     expect(f.componentInstance.submitting()).toBe(false);
     expect(el.querySelector('[role=alert]')?.textContent).toContain('Fallo DB');
     expect((el.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  describe('backdated departure (ADMIN)', () => {
+    const paid = { total_amount: 1000, amount_paid: 1000, check_in: '2026-12-19T15:00:00-06:00' };
+
+    it('does not show the departure choice to a non-admin', () => {
+      const { el } = setup(paid, false, undefined, false);
+      expect(el.textContent).not.toContain('Salida en otra fecha');
+    });
+
+    it('warns once before saving "now" for a stay that began on an earlier day, then goes through', async () => {
+      const { f, check, submit, process } = setup(paid, false, undefined, true);
+      check();
+      await submit();
+      expect(process).not.toHaveBeenCalled();
+      expect(f.componentInstance.error()).toContain('AHORA');
+      await submit();
+      expect(process).toHaveBeenCalledTimes(1);
+      expect((process.mock.calls[0] as any[])[4].checkOutAt).toBeUndefined();
+    });
+
+    it('sends the chosen real departure', async () => {
+      const { f, check, submit, process } = setup(paid, false, undefined, true);
+      check();
+      f.componentInstance.setDepartureMode('past');
+      f.componentInstance.departureAt.set('2026-12-21T11:30');
+      await submit();
+      expect((process.mock.calls[0] as any[])[4].checkOutAt).toBe('2026-12-21T11:30');
+    });
+
+    it('refuses "other date" with an empty or incomplete date-time instead of saving now', async () => {
+      const { f, check, submit, process } = setup(paid, false, undefined, true);
+      check();
+      f.componentInstance.setDepartureMode('past');
+      f.componentInstance.departureAt.set('');
+      await submit();
+      expect(process).not.toHaveBeenCalled();
+      expect(f.componentInstance.error()).toContain('completas');
+    });
   });
 });

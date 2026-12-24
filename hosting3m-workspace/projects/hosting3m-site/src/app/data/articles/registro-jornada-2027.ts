@@ -19,7 +19,6 @@ export interface ArticleSection {
   readonly blocks: readonly ArticleBlock[];
 }
 
-// MARKETING-REVIEW: whole article (legal wording: confirm with the owner)
 export const JORNADA_2027_INTRO =
   'La reforma a la Ley Federal del Trabajo (LFT) publicada el 1 de mayo de 2026 reduce poco a poco la jornada semanal y agrega una obligación nueva para los patrones: llevar un registro electrónico de la jornada de cada persona trabajadora. En diciembre de 2026 la Secretaría del Trabajo y Previsión Social (STPS) publicó las disposiciones que dicen a quién aplica, con qué excepciones y desde cuándo. Aquí te explicamos qué dicen y qué conviene preparar.';
 
@@ -76,7 +75,7 @@ export const JORNADA_2027_SECTIONS: readonly ArticleSection[] = [
       },
       {
         type: 'p',
-        text: 'Además, el personal de confianza y los puestos de dirección, gerencia, administración, contraloría, auditoría, jefatura de departamento y supervisión de área no tienen que registrar su jornada de manera electrónica.',
+        text: 'Además, el personal de confianza y los puestos de dirección, gerencia o supervisión que organizan su propio tiempo no tienen que registrar su jornada de manera electrónica. El nombre del puesto no basta: revisa cada caso con un especialista laboral.',
       },
       {
         type: 'p',

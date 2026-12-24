@@ -22,8 +22,8 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - Demo screens (`data/systems-demo.ts`) use fictitious data and are labeled **"Ejemplo ilustrativo"**; they never call an ERP API.
 - Contacts, legal entity, address and hours come only from `core/business.ts` (single source; `LEGAL_LAST_UPDATED` is the publication date of the legal texts).
 - The invoicing-claim section (`data/cfdi-claim.ts`) stays hidden until that service exists.
-- `data/*.ts` (and `app.routes.ts`) carry `// MARKETING-REVIEW: <what>` comments for copy that marketing has not reviewed yet (50 in `src/app` on 2026-11-27, list in
-  `docs/redesign-d-report.md`; 120 on 2026-12-18 after the December pages; 125 on 2026-12-21 after the consulting copy). They are plain comments: no guard checks them and they never reach the build. Keep them when you edit that copy; remove one only when the review is done.
+- New or changed copy that the owner has not reviewed carries a `// MARKETING-REVIEW: <what>` comment in `data/*.ts` (or `app.routes.ts`). It is a plain comment: no guard checks it and it never
+  reaches the build. Remove it only when the review is done. The owner reviewed all marked copy on 2026-12-24, so none remained in `src/app` that day.
 
 ## Legal pages and the guard
 - Routes `/aviso-de-privacidad`, `/politica-de-cookies`, `/terminos-y-condiciones` (title "Condiciones de servicio") and `/eliminardatosusuarios` render structured data in
@@ -42,8 +42,8 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - CI never fetches the catalog: it sets `PLANS_SKIP_FETCH=1`, builds from the committed snapshot and fails if the build changes it. Use `PLANS_SKIP_FETCH=1` for any local build that should not touch the file.
 
 ## Pages and where their copy lives (2026-12-18)
-- Routes and per-route `title`/`data.description` are in `app.routes.ts`; `core/seo.ts` applies title, description, canonical, `og:*` and the site JSON-LD.
-  Keep page data out of `core/seo.ts` and `app.routes.ts`: both are in the initial bundle (see "Bundle budget").
+- Routes and per-route `title`/`data.description` are in `app.routes.ts`; `core/seo.ts` applies title, description, canonical and `og:*`.
+  Keep page data out of `core/seo.ts`, `app.routes.ts` and `layout/*`: they are in the initial bundle (see "Bundle budget").
 - `/` home (`pages/home.*`): hero with problem-first selector (`sections/service-picker.*`, `core/picker.ts`), `#sistemas` tabs
   (`sections/systems-demo.*`, `data/systems-demo.ts`, mocks in `sections/demo-mock.html`), `#diagnostico` 5-question diagnosis
   (`sections/diagnosis.*`, `data/diagnosis.ts`, `core/diagnosis.ts`), plans, FAQ, news and contact.
@@ -53,7 +53,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - Service pages `/paginas-web-merida`, `/automatizacion-con-ia`, `/vps-administrado`: one `pages/service-page.*` component, copy in
   `data/service-pages.ts`, paths in `data/service-paths.ts` (kept apart so the router does not pull the copy into the initial bundle).
 - Consulting (asesoría, 2026-12-21): service page `/asesoria-tecnologica-merida` (same component; its own `steps`) and the "Asesorías" block on
-  `/fjpimienta`, both from `data/profile-consulting.ts` (kept out of `data/profile.ts` so `core/seo.ts` only pulls `CONSULTING_TOPICS`).
+  `/fjpimienta`, both from `data/profile-consulting.ts`.
   No price, format, clients or delivery times until the owner approves them; it is technology consulting, never legal, tax or labor advice.
 - Articles live at top-level slugs, never under `/noticias/` (the server answers 410 there; the home "Noticias" block comes from the n8n news API).
   Metadata (and the Article JSON-LD) in `data/articles/index.ts`, body in `data/articles/<slug>.ts`. First one: `/registro-electronico-de-jornada-laboral-2027`.
@@ -81,9 +81,11 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   section in 2026-12, PR #1362). Format with `Intl` (see `core/plans.ts`, `formatNewsDate`).
 - No inline `style` attributes: the CSP forbids them and a test fails on them. Use Tailwind classes.
 - Home sections alternate dark and light surfaces; a block nested inside another surface is a `div`, not a new `section` (as `#diagnostico`).
-- Page-level JSON-LD (Service, SoftwareApplication, FAQPage) is added by the page itself (lazy chunk), not by `core/seo.ts`.
-- Bundle budget: the initial bundle warning is 360 kB (error 450 kB) and `develop` was already over the warning (about 379 kB) on 2026-12-18.
-  Do not grow it; prefer lazy pages and data files that only the page imports.
+- All JSON-LD (home included) is added by the page itself (lazy chunk) with `publishJsonLd()` (`core/json-ld.ts`), not by `core/seo.ts`.
+- Bundle budget: the initial bundle warning is 360 kB (error 450 kB). It went from 384.85 kB to 355.41 kB on 2026-12-24 by moving
+  each page's JSON-LD to its page and the Jornada WhatsApp text to `data/jornada-whatsapp.ts`. One constant imported from a page's data file by
+  the shell (`app.ts`, `layout/*`, `core/seo.ts`, `app.routes.ts`) pulls that whole file in: put shared constants in a small file of their own.
+  Do not grow it and do not raise the budget; prefer lazy pages and data files that only the page imports.
 
 ## Commands (from `hosting3m-workspace/`)
 - Install: plain `npm ci` (no `--legacy-peer-deps` since #1158).
