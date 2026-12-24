@@ -53,7 +53,7 @@ El proyecto sigue una estructura desacoplada para facilitar el mantenimiento:
 
 ### Recursos externos
 
-* Tabler CSS (`@tabler/core@1.8.5`, jsdelivr) se importa con `@import` en `src/styles.css`, junto con Font Awesome 6.0.0 (cdnjs) y el webfont de Tabler Icons (`3.31.0`). Clases como `avatar` dependen de estas hojas.
+* Tabler CSS (`@tabler/core@1.7.5`, jsdelivr) se importa con `@import` en `src/styles.css`, junto con Font Awesome 6.0.0 (cdnjs) y el webfont de Tabler Icons (`3.31.0`). Clases como `avatar` dependen de estas hojas. No subir Tabler a 1.8.0 o posterior: agrega `.grid-cols-*` con `!important`, que anula `md:grid-cols-*` y `lg:grid-cols-*` de Tailwind.
 * En `src/index.html`: Google Fonts (Inter, Merriweather), Lucide (`unpkg.com/lucide@1.96.0`) y Google tag (gtag).
 * Las versiones de Tabler, Font Awesome y Lucide están fijas: cambian solo con un commit. Sin hashes de integridad (SRI).
 

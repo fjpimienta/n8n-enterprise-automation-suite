@@ -27,6 +27,9 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
   started on the server on 2026-12-23.
 * `hotel-website` loads a fixed version of the Lucide icons (`lucide@1.96.0`) once, instead of `lucide@latest` twice, so its
   icons no longer change without a release.
+* `hotel-website`: the room cards and the amenities use their desktop columns again. Tabler 1.8.0 (published 2026-12-01 and
+  picked up through `@latest`) added `.grid-cols-*` rules with `!important` that beat Tailwind's; the site now uses
+  `@tabler/core@1.7.5`. `hotel-erp` stays on 1.8.5.
 * Workspace build tools: `hono` 4.13.28, and `beasties` overridden to `^0.5.5` so that `domutils` resolves to a patched 4.1.x
   without moving to Angular 22. Closes Dependabot alerts 239, 240, 241 and 244. Remove the override with the Angular 22 upgrade.
 

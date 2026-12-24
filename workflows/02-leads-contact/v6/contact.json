@@ -174,8 +174,8 @@
         "toEmail": "={{ $('Sanitize').item.json.email }}",
         "subject": "Recibimos tu mensaje | Hosting3M",
         "emailFormat": "both",
-        "text": "=Hola {{ $('Sanitize').item.json.names }},\n\nGracias por escribirnos. Recibimos tu mensaje y te responderemos en breve.\n\nSi es urgente, escríbenos por WhatsApp al +52 999 390 2625.\nSi tú no enviaste este mensaje, puedes ignorar este correo.\n\nHosting3M\nMérida, Yucatán, México\nhttps://hosting3m.com",
-        "html": "=<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"utf-8\"><title>Recibimos tu mensaje</title></head>\n<body style=\"font-family:Arial,Helvetica,sans-serif;color:#1f2937;line-height:1.5;\">\n<p>Hola {{ $('Sanitize').item.json.names_h }},</p>\n<p>Gracias por escribirnos. Recibimos tu mensaje y te responderemos en breve.</p>\n<p>Si es urgente, escríbenos por WhatsApp al <a href=\"https://wa.me/5219993902625\">+52 999 390 2625</a>.</p>\n<p>Si tú no enviaste este mensaje, puedes ignorar este correo.</p>\n<p>Hosting3M<br>Mérida, Yucatán, México<br><a href=\"https://hosting3m.com\">hosting3m.com</a></p>\n</body>\n</html>",
+        "text": "=Hola {{ $('Sanitize').item.json.names }},\n\nGracias por escribirnos. Recibimos tu mensaje y te responderemos en breve.\n\nSi es urgente, escríbenos por WhatsApp al +52 983 471 1729.\nSi tú no enviaste este mensaje, puedes ignorar este correo.\n\nHosting3M\nMérida, Yucatán, México\nhttps://hosting3m.com",
+        "html": "=<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"utf-8\"><title>Recibimos tu mensaje</title></head>\n<body style=\"font-family:Arial,Helvetica,sans-serif;color:#1f2937;line-height:1.5;\">\n<p>Hola {{ $('Sanitize').item.json.names_h }},</p>\n<p>Gracias por escribirnos. Recibimos tu mensaje y te responderemos en breve.</p>\n<p>Si es urgente, escríbenos por WhatsApp al <a href=\"https://wa.me/5219834711729\">+52 983 471 1729</a>.</p>\n<p>Si tú no enviaste este mensaje, puedes ignorar este correo.</p>\n<p>Hosting3M<br>Mérida, Yucatán, México<br><a href=\"https://hosting3m.com\">hosting3m.com</a></p>\n</body>\n</html>",
         "options": {
           "appendAttribution": false
         }
