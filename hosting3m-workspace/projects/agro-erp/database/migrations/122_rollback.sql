@@ -1,4 +1,4 @@
--- 122 ROLLBACK. Encrypts the *_enc columns again with the previous key and restores fn_pii_key() and the views to their exact previous text.
+-- 122 ROLLBACK. Encrypts the *_enc columns again with the previous key and restores fn_pii_key(), trigger_manage_credentials() and the views to their exact previous text.
 -- WARNING: the previous key is public. Use this only if something stopped reading CURP / RFC, and apply 122 again as soon as the cause is fixed.
 -- Nothing is deleted: agro_private.pii_keys keeps every key version (a backup taken after 122 needs the newer one).
 -- Values written after 122 are converted too.
@@ -43,7 +43,7 @@ BEGIN
     IF v_cur IS NULL OR v_prev IS NULL OR v_ver = 1 THEN
         RAISE EXCEPTION 'ABORT 122 rollback: the key versions are not the expected ones.';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM agro_private.pii_key_objects WHERE key_version = v_ver AND object_kind = 'function') THEN
+    IF NOT EXISTS (SELECT 1 FROM agro_private.pii_key_objects WHERE key_version = v_ver AND object_name = 'public.fn_pii_key()') THEN
         RAISE EXCEPTION 'ABORT 122 rollback: the previous text of fn_pii_key is missing.';
     END IF;
 

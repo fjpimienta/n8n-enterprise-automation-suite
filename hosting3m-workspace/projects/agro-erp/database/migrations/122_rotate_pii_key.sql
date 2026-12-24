@@ -9,11 +9,13 @@
 --   every bytea column "*_enc"       of a public table is decrypted with the current key and encrypted with the new one. No other column changes (triggers do not fire).
 --   public.fn_pii_key()              reads the active key instead of holding a literal. It fails if there is no active key (it never returns NULL).
 --                                    EXECUTE is revoked from PUBLIC.
---   views that embed the key         (view_employee_credentials) call fn_pii_key() instead. Columns, owner and grants stay.
+--   views that embed the key         (view_employee_credentials) call fn_pii_key() instead. Columns, owner, grants and triggers stay.
+--   trigger_manage_credentials()     same text, with fn_pii_key() instead of the literal. It is the INSTEAD OF trigger of that view; it is not versioned in this
+--                                    repository. Its logic is not changed.
 --   Not touched: the *_hash columns, fn_encrypt_pii, fn_hash_pii, vw_livestock_producers, crud_models, any other data.
 --
--- FAIL CLOSED: aborts, changing nothing, if a value cannot be decrypted with the current key, if a function other than fn_pii_key, a materialized view, a column default or
--- an n8n workflow stored in this database embeds the key, if an unexpected column looks encrypted, or if a role without superuser can read a view that decrypts.
+-- FAIL CLOSED: aborts, changing nothing, if a value cannot be decrypted with the current key, if a function other than those two, a materialized view, a column default or
+-- an n8n workflow stored in this database embeds the key (production keeps them in another one: 122_n8n_check.sql), if an unexpected column looks encrypted, or if a role without superuser can read a view that decrypts.
 -- The current key is read from fn_pii_key(); it is not written here.
 -- Tenants: the key is one for the whole database, so the rotation covers every company. No row moves between companies and none is shown.
 -- Safety pattern: dry run by default, one transaction, lock_timeout 10s. Rollback: 122_rollback.sql. State: 122_state_check.sql. Tests: 122_tests.sql.
@@ -63,7 +65,8 @@ BEGIN
     END IF;
 
     SELECT string_agg(p.oid::regprocedure::text, ', ') INTO v_list FROM pg_proc p
-     WHERE strpos(p.prosrc, v_key) > 0 AND p.oid <> 'public.fn_pii_key()'::regprocedure;
+     WHERE strpos(p.prosrc, v_key) > 0 AND p.oid <> 'public.fn_pii_key()'::regprocedure
+       AND p.oid IS DISTINCT FROM to_regprocedure('public.trigger_manage_credentials()');
     IF v_list IS NOT NULL THEN
         RAISE EXCEPTION 'ABORT 122: these functions embed the key and must be reviewed first: %', v_list;
     END IF;
@@ -220,6 +223,24 @@ BEGIN
         EXECUTE format('CREATE OR REPLACE VIEW %s AS %s', c.name, v_def);
         RAISE NOTICE '122: view % now calls fn_pii_key()', c.name;
     END LOOP;
+
+    IF to_regprocedure('public.trigger_manage_credentials()') IS NOT NULL THEN
+        v_def := pg_get_functiondef(to_regprocedure('public.trigger_manage_credentials()'));
+        IF strpos(v_def, v_old) > 0 THEN
+            -- A doubled quote means the key is inside another string: a replacement there would not be a call.
+            IF strpos(v_def, quote_literal(quote_literal(v_old))) > 0 OR strpos(v_def, '''''' || v_old) > 0 THEN
+                RAISE EXCEPTION 'ABORT 122: trigger_manage_credentials() holds the key inside another string.';
+            END IF;
+            INSERT INTO agro_private.pii_key_objects (key_version, object_kind, object_name, definition)
+            VALUES (v_ver, 'function', 'public.trigger_manage_credentials()', v_def);
+            v_def := replace(v_def, quote_literal(v_old), 'public.fn_pii_key()');
+            IF strpos(v_def, v_old) > 0 THEN
+                RAISE EXCEPTION 'ABORT 122: could not remove the key from trigger_manage_credentials().';
+            END IF;
+            EXECUTE v_def;
+            RAISE NOTICE '122: trigger_manage_credentials() now calls fn_pii_key()';
+        END IF;
+    END IF;
     RAISE NOTICE '122: % value(s) in total, active key version %', v_total, v_ver;
 END $$;
 

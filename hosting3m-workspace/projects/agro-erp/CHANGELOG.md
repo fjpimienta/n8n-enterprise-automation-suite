@@ -11,7 +11,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ### CURP / RFC encryption key rotation (migration 122, NOT applied yet)
 
-* The pgcrypto key of the `*_enc` columns was committed in clear text (migration 011) and is compromised. Migration 122 generates a new one inside the database (`agro_private.pii_keys`), re-encrypts every value and makes `fn_pii_key()` and the views that embedded the key read it from there. Dry run by default, rollback, state check and tests included; see `database/migrations/122_RUNBOOK.md`.
+* The pgcrypto key of the `*_enc` columns was committed in clear text (migration 011) and is compromised. Migration 122 generates a new one inside the database (`agro_private.pii_keys`), re-encrypts every value and makes `fn_pii_key()`, `view_employee_credentials` and `trigger_manage_credentials()` read it from there. Dry run by default, rollback, state check and tests included; see `database/migrations/122_RUNBOOK.md`.
 * `011_livestock_producers.sql` carries a sample key and aborts if it was already applied: running it again would leave the stored values unreadable.
 * Database only: no frontend, gateway or n8n change.
 
