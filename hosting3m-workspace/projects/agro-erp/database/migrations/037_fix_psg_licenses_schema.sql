@@ -8,7 +8,7 @@
 -- fn_psg_validity_status() — that function was written to handle issued_at IS NULL by
 -- returning 'UNKNOWN' (see migration 014's own comment: "constancias do not print an
 -- expiry date"), but the table never allowed that state to exist. Surfaced 2026-08-08
--- while loading Pedro's Tabasco PSG: the client confirmed the credential's issue date is
+-- while loading Titular B's Tabasco PSG: the client confirmed the credential's issue date is
 -- ambiguous between two printed dates and asked to leave it unset "por ahora" — a case
 -- the function was designed for but the schema silently forbade.
 BEGIN;

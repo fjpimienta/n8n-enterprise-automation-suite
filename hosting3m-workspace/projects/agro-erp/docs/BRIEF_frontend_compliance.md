@@ -107,17 +107,17 @@ como referencia del patrón vigente con `catchError` de RxJS.
 | `production_units` | `production_units` | Detalle crudo de la UPP (superficie, matriz JSONB) |
 | `livestock_census_snapshots` | `livestock_census_snapshots` | Censo declarado histórico |
 
-Ejemplo de respuesta real de `upp_compliance_status` (producción, verificada):
+Ejemplo de respuesta de `upp_compliance_status` (identificadores ficticios):
 
 ```json
 {
-  "production_unit_id": "a2405f34-24a5-4c8a-b0d8-7fbec9aadb15",
+  "production_unit_id": "00000000-0000-4000-8000-000000000001",
   "id_company": 5,
-  "company_name": "UPP La Bendición",
-  "upp_code": "07-065-8727-001",
-  "ranch_name": "LA BENDICION DE DIOS (SAN JOSE Y LA PITA)",
+  "company_name": "UPP Ejemplo",
+  "upp_code": "99-999-9999-001",
+  "ranch_name": "RANCHO EJEMPLO",
   "state_name": "Chiapas",
-  "municipality_name": "Palenque",
+  "municipality_name": "Municipio Ejemplo",
   "total_surface_ha": "144.36",
   "is_partial_surface": true,
   "grazing_surface_ha": "0.00",
@@ -150,11 +150,11 @@ Estas salieron de datos de producción verificados. Ignorarlas produce bugs suti
    no confiar en coerción implícita ni ordenar como texto (`"216" < "54"` lexicográficamente).
 
 3. **`has_surface_inconsistency: true` NO es un error del sistema.** Significa que el documento
-   oficial de SENASICA se contradice a sí mismo (Santa Lucía declara 42.00 ha totales con las
+   oficial de SENASICA se contradice a sí mismo (una UPP declara 42.00 ha totales con las
    12 celdas de concepto en 0.00). Presentarlo como advertencia informativa sobre el documento,
    nunca como fallo de la aplicación ni como dato a "corregir".
 
-4. **`days_since_update` y `last_update_at` pueden ser `null`** (San Pedro). En ese caso
+4. **`days_since_update` y `last_update_at` pueden ser `null`** (hay una UPP así). En ese caso
    `update_status` es `"UNKNOWN"`. No renderizar "null días".
 
 5. **`update_status = "EXPIRED"` es el estado real de 2 de 3 UPP.** No es un caso borde: es el
@@ -162,7 +162,7 @@ Estas salieron de datos de producción verificados. Ignorarlas produce bugs suti
    estará en rojo.
 
 6. **`active_head_in_system` vs `last_declared_head` divergen mucho** y es correcto: uno es el
-   inventario biométrico en el sistema, el otro lo declarado ante SENASICA. Santa Lucía tiene
+   inventario biométrico en el sistema, el otro lo declarado ante SENASICA. La UPP de la empresa 8 tiene
    302 declaradas y 0 capturadas. **No presentarlo como discrepancia ni sugerir reconciliación
    automática** — el cliente decidió que esa comparación necesita reglas que aún no existen.
 
@@ -220,8 +220,8 @@ activo sea del dominio ganadero (revisar cómo lo resuelve hoy el Context Switch
 ## Criterios de aceptación
 
 - [ ] `ng build agro-erp --configuration=production` compila sin errores ni warnings nuevos
-- [ ] El listado muestra 3 UPP; las dos de Chiapas en rojo (`EXPIRED`), San Pedro en gris (`UNKNOWN`)
-- [ ] Santa Lucía muestra el badge de inconsistencia de superficie
+- [ ] El listado muestra 3 UPP; las dos de Chiapas en rojo (`EXPIRED`), la tercera en gris (`UNKNOWN`)
+- [ ] La UPP con superficie inconsistente muestra su badge
 - [ ] Ninguna UPP muestra "0 ha" de pastoreo; muestran "No disponible"
 - [ ] El orden por `active_head_in_system` es numérico, no lexicográfico
 - [ ] Con la API caída, la UI degrada con mensaje claro y no lanza `TypeError`

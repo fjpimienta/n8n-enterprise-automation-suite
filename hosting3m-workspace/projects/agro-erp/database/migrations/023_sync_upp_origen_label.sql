@@ -10,7 +10,7 @@
 -- (dashboard, AI field agent, historico_movimientos snapshots) keep working.
 --
 -- The label uses companys.company_name because that is the convention already present in
--- the 7 pre-existing rows ('UPP La Bendición').
+-- the 7 pre-existing rows ('UPP Ejemplo A').
 --
 -- Sold animals are excluded: sp_procesar_salida_ganado deliberately nulls both columns on
 -- exit, and re-populating upp_origen would resurrect a ranch assignment that no longer holds.

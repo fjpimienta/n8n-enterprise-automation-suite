@@ -79,7 +79,7 @@ After step 4 the MCP server says `OBSOLETA` on the two legacy tools **while the 
 | `086_repro_palpation.sql` | `3f8c236bc0432d5f0d0bad9699b7d6d1` |
 | `086_rollback.sql` | `ef48d0ceb28d652e22d39eadec7b298a` |
 | `086_state_check.sql` | `52d5bd629942829dac222f60aad416b3` |
-| `086_seed_tenant5_uterine_codes.sql` | `c9654b54a959e5b4bb0b3738ff50af88` |
+| `086_seed_tenant5_uterine_codes.sql` | `fe609615901a958472d324f2042a7542` |
 | `087_repro_births.sql` | `9b6a37ff583cd1c05c619bd87f2d9bdc` |
 | `087_rollback.sql` | `23e723a27e02e38db3bf6ba183933a62` |
 | `087_state_check.sql` | `d54a87ec1c444f474283bcf8aaaa6db8` |
@@ -92,7 +92,7 @@ After step 4 the MCP server says `OBSOLETA` on the two legacy tools **while the 
 | `090_repro_vet_code_semantics.sql` | `1297f97ca2d9945d546197547d02f014` |
 | `090_rollback.sql` | `6298fabaffa857917c7052f00809e572` |
 | `090_state_check.sql` | `7ef4d3de8ede12c994bb2e9c36eed691` |
-| `090_seed_tenant5_vet_code_meanings.sql` | `23d8cfa6f3cf10e77afcadb6b1f40a64` |
+| `090_seed_tenant5_vet_code_meanings.sql` | `19e35ad29df7e1c869f958d794f237db` |
 
 | Workflow export | md5 |
 |---|---|
@@ -503,5 +503,5 @@ Found in the local QA rounds of 2026-10-28 and 2026-10-29, or pending from the o
 6. **Retry on 520 errors** of the model node (`OpenAI Chat Model` / `OpenAI Chat Model1`).
 7. **The lot and UPP rule lives in two places:** the stored procedure (`sp_register_birth_event`, 087) and the queries of the nodes (`births_batch_preview` recomputes the inheritance). Put it in one SQL function the next time migrations may change.
 8. **The owner's notebooks and real palpation dates** (to load; pending from the owner).
-9. **Physically verify the cow with fire number 2011 and ear tag 0720152501.**
+9. **Physically verify the cow flagged in the local QA rounds (identifiers kept outside the repository).**
 10. **Ask the foreman what NR means after a slash** (for example `UNE/NR`): today it is shown as unconfirmed.

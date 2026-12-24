@@ -78,8 +78,8 @@ Registry of biomass with embedded compliance rules.
   full herd or shift the operational key to `rfid_siniiga`. *(corregido en v1.9.0)*
 * `numero_fuego` (VARCHAR) - Physical brand/iron mark identifier, i.e. the traditional
   fire-branded number, distinct from `brand_id` (ownership brand, see below). Capture is
-  NOT uniform across tenants: 100% present in tenant 5 (La Bendición), 0% in tenant 6
-  (UPP 54). Do not assume presence when designing sort/search on this field. *(añadido en
+  NOT uniform across tenants: 100% present in tenant 5, 0% in tenant 6
+  (company 6). Do not assume presence when designing sort/search on this field. *(añadido en
   v1.9.0)*
 * `brand_id` (UUID, FK -> `brand_registrations`, nullable) - Ownership brand. Independent
   of `production_unit_id`: an animal may stand in one holder's unit while belonging to the
@@ -126,7 +126,7 @@ Registry of biomass with embedded compliance rules.
   Used by `register_livestock_purchase` (ver más abajo) para `source`/`purchase_price`/
   `seller_name`/`purchase_date`/`notes` de una compra.
 * `species` (VARCHAR, Default: 'BOVINO')
-* `upp_origen` (VARCHAR) - Origin ranch / cost center (e.g. "UPP La Bendición"). Automatically set to `NULL` on exit (`VENDIDO`) by `sp_procesar_salida_ganado`. ⚠️ **`sp_procesar_baja_mortandad` (v1.11.0) deliberadamente NO limpia este campo** — a diferencia de venta, se conserva para permitir análisis de mortalidad por lote/UPP.
+* `upp_origen` (VARCHAR) - Origin ranch / cost center (e.g. "UPP Ejemplo"). Automatically set to `NULL` on exit (`VENDIDO`) by `sp_procesar_salida_ganado`. ⚠️ **`sp_procesar_baja_mortandad` (v1.11.0) deliberadamente NO limpia este campo** — a diferencia de venta, se conserva para permitir análisis de mortalidad por lote/UPP.
 * `tb_test_date` / `br_test_date` (DATE) - Compliance metrics. Regulatory validity window: 60 days.
 
 #### `register_livestock_purchase` — alta por compra (SQL inline en n8n, no un SP; 3 bugs reales corregidos en v1.16.0)
@@ -310,7 +310,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
 * `curp_enc`/`rfc_enc` (BYTEA, pgcrypto) + `curp_hash`/`rfc_hash` (SHA-256, equality lookup
   without decrypting). Written exclusively via `sp_upsert_producer_pii()`.
 * **Deliberately replicated per tenant, not global.** The same physical person (confirmed:
-  both Alejandro and Pedro Aguilar Reséndez hold title across multiple tenants) gets one
+  some holders have title across multiple tenants) gets one
   row per tenant. A shared global producer row would be a cross-tenant PII leak by design.
 * Partial unique index: exactly one active TITULAR per tenant.
 
@@ -319,7 +319,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
 * `state_code`/`municipality_code` — GENERATED from `upp_code` (INEGI encoding). Read-only.
 * `total_surface_ha`, `is_partial_surface` (constancia distinguishes "Total" from "Parcial").
 * `surface_matrix` (JSONB, GIN) — verbatim SENASICA grid `[riego,temporal] × 6 conceptos`.
-  Never normalized/corrected: real constancias are internally inconsistent (Santa Lucía
+  Never normalized/corrected: real constancias are internally inconsistent (one unit
   declares 42.00 ha total with every concept cell at 0.00) and a sum-CHECK would reject the
   client's own official document.
 * `grazing_surface_ha` — GENERATED (agostadero + praderas + cultivos forrajeros).
@@ -327,9 +327,9 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
   "not available" in any UI, never as a literal zero divisor for stocking-rate math.
 * `registry_status` (ACTIVA/BLOQUEADA/SUSPENDIDA/BAJA) — distinct from `is_active`.
   BLOQUEADA means the unit exists and its history stays queryable but cannot move
-  livestock (client-confirmed real state for Santa Lucía, 2026-07-29).
+  livestock (client-confirmed real state for the company 8 unit, 2026-07-29).
 * `fire_brand_patent` — links to `brand_registrations` by patent number where known
-  (e.g. UPP 27-009-4146-002 carries patent 155, matching brand `R`'s municipal registry).
+  (e.g. a loaded UPP carries a patent matching brand `R`'s municipal registry).
 * **Editable desde el panel Web (v1.Unreleased, ver `CHANGELOG.md`):** nombre, clave UPP,
   estado, municipio y localidad. `state_code`/`municipality_code` y `surface_matrix` quedan
   deliberadamente fuera del formulario (generados / transcripción verbatim del documento
@@ -433,8 +433,7 @@ ampliado en v1.16.0.*
   client requires **consolidated financial reporting by brand across tenants** — the reason
   this catalog is deliberately global, unlike the tenant-scoped registry tables above.
 * `owner_curp_enc`/`owner_curp_hash` — same encrypt-and-hash pattern as `livestock_producers`.
-* Confirmed real state (2026-07-29): brand `R` (rancho brand, titular Pedro, state registry
-  P01-27-009-01462) is fully documented; brand `aR` (Alejandro's own title) is registered
+* Confirmed real state (2026-07-29): brand `R` (rancho brand, state registry number on file) is fully documented; brand `aR` (a second holder's own title) is registered
   with the state but its credential has not been supplied — row exists, marked incomplete.
 * `fn_apply_birth_brand_inheritance()` resolves the brand on a `birth_events` row from
   either a resolved `dam_id` or a free-text `dam_fire_number` match, so capture from a field
@@ -453,7 +452,7 @@ ampliado en v1.16.0.*
   ear-tagged (notebooks show this as a separate event, sometimes weeks after birth).
 * `dam_id` (nullable FK) is filled in once a human disambiguates the free-text reference
   against the herd — never inferred automatically on a duplicate fire number.
-* Source for backfill: field notebooks (2023-2026) and `PARTOS_2020_LB.xlsx` (417 births,
+* Source for backfill: field notebooks (2023-2026) and a historical 2020 births spreadsheet (417 births,
   not yet loaded).
 * Ver la sección "Birth Subsystem" más abajo (*añadido en v1.11.0*) para el comportamiento
   completo de `sp_register_birth_event`, previamente indocumentado.
@@ -782,7 +781,7 @@ aceptaban los 3 identificadores físicos.
 
 **⚠️ Hallazgo real durante las pruebas — el `tenant_id` de una llamada MCP no es un límite
 de confianza garantizado.** El Agente IA, al invocar `find_calf_by_dam`, en una ejecución
-envió `tenant_id: 5` (una empresa real, "UPP La Bendición") en vez de `tenant_id: 3`
+envió `tenant_id: 5` (una empresa real) en vez de `tenant_id: 3`
 (tenant de pruebas), **pese a que la resolución de tenant en el workflow de WhatsApp ya
 había determinado correctamente `tenant_id = 3`** para esa conversación — el LLM ignoró el
 valor correcto al construir los parámetros de esa herramienta específica. Sin match en la

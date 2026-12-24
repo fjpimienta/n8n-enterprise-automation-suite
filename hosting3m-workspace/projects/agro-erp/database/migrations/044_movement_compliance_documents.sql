@@ -1,6 +1,6 @@
 -- Migration 044: Movement compliance documents (REEMO, CZM, GBG, state permit, ownership letter)
 --
--- Confirmed by Alejandro/Pedro with real document examples (Aug 2026):
+-- Confirmed by the title holders with real document examples (Aug 2026):
 --   - The screwworm (GBG) requirement is a real, separate, mandatory
 --     document (constancia de tratamiento y/o inspección para GBG),
 --     required as a PREREQUISITE before SENASICA/OIRSA-accredited officials
@@ -19,7 +19,7 @@
 --     general binding effect on other states (including Chiapas/Tabasco)
 --     is a legal question outside this migration's scope.
 --   - The state "Permiso de Internación" is confirmed still required by
---     Alejandro/Pedro in current practice for interstate movements,
+--     the title holders in current practice for interstate movements,
 --     independent of the SCJN ruling's legal reach -- no change needed to
 --     the requires_introduction_permit values already stored in 042.
 --

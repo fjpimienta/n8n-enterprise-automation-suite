@@ -21,7 +21,7 @@ Debes actuar siempre como mi **Technical Lead auxiliar y Senior Project Manager 
 ### 2. Estándar de Identificación (Biometría Interna)
 * ⚠️ **`electronic_rfid` está documentado como llave operativa primaria, pero NO lo es en la práctica.** Verificado en producción el 2026-07-29: **262 de 270 animales (97%) no tienen bolo ruminal**. `sp_procesar_salida_ganado` se invoca por `electronic_rfid`, así que solo 8 animales pueden procesarse hoy por el flujo oficial de salida. Hasta que el cliente decida colocar bolos al hato completo, el arete SINIIGA (`rfid_siniiga`) es la identificación que realmente cubre al hato. **Confirmado igual para el subsistema de autorización asíncrona (v1.11.0):** `sp_solicitar_autorizacion` acepta los tres identificadores por el mismo motivo.
 * **El arete SINIIGA bovino es de 10 dígitos** (`EE + 4 + 4`, `EE` = código INEGI del estado: 07 Chiapas, 27 Tabasco). Confirmado contra tres fuentes independientes del cliente (libretas de campo, hoja de cálculo de movimientos, estructura física del arete). `fn_has_official_ear_tag()` valida este formato exacto — no aceptar longitudes distintas sin confirmación explícita.
-* **El número a fuego (`numero_fuego`) no está capturado de manera uniforme.** La Bendición lo tiene al 100%; UPP 54 lo tiene al 0%. No asumir que existe al diseñar features que dependan de él (ordenamiento, búsqueda).
+* **El número a fuego (`numero_fuego`) no está capturado de manera uniforme.** La empresa 5 lo tiene al 100%; la empresa 6 lo tiene al 0%. No asumir que existe al diseñar features que dependan de él (ordenamiento, búsqueda).
 * ⚠️ **Los tres identificadores (fuego, arete SINIIGA, chip) ahora tienen historial automático** (`cattle_identifier_history`, migración 047, nuevo en v1.10.0): cualquier `UPDATE` a `numero_fuego`, `rfid_siniiga` o `electronic_rfid` en `cattle_livestock` queda registrado solo, vía trigger — nunca depender de que un script lo registre a mano. Motivo por default: `CAPTURE_CORRECTION`. Si un flujo conoce el motivo real (pérdida, reposición, arete suelto reasignado), puede enriquecerlo con `SET LOCAL app.identifier_change_reason = '...'` inmediatamente antes del `UPDATE` — opcional, nunca obligatorio.
 
 ### 3. Integridad Normativa en Procedimientos Almacenados
@@ -81,7 +81,7 @@ Debes actuar siempre como mi **Technical Lead auxiliar y Senior Project Manager 
 * **Vigencia: hasta medianoche del día de la solicitud**, no una ventana móvil de 24h — un Cron diario (00:05, `America/Mexico_City`, confirmado vía `GENERIC_TIMEZONE` del contenedor) marca como `EXPIRADO` cualquier `PENDIENTE` de un día anterior. `sp_resolver_autorizacion` revalida la fecha también en el momento de aprobar, por si el Cron aún no ha corrido.
 * Despacho vía `sp_resolver_autorizacion` con **whitelist explícita por tipo de evento** (`IF/ELSIF` fijo, sin SQL dinámico) — agregar un tipo de evento nuevo requiere tocar este SP explícitamente, es intencional, mismo principio que la whitelist de `call_sp` en Build Query.
 * Solo `ADMIN`/dueños del tenant pueden resolver — confirmado con el cliente, no incluye `EDITOR`.
-* **Edad de madurez reproductiva de `BECERRO_TORETE → TORO` confirmada con el cliente (Alejandro, 2026-09-15): 16 meses.** El valor ya en `cattle_lifestage_catalog` desde su inserción original resultó ser correcto — no fue necesario ningún `UPDATE` numérico, solo se actualizó la nota de la fila para reflejar la confirmación.
+* **Edad de madurez reproductiva de `BECERRO_TORETE → TORO` confirmada con el cliente (2026-09-15): 16 meses.** El valor ya en `cattle_lifestage_catalog` desde su inserción original resultó ser correcto — no fue necesario ningún `UPDATE` numérico, solo se actualizó la nota de la fila para reflejar la confirmación.
 * `mortality_events` guarda el detalle rico del evento (causa, descripción, quién reportó, quién autorizó — deliberadamente dos campos de email distintos, ya que quien reporta la muerte no es necesariamente quien autoriza la baja). `historico_movimientos` recibe solo el resumen, igual que con venta.
 * Al aprobar una `BAJA_MORTANDAD`, `sp_procesar_baja_mortandad` marca automáticamente como `RIESGO` cualquier cría activa y sin destetar (`mother_id` = el animal, `current_status = 'ACTIVO'`, sin fila en `weaning_events`) — señal de "requiere revisión humana", no una decisión automática de destete.
 * **Desde v1.12.0, `sp_solicitar_autorizacion` y los SPs de despacho (`sp_procesar_baja_mortandad`, `sp_procesar_salida_ganado`) aceptan `p_livestock_id` como identificador alternativo** a los tres campos físicos — ver Regla 11 para el flujo completo de animales sin identificador. Bug real corregido en esta misma versión: `sp_resolver_autorizacion` creaba la solicitud con `livestock_id` resuelto correctamente, pero no lo reenviaba a los SPs reales al aprobar (`ERRCODE P0002` pese a tener el UUID correcto guardado) — corregido reenviando `v_request.livestock_id` en ambas invocaciones del despachador.
@@ -168,9 +168,9 @@ Debes actuar siempre como mi **Technical Lead auxiliar y Senior Project Manager 
 
 **Pendiente de respuesta del cliente:**
 - `cattle_movement_rules`: 14 de 16 filas con valores reales ya capturados pero `is_confirmed = false`, a la espera de una sola confirmación (`requires_destination_ack`).
-- Alta de tenant/UPP/PSG para Juan Carlos (nuevo titular, primo de Alejandro y Pedro, tenant propio confirmado sin sociedad).
-- Confirmación de Pedro sobre 8 registros NOVILLO→NOVILLONA (corrección mecánica) y 2 conflictos de arete reales (fuegos 1943/1811).
-- Lista final corregida del archivo `TRATAMIENTO_LOTE_ROJO_VACIO_AGO_2026.xlsx`.
+- Alta de tenant/UPP/PSG para un nuevo titular (tenant propio confirmado, sin sociedad).
+- Confirmación del titular de la empresa 6 sobre 8 registros NOVILLO→NOVILLONA (corrección mecánica) y 2 conflictos de arete reales.
+- Lista final corregida del archivo de tratamiento del cliente.
 
 **Sin bloquear operación hoy:**
 - `n8n_user` es superusuario de PostgreSQL: toda la seguridad depende de la whitelist de `crud_models`, sin segunda línea de defensa en base de datos (RLS inaplicable mientras esto no cambie)
@@ -625,7 +625,7 @@ del modal o redirigirse a ese SP.
 
 La pantalla `admin/tenants` y el menú llamaban "UPP" a la **empresa** (`companys`), y la nueva
 pantalla de lotes llama "UPP" al **registro oficial SENASICA** (`production_units`). Al entrar a la
-empresa "UPP 54" aparecía otra "UPP" ("EL PUYACATENGO", clave `27-009-4146-002`), lo que se
+empresa 6 aparecía otra "UPP" (otro nombre y su clave oficial), lo que se
 percibía como un cambio de nombre inesperado.
 
 * `admin/tenants`, su modal de alta/edición y la entrada del menú ahora dicen **Empresas** /
@@ -635,7 +635,7 @@ percibía como un cambio de nombre inesperado.
   un ícono sin etiqueta, poco descubrible en modo oscuro).
 
 Fuera de alcance, pendientes de validar con el cliente: "Personal UPP" en el menú, el campo
-"Clave UPP" del modal de empresa (metadata SINIIGA), y el nombre de la empresa "UPP 54" (dato capturado
+"Clave UPP" del modal de empresa (metadata SINIIGA), y el nombre de la empresa 6 (dato capturado
 por el cliente). El Agente IA sigue tratando "UPP" como sinónimo de empresa (Regla 11 de `CLAUDE.md`).
 
 ### ✨ Módulo de administración de Lotes por UPP (`production_unit_lots`)
@@ -1000,7 +1000,7 @@ agrega una en el futuro.
 ### ✅ Confirmaciones del cliente
 
 * Edad de madurez reproductiva `BECERRO_TORETE → TORO`: **16 meses**, confirmado por
-  Alejandro el 2026-09-15. El valor placeholder insertado originalmente resultó correcto.
+  el cliente el 2026-09-15. El valor placeholder insertado originalmente resultó correcto.
 
 ## [1.11.0] - 2026-09-11
 
@@ -1160,10 +1160,10 @@ local y el VPS de producción, con respaldo previo a cada aplicación en producc
 
 ### 📌 Pendientes que quedan abiertos
 * Confirmación de `requires_destination_ack` (cliente).
-* Alta de tenant/UPP/PSG para Juan Carlos (nuevo titular, primo de Alejandro y Pedro).
-* Confirmación de dos grupos de registros de Pedro (8 correcciones NOVILLO→NOVILLONA, 2
+* Alta de tenant/UPP/PSG para un nuevo titular.
+* Confirmación de dos grupos de registros del titular de la empresa 6 (8 correcciones NOVILLO→NOVILLONA, 2
   conflictos de arete reales).
-* Lista final corregida del archivo `TRATAMIENTO_LOTE_ROJO_VACIO_AGO_2026.xlsx`.
+* Lista final corregida del archivo de tratamiento del cliente.
 * Rotación confirmada de `INTERNAL_SECRET`/`JWT_SECRET` en ambos ambientes.
 * Inconsistencia en `jwt-service`: `/verify-token` no valida `internal_secret` pese a
   recibirlo.
@@ -1563,7 +1563,7 @@ A continuación se detalla el comportamiento del motor para los modelos vigentes
 * *Invocación:* `ADMIN, EDITOR`
 * *Update/Delete:* `ADMIN` (sin efecto práctico, el modelo no expone esas operaciones)
 * **Efecto Colateral:** Cada invocación exitosa muta `cattle_livestock` (`current_status = VENDIDO`, `upp_origen = NULL`) e inserta un registro `VENTA` en `historico_movimientos`. Ver [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md#sp_procesar_salida_ganadop_electronic_rfid) para las reglas normativas de rechazo (TB/Brucelosis > 60 días).
-* **Registrado:** 2026-07-02, como parte del Sprint 1 de trazabilidad de salida de ganado (300 cabezas / UPP La Bendición, UPP 54).
+* **Registrado:** 2026-07-02, como parte del Sprint 1 de trazabilidad de salida de ganado (300 cabezas / empresas 5 y 6).
 * **Reglas actualizadas dos veces desde el registro original** *(añadido en v1.9.0)*:
   - Migración 024 (2026-07-29): agrega validación de arete oficial SINIIGA
     (`fn_has_official_ear_tag`) y exención por dictamen de hato libre
@@ -2167,8 +2167,8 @@ Registry of biomass with embedded compliance rules.
   full herd or shift the operational key to `rfid_siniiga`. *(corregido en v1.9.0)*
 * `numero_fuego` (VARCHAR) - Physical brand/iron mark identifier, i.e. the traditional
   fire-branded number, distinct from `brand_id` (ownership brand, see below). Capture is
-  NOT uniform across tenants: 100% present in tenant 5 (La Bendición), 0% in tenant 6
-  (UPP 54). Do not assume presence when designing sort/search on this field. *(añadido en
+  NOT uniform across tenants: 100% present in tenant 5, 0% in tenant 6
+  (company 6). Do not assume presence when designing sort/search on this field. *(añadido en
   v1.9.0)*
 * `brand_id` (UUID, FK -> `brand_registrations`, nullable) - Ownership brand. Independent
   of `production_unit_id`: an animal may stand in one holder's unit while belonging to the
@@ -2215,7 +2215,7 @@ Registry of biomass with embedded compliance rules.
   Used by `register_livestock_purchase` (ver más abajo) para `source`/`purchase_price`/
   `seller_name`/`purchase_date`/`notes` de una compra.
 * `species` (VARCHAR, Default: 'BOVINO')
-* `upp_origen` (VARCHAR) - Origin ranch / cost center (e.g. "UPP La Bendición"). Automatically set to `NULL` on exit (`VENDIDO`) by `sp_procesar_salida_ganado`. ⚠️ **`sp_procesar_baja_mortandad` (v1.11.0) deliberadamente NO limpia este campo** — a diferencia de venta, se conserva para permitir análisis de mortalidad por lote/UPP.
+* `upp_origen` (VARCHAR) - Origin ranch / cost center (e.g. "UPP Ejemplo"). Automatically set to `NULL` on exit (`VENDIDO`) by `sp_procesar_salida_ganado`. ⚠️ **`sp_procesar_baja_mortandad` (v1.11.0) deliberadamente NO limpia este campo** — a diferencia de venta, se conserva para permitir análisis de mortalidad por lote/UPP.
 * `tb_test_date` / `br_test_date` (DATE) - Compliance metrics. Regulatory validity window: 60 days.
 
 #### `register_livestock_purchase` — alta por compra (SQL inline en n8n, no un SP; 3 bugs reales corregidos en v1.16.0)
@@ -2398,7 +2398,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
 * `curp_enc`/`rfc_enc` (BYTEA, pgcrypto) + `curp_hash`/`rfc_hash` (SHA-256, equality lookup
   without decrypting). Written exclusively via `sp_upsert_producer_pii()`.
 * **Deliberately replicated per tenant, not global.** The same physical person (confirmed:
-  both Alejandro and Pedro Aguilar Reséndez hold title across multiple tenants) gets one
+  some holders have title across multiple tenants) gets one
   row per tenant. A shared global producer row would be a cross-tenant PII leak by design.
 * Partial unique index: exactly one active TITULAR per tenant.
 
@@ -2407,7 +2407,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
 * `state_code`/`municipality_code` — GENERATED from `upp_code` (INEGI encoding). Read-only.
 * `total_surface_ha`, `is_partial_surface` (constancia distinguishes "Total" from "Parcial").
 * `surface_matrix` (JSONB, GIN) — verbatim SENASICA grid `[riego,temporal] × 6 conceptos`.
-  Never normalized/corrected: real constancias are internally inconsistent (Santa Lucía
+  Never normalized/corrected: real constancias are internally inconsistent (one unit
   declares 42.00 ha total with every concept cell at 0.00) and a sum-CHECK would reject the
   client's own official document.
 * `grazing_surface_ha` — GENERATED (agostadero + praderas + cultivos forrajeros).
@@ -2415,9 +2415,9 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
   "not available" in any UI, never as a literal zero divisor for stocking-rate math.
 * `registry_status` (ACTIVA/BLOQUEADA/SUSPENDIDA/BAJA) — distinct from `is_active`.
   BLOQUEADA means the unit exists and its history stays queryable but cannot move
-  livestock (client-confirmed real state for Santa Lucía, 2026-07-29).
+  livestock (client-confirmed real state for the company 8 unit, 2026-07-29).
 * `fire_brand_patent` — links to `brand_registrations` by patent number where known
-  (e.g. UPP 27-009-4146-002 carries patent 155, matching brand `R`'s municipal registry).
+  (e.g. a loaded UPP carries a patent matching brand `R`'s municipal registry).
 * **Editable desde el panel Web (v1.Unreleased, ver `CHANGELOG.md`):** nombre, clave UPP,
   estado, municipio y localidad. `state_code`/`municipality_code` y `surface_matrix` quedan
   deliberadamente fuera del formulario (generados / transcripción verbatim del documento
@@ -2521,8 +2521,7 @@ ampliado en v1.16.0.*
   client requires **consolidated financial reporting by brand across tenants** — the reason
   this catalog is deliberately global, unlike the tenant-scoped registry tables above.
 * `owner_curp_enc`/`owner_curp_hash` — same encrypt-and-hash pattern as `livestock_producers`.
-* Confirmed real state (2026-07-29): brand `R` (rancho brand, titular Pedro, state registry
-  P01-27-009-01462) is fully documented; brand `aR` (Alejandro's own title) is registered
+* Confirmed real state (2026-07-29): brand `R` (rancho brand, state registry number on file) is fully documented; brand `aR` (a second holder's own title) is registered
   with the state but its credential has not been supplied — row exists, marked incomplete.
 * `fn_apply_birth_brand_inheritance()` resolves the brand on a `birth_events` row from
   either a resolved `dam_id` or a free-text `dam_fire_number` match, so capture from a field
@@ -2541,7 +2540,7 @@ ampliado en v1.16.0.*
   ear-tagged (notebooks show this as a separate event, sometimes weeks after birth).
 * `dam_id` (nullable FK) is filled in once a human disambiguates the free-text reference
   against the herd — never inferred automatically on a duplicate fire number.
-* Source for backfill: field notebooks (2023-2026) and `PARTOS_2020_LB.xlsx` (417 births,
+* Source for backfill: field notebooks (2023-2026) and a historical 2020 births spreadsheet (417 births,
   not yet loaded).
 * Ver la sección "Birth Subsystem" más abajo (*añadido en v1.11.0*) para el comportamiento
   completo de `sp_register_birth_event`, previamente indocumentado.
@@ -2830,7 +2829,7 @@ aceptaban los 3 identificadores físicos.
 
 **⚠️ Hallazgo real durante las pruebas — el `tenant_id` de una llamada MCP no es un límite
 de confianza garantizado.** El Agente IA, al invocar `find_calf_by_dam`, en una ejecución
-envió `tenant_id: 5` (una empresa real, "UPP La Bendición") en vez de `tenant_id: 3`
+envió `tenant_id: 5` (una empresa real) en vez de `tenant_id: 3`
 (tenant de pruebas), **pese a que la resolución de tenant en el workflow de WhatsApp ya
 había determinado correctamente `tenant_id = 3`** para esa conversación — el LLM ignoró el
 valor correcto al construir los parámetros de esa herramienta específica. Sin match en la

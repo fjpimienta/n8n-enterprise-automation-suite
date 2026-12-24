@@ -3,9 +3,9 @@
 -- WHY: a single registered UPP can span several physically distinct land parcels —
 -- some owned, some rented — that the client tracks separately day to day even though
 -- they all report under the same SENASICA registration. Confirmed case (2026-08-25):
--- UPP 54 (Puyacatengo, Jalapa, Tabasco) has three: "El Triunfo" (rented, arrendador
--- Eladio Alejandro Navarro Ble — already loaded as a leased_land_sites row),
--- "Rancho 54" (propio), "La Calzada" (propio).
+-- UPP Ejemplo D (Ranchería Ejemplo, Municipio Ejemplo, Tabasco) has three: "Ejemplo Uno" (rented, 
+-- Arrendador Ejemplo — already loaded as a leased_land_sites row),
+-- "Ejemplo Dos" (propio), "Ejemplo Tres" (propio).
 --
 -- RELATIONSHIP TO EXISTING TABLES (read before touching any of these again)
 --   * production_unit_paddocks (potrero) = a grazing subdivision INSIDE one physical
@@ -14,14 +14,14 @@
 --     lot is an open question, deliberately not answered here — nothing in the current
 --     data requires it.
 --   * leased_land_sites = land with NO known UPP assignment at all (the genuinely
---     ambiguous case — e.g. Ganado Rojo, which the client said could belong to "any of
---     Alejandro's 3 UPPs"). That ambiguity is NOT what a lot solves. A lot always has a
---     known, single production_unit_id. El Triunfo is being migrated OUT of
---     leased_land_sites and INTO a lot precisely because its UPP (54) is now confirmed.
+--     ambiguous case — e.g. the company 5 inventory, which the client said could belong to "any of
+--     Titular A's 3 UPPs"). That ambiguity is NOT what a lot solves. A lot always has a
+--     known, single production_unit_id. Ejemplo Uno is being migrated OUT of
+--     leased_land_sites and INTO a lot precisely because its UPP is now confirmed.
 --     leased_land_sites is NOT deprecated by this migration — it stays the right tool
 --     for the still-ambiguous case.
 --
--- DESIGN: general-purpose, not hardcoded to UPP 54. Any production_unit_id may have one
+-- DESIGN: general-purpose, not hardcoded to UPP Ejemplo D. Any production_unit_id may have one
 -- or more lots. tenure_type covers both owned and rented parcels (unlike
 -- leased_land_sites.tenure_type, which only ever meant "not owned").
 BEGIN;

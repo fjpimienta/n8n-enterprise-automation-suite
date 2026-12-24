@@ -22,7 +22,7 @@ Debes actuar siempre como mi **Technical Lead auxiliar y Senior Project Manager 
 ### 2. Estándar de Identificación (Biometría Interna)
 * ⚠️ **`electronic_rfid` está documentado como llave operativa primaria, pero NO lo es en la práctica.** Verificado en producción el 2026-07-29: **262 de 270 animales (97%) no tienen bolo ruminal**. `sp_procesar_salida_ganado` se invoca por `electronic_rfid`, así que solo 8 animales pueden procesarse hoy por el flujo oficial de salida. Hasta que el cliente decida colocar bolos al hato completo, el arete SINIIGA (`rfid_siniiga`) es la identificación que realmente cubre al hato.
 * **El arete SINIIGA bovino es de 10 dígitos** (`EE + 4 + 4`, `EE` = código INEGI del estado: 07 Chiapas, 27 Tabasco). Confirmado contra tres fuentes independientes del cliente (libretas de campo, hoja de cálculo de movimientos, estructura física del arete). `fn_has_official_ear_tag()` valida este formato exacto — no aceptar longitudes distintas sin confirmación explícita.
-* **El número a fuego (`numero_fuego`) no está capturado de manera uniforme.** La Bendición lo tiene al 100%; UPP 54 lo tiene al 0%. No asumir que existe al diseñar features que dependan de él (ordenamiento, búsqueda).
+* **El número a fuego (`numero_fuego`) no está capturado de manera uniforme.** La empresa 5 lo tiene al 100%; la empresa 6 lo tiene al 0%. No asumir que existe al diseñar features que dependan de él (ordenamiento, búsqueda).
 * ⚠️ **Los tres identificadores (fuego, arete SINIIGA, chip) ahora tienen historial automático** (`cattle_identifier_history`, migración 047, nuevo en v1.10.0): cualquier `UPDATE` a `numero_fuego`, `rfid_siniiga` o `electronic_rfid` en `cattle_livestock` queda registrado solo, vía trigger — nunca depender de que un script lo registre a mano. Motivo por default: `CAPTURE_CORRECTION`. Si un flujo conoce el motivo real (pérdida, reposición, arete suelto reasignado), puede enriquecerlo con `SET LOCAL app.identifier_change_reason = '...'` inmediatamente antes del `UPDATE` — opcional, nunca obligatorio.
 
 ### 3. Integridad Normativa en Procedimientos Almacenados
@@ -77,9 +77,9 @@ Debes actuar siempre como mi **Technical Lead auxiliar y Senior Project Manager 
 
 **Pendiente de respuesta del cliente:**
 - `cattle_movement_rules`: 14 de 16 filas con valores reales ya capturados pero `is_confirmed = false`, a la espera de una sola confirmación (`requires_destination_ack`).
-- Alta de tenant/UPP/PSG para Juan Carlos (nuevo titular, primo de Alejandro y Pedro, tenant propio confirmado sin sociedad).
-- Confirmación de Pedro sobre 8 registros NOVILLO→NOVILLONA (corrección mecánica) y 2 conflictos de arete reales (fuegos 1943/1811).
-- Lista final corregida del archivo `TRATAMIENTO_LOTE_ROJO_VACIO_AGO_2026.xlsx`.
+- Alta de tenant/UPP/PSG para un nuevo titular (tenant propio confirmado, sin sociedad).
+- Confirmación del titular de la empresa 6 sobre 8 registros NOVILLO→NOVILLONA (corrección mecánica) y 2 conflictos de arete reales.
+- Lista final corregida del archivo de tratamiento del cliente.
 
 **Sin bloquear operación hoy:**
 - `n8n_user` es superusuario de PostgreSQL: toda la seguridad depende de la whitelist de `crud_models`, sin segunda línea de defensa en base de datos (RLS inaplicable mientras esto no cambie)
@@ -430,7 +430,7 @@ A continuación se detalla el comportamiento del motor para los modelos vigentes
 * *Invocación:* `ADMIN, EDITOR`
 * *Update/Delete:* `ADMIN` (sin efecto práctico, el modelo no expone esas operaciones)
 * **Efecto Colateral:** Cada invocación exitosa muta `cattle_livestock` (`current_status = VENDIDO`, `upp_origen = NULL`) e inserta un registro `VENTA` en `historico_movimientos`. Ver [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md#sp_procesar_salida_ganadop_electronic_rfid) para las reglas normativas de rechazo (TB/Brucelosis > 60 días).
-* **Registrado:** 2026-07-02, como parte del Sprint 1 de trazabilidad de salida de ganado (300 cabezas / UPP La Bendición, UPP 54).
+* **Registrado:** 2026-07-02, como parte del Sprint 1 de trazabilidad de salida de ganado (300 cabezas / empresas 5 y 6).
 * **Reglas actualizadas dos veces desde el registro original** *(añadido en v1.9.0)*:
   - Migración 024 (2026-07-29): agrega validación de arete oficial SINIIGA
     (`fn_has_official_ear_tag`) y exención por dictamen de hato libre
@@ -686,8 +686,8 @@ Registry of biomass with embedded compliance rules.
   full herd or shift the operational key to `rfid_siniiga`. *(corregido en v1.9.0)*
 * `numero_fuego` (VARCHAR) - Physical brand/iron mark identifier, i.e. the traditional
   fire-branded number, distinct from `brand_id` (ownership brand, see below). Capture is
-  NOT uniform across tenants: 100% present in tenant 5 (La Bendición), 0% in tenant 6
-  (UPP 54). Do not assume presence when designing sort/search on this field. *(añadido en
+  NOT uniform across tenants: 100% present in tenant 5, 0% in tenant 6
+  (company 6). Do not assume presence when designing sort/search on this field. *(añadido en
   v1.9.0)*
 * `brand_id` (UUID, FK -> `brand_registrations`, nullable) - Ownership brand. Independent
   of `production_unit_id`: an animal may stand in one holder's unit while belonging to the
@@ -715,7 +715,7 @@ Registry of biomass with embedded compliance rules.
 * `current_weight_kg` (NUMERIC 10,2) - Auto-updated via trigger.
 * `metadata` (JSONB) - Flexible attribute bag for vertical-specific data not worth normalizing.
 * `species` (VARCHAR, Default: 'BOVINO')
-* `upp_origen` (VARCHAR) - Origin ranch / cost center (e.g. "UPP La Bendición"). Automatically set to `NULL` on exit (`VENDIDO`) by `sp_procesar_salida_ganado`.
+* `upp_origen` (VARCHAR) - Origin ranch / cost center (e.g. "UPP Ejemplo"). Automatically set to `NULL` on exit (`VENDIDO`) by `sp_procesar_salida_ganado`.
 * `tb_test_date` / `br_test_date` (DATE) - Compliance metrics. Regulatory validity window: 60 days.
 
 ### `cattle_weight_logs` (Telemetry)
@@ -792,7 +792,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
 * `curp_enc`/`rfc_enc` (BYTEA, pgcrypto) + `curp_hash`/`rfc_hash` (SHA-256, equality lookup
   without decrypting). Written exclusively via `sp_upsert_producer_pii()`.
 * **Deliberately replicated per tenant, not global.** The same physical person (confirmed:
-  both Alejandro and Pedro Aguilar Reséndez hold title across multiple tenants) gets one
+  some holders have title across multiple tenants) gets one
   row per tenant. A shared global producer row would be a cross-tenant PII leak by design.
 * Partial unique index: exactly one active TITULAR per tenant.
 
@@ -801,7 +801,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
 * `state_code`/`municipality_code` — GENERATED from `upp_code` (INEGI encoding). Read-only.
 * `total_surface_ha`, `is_partial_surface` (constancia distinguishes "Total" from "Parcial").
 * `surface_matrix` (JSONB, GIN) — verbatim SENASICA grid `[riego,temporal] × 6 conceptos`.
-  Never normalized/corrected: real constancias are internally inconsistent (Santa Lucía
+  Never normalized/corrected: real constancias are internally inconsistent (one unit
   declares 42.00 ha total with every concept cell at 0.00) and a sum-CHECK would reject the
   client's own official document.
 * `grazing_surface_ha` — GENERATED (agostadero + praderas + cultivos forrajeros).
@@ -809,9 +809,9 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
   "not available" in any UI, never as a literal zero divisor for stocking-rate math.
 * `registry_status` (ACTIVA/BLOQUEADA/SUSPENDIDA/BAJA) — distinct from `is_active`.
   BLOQUEADA means the unit exists and its history stays queryable but cannot move
-  livestock (client-confirmed real state for Santa Lucía, 2026-07-29).
+  livestock (client-confirmed real state for the company 8 unit, 2026-07-29).
 * `fire_brand_patent` — links to `brand_registrations` by patent number where known
-  (e.g. UPP 27-009-4146-002 carries patent 155, matching brand `R`'s municipal registry).
+  (e.g. a loaded UPP carries a patent matching brand `R`'s municipal registry).
 
 ### `psg_licenses` (Prestador de Servicios Ganaderos)
 * Belongs to the **person**, not the predio — operational, gates livestock movement.
@@ -885,8 +885,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
   client requires **consolidated financial reporting by brand across tenants** — the reason
   this catalog is deliberately global, unlike the tenant-scoped registry tables above.
 * `owner_curp_enc`/`owner_curp_hash` — same encrypt-and-hash pattern as `livestock_producers`.
-* Confirmed real state (2026-07-29): brand `R` (rancho brand, titular Pedro, state registry
-  P01-27-009-01462) is fully documented; brand `aR` (Alejandro's own title) is registered
+* Confirmed real state (2026-07-29): brand `R` (rancho brand, state registry number on file) is fully documented; brand `aR` (a second holder's own title) is registered
   with the state but its credential has not been supplied — row exists, marked incomplete.
 * `fn_apply_birth_brand_inheritance()` resolves the brand on a `birth_events` row from
   either a resolved `dam_id` or a free-text `dam_fire_number` match, so capture from a field
@@ -905,7 +904,7 @@ lifecycle. Deployed to production 2026-07-27 through 2026-07-29 (migrations 010-
   ear-tagged (notebooks show this as a separate event, sometimes weeks after birth).
 * `dam_id` (nullable FK) is filled in once a human disambiguates the free-text reference
   against the herd — never inferred automatically on a duplicate fire number.
-* Source for backfill: field notebooks (2023-2026) and `PARTOS_2020_LB.xlsx` (417 births,
+* Source for backfill: field notebooks (2023-2026) and a historical 2020 births spreadsheet (417 births,
   not yet loaded).
 
 ### `cattle_movement_rules`

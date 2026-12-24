@@ -1,5 +1,5 @@
 -- Migration 001: Trazabilidad de salida de ganado (UPP, TB/BR, historico_movimientos, SP)
--- Fase 1 del MVP de trazabilidad ganadera (Sprint 1 - 300 cabezas / UPP La Bendición, UPP 54)
+-- Fase 1 del MVP de trazabilidad ganadera (Sprint 1 - 300 cabezas / UPP Ejemplo A, UPP Ejemplo D)
 BEGIN;
 
 -- 1. Extensión de cattle_livestock (no se crea tabla nueva: se reutiliza electronic_rfid como bolo RFID)
@@ -8,7 +8,7 @@ ALTER TABLE public.cattle_livestock
     ADD COLUMN tb_test_date date,
     ADD COLUMN br_test_date date;
 
-COMMENT ON COLUMN public.cattle_livestock.upp_origen IS 'Centro de costos/rancho de origen (ej. UPP La Bendición, UPP 54). Se pone en NULL cuando el animal sale (VENDIDO).';
+COMMENT ON COLUMN public.cattle_livestock.upp_origen IS 'Centro de costos/rancho de origen (ej. UPP Ejemplo A, UPP Ejemplo D). Se pone en NULL cuando el animal sale (VENDIDO).';
 COMMENT ON COLUMN public.cattle_livestock.tb_test_date IS 'Fecha de última prueba de Tuberculosis. Vigencia normativa: 60 días.';
 COMMENT ON COLUMN public.cattle_livestock.br_test_date IS 'Fecha de última prueba de Brucelosis. Vigencia normativa: 60 días.';
 

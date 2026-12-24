@@ -78,13 +78,13 @@ the whole database»). La definición original de la tabla no está versionada e
 empresa y 10 hex del id del animal, y la restricción global lo respalda con reintento. No contradice la decisión.
 
 **(b) ¿`current_weight_kg` y `production_unit_id` aceptan `NULL`?**
-* `production_unit_id`: **sí**. `load_ganado_rojo.py:30` («`production_unit_id` … left NULL — this is schema-legal»);
+* `production_unit_id`: **sí**. `load_company5_inventory.py:30` («`production_unit_id` … left NULL — this is schema-legal»);
   `016_cattle_livestock_production_unit_link.sql:~30` (el disparador regresa `NEW` si es `NULL`); animales de la 099 y 100 de
   empresas sin UPP en pruebas (`099_tests.sql`, `exists_without_upp`).
 * `current_weight_kg`: **acepta `NULL` — verificado en producción (solo lectura).** El repositorio daba evidencia en conflicto
   (la 099 inserta `NULL` y sus pruebas lo afirman, `099_livestock_regularization.sql:793-794`, `099_tests.sql:343`,
   `100_tests.sql:339`; en contra, scripts de carga de 2026-08 decían «NOT NULL in production»: `upsert_adult_cattle.py:295`,
-  `load_ganado_rojo.py:35`, `038_alta_toros_tenosique.sql:21`). La consulta en producción confirmó `is_nullable = YES` para
+  `load_company5_inventory.py:35`, `038_alta_toros.sql:21`). La consulta en producción confirmó `is_nullable = YES` para
   `current_weight_kg`, `production_unit_id`, `birth_date`, `upp_origen`, `numero_fuego`, `electronic_rfid`, `tb_test_date` y
   `br_test_date`; así que la decisión 2 (peso opcional) se mantiene.
   * **Red de seguridad que se conserva:** la precondición de la 102 **aborta** (antes de crear nada) si alguna de esas columnas

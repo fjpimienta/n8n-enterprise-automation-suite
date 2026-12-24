@@ -139,9 +139,9 @@ BEGIN
     INSERT INTO t098_ids VALUES (p_key, v_id);
 END $$;
 
-SELECT pg_temp.event('evA', '7139728-T098', 'REPASTO', CURRENT_DATE + 30);
-SELECT pg_temp.event('evB', '7139729-T098', 'REPASTO', CURRENT_DATE + 30);
-SELECT pg_temp.event('evD', '7139730-T098', 'REPASTO', CURRENT_DATE + 30);
+SELECT pg_temp.event('evA', '9999028-T098', 'REPASTO', CURRENT_DATE + 30);
+SELECT pg_temp.event('evB', '9999029-T098', 'REPASTO', CURRENT_DATE + 30);
+SELECT pg_temp.event('evD', '9999030-T098', 'REPASTO', CURRENT_DATE + 30);
 SELECT pg_temp.event('evE', 'PRUEBA-T098',  'REPASTO', CURRENT_DATE + 30);
 SELECT pg_temp.event('evO', 'ORD-T098',     NULL,      NULL);
 
@@ -208,7 +208,7 @@ SELECT pg_temp.ok((SELECT count(*) FROM vw_livestock_out_on_loan WHERE id_compan
 -- C. Status block on cattle_livestock (P0098) and the sale procedures
 -- ---------------------------------------------------------------------------------------------
 SELECT pg_temp.expect(format($q$UPDATE cattle_livestock SET current_status = 'VENDIDO' WHERE id = %L$q$, pg_temp.id('a1')),
-                      'P0098', 'C1 direct UPDATE to VENDIDO is blocked', '%7139728-T098%');
+                      'P0098', 'C1 direct UPDATE to VENDIDO is blocked', '%9999028-T098%');
 SELECT pg_temp.expect(format($q$UPDATE cattle_livestock SET current_status = 'FINALIZADO' WHERE id = %L$q$, pg_temp.id('a1')),
                       'P0098', 'C2 direct UPDATE to FINALIZADO is blocked');
 SELECT pg_temp.expect(format($q$UPDATE cattle_livestock SET current_status = 'BAJA_DEPURACION_DATOS' WHERE id = %L$q$, pg_temp.id('a1')),
@@ -236,10 +236,10 @@ SELECT pg_temp.ok((sp_procesar_salida_ganado(NULL::varchar, 9801, '9801000003'::
 SELECT pg_temp.ok(
     (sp_solicitar_venta_orden('[{"identificador":"9801000001","guia_transito":"G-T098"}]'::jsonb, 't098-admin@example.test', NULL, true, 'TEST')
         -> 'errores' -> 0 ->> 'error')
-    = 'Animal fuera en repasto (guía 7139728-T098, retorno esperado ' || (CURRENT_DATE + 30)::text || '): no se puede vender',
+    = 'Animal fuera en repasto (guía 9999028-T098, retorno esperado ' || (CURRENT_DATE + 30)::text || '): no se puede vender',
     'C10 order preview rejects an animal on loan with guide and expected return');
 SELECT pg_temp.expect($q$SELECT sp_solicitar_venta_orden('[{"identificador":"9801000001","guia_transito":"G-T098"}]'::jsonb, 't098-admin@example.test', NULL, false, 'TEST')$q$,
-                      'P0034', 'C11 order creation rejects an animal on loan', '%Animal fuera en repasto (guía 7139728-T098%');
+                      'P0034', 'C11 order creation rejects an animal on loan', '%Animal fuera en repasto (guía 9999028-T098%');
 SELECT pg_temp.ok((SELECT count(*) FROM sale_orders) = 0 AND (SELECT count(*) FROM pending_authorizations) = 0,
                   'C12 the rejected order wrote nothing');
 SELECT pg_temp.ok(
@@ -372,7 +372,7 @@ SELECT pg_temp.ok((SELECT count(*) FROM cattle_movement_event_animals WHERE catt
 SELECT pg_temp.expect(format($q$SELECT sp_resolver_autorizacion(%L, 'APROBADO', 't098-admin@example.test', NULL,
         '{"modo_venta":"POR_PIEZA","precio_venta":"1000","comprador":"T098 Buyer","forma_pago":"EFECTIVO"}'::jsonb)$q$,
         (SELECT id FROM pending_authorizations WHERE livestock_id = pg_temp.id('p1'))),
-    'P0098', 'I3 approving a pending sale of an animal now on loan fails with P0098', '%7139728-T098%');
+    'P0098', 'I3 approving a pending sale of an animal now on loan fails with P0098', '%9999028-T098%');
 SELECT pg_temp.ok((SELECT estado FROM pending_authorizations WHERE livestock_id = pg_temp.id('p1')) = 'PENDIENTE'
                   AND (SELECT current_status FROM cattle_livestock WHERE id = pg_temp.id('p1')) = 'ACTIVO'
                   AND (SELECT count(*) FROM cattle_sale_income WHERE livestock_id = pg_temp.id('p1')) = 0,

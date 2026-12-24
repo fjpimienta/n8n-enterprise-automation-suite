@@ -61,6 +61,6 @@ COMMIT;
 
 -- Verificación esperada tras aplicar:
 -- SELECT rfid_siniiga, numero_fuego, lot_name FROM vw_cattle_kpi
---  WHERE rfid_siniiga = '0718436808';
--- Debe mostrar lot_name = 'Rancho 54' (el arete que ya vimos en la captura de pantalla
--- con "Fuego: 6808" mostrando "Sin lote" incorrectamente en la UI).
+--  WHERE rfid_siniiga = '0799000007';
+-- Debe mostrar lot_name = 'Ejemplo Dos' (el arete que ya vimos en la captura de pantalla
+-- con el fuego mostrando "Sin lote" incorrectamente en la UI).

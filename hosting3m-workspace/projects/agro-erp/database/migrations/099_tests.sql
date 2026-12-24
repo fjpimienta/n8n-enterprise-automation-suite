@@ -125,17 +125,17 @@ INSERT INTO user_companies (email, id_company, role, is_active) VALUES
     ('t099-gone@example.test', 9811, 'EDITOR', false),
     ('t099-other@example.test', 9814, 'ADMIN', true);
 INSERT INTO production_units (id, id_company, upp_code, ranch_name, is_active) VALUES
-    ('00000000-0000-4099-8000-000000000101', 9811, '99-811-0000-001', 'La Bendición – San José', true),
+    ('00000000-0000-4099-8000-000000000101', 9811, '99-811-0000-001', 'El Rincón – San Juan', true),
     ('00000000-0000-4099-8000-000000000201', 9812, '99-812-0000-001', 'Norte', true),
     ('00000000-0000-4099-8000-000000000202', 9812, '99-812-0000-002', 'Sur', true),
     ('00000000-0000-4099-8000-000000000203', 9812, '99-812-0000-003', 'Viejo', false),
     ('00000000-0000-4099-8000-000000000401', 9814, '99-814-0000-001', 'Otra Finca', true),
     ('00000000-0000-4099-8000-000000000601', 9816, '99-816-0000-001', 'Finca Inactiva', true);
 INSERT INTO production_unit_lots (id_company, production_unit_id, lot_name, tenure_type, is_active) VALUES
-    (9811, '00000000-0000-4099-8000-000000000101', 'Maceo', 'PROPIO', true),
+    (9811, '00000000-0000-4099-8000-000000000101', 'Lomas', 'PROPIO', true),
     (9811, '00000000-0000-4099-8000-000000000101', 'Cerrado', 'PROPIO', false),
     (9812, '00000000-0000-4099-8000-000000000201', 'Norte Uno', 'PROPIO', true),
-    (9812, '00000000-0000-4099-8000-000000000202', 'Maceo Sur', 'PROPIO', true),
+    (9812, '00000000-0000-4099-8000-000000000202', 'Lomas Sur', 'PROPIO', true),
     (9814, '00000000-0000-4099-8000-000000000401', 'Potrero Ajeno', 'PROPIO', true);
 INSERT INTO leased_land_sites (id, id_company, site_name) VALUES
     ('00000000-0000-4099-8000-000000000901', 9811, 'T099 Rentado');
@@ -208,7 +208,7 @@ SELECT pg_temp.ok(pg_temp.reg('9812', 't099-editor@example.test', p_upp => '  SU
                   'B3 exact normalized name (case and spaces) resolves');
 SELECT pg_temp.ok(pg_temp.reg('9812', 't099-editor@example.test', p_upp => '998120000001', p_tag => '9811100002')->'preview'->>'upp' = 'Norte'
                   AND pg_temp.reg('9812', 't099-editor@example.test', p_upp => '99-812-0000-001', p_tag => '9811100002')->'preview'->>'upp' = 'Norte'
-                  AND pg_temp.reg('9811', 't099-editor@example.test', p_upp => 'la bendicion – san jose', p_tag => '9811100002')->>'status' = 'preview',
+                  AND pg_temp.reg('9811', 't099-editor@example.test', p_upp => 'el rincon – san juan', p_tag => '9811100002')->>'status' = 'preview',
                   'B4 UPP by code with or without dashes, and by name without accents');
 SELECT pg_temp.put('b5', pg_temp.reg('9811', 't099-editor@example.test', p_upp => '99-814-0000-001', p_tag => '9811100002'));
 SELECT pg_temp.ok(pg_temp.issue(pg_temp.j('b5'), 'upp')->>'type' = 'not_found'
@@ -226,9 +226,9 @@ SELECT pg_temp.ok(pg_temp.issue(pg_temp.reg('9812', 't099-editor@example.test', 
 -- ---------------------------------------------------------------------------------------------
 -- C. Lot
 -- ---------------------------------------------------------------------------------------------
-SELECT pg_temp.ok(pg_temp.reg('9811', 't099-editor@example.test', p_lot => ' maceo ', p_tag => '9811100002')->'preview'->>'lote' = 'Maceo',
+SELECT pg_temp.ok(pg_temp.reg('9811', 't099-editor@example.test', p_lot => ' lomas ', p_tag => '9811100002')->'preview'->>'lote' = 'Lomas',
                   'C1 exact normalized lot inside the UPP resolves');
-SELECT pg_temp.put('c2', pg_temp.reg('9812', 't099-editor@example.test', p_upp => 'Norte', p_lot => 'Maceo Sur', p_tag => '9811100002'));
+SELECT pg_temp.put('c2', pg_temp.reg('9812', 't099-editor@example.test', p_upp => 'Norte', p_lot => 'Lomas Sur', p_tag => '9811100002'));
 SELECT pg_temp.ok(pg_temp.issue(pg_temp.j('c2'), 'lot')->>'type' = 'not_found'
                   AND pg_temp.issue(pg_temp.j('c2'), 'lot')->>'code' = 'P0115'
                   AND pg_temp.issue(pg_temp.j('c2'), 'lot')->>'message' LIKE '%otra UPP de la empresa (Sur)%',
@@ -286,7 +286,7 @@ SELECT pg_temp.ok(pg_temp.j('d8')->>'status' = 'need_info'
                   AND (SELECT array_agg(e->>'field' ORDER BY e->>'field') FROM jsonb_array_elements(pg_temp.j('d8')->'issues') e)
                       = ARRAY['age_months', 'business_model', 'category', 'ear_tag', 'guide_folio', 'upp'],
                   'D8 all the problems come back in ONE need_info answer');
-SELECT pg_temp.ok(pg_temp.reg('9811', 't099-editor@example.test', p_tag => '9811100002', p_origin => '07 065 6515 001')->'preview'->>'upp_origen_guia' = '07-065-6515-001'
+SELECT pg_temp.ok(pg_temp.reg('9811', 't099-editor@example.test', p_tag => '9811100002', p_origin => '07 999 9005 001')->'preview'->>'upp_origen_guia' = '07-999-9005-001'
                   AND pg_temp.reg('9811', 't099-editor@example.test', p_tag => '9811100002', p_origin => 'ABC-1')->'preview'->>'upp_origen_guia' = 'ABC-1',
                   'D9 the origin UPP code of the guide is normalized when possible and never blocks');
 
@@ -331,11 +331,11 @@ SELECT pg_temp.ok(pg_temp.reg('9811', 't099-admin@example.test', p_tag => '98111
                                   p_hash => pg_temp.j('f3')->>'preview_hash')->>'status' = 'preview_required'
                   AND pg_temp.n(9811) = :n9811_before AND pg_temp.n(9812) = 0,
                   'F3 a preview_hash of another actor or another company is refused');
-SELECT pg_temp.ok(pg_temp.reg('9811', 't099-editor@example.test', p_tag => '9811100003', p_lot => 'Maceo', p_confirmed => 'true',
+SELECT pg_temp.ok(pg_temp.reg('9811', 't099-editor@example.test', p_tag => '9811100003', p_lot => 'Lomas', p_confirmed => 'true',
                               p_hash => pg_temp.j('f3')->>'preview_hash')->>'status' = 'preview_required'
                   AND pg_temp.n(9811) = :n9811_before,
                   'F4 data changed after the preview: preview_required');
-SELECT pg_temp.put('f5', pg_temp.reg('9811', 'T099-Editor@example.test', p_lot => 'Maceo', p_tag => '9811100003', p_folio => '7130005',
+SELECT pg_temp.put('f5', pg_temp.reg('9811', 'T099-Editor@example.test', p_lot => 'Lomas', p_tag => '9811100003', p_folio => '7130005',
                                      p_origin => '070656515001', p_age => '8', p_notes => 'nota de prueba', p_confirmed => 'commit',
                                      p_channel => 'WHATSAPP'));
 SELECT pg_temp.ok(pg_temp.j('f5')->>'status' = 'recorded' AND pg_temp.n(9811) = :n9811_before + 1
@@ -343,16 +343,16 @@ SELECT pg_temp.ok(pg_temp.j('f5')->>'status' = 'recorded' AND pg_temp.n(9811) = 
                               AND current_status = 'ACTIVO' AND rfid_siniiga = '9811100003' AND current_weight_kg IS NULL
                               AND birth_date = fn_livestock_chat_today() - 244
                               AND production_unit_id = '00000000-0000-4099-8000-000000000101'
-                              AND lot_id = (SELECT id FROM production_unit_lots WHERE id_company = 9811 AND lot_name = 'Maceo')
+                              AND lot_id = (SELECT id FROM production_unit_lots WHERE id_company = 9811 AND lot_name = 'Lomas')
                               AND metadata->>'source' = 'REGULARIZACION_PADRON' AND metadata->>'guide_folio' = '7130005'
-                              AND metadata->>'origin_upp_code' = '07-065-6515-001' AND (metadata->>'origin_upp_code_valid')::boolean
+                              AND metadata->>'origin_upp_code' = '07-999-9005-001' AND (metadata->>'origin_upp_code_valid')::boolean
                               AND (metadata->>'birth_date_estimated')::boolean AND (metadata->>'reported_age_months')::numeric = 8
                               AND metadata->>'registered_by' = 't099-editor@example.test' AND metadata->>'channel' = 'WHATSAPP'
                               AND metadata->>'migration' = '099' AND metadata->>'notes' = 'nota de prueba'
                               AND NOT metadata ? 'purchase_price' AND NOT metadata ? 'seller_name' AND NOT metadata ? 'purchase_date'
                          FROM cattle_livestock WHERE id = (pg_temp.j('f5')->>'livestock_id')::uuid),
                   'F5 commit with the preview_hash records the animal with UPP, lot, estimated birth date and full metadata (no purchase data)');
-SELECT pg_temp.ok(pg_temp.reg('9811', 't099-editor@example.test', p_lot => 'Maceo', p_tag => '9811100003', p_folio => '7130005',
+SELECT pg_temp.ok(pg_temp.reg('9811', 't099-editor@example.test', p_lot => 'Lomas', p_tag => '9811100003', p_folio => '7130005',
                               p_origin => '070656515001', p_age => '8', p_notes => 'nota de prueba',
                               p_confirmed => 'commit')->>'status' = 'duplicate'
                   AND pg_temp.n(9811) = :n9811_before + 1,
@@ -411,7 +411,7 @@ SELECT pg_temp.ok(pg_temp.issue(pg_temp.buy('9811', 't099-editor@example.test', 
                   AND pg_temp.issue(pg_temp.buy('9811', 't099-editor@example.test', p_weight => 'abc'), 'weight_kg')->>'type' = 'invalid'
                   AND pg_temp.issue(pg_temp.buy('9811', 't099-editor@example.test', p_weight => '0'), 'weight_kg')->>'type' = 'invalid',
                   'G4 future purchase or birth dates and invalid weights are rejected');
-SELECT pg_temp.put('g5', pg_temp.buy('9812', 't099-editor@example.test', p_upp => '99-812-0000-002', p_lot => 'maceo sur',
+SELECT pg_temp.put('g5', pg_temp.buy('9812', 't099-editor@example.test', p_upp => '99-812-0000-002', p_lot => 'lomas sur',
                                      p_category => 'Vaquilla', p_tag => '9812100001', p_weight => '120 kg', p_price => '$1,300.50',
                                      p_seller => 'Rancho Ejemplo', p_pdate => '2026-10-01', p_confirmed => 'commit'));
 SELECT pg_temp.ok(pg_temp.j('g5')->>'status' = 'recorded'

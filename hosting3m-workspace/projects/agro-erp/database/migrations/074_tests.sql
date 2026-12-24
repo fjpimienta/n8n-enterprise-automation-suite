@@ -1,26 +1,48 @@
 -- 074_tests.sql — functional checks for migration 074 (LOCAL only). Everything is rolled back at the end.
--- Uses the 38 animals registered by alta_38_bendicion_20261015.sql (company 5: 33, company 8: 5)
--- and fjpimienta@gmail.com (member of company 5, NOT of company 8).
+-- Uses the 38 animals registered by alta_38_company5_20261015.sql (company 5: 33, company 8: 5)
+-- and fjpimienta@gmail.com (member of company 5, NOT of company 8). Ear tags, guides and the lot name are read from the
+-- database (never written here): the real identifiers must not live in this repository.
 BEGIN;
 
 DO $$
 DECLARE
     v_user  text := 'fjpimienta@gmail.com';
-    v_8     jsonb := '[
-      {"identificador":"0724019910","guia_transito":"7139697"},{"identificador":"0724019803","guia_transito":"7139697"},
-      {"identificador":"0724019869","guia_transito":"7139697"},{"identificador":"0724388322","guia_transito":"7139697"},
-      {"identificador":"0724388335","guia_transito":"7139697"},
-      {"identificador":"0724019854","guia_transito":"7139698"},{"identificador":"0724019858","guia_transito":"7139698"},
-      {"identificador":"0724388300","guia_transito":"7139698"}]';
+    v_8     jsonb;   -- 5 animals of company 8 + the 3 non-calves of company 5
+    v_g_lot text;    -- transit guide of the 30 calves (one lot)
+    v_g_8   text;    -- transit guide of company 8
+    v_g_5   text;    -- transit guide of the other 3 animals of company 5
+    v_lot   text;    -- lot of the 30 calves
+    v_tag8  text;
+    v_calf1 text;
+    v_calf2 text;
     v_res   jsonb;
     v_n     int;
     v_req   uuid;
 BEGIN
+    SELECT min(metadata->>'guia_transito') FILTER (WHERE tenant_id = 5 AND category = 'BECERRO'),
+           min(metadata->>'guia_transito') FILTER (WHERE tenant_id = 8),
+           min(metadata->>'guia_transito') FILTER (WHERE tenant_id = 5 AND category <> 'BECERRO'),
+           min(rfid_siniiga) FILTER (WHERE tenant_id = 8),
+           min(rfid_siniiga) FILTER (WHERE tenant_id = 5 AND category = 'BECERRO'),
+           max(rfid_siniiga) FILTER (WHERE tenant_id = 5 AND category = 'BECERRO')
+      INTO v_g_lot, v_g_8, v_g_5, v_tag8, v_calf1, v_calf2
+      FROM cattle_livestock WHERE metadata->>'source' = 'REGULARIZACION_PADRON';
+    SELECT l.lot_name INTO v_lot
+      FROM cattle_livestock cl JOIN production_unit_lots l ON l.id = cl.lot_id
+     WHERE cl.rfid_siniiga = v_calf1;
+    SELECT jsonb_agg(jsonb_build_object('identificador', rfid_siniiga, 'guia_transito', metadata->>'guia_transito')
+                     ORDER BY tenant_id DESC, rfid_siniiga) INTO v_8
+      FROM cattle_livestock
+     WHERE metadata->>'source' = 'REGULARIZACION_PADRON' AND (tenant_id = 8 OR category <> 'BECERRO');
+    IF jsonb_array_length(v_8) IS DISTINCT FROM 8 OR v_lot IS NULL THEN
+        RAISE EXCEPTION 'precondition: expected 8 animals outside the calf lot, and the calves in a lot';
+    END IF;
+
     -- Start from "not a member of company 8" even if a local test membership exists (rolled back at the end)
     UPDATE user_companies SET is_active = false WHERE email = v_user AND id_company = 8;
 
     IF (SELECT count(*) FROM cattle_livestock WHERE metadata->>'source' = 'REGULARIZACION_PADRON'
-          AND metadata->>'guia_transito' IN ('7139696','7139697','7139698') AND current_status = 'ACTIVO') <> 38 THEN
+          AND metadata->>'guia_transito' IN (v_g_lot, v_g_8, v_g_5) AND current_status = 'ACTIVO') <> 38 THEN
         RAISE EXCEPTION 'precondition: the 38 animals must be registered and ACTIVO';
     END IF;
 
@@ -45,11 +67,11 @@ BEGIN
     INSERT INTO user_companies (email, id_company, role, is_active) VALUES (v_user, 8, 'EDITOR', true)
     ON CONFLICT (email, id_company) DO UPDATE SET role = 'EDITOR', is_active = true;
 
-    -- T3: preview of the full 38 -> 38 valid in 3 groups (Maceo/7139696, Santa Lucía/7139697, San José/7139698)
+    -- T3: preview of the full 38 -> 38 valid in 3 groups (one per guide)
     v_res := sp_solicitar_venta_orden(
         (SELECT jsonb_agg(jsonb_build_object('identificador', rfid_siniiga, 'guia_transito', metadata->>'guia_transito'))
            FROM cattle_livestock WHERE metadata->>'source' = 'REGULARIZACION_PADRON'
-            AND metadata->>'guia_transito' IN ('7139696','7139697','7139698')),
+            AND metadata->>'guia_transito' IN (v_g_lot, v_g_8, v_g_5)),
         v_user, DATE '2026-10-09', true, 'TEST');
     RAISE NOTICE 'T3 %: validos=% grupos=%',
         CASE WHEN (v_res->>'validos')::int = 38 AND jsonb_array_length(v_res->'grupos') = 3 THEN 'OK' ELSE 'FAIL' END,
@@ -63,9 +85,9 @@ BEGIN
         CASE WHEN v_n = 8
               AND (SELECT count(DISTINCT id_company) FROM pending_authorizations WHERE sale_order_id = (v_res->>'order_id')::uuid) = 2
               AND (SELECT count(*) FROM pending_authorizations WHERE sale_order_id = (v_res->>'order_id')::uuid
-                     AND id_company = 8 AND payload->>'guia_transito' = '7139697') = 5
+                     AND id_company = 8 AND payload->>'guia_transito' = v_g_8) = 5
               AND (SELECT count(*) FROM pending_authorizations WHERE sale_order_id = (v_res->>'order_id')::uuid
-                     AND id_company = 5 AND payload->>'guia_transito' = '7139698') = 3
+                     AND id_company = 5 AND payload->>'guia_transito' = v_g_5) = 3
              THEN 'OK' ELSE 'FAIL' END,
         v_n, v_res->>'orden_venta',
         (SELECT string_agg(DISTINCT id_company::text, ',') FROM pending_authorizations WHERE sale_order_id = (v_res->>'order_id')::uuid),
@@ -87,9 +109,10 @@ BEGIN
     END;
 
     -- T6: missing guide and repeated identifier are reported in preview
-    v_res := sp_solicitar_venta_orden('[{"identificador":"0724756966"},
-                                        {"identificador":"0724756963","guia_transito":"7139696"},
-                                        {"identificador":"0724756963","guia_transito":"7139696"}]', v_user, NULL, true, 'TEST');
+    v_res := sp_solicitar_venta_orden(jsonb_build_array(
+                                        jsonb_build_object('identificador', v_calf1),
+                                        jsonb_build_object('identificador', v_calf2, 'guia_transito', v_g_lot),
+                                        jsonb_build_object('identificador', v_calf2, 'guia_transito', v_g_lot)), v_user, NULL, true, 'TEST');
     RAISE NOTICE 'T6 %: %',
         CASE WHEN (v_res->>'validos')::int = 0
               AND v_res->'errores' @> '[{"error":"Falta la guía de tránsito"}]'
@@ -98,7 +121,7 @@ BEGIN
 
     -- T7: a future sale date is rejected
     BEGIN
-        PERFORM sp_solicitar_venta_orden('[{"identificador":"0724756966","guia_transito":"7139696"}]', v_user,
+        PERFORM sp_solicitar_venta_orden(jsonb_build_array(jsonb_build_object('identificador', v_calf1, 'guia_transito', v_g_lot)), v_user,
                                          (now() AT TIME ZONE 'America/Mexico_City')::date + 1, true, 'TEST');
         RAISE NOTICE 'T7 FAIL: future date accepted';
     EXCEPTION WHEN OTHERS THEN
@@ -117,7 +140,7 @@ BEGIN
 
     -- T10: a read-only membership cannot request sales (role allowlist ADMIN/EDITOR)
     UPDATE user_companies SET role = 'CUSTOMER' WHERE email = v_user AND id_company = 8;
-    v_res := sp_solicitar_venta_orden('[{"identificador":"0724019910","guia_transito":"7139697"}]', v_user, NULL, true, 'TEST');
+    v_res := sp_solicitar_venta_orden(jsonb_build_array(jsonb_build_object('identificador', v_tag8, 'guia_transito', v_g_8)), v_user, NULL, true, 'TEST');
     RAISE NOTICE 'T10 %: %',
         CASE WHEN v_res->'errores'->0->>'error' = 'Tu acceso a la empresa de este animal es de solo lectura' THEN 'OK' ELSE 'FAIL' END,
         v_res->'errores'->0->>'error';
@@ -135,8 +158,8 @@ BEGIN
     RAISE NOTICE 'T11b %: unique index present',
         CASE WHEN to_regclass('public.uq_pending_auth_one_pending_per_animal') IS NOT NULL THEN 'OK' ELSE 'WARN (not created)' END;
 
-    -- T12: a whole lot as one item (no ear tags): lot Maceo = 30 BECERRO, guide 7139696
-    v_res := sp_solicitar_venta_orden('[{"lote":"maceo","categoria":"BECERRO","cantidad":30,"guia_transito":"7139696"}]',
+    -- T12: a whole lot as one item (no ear tags): 30 BECERRO, one guide
+    v_res := sp_solicitar_venta_orden(jsonb_build_array(jsonb_build_object('lote', lower(v_lot), 'categoria', 'BECERRO', 'cantidad', 30, 'guia_transito', v_g_lot)),
                                       v_user, DATE '2026-10-09', true, 'TEST');
     RAISE NOTICE 'T12 %: validos=% grupos=% errores=%',
         CASE WHEN (v_res->>'validos')::int = 30 AND jsonb_array_length(v_res->'grupos') = 1
@@ -144,10 +167,10 @@ BEGIN
         v_res->>'validos', jsonb_array_length(v_res->'grupos'), v_res->'errores';
 
     -- T12b: wrong quantity for the lot is reported, nothing expanded
-    v_res := sp_solicitar_venta_orden('[{"lote":"Maceo","categoria":"BECERRO","cantidad":29,"guia_transito":"7139696"}]',
+    v_res := sp_solicitar_venta_orden(jsonb_build_array(jsonb_build_object('lote', v_lot, 'categoria', 'BECERRO', 'cantidad', 29, 'guia_transito', v_g_lot)),
                                       v_user, DATE '2026-10-09', true, 'TEST');
     RAISE NOTICE 'T12b %: %',
-        CASE WHEN (v_res->>'validos')::int = 0 AND v_res->'errores'->0->>'error' LIKE 'El lote Maceo tiene 30 animal(es) BECERRO disponibles, no 29'
+        CASE WHEN (v_res->>'validos')::int = 0 AND v_res->'errores'->0->>'error' = format('El lote %s tiene 30 animal(es) BECERRO disponibles, no 29', v_lot)
              THEN 'OK' ELSE 'FAIL' END, v_res->'errores'->0->>'error';
 
     -- T12c: unknown lot

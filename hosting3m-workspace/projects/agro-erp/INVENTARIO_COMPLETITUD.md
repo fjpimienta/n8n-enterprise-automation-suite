@@ -1,4 +1,4 @@
-# Inventario de completitud — Agro ERP / Padrón Aguilar Reséndez
+# Inventario de completitud — Agro ERP / Padrón del cliente
 
 ## Actualización desde el corte anterior (2026-07-29 → 2026-08-14)
 
@@ -28,33 +28,33 @@
 14 de 16 filas tienen sus valores reales ya capturados pero `is_confirmed = false`. Falta
 únicamente la respuesta del cliente sobre `requires_destination_ack`: ¿el flujo actual
 (WhatsApp + folio REEMO, sin confirmación del destino en el sistema) es suficiente, o se
-necesita un paso de acuse de recibo? Mensaje ya enviado a Alejandro/Pedro, sin respuesta al
+necesita un paso de acuse de recibo? Mensaje ya enviado a los titulares, sin respuesta al
 corte de este documento.
 
 **No bloquea el uso del sistema** — solo bloquea que el enforcement automático se active.
 
-#### Nuevo titular: Juan Carlos (primo de Alejandro y Pedro)
+#### Nuevo titular
 
 Confirmado por el cliente: tenant propio (`id_company` independiente, sin sociedad con
-Alejandro ni Pedro). Datos de sus UPP/PSG aún no entregados.
+los otros titulares). Datos de sus UPP/PSG aún no entregados.
 
 **Pendiente:** alta de tenant + UPP/PSG en cuanto lleguen los datos — mismo patrón ya
 establecido para los otros dos titulares.
 
-#### Confirmaciones pendientes sobre datos de Pedro (UPP 54)
+#### Confirmaciones pendientes sobre datos de la empresa 6
 
 Dos grupos distintos, ambos derivados del hallazgo de 21 registros `NOVILLO`/`VACÍA`
 contradictorios documentado en el corte anterior:
 
 - **Grupo 1 (corrección mecánica, 8 registros):** aretes con `category = NOVILLO` en el
   sistema pero `metadata.sexo_papel = "Novillona"` en el mismo registro — parece error de
-  captura del campo `category`, no un conflicto real. Pendiente de que Pedro confirme antes
+  captura del campo `category`, no un conflicto real. Pendiente de que el titular confirme antes
   de corregir (tocan datos reales de producción).
-- **Grupo 2 (conflicto real, 2 registros, fuegos `1943` y `1811`):** el sistema dice vacías,
-  la libreta de campo ya documentada dice preñadas. Pendiente de que Pedro indique cuál
+- **Grupo 2 (conflicto real, 2 registros):** el sistema dice vacías,
+  la libreta de campo ya documentada dice preñadas. Pendiente de que el titular indique cuál
   fuente es la correcta.
 
-#### Lista final del archivo `TRATAMIENTO_LOTE_ROJO_VACIO_AGO_2026.xlsx`
+#### Lista final del archivo de tratamiento del cliente
 
 Cruce de validación ya realizado (solo lectura, nada cargado): lote Blanco/Cebú con 37% de
 coincidencia contra el sistema, lote Rojo/DM con 97%. Ambigüedad real detectada — varios
@@ -177,7 +177,7 @@ código se tocó en la sesión. `INTERNAL_SECRET` termina teniendo 3 consumidore
 | Propiedad (fierro) | **0/270 asignados** | Reportes por fierro |
 | Sanidad | **0 dictámenes de hato libre** | Movilización (5/270 movilizables) |
 | Expediente documental | **0 archivos** | Auditoría |
-| Inventario real UPP 54 | 54 en sistema vs +130 en papel | Confiabilidad del hato |
+| Inventario real de la empresa 6 | 54 en sistema vs +130 en papel | Confiabilidad del hato |
 
 ### 1. Crítico — impide operar
 
@@ -185,8 +185,8 @@ código se tocó en la sesión. `INTERNAL_SECRET` termina teniendo 3 consumidore
 
 | Empresa | Animales | Sin `electronic_rfid` |
 |---|---|---|
-| La Bendición | 216 | **208 (96%)** |
-| UPP 54 | 54 | **54 (100%)** |
+| Empresa 5 | 216 | **208 (96%)** |
+| Empresa 6 | 54 | **54 (100%)** |
 
 **Por qué importa.** `ARCHITECTURE.md` y `CLAUDE.md` declaran `electronic_rfid` como *Primary Operational Key* y ordenan priorizarlo sobre el arete. Pero `sp_procesar_salida_ganado` se invoca **por `electronic_rfid`**: hoy solo 8 animales pueden procesarse por el flujo oficial de salida. Los otros 262 no tienen forma de entrar al procedimiento.
 
@@ -212,28 +212,28 @@ El cliente pidió explícitamente reportes financieros separados por fierro. La 
 
 ### 2. Alto — compromete la integridad del dato
 
-#### 2.1 UPP 54: el inventario del sistema no corresponde al real
+#### 2.1 Empresa 6: el inventario del sistema no corresponde al real
 
 | Fuente | Contenido |
 |---|---|
 | Sistema | 54 búfalos |
-| Constancia F-887211 | 102 bovinos + 9 equinos |
+| Constancia oficial | 102 bovinos + 9 equinos |
 | Libretas | +130 bovinos, 27 borregos, 8 caballos, búfalos con peso |
 
 **Pendiente (cliente):** confirmar el inventario real. Es probable que el sistema tenga cargada solo una fracción.
 
-#### 2.2 Número a fuego ausente en UPP 54
+#### 2.2 Número a fuego ausente en la empresa 6
 
 | Empresa | Sin `numero_fuego` |
 |---|---|
-| La Bendición | 0 de 216 |
-| UPP 54 | **54 de 54** |
+| Empresa 5 | 0 de 216 |
+| Empresa 6 | **54 de 54** |
 
-Son dos prácticas de manejo distintas: La Bendición marca a fuego, UPP 54 solo aretea. **Consecuencia práctica:** la hoja de inventario que pidió el cliente no puede ordenarse por fuego en UPP 54; ahí debe ir por arete. La plantilla tiene que adaptarse por unidad.
+Son dos prácticas de manejo distintas: la empresa 5 marca a fuego, la empresa 6 solo aretea. **Consecuencia práctica:** la hoja de inventario que pidió el cliente no puede ordenarse por fuego en la empresa 6; ahí debe ir por arete. La plantilla tiene que adaptarse por unidad.
 
 #### 2.3 Linaje materno sin registrar
 
-`mother_id` está en NULL en los 270. Las libretas registran cada parto con el arete y el quemado de la madre desde 2023, y el Excel PARTOS_2020 tiene 417 partos más. Es la fuente para poblarlo.
+`mother_id` está en NULL en los 270. Las libretas registran cada parto con el arete y el quemado de la madre desde 2023, y el Excel histórico de partos tiene 417 partos más. Es la fuente para poblarlo.
 
 Sin linaje, la herencia automática del fierro no puede operar sobre el hato existente.
 
@@ -241,12 +241,12 @@ Sin linaje, la herencia automática del fierro no puede operar sobre el hato exi
 
 | Arete | Fuego | Nota |
 |---|---|---|
-| `72892636` | 1688 | 8 dígitos, falta(n) dígito(s) intermedio(s) |
-| `71396744` | 1810 | 8 dígitos |
-| `12654656` | `20199-84` | el fuego también es anómalo (9 caracteres) |
-| `09-1234` | 1234 | parece el fuego capturado en el campo del arete |
+| `NNNNNNNN` | (omitido) | 8 dígitos, falta(n) dígito(s) intermedio(s) |
+| `NNNNNNNN` | (omitido) | 8 dígitos |
+| `NNNNNNNN` | (omitido) | el fuego también es anómalo (9 caracteres) |
+| `NN-NNNN` | (omitido) | parece el fuego capturado en el campo del arete |
 
-Cuatro vacas de La Bendición. Se ubican por número a fuego y se lee el arete físico.
+Cuatro vacas de la empresa 5. Se ubican por número a fuego y se lee el arete físico.
 
 *(Los 188 aretes de 9 dígitos ya fueron corregidos: habían perdido el cero inicial del prefijo 07 en un import previo.)*
 
@@ -260,15 +260,15 @@ Registrados como `S/N-<fuego>-<n>`, que corresponde al `S/A` (sin arete) de las 
 
 | Faltante | Detalle | Quién lo aporta |
 |---|---|---|
-| **UPP 07-065-6515-001** | La Bendición de Dios, titular Pedro. No está en el sistema | Cliente (constancia) |
-| **Patente de fierro** | Vacía en las 3 UPP de Alejandro. Requisito para guía de tránsito estatal | Cliente |
-| **PSG de Puyacatengo** | Pedro es titular y no tiene licencia registrada | Cliente |
+| **Una UPP del titular de la empresa 6** | No está en el sistema | Cliente (constancia) |
+| **Patente de fierro** | Vacía en las 3 UPP de un mismo titular. Requisito para guía de tránsito estatal | Cliente |
+| **PSG de la empresa 6** | El titular no tiene licencia registrada | Cliente |
 | **Credencial fierro `aR`** | Registro estatal, municipal y fechas en NULL | Cliente |
 | **Vigencia PSG** | Se asume 12 meses; el de Tabasco sale vencido bajo ese supuesto | Cliente |
 | **Documentos archivados** | Cero PDF en `compliance_documents`. Todo sigue en papel | Cliente + captura |
-| **Significado de "bloqueada"** | Santa Lucía. ¿Suspensión SENASICA o baja voluntaria? | Cliente |
-| **Nombre de la empresa id 5** | El cliente le dice "San José"; la constancia dice "La Bendición de Dios (San José y La Pita)" | Cliente |
-| **Predio de Repasto de Pedro** | ¿Es el mismo Puyacatengo con otro trámite, o un predio físico distinto? | **Resuelto 2026-08:** confirmado, es el mismo Puyacatengo. |
+| **Significado de "bloqueada"** | Empresa 8. ¿Suspensión SENASICA o baja voluntaria? | Cliente |
+| **Nombre de la empresa id 5** | El nombre que usa el cliente no coincide con el de la constancia | Cliente |
+| **Predio de repasto de la empresa 6** | ¿Es la misma UPP con otro trámite, o un predio físico distinto? | **Resuelto 2026-08:** confirmado, es la misma UPP. |
 
 ### 4. Modelo — entidades que faltan
 
@@ -276,12 +276,12 @@ Registrados como `S/N-<fuego>-<n>`, que corresponde al `S/A` (sin arete) de las 
 |---|---|---|
 | **Potreros** | "potrero 1/2/3" con fecha en las libretas | No modelado |
 | **Evento de parto** | Serie 2023–2026 en libretas + 417 en Excel 2020 | Modelado (`birth_events`, migración 030) — carga de datos históricos pendiente |
-| **Ciclo de vida del arete** | *"Aretes quitados en La Bendición para reponer en San Pedro"* | **Resuelto 2026-08** — ver `cattle_identifier_history`, migración 047 |
-| **Predios arrendados de terceros** | Navarro Ble, Ing. Alejandro — sin UPP propia | Modelado (`leased_land_sites`, migración 031) |
+| **Ciclo de vida del arete** | *"Aretes quitados en una UPP para reponer en otra"* | **Resuelto 2026-08** — ver `cattle_identifier_history`, migración 047 |
+| **Predios arrendados de terceros** | Arrendadores sin UPP propia | Modelado (`leased_land_sites`, migración 031) |
 | **Equinos** | 8 caballos con desglose (yeguas, potro, castrados) | Soportado desde migración 029 |
-| **Borregos** | 27 cabezas en UPP 54 | `category` sí los admite |
+| **Borregos** | 27 cabezas en la empresa 6 | `category` sí los admite |
 | **Estado reproductivo detallado** | "Parida: hembra 4 meses", "Preñada 02 meses", "Vacía siciando" | Solo `PREÑADA`/`VACÍA` |
-| **Terceros sin rol claro** | "Pedro y Claudia", "Novillonas Gerardo" | Pendiente de aclarar |
+| **Terceros sin rol claro** | Nombres de terceros anotados en las libretas | Pendiente de aclarar |
 | **Reglas de movimiento UPP↔PSG** | `cattle_movement_rules` | **Resuelto 2026-08** — confirmado y aplicado, ver sección de arriba |
 
 ### 5. Deuda técnica heredada
@@ -300,7 +300,7 @@ Registrados como `S/N-<fuego>-<n>`, que corresponde al `S/A` (sin arete) de las 
 4. Alta de la UPP 6515 y credencial del fierro `aR`.
 5. Carga del dictamen de hato libre → recalcula el indicador de movilidad.
 6. Decisión sobre el bolo ruminal → define la llave operativa del SP de salida.
-7. Reconciliación del inventario de UPP 54.
+7. Reconciliación del inventario de la empresa 6.
 
 **Al completar el recorrido de campo**
 8. Asignación masiva de `brand_id`.

@@ -8,8 +8,8 @@
 -- Confirmed by client:
 --   - PSG is a real physical destination (a facility ganado is transported
 --     to), not just a certificate. Modeled here as psg_facilities.
---   - Cross-tenant movement does not happen in practice (Alejandro and
---     Pedro's herds never mix except via a formal ownership transfer,
+--   - Cross-tenant movement does not happen in practice (Titular A and
+--     Titular B's herds never mix except via a formal ownership transfer,
 --     a separate not-yet-designed process). Enforced fail-closed via trigger.
 --   - Destination acknowledgement is NOT part of today's real workflow
 --     (WhatsApp capture + photo evidence + REEMO folio is considered

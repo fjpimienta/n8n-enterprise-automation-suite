@@ -97,7 +97,7 @@ Los datos de prueba son siempre sintéticos (`features/livestock/palpations/test
 *Base de datos y workflows en producción desde 2026-10-16; la fecha de liberación se fija al desplegar el frontend.*
 
 ### 1. 🧾 Una orden para toda la venta
-* El capataz pide por chat o WhatsApp "Vendí los 30 becerros del lote Maceo, guía 7139696" o una lista
+* El capataz pide por chat o WhatsApp "Vendí los 30 becerros del lote Ejemplo, guía 9999001" o una lista
   de aretes de varias UPP y empresas: el sistema arma **una sola orden** (`OV-000123`), muestra una vista
   previa agrupada por empresa / UPP / guía y la crea solo con su "Sí". Todo o nada.
 * Cada animal queda como solicitud en **su propia empresa**; el ADMIN de cada empresa autoriza solo su parte.

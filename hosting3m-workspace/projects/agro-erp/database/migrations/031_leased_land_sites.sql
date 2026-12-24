@@ -1,8 +1,8 @@
 -- Migration 031: Leased land sites (predios arrendados sin UPP propia).
 --
 -- WHY: field notebooks confirm real cattle on rented land with no SENASICA registration
--- of their own (e.g. "Rancho El Triunfo", arrendador Eladio Alejandro Navarro Ble;
--- earlier notebooks also showed rented plots under "Ing. Alejandro Aguilar Reséndez").
+-- of their own (e.g. "Rancho Ejemplo Uno", Arrendador Ejemplo;
+-- earlier notebooks also showed rented plots under "Titular A").
 -- production_units cannot represent this: it requires a valid upp_code (regex-checked)
 -- because it IS the official SENASICA registry entity, and blending unregistered land
 -- into it would let compliance_certificates / census snapshots spuriously attach to a
@@ -16,6 +16,16 @@
 -- animal stands on one or the other, never both), enforced by CHECK plus the same
 -- fail-closed cross-tenant guard pattern already used for production_unit_id/paddock_id.
 BEGIN;
+
+-- PRIVACY GUARD: names, tags and registry numbers in this file are FICTITIOUS; the real
+-- data was already loaded in production. The file refuses to run unless it is asked to
+-- load sample data:  PGOPTIONS='-c agro.allow_sample_data=on' psql ...
+DO $guard$
+BEGIN
+    IF current_setting('agro.allow_sample_data', true) IS DISTINCT FROM 'on' THEN
+        RAISE EXCEPTION 'ABORT: this migration only holds sample data (agro.allow_sample_data is not on)';
+    END IF;
+END $guard$;
 
 CREATE TABLE IF NOT EXISTS public.leased_land_sites (
     id                  uuid DEFAULT gen_random_uuid() NOT NULL PRIMARY KEY,
@@ -108,18 +118,18 @@ CREATE TRIGGER trg_guard_livestock_leased_site
     FOR EACH ROW EXECUTE FUNCTION public.fn_guard_livestock_leased_site();
 
 -- ---------------------------------------------------------------------------
--- Seed: Rancho El Triunfo
--- ASSUMPTION (flagged, not confirmed by client): attached to id_company 6 (UPP 54),
--- because Pedro Aguilar Reséndez — the notebook's declared owner — is titular there and
+-- Seed: Rancho Ejemplo Uno
+-- ASSUMPTION (flagged, not confirmed by client): attached to id_company 6 (UPP Ejemplo D),
+-- because Titular B — the notebook's declared owner — is titular there and
 -- no separate tenant exists for him elsewhere. Correct with a plain UPDATE if wrong.
 -- ---------------------------------------------------------------------------
 INSERT INTO public.leased_land_sites (id_company, site_name, lessor_name, tenure_type, notes)
-SELECT 6, 'Rancho El Triunfo', 'Eladio Alejandro Navarro Ble', 'RENTADA',
-       'Ganado bovino raza Bill Master, propietario Pedro Aguilar Reséndez. '
-       || 'ASUNCIÓN: tenant asignado por ausencia de uno propio para Pedro fuera de UPP 54; '
+SELECT 6, 'Rancho Ejemplo Uno', 'Arrendador Ejemplo', 'RENTADA',
+       'Ganado bovino raza Bill Master, propietario Titular B. '
+       || 'ASUNCIÓN: tenant asignado por ausencia de uno propio para Titular B fuera de UPP Ejemplo D; '
        || 'confirmar con el cliente. UPP pendiente de asignar.'
  WHERE NOT EXISTS (
         SELECT 1 FROM public.leased_land_sites
-         WHERE id_company = 6 AND upper(site_name) = 'RANCHO EL TRIUNFO');
+         WHERE id_company = 6 AND upper(site_name) = 'RANCHO EJEMPLO UNO');
 
 COMMIT;
