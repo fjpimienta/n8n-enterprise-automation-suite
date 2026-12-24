@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Estado (2026-12-24):** los tres workflows están importados en PRODUCCIÓN (#1510 y #1511) y `v6/ai/chat cattle` ya tiene la regla D6 final (#1512). **Pendiente:** reimportar `v6/MCP Server Cattle` (`register_ranch_expense`: nunca pide la categoría al usuario) y `v6/WhatsApp Agent Catlte` (`AI Agent`, regla D6).
+> **Estado (2026-12-24): Partes 1 y 2 completas en PRODUCCIÓN** (salida del dueño). La tabla tiene las columnas esperadas y los tres workflows, descargados de nuevo, coinciden con el archivo importado (#1510 a #1513). **Pendiente:** Parte 3 (frontend).
 
 # Runbook: gastos del rancho por Chat Web y WhatsApp
 
