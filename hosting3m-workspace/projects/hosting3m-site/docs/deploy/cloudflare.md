@@ -98,8 +98,8 @@ without manual steps. A Cloudflare Origin Certificate was considered and not use
 DNS-only names (mail) and breaks if a name loses the proxy.
 
 **State on 2026-12-24 (reported by owner, command output):** all proxied names in use answer `Verify return code: 0` with a certificate that
-names the host and expires in March 2027; the public check answers 200 on every name in use (301 on `www`). Names of removed subdomains no
-longer have a valid certificate; their DNS records are to be cleaned up separately.
+names the host and expires in March 2027; the public check answers 200 on every name in use (301 on `www`). The DNS records of the
+removed subdomains were deleted (reported by owner; a public resolver no longer answers for them on 2026-12-24).
 
 **HTTP to HTTPS (reported by owner, command output, 2026-12-24):** `http://` answers 301 to the matching `https://` URL on the six sites in use
 (the main site, n8n, upload and the three panel sites), so the redirect does not depend on Cloudflare. HSTS stays off on purpose.
