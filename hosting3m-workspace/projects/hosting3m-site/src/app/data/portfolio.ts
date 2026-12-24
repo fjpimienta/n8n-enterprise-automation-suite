@@ -18,7 +18,7 @@ export interface PortfolioItem {
 
 export const PORTFOLIO = {
   title: 'Portafolio',
-  intro: 'Sistemas propios desarrollados por Hosting3M, ya en operación y en mejora continua.', // MARKETING-REVIEW
+  intro: 'Sistemas propios desarrollados por Hosting3M, en operación o en piloto, y en mejora continua.',
   illustrative: SYSTEMS_SECTION.illustrative,
   cta: 'Pedir demo',
   items: [
@@ -26,7 +26,7 @@ export const PORTFOLIO = {
       id: 'hotel',
       title: 'ERP hotelero',
       since: DEMO_TABS[0].since,
-      text: 'Habitaciones, reservas, check-in y check-out, mantenimiento, inventario y caja, con un asistente de chat que consulta disponibilidad y reservas (en evolución).', // MARKETING-REVIEW
+      text: 'Habitaciones, reservas, check-in y check-out, mantenimiento, inventario y caja, con un asistente de chat que consulta disponibilidad y reservas (en evolución).',
       mocks: ['hotel'],
       page: HOTEL_CTA.page,
     },
@@ -34,7 +34,7 @@ export const PORTFOLIO = {
       id: 'agro',
       title: 'Agro ERP con asistente de IA',
       since: DEMO_TABS[1].since,
-      text: 'Capitalización y rendimiento del hato, censo por arete o RFID, palpaciones y cumplimiento normativo (UPP y licencias PSG), con asistente por chat web y por WhatsApp.', // MARKETING-REVIEW
+      text: 'Capitalización y rendimiento del hato, censo por arete o por número de chip RFID, palpaciones y cumplimiento normativo (UPP y licencias PSG), con asistente por chat web y por WhatsApp.',
       mocks: ['agro', 'whatsapp'],
       page: AGRO_CTA.page,
     },
@@ -42,7 +42,7 @@ export const PORTFOLIO = {
       id: 'jornada',
       title: 'Jornada: registro electrónico de jornada laboral',
       since: DEMO_TABS[3].since,
-      text: 'Entradas y salidas desde celular o tablet con hora del servidor y ubicación validada, registros que no se alteran, panel con reportes en PDF y CSV y control del límite semanal de horas.', // MARKETING-REVIEW
+      text: 'Entradas y salidas desde celular o tablet con hora del servidor y ubicación validada, registros que no se alteran, panel con reportes en PDF y CSV y control del límite semanal de horas.',
       mocks: ['jornada'],
     },
   ] as readonly PortfolioItem[],

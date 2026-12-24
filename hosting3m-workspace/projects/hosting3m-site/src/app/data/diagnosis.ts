@@ -27,7 +27,6 @@ export interface Solution {
   readonly page?: { readonly path: string; readonly fragment?: string; readonly label: string };
 }
 
-// MARKETING-REVIEW: diagnosis section copy
 export const DIAGNOSIS_SECTION = {
   eyebrow: 'DIAGNÓSTICO GRATIS',
   title: '¿No sabes por dónde empezar?',
@@ -39,10 +38,9 @@ export const DIAGNOSIS_SECTION = {
   alsoLabel: 'También te puede servir',
   whatsappCta: 'Enviar mis respuestas por WhatsApp',
   formCta: 'Prefiero que me escriban',
-  privacyNote: 'Tus respuestas no se guardan en el sitio: solo se envían si tú las mandas.',
+  privacyNote: 'No guardamos tus respuestas con tu nombre ni tus datos de contacto. Si aceptaste las cookies de analítica, medimos el resultado de forma estadística.',
 } as const;
 
-// MARKETING-REVIEW: diagnosis questions and choices
 export const DIAGNOSIS_QUESTIONS: readonly DiagnosisQuestion[] = [
   {
     id: 'business',
@@ -99,7 +97,6 @@ export const DIAGNOSIS_QUESTIONS: readonly DiagnosisQuestion[] = [
   },
 ];
 
-// MARKETING-REVIEW: diagnosis recommendations
 export const SOLUTIONS: Readonly<Record<SolutionId, Solution>> = {
   jornada: {
     title: 'Jornada',
@@ -131,7 +128,7 @@ export const SOLUTIONS: Readonly<Record<SolutionId, Solution>> = {
   },
   vps: {
     title: 'Servidor VPS administrado',
-    text: 'Un servidor con la capacidad que tu sistema necesita, instalado, configurado y vigilado por Hosting3M.',
+    text: 'Un servidor con la capacidad que tu sistema necesita, instalado, configurado y administrado por Hosting3M.',
     service: SERVICE_LABELS.vps,
   },
   email: {

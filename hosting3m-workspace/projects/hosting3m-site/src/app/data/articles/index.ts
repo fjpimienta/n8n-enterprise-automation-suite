@@ -1,5 +1,5 @@
 /**
- * Own articles (static, prerendered). Only the metadata lives here, because SeoService builds the Article JSON-LD from it;
+ * Own articles (static, prerendered). Only the metadata lives here, because the router uses it for the page title and description;
  * each article body lives in its own file and is loaded with its page.
  */
 export interface ArticleMeta {
@@ -16,7 +16,6 @@ export interface ArticleMeta {
   readonly ogImage: string;
 }
 
-// MARKETING-REVIEW: article title and description
 export const ARTICLES: Readonly<Record<string, ArticleMeta>> = {
   'registro-electronico-de-jornada-laboral-2027': {
     slug: 'registro-electronico-de-jornada-laboral-2027',
@@ -25,7 +24,7 @@ export const ARTICLES: Readonly<Record<string, ArticleMeta>> = {
     description:
       'Qué dice la fracción XXXIV del artículo 132 de la LFT, el calendario de la STPS por tamaño de empresa (desde mayo de 2027), quién queda exento, cómo baja la jornada a 40 horas y qué conviene preparar.',
     datePublished: '2026-12-16',
-    dateModified: '2026-12-18',
+    dateModified: '2026-12-24',
     datePublishedLabel: '16 de diciembre de 2026',
     ogImage: 'jornada',
   },

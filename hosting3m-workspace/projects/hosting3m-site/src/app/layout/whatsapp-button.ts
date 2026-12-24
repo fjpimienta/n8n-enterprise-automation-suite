@@ -3,12 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { whatsappLink } from '../core/site.config';
-import { JORNADA_WHATSAPP_TEXT } from '../data/jornada';
+import { JORNADA_WHATSAPP_TEXT } from '../data/jornada-whatsapp';
 
 const DEFAULT_TEXT = 'Hola, quiero información sobre sus servicios.';
 
 /** Prefilled WhatsApp text per page (path without query or fragment), so the first message already says what the visitor was reading. */
-// MARKETING-REVIEW: floating-button messages per page
 export const WHATSAPP_TEXT_BY_PATH: Readonly<Record<string, string>> = {
   '/jornada': JORNADA_WHATSAPP_TEXT,
   '/registro-electronico-de-jornada-laboral-2027': JORNADA_WHATSAPP_TEXT,

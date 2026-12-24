@@ -40,16 +40,15 @@ export const SERVICE_PAGE_COMMON = {
   ctaText: 'Te respondo en un día hábil, dentro del horario de atención. Sin compromiso.',
   diagnosisText: '¿No sabes qué te conviene?',
   diagnosisLink: 'Haz el diagnóstico gratis de 1 minuto',
-} as const; // MARKETING-REVIEW
+} as const;
 
-// MARKETING-REVIEW: service page copy (all four pages)
 export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = {
   web: {
     key: 'web',
     path: SERVICE_PATHS.web,
     name: 'Páginas web para negocios',
     eyebrow: 'PÁGINAS WEB · MÉRIDA, YUCATÁN',
-    title: 'Una página web que te consiga clientes',
+    title: 'Una página web para que tus clientes te encuentren y te escriban',
     lead: 'Sitios modernos, rápidos y optimizados para buscadores, con botón de WhatsApp y formulario de contacto, para que quien te busca en Google te encuentre y te escriba.',
     whatsappText: 'Hola, quiero cotizar una página web para mi negocio.',
     service: SERVICE_LABELS.web,
@@ -103,7 +102,7 @@ export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = 
     includesTitle: 'Qué incluye',
     includes: [
       'Revisión de tu proceso y propuesta con precio por escrito',
-      'n8n administrado, instalado en infraestructura de IONOS',
+      'Flujos creados y administrados por Hosting3M, en infraestructura de IONOS',
       'Desarrollo y prueba de los flujos',
       'Operación y soporte directo',
     ],
@@ -112,7 +111,7 @@ export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = 
       link: { label: 'Ver la suite en GitHub', href: 'https://github.com/fjpimienta/n8n-enterprise-automation-suite' },
     },
     faq: [
-      { q: '¿Qué es n8n?', a: 'Una plataforma de automatización de código abierto que conecta aplicaciones y servicios con flujos visuales. Hosting3M la instala, configura y opera por ti.' },
+      { q: '¿Qué es n8n?', a: 'Una plataforma de automatización con código disponible que conecta aplicaciones y servicios con flujos visuales. Hosting3M crea, opera y mantiene los flujos por ti.' },
       { q: '¿Necesito saber programar?', a: 'No. Me cuentas tu proceso y yo armo, pruebo y opero los flujos.' },
       { q: '¿Cuánto cuesta?', a: 'Depende del proceso. El precio se acuerda por escrito antes de contratar.' },
     ],
@@ -131,7 +130,7 @@ export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = 
     problems: [
       'Tu sistema o tu sitio es lento o se cae',
       'Tu hosting compartido ya se quedó chico',
-      'Necesitas un servidor para tu sistema, n8n o una base de datos',
+      'Necesitas un servidor para tu sistema o una base de datos',
       'No tienes quién administre tu servidor',
     ],
     includesTitle: 'Qué incluye',
