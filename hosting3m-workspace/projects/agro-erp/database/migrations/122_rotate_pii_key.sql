@@ -99,10 +99,12 @@ BEGIN
         END IF;
     END IF;
 
+    -- A role that inherits from the owner (the superuser running this) keeps its access, so it is not affected.
     -- The key stops being readable by everyone: a restricted role reading a decrypting view would start to fail, so it must be decided first.
     SELECT string_agg(r.rolname || ' on ' || k.oid::regclass::text, ', ') INTO v_list
       FROM pg_class k CROSS JOIN pg_roles r
      WHERE k.relkind = 'v' AND NOT r.rolsuper AND r.rolname NOT LIKE 'pg\_%' AND r.rolname <> 'backup_readonly_user'
+       AND NOT pg_has_role(r.oid, current_user, 'USAGE')
        AND (strpos(pg_get_viewdef(k.oid), v_key) > 0 OR strpos(pg_get_viewdef(k.oid), 'fn_pii_key()') > 0)
        AND has_table_privilege(r.oid, k.oid, 'SELECT') AND has_schema_privilege(r.oid, k.relnamespace, 'USAGE');
     IF v_list IS NOT NULL THEN

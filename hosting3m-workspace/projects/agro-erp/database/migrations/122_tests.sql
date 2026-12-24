@@ -74,6 +74,8 @@ CREATE TRIGGER trg_manage_credentials INSTEAD OF INSERT OR UPDATE ON public.view
 DO $$ BEGIN IF to_regrole('backup_readonly_user') IS NULL THEN CREATE ROLE backup_readonly_user; END IF; END $$;
 GRANT USAGE ON SCHEMA public TO backup_readonly_user;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO backup_readonly_user;
+CREATE ROLE t122_member;
+DO $$ BEGIN EXECUTE format('GRANT %I TO t122_member', current_user); END $$;
 
 INSERT INTO snap SELECT 'key', public.fn_pii_key();
 INSERT INTO snap SELECT 'producers', (SELECT string_agg(v::text, '|' ORDER BY id) FROM public.vw_livestock_producers v);
@@ -153,6 +155,10 @@ SELECT count(*) AS o FROM agro_private.pii_key_objects \gset
 SELECT count(curp) AS c FROM public.view_employee_credentials \gset
 RESET ROLE;
 SELECT pg_temp.ok('A16 the backup role reads the private tables and the view', :k = 2 AND :o = 3 AND :c = 1);
+SET LOCAL ROLE t122_member;
+SELECT count(curp) AS c FROM public.view_employee_credentials \gset
+RESET ROLE;
+SELECT pg_temp.ok('A17 a role that inherits from the owner does not block the rotation and still reads', :c = 1);
 CREATE ROLE t122_reader;
 SELECT pg_temp.ok('A11 a plain role cannot reach the key', NOT has_function_privilege('t122_reader', 'public.fn_pii_key()', 'EXECUTE')
                                               AND NOT has_schema_privilege('t122_reader', 'agro_private', 'USAGE') AND NOT has_table_privilege('t122_reader', 'agro_private.pii_keys', 'SELECT'));

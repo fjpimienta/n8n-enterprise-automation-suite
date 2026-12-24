@@ -32,7 +32,7 @@ rotación cubre todas las empresas. Ninguna fila cambia de empresa.
 
 **`employee_credentials`, su vista y su disparador no están versionados en el repositorio.** Su definición se leyó en producción el 2026-12-24 (sin
 la clave). La migración se detiene, sin cambiar nada, si encuentra algo que no sabe convertir: otra función o un workflow de n8n con la clave escrita, un valor que no abre
-con la clave actual, una columna cifrada con otro nombre u otro rol sin superusuario que lea datos descifrados.
+con la clave actual, una columna cifrada con otro nombre u otro rol sin superusuario que lea datos descifrados (no cuenta uno que herede de `n8n_user`: conserva su acceso).
 
 **Lo que no puede detectar:** un programa fuera de esta base que cifre con la clave anterior. Los workflows de n8n viven en otra base (`n8n_db`):
 los revisa el paso 2.
@@ -130,7 +130,7 @@ Después se puede aplicar la 122 otra vez: genera otra clave.
 `122_tests.sql` corre en una base desechable cuyo nombre contenga `test` o `rehearsal`, con las migraciones 011, 018 y 028, sin la 122 y sin `employee_credentials`:
 
 ```sh
-psql -X -v ON_ERROR_STOP=1 -d <base_rehearsal> -f 122_tests.sql    # "28 assertions passed"; los ABORT 122 que imprime son casos esperados
+psql -X -v ON_ERROR_STOP=1 -d <base_rehearsal> -f 122_tests.sql    # "29 assertions passed"; los ABORT 122 que imprime son casos esperados
 ```
 
 También se probó el ciclo completo con commits (antes, dry run, aplicar, rollback, aplicar de nuevo) y un respaldo restaurado en otra base, donde
