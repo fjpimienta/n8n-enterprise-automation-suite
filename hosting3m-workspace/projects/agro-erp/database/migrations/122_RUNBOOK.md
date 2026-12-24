@@ -43,6 +43,8 @@ tiene, así que toda alta o edición por `view_employee_credentials` termina en 
 
 ## Parte 1 — base de datos
 
+**Primero en LOCAL y luego en producción, en la misma sesión.** En LOCAL son los mismos pasos sin `ssh vps '...'`. Cada ambiente genera su propia clave.
+
 Ejecuta los comandos desde `hosting3m-workspace/projects/agro-erp/database/migrations`. Haz un paso a la vez y sigue solo si el resultado es el
 esperado. Ningún comando muestra la clave, una CURP ni un RFC.
 
