@@ -16,6 +16,7 @@ import { RoomChecklistModalComponent } from '@features/booking/components/room-c
 import { ExpenseFormModalComponent } from '@features/finance/components/expense-form-modal/expense-form-modal.component';
 import { MaintenanceTicketModalComponent } from '@features/dashboard/components/maintenance-ticket-modal/maintenance-ticket-modal.component';
 import { PaymentModalComponent } from '@features/booking/components/payment-modal/payment-modal.component';
+import { MissingDaysBannerComponent } from '@features/booking/components/missing-days-banner/missing-days-banner.component';
 import { ExtraChargeModalComponent } from '@features/booking/components/extra-charge-modal/extra-charge-modal.component';
 import { DashboardComponent } from '@features/dashboard/components/dashboard/dashboard.component';
 import { DateUtilsService } from '@shared/services/data-utils.service';
@@ -48,7 +49,7 @@ import { departuresTomorrow, roomGuests, todayAgenda, validReservations } from '
     UserFormModalComponent, UserListComponent, GuestFormModalComponent, GuestListComponent, SkeletonComponent,
     ReservationManagerComponent, RoomChecklistModalComponent, ExpenseFormModalComponent, MaintenanceTicketModalComponent,
     HIconComponent, KpiCardComponent, RoomCardCompactComponent, RoomFilterBarComponent,
-    AgendaPanelComponent, PaymentModalComponent, ExtraChargeModalComponent],
+    AgendaPanelComponent, PaymentModalComponent, ExtraChargeModalComponent, MissingDaysBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-next.component.html'
 })

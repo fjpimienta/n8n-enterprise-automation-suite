@@ -297,6 +297,36 @@ describe('BookingService', () => {
     http.expectNone(() => true);
   });
 
+  it('captureCompletedStay (ADMIN) writes a checked-out booking, dates the collection on the arrival day and leaves the room alone', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    ledger.recordPayment.mockClear();
+    const p = service.captureCompletedStay({
+      roomId: 5, guestName: 'Descanso', checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00',
+      total: 800, paid: 800, method: 'cash', paidAt: '2026-12-20'
+    });
+    await respond('/hotel_bookings', 'getall', { data: [{}] }); // no conflicts
+    await respond('/hotel_guests', 'insert', { data: [{ id: 33 }] });
+    const ins = await respond('/hotel_bookings', 'insert', { data: [{ id: 91 }] });
+    expect(await p).toBe(91);
+    expect(ins.fields).toMatchObject({ room_id: 5, guest_id: 33, status: 'checked_out', payment_status: 'paid', id_company: 1, amount_paid: 800 });
+    expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 91, amount: 800, method: 'cash', paidAt: '2026-12-20' });
+    http.expectNone(r => r.url.endsWith('/hotel_rooms'));
+  });
+
+  it('captureCompletedStay refuses a non-ADMIN and a busy room without writing', async () => {
+    const value = { roomId: 5, guestName: 'X', checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00', total: 800, paid: 0, method: null, paidAt: '2026-12-20' };
+    role = 'EDITOR';
+    await expect(service.captureCompletedStay(value)).rejects.toThrow(/administrador/);
+    http.expectNone(() => true);
+
+    role = 'ADMIN';
+    const p = service.captureCompletedStay(value);
+    const assertion = expect(p).rejects.toThrow(/choca/);
+    await respond('/hotel_bookings', 'getall', { data: [{ id: 2, id_company: 1, room_id: 5, status: 'checked_in', check_in: '2026-12-20T20:00:00-06:00', check_out: '2026-12-21', total_amount: '900' }] });
+    await assertion;
+    http.expectNone(r => (r.body as any)?.operation === 'insert');
+  });
+
   it('processCheckin refuses a cancelled or checked-out reservation', async () => {
     const p = service.processCheckin({ total_amount: 1, amount_paid: 0 }, room, 70);
     const assertion = expect(p).rejects.toThrow(/no se puede registrar/);

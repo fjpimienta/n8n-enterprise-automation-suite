@@ -15,6 +15,7 @@ import { StayRow, findConflicts } from '../logic/overlap';
 import { canModifyReservation, validateReservationDates } from '../logic/reservation-rules';
 import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
 import { checkBackdate, dayOfInput } from '../logic/backdate';
+import { CompletedStayValue, paymentStatusOf } from '../logic/backfill';
 import { toStoredTimestamp } from '../logic/stay-capture';
 import { validateMove } from '../logic/move-rules';
 import { can } from '../../../next/logic/permissions';
@@ -360,6 +361,54 @@ export class BookingService {
     });
     if (!check.ok) throw new Error(check.error);
     return check.day;
+  }
+
+  /**
+   * Records a stay that already ended (ADMIN, "Captura atrasada"): one booking row already `checked_out`, with its
+   * collection dated on the arrival day. The room is NOT touched (someone else may be in it now). Re-reads the room
+   * conflicts for the real interval first and writes nothing when the room was taken in that period.
+   * Returns the new booking id. The company comes from the token; the row also carries the active `id_company`.
+   */
+  public async captureCompletedStay(v: CompletedStayValue): Promise<number> {
+    const tenant = this.tenantService.activeTenantId();
+    if (!hasTenant(tenant)) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+    if (!can(this.auth?.currentUser()?.role, 'backdateCapture')) throw new Error('Solo un administrador puede registrar estancias pasadas.');
+    // Fail-closed on the day too: the collection day must be a valid past or current day.
+    const eventDay = this.resolveEventDay(v.paidAt);
+    const crudUrl = this.apiUrl_crud;
+    this.isProcessing.set(true);
+    try {
+      if (!(await this.isRoomFree(v.roomId, v.checkIn, v.checkOut, { total: v.total }))) {
+        throw new Error('La habitación ya tiene otra estancia o reserva que choca con ese horario. Revise las fechas o la habitación.');
+      }
+      const guestRes: any = await lastValueFrom(this.http.post(`${crudUrl}/hotel_guests`, {
+        operation: 'insert',
+        fields: {
+          full_name: v.guestName, phone: '', doc_id: '', id_company: tenant, email: null,
+          country: 'México', state: '', city: '', notes: 'Captura atrasada', vip_status: false, requires_invoice: false
+        }
+      }, { headers: this.adminService.getAuthHeaders() }));
+      if (guestRes?.error) throw new Error(guestRes.message || 'Fallo DB: Insertar Huésped');
+      const guestId = guestRes?.data?.[0]?.id || guestRes?.id || guestRes?.data?.id;
+      if (!guestId) throw new Error('No se pudo obtener el ID del huésped');
+
+      const insertRes: any = await lastValueFrom(this.http.post(`${crudUrl}/hotel_bookings`, {
+        operation: 'insert',
+        fields: {
+          room_id: v.roomId, guest_id: guestId, check_in: v.checkIn, check_out: v.checkOut,
+          total_amount: v.total, amount_paid: v.paid, status: 'checked_out',
+          payment_status: paymentStatusOf(v.total, v.paid), payment_method: v.method,
+          notes: 'Captura atrasada', is_invoiced: false, id_company: tenant
+        }
+      }, { headers: this.adminService.getAuthHeaders() }));
+      if (insertRes?.error) throw new Error(insertRes.message || 'Fallo DB: Insertar Reserva');
+      const row = Array.isArray(insertRes?.data) ? insertRes.data[0] : insertRes?.data;
+      const id = Number(row?.id ?? insertRes?.id);
+      await this.recordInitialPayment(insertRes, v.paid, v.method, eventDay);
+      return id;
+    } finally {
+      this.isProcessing.set(false);
+    }
   }
 
   /** Procesa el check-in: puede ser walk-in o reserva previa */

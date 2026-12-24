@@ -3,6 +3,8 @@
 
     @if (viewMode() === 'details' || viewMode() === 'checkin' || viewMode() === 'checkout_validation') {
 
+    <app-missing-days-banner />
+
     <div class="h-home">
       <section class="h-home__wide" aria-label="Indicadores del día. Cada tarjeta filtra las habitaciones.">
         <div class="h-kpis h-kpis--filters">
