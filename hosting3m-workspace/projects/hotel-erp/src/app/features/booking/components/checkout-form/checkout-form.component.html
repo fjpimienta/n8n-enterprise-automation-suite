@@ -30,6 +30,16 @@
                 </div>
 
                 <div class="modal-body">
+                    @if (canBackdate()) {
+                    <div class="mb-3">
+                        <label class="form-label" for="departure-at">Fecha y hora real de salida <span class="text-muted">(opcional)</span></label>
+                        <input id="departure-at" type="datetime-local" class="form-control" [max]="nowLocal" name="departureAt"
+                            [ngModel]="departureAt()" (ngModelChange)="departureAt.set($event)" [ngModelOptions]="{standalone: true}" [disabled]="submitting()">
+                        <small class="form-hint" [class.text-warning]="!!departureAt()">
+                            @if (departureAt()) { ⚠️ Captura tardía: se guardará esta salida y el cobro de este paso llevará su fecha. } @else { Vacío = ahora. Solo administradores pueden capturar salidas pasadas. }
+                        </small>
+                    </div>
+                    }
                     <!-- Final account -->
                     <div class="card card-sm mb-3" aria-label="Cuenta final">
                         <div class="card-body">

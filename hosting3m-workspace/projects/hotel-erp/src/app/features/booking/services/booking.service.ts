@@ -14,6 +14,8 @@ import { fetchAllPages } from '../../admin/logic/paged-fetch';
 import { StayRow, findConflicts } from '../logic/overlap';
 import { canModifyReservation, validateReservationDates } from '../logic/reservation-rules';
 import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
+import { checkBackdate, dayOfInput } from '../logic/backdate';
+import { toStoredTimestamp } from '../logic/stay-capture';
 import { validateMove } from '../logic/move-rules';
 import { can } from '../../../next/logic/permissions';
 import { PeriodCloseService } from '../../period-close/services/period-close.service';
@@ -29,6 +31,13 @@ export interface CheckoutResult { collected: number; balanceLeft: number; alread
 export interface CheckoutOptions {
   /** Collect the whole pending balance now (same screen). */
   collect?: { method: CollectionMethod };
+  /**
+   * Real departure, `YYYY-MM-DDTHH:mm` (CDMX). Empty means "now". A day before today needs the `backdateCapture` role (ADMIN);
+   * a collection made in this check-out is dated on that day.
+   */
+  checkOutAt?: string;
+  /** Past stay captured after the fact (ADMIN): the room is NOT touched, because someone else may be in it now. */
+  backfill?: boolean;
   /** Let the guest leave owing the balance. Only honoured when `allowDebt` is true (the caller checked the ADMIN role). */
   leaveWithDebt?: boolean;
   allowDebt?: boolean;
@@ -339,6 +348,20 @@ export class BookingService {
     return null;
   }
 
+  /**
+   * Day an event is dated. Empty means today. A day before today is refused unless the session role may backdate
+   * (fail-closed: no session, no role, no company means refused). Throws before anything is written.
+   */
+  private resolveEventDay(value: unknown): string {
+    const check = checkBackdate({
+      value, today: todayInMexico(),
+      canBackdate: can(this.auth?.currentUser()?.role, 'backdateCapture'),
+      tenantId: this.tenantService.activeTenantId()
+    });
+    if (!check.ok) throw new Error(check.error);
+    return check.day;
+  }
+
   /** Procesa el check-in: puede ser walk-in o reserva previa */
   public async processCheckin(formData: any, room: Room, existingBookingId?: number): Promise<void> {
     const crudUrl = this.apiUrl_crud;
@@ -349,6 +372,10 @@ export class BookingService {
     this.isProcessing.set(true);
 
     try {
+      // A past arrival (ADMIN only) dates its collection on the arrival day, so the cash ledger shows the real day.
+      const eventDay = this.resolveEventDay(formData.arrival_at ? bookingDay(arrivalAt) : '');
+      const backfill = formData.backfill === true;
+      if (backfill && !can(this.auth?.currentUser()?.role, 'backdateCapture')) throw new Error('Solo un administrador puede registrar estancias pasadas.');
       const totalAmount = Number(formData.total_amount) || 0;
       const amountPaid = Number(formData.amount_paid) || 0;
       let paymentStatus = 'pending';
@@ -370,8 +397,8 @@ export class BookingService {
         const paidBefore = Number(current.amount_paid) || 0;
         const delta = alreadyIn ? 0 : Math.round((amountPaid - paidBefore) * 100) / 100;
         const recorded = delta !== 0
-          && (await this.paymentLedger.recordPayment({ bookingId: existingBookingId, amount: delta, method: formData.payment_method })) === 'recorded';
-        const reverseTransition = () => recorded ? this.reversePayment(existingBookingId, delta, formData.payment_method) : Promise.resolve();
+          && (await this.paymentLedger.recordPayment({ bookingId: existingBookingId, amount: delta, method: formData.payment_method, paidAt: eventDay })) === 'recorded';
+        const reverseTransition = () => recorded ? this.reversePayment(existingBookingId, delta, formData.payment_method, eventDay) : Promise.resolve();
         if (!alreadyIn) await this.withReversal(reverseTransition, async () => {
         const resUpd: any = await lastValueFrom(
           this.http.post(`${crudUrl}/hotel_bookings`, {
@@ -447,10 +474,12 @@ export class BookingService {
         );
         if (insertRes?.error) throw new Error(insertRes.message || 'Fallo DB: Insertar Reserva');
         // Cash ledger: the walk-in's collection (the booking row exists now, so it can be referenced).
-        await this.recordInitialPayment(insertRes, amountPaid, formData.payment_method);
+        await this.recordInitialPayment(insertRes, amountPaid, formData.payment_method, eventDay);
       }
 
       // --- PASO COMÚN FINAL: OCUPAR LA HABITACIÓN ---
+      // A past stay captured after the fact must not touch the room: it may be occupied by someone else now.
+      if (backfill) { this.loadRooms(); return; }
       const roomRes: any = await lastValueFrom(
         this.http.post(`${crudUrl}/hotel_rooms`, {
           operation: 'update',
@@ -501,6 +530,11 @@ export class BookingService {
       if (Number(row.room_id) !== Number(room.id)) throw new Error('La reserva no corresponde a esta habitación.');
       const status = String(row.status ?? '').toLowerCase().trim();
       const alreadyOut = status === 'checked_out';
+      // Real departure (ADMIN only when it is before today); a collection of this check-out is dated on that day.
+      const eventDay = this.resolveEventDay(options.checkOutAt ? dayOfInput(options.checkOutAt) || 'invalid' : '');
+      const checkOutStored = options.checkOutAt ? toStoredTimestamp(options.checkOutAt) : new Date().toISOString();
+      if (options.checkOutAt && Date.parse(checkOutStored) < Date.parse(String(row.check_in))) throw new Error('La salida no puede ser anterior a la llegada.');
+      if (options.backfill && !can(this.auth?.currentUser()?.role, 'backdateCapture')) throw new Error('Solo un administrador puede registrar estancias pasadas.');
       if (!alreadyOut && status !== 'checked_in') throw new Error(`La reserva no está en estancia (estado: «${status || 'desconocido'}»).`);
 
       // 2. Money: collect the balance now, or leave it pending (ADMIN only), or refuse.
@@ -510,7 +544,7 @@ export class BookingService {
         if (options.collect) {
           const check = validatePayment({ amount: balance, balance, method: options.collect.method, tenantId: this.tenantService.activeTenantId() });
           if (!check.ok) throw new Error(check.error);
-          await this.registerPayment(row, check.value.amount, false, check.value.method);
+          await this.registerPayment(row, check.value.amount, false, check.value.method, eventDay);
           collected = check.value.amount;
           balance = 0;
         } else if (!(options.leaveWithDebt && options.allowDebt)) {
@@ -526,7 +560,7 @@ export class BookingService {
             id: validId,
             fields: {
               status: 'checked_out',
-              check_out: new Date().toISOString(),
+              check_out: checkOutStored,
               notes: inventoryReport || '',
               inventory_tv_ok: safeChecks.tvRemote,
               inventory_ac_ok: safeChecks.acRemote,
@@ -537,6 +571,8 @@ export class BookingService {
         // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS (Detiene todo si PostgreSQL falla)
         if (resOut?.error) throw new Error(`Fallo DB al cerrar reserva: ${resOut.message}`);
       }
+
+      if (options.backfill) { this.loadRooms(); return { collected, balanceLeft: balance, alreadyOut }; }
 
       // 4. Maintenance radar, then the room: "Por limpiar" (dirty), or maintenance when a fault is pending.
       let hasPendingTickets = false;
@@ -868,9 +904,11 @@ export class BookingService {
 
   /** Registrar pago parcial o total de una reserva */
   // 🛠️ Se agrega forceConfirm para pagos grupales
-  public async registerPayment(booking: any, amountToAdd: number, forceConfirm: boolean = false, method?: string): Promise<void> {
+  public async registerPayment(booking: any, amountToAdd: number, forceConfirm: boolean = false, method?: string, paidAt?: string): Promise<void> {
     this.isProcessing.set(true);
     try {
+      // A collection dated before today needs the `backdateCapture` role (ADMIN); checked before anything is written.
+      const paidDay = this.resolveEventDay(paidAt ? dayOfInput(paidAt) || 'invalid' : '');
       const currentPaid = Number(booking.amount_paid) || 0;
       const totalAmount = Number(booking.total_amount) || 0;
       const newPaid = currentPaid + amountToAdd;
@@ -891,9 +929,9 @@ export class BookingService {
 
       // Cash ledger: the payment row is written FIRST; if the update below fails, the drift
       // warning (vw_booking_payment_drift) shows the difference instead of losing the money.
-      const recorded = (await this.paymentLedger.recordPayment({ bookingId: booking.id, amount: amountToAdd, method: method ?? booking.payment_method })) === 'recorded';
+      const recorded = (await this.paymentLedger.recordPayment({ bookingId: booking.id, amount: amountToAdd, method: method ?? booking.payment_method, paidAt: paidDay })) === 'recorded';
 
-      await this.withReversal(() => recorded ? this.reversePayment(booking.id, amountToAdd, method ?? booking.payment_method) : Promise.resolve(), async () => {
+      await this.withReversal(() => recorded ? this.reversePayment(booking.id, amountToAdd, method ?? booking.payment_method, paidDay) : Promise.resolve(), async () => {
       const res: any = await lastValueFrom(
         this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
           operation: 'update',
@@ -943,8 +981,8 @@ export class BookingService {
     }
   }
 
-  private async reversePayment(bookingId: number | string, amount: number, method: unknown): Promise<void> {
-    await this.paymentLedger.recordPayment({ bookingId, amount: -amount, method });
+  private async reversePayment(bookingId: number | string, amount: number, method: unknown, paidAt?: string): Promise<void> {
+    await this.paymentLedger.recordPayment({ bookingId, amount: -amount, method, paidAt });
   }
 
   /**
@@ -952,13 +990,13 @@ export class BookingService {
    * already exists, so failing here would make the user retry and duplicate the booking. A failure is
    * reported and the booking shows in the drift warning (amount_paid without payment rows).
    */
-  private async recordInitialPayment(insertRes: any, amountPaid: number, method: unknown): Promise<void> {
+  private async recordInitialPayment(insertRes: any, amountPaid: number, method: unknown, paidAt?: string): Promise<void> {
     if (!(amountPaid > 0)) return;
     try {
       const row = Array.isArray(insertRes?.data) ? insertRes.data[0] : insertRes?.data;
       const id = row?.id ?? insertRes?.id;
       if (!id) throw new Error('sin ID de reserva');
-      await this.paymentLedger.recordPayment({ bookingId: id, amount: amountPaid, method });
+      await this.paymentLedger.recordPayment({ bookingId: id, amount: amountPaid, method, paidAt });
     } catch (error) {
       console.error('Cobro inicial no registrado en caja:', error);
       alert('⚠️ La reserva se guardó, pero su cobro inicial no se registró en caja. No repita la operación: aparecerá en la alerta de desfase de Caja y gastos para corregirlo.');

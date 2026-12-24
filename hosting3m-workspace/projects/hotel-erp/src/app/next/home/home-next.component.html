@@ -57,14 +57,14 @@
     }
 
     @if (viewMode() === 'checkin') {
-    <app-checkin-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()"
+    <app-checkin-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()" [canBackdate]="canBackdate"
       [submitting]="checkinSubmitting()" [errorMessage]="checkinError()"
       (onClose)="viewMode.set('details'); checkinError.set('')" (saved)="handleCheckinSave($event)">
     </app-checkin-form>
     }
 
     @if (viewMode() === 'checkout_validation') {
-    <app-checkout-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()" [canLeaveWithDebt]="canLeaveWithDebt"
+    <app-checkout-form [room]="hotelService.selectedRoom()" [reservation]="activeBooking()" [canLeaveWithDebt]="canLeaveWithDebt" [canBackdate]="canBackdate"
       (saved)="onCheckoutSuccess()" (canceled)="onCheckoutCancel()">
     </app-checkout-form>
     }
@@ -154,7 +154,7 @@
   (onSave)="maintenanceRoom.set(null); refresh()"> </app-maintenance-ticket-modal>
 }
 
-<app-payment-modal [open]="!!paymentBooking()" [title]="paymentTitle()" [subject]="paymentBooking()?.hotel_guests_data?.full_name || ''"
+<app-payment-modal [open]="!!paymentBooking()" [canBackdate]="canBackdate" [title]="paymentTitle()" [subject]="paymentBooking()?.hotel_guests_data?.full_name || ''"
   [total]="+(paymentBooking()?.total_amount || 0)" [paid]="+(paymentBooking()?.amount_paid || 0)" [balance]="paymentBalance()"
   [tenantId]="tenantService.activeTenantId()" [submitting]="paymentSubmitting()" [errorMessage]="paymentError()"
   [successMessage]="paymentSuccess()" (submitted)="submitPayment($event)" (closed)="closePayment()"></app-payment-modal>

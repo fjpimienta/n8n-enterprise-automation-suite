@@ -328,7 +328,7 @@ export class DashboardComponent {
     this.paymentSubmitting.set(true);
     this.paymentError.set('');
     try {
-      await this.bookingService.registerPayment(booking, check.value.amount, false, check.value.method);
+      await this.bookingService.registerPayment(booking, check.value.amount, false, check.value.method, v.paidAt);
 
       const newPaid = (Number(booking.amount_paid) || 0) + check.value.amount;
       const totalAmount = Number(booking.total_amount) || 0;
@@ -363,6 +363,8 @@ export class DashboardComponent {
   get currentRole(): string { return String(this.authService.currentUser()?.role ?? ''); }
   /** Only ADMIN may let a guest check out owing money (UI gate, like the other `can()` rules). */
   get canLeaveWithDebt(): boolean { return can(this.currentRole, 'leaveWithDebt'); }
+  /** ADMIN only: past dates on check-in, check-out and collections (owner decision 2026-12-24). */
+  get canBackdate(): boolean { return can(this.currentRole, 'backdateCapture'); }
   get canExtraCharge(): boolean { return canAddExtraCharge(this.currentRole); }
 
   openExtraCharge(booking: Booking | any) {
