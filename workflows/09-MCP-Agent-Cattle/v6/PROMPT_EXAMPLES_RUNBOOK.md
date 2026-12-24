@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Estado: probado solo fuera de línea. No importado en ningún ambiente.** No se ejecutó n8n ni se midió la respuesta del modelo.
+> **Estado: importado en PRODUCCIÓN el 2026-12-24** (salida del dueño). Los tres workflows, descargados de nuevo, coinciden con el archivo importado. LOCAL no se importó.
 
 # Runbook: ejemplos ficticios en los prompts de los agentes
 
@@ -32,10 +32,17 @@ Un workflow a la vez, en el orden de la tabla. Los tres son independientes: si s
    git show origin/main:workflows/09-MCP-Agent-Cattle/v6/<archivo> > /tmp/main.json
    python3 workflows/09-MCP-Agent-Cattle/v6/repro-phase5/compare_workflow_export.py <respaldo> /tmp/main.json
    ```
-   Esperado: `RESULT: IDENTICAL`. **Cualquier otra diferencia detiene el proceso:** producción puede traer cambios hechos a mano que hay que incorporar primero.
-3. **Producción contra `develop`:** igual, con `origin/develop`. Deben diferir solo los nodos de la tabla, en `parameters`, y ninguna conexión.
-4. **Importación:** vacía el lienzo (selecciona todo y borra), **⋯ → Import from file…** con el JSON de `develop`, revisa que ningún nodo marque una credencial faltante, **Save** y **Publish**.
-5. **Comprobación:** descarga otra vez y compara con el JSON de `develop`. Esperado: `RESULT: IDENTICAL`.
+   Esperado: `RESULT: IDENTICAL`, salvo en el chat web: `workflowId` de `Venta Palma XML` y el ajuste `saveDataSuccessExecution` son propios de producción. **Cualquier otra diferencia detiene el proceso:** producción puede traer cambios hechos a mano que hay que incorporar primero.
+3. **Archivo a importar:** no uses el JSON del repositorio tal cual (perdería esos dos valores de producción). Constrúyelo desde el respaldo, copiando solo los nodos de la tabla:
+   ```sh
+   T=workflows/06-dynamic-crud-engine/v5/workflow_import_tools.py
+   git show origin/develop:workflows/09-MCP-Agent-Cattle/v6/<archivo> > /tmp/develop.json
+   python3 $T build <respaldo> /tmp/develop.json NUEVO.json --nodes "<nodo>" "<nodo>"
+   python3 $T compare <respaldo> NUEVO.json --meta
+   ```
+   Deben diferir solo los nodos de la tabla. Dale un nombre que no se parezca al del respaldo: el 2026-12-24 se importó el respaldo por error y solo la comprobación del paso 5 lo detectó.
+4. **Importación:** vacía el lienzo (selecciona todo y borra), **⋯ → Import from file…** con `NUEVO.json`, revisa que ningún nodo marque una credencial faltante, **Save** y **Publish**.
+5. **Comprobación:** descarga otra vez y compara: `python3 $T compare <descarga nueva> NUEVO.json --meta`. Esperado: `No differences.`
 
 ### Prueba de comportamiento (solo la empresa 3, de pruebas; solo lecturas)
 

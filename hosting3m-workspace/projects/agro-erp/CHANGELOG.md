@@ -12,7 +12,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 ### Remaining client data replaced with fictitious examples
 
 * Animal detail (legacy create form and edit form): the "UPP origin" list had two fixed values shown to every company. It now offers the active company's name and, when different, the label already stored in the animal. No stored value changes.
-* Agent prompts and tool descriptions (Web Chat, WhatsApp and the cattle MCP server) use fictitious lots, guide numbers and `S/N` identifiers as examples. No rule, query or connection changes. **The n8n import is manual:** `workflows/09-MCP-Agent-Cattle/v6/PROMPT_EXAMPLES_RUNBOOK.md`.
+* Agent prompts and tool descriptions (Web Chat, WhatsApp and the cattle MCP server) use fictitious lots, guide numbers and `S/N` identifiers as examples. No rule, query or connection changes. **Imported to production on 2026-12-24:** `workflows/09-MCP-Agent-Cattle/v6/PROMPT_EXAMPLES_RUNBOOK.md`.
 * Placeholders, error texts, comments, tests and `docs/CONTEXT_098.md` no longer carry real unit codes, guide numbers or names.
 * No database change.
 

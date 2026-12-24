@@ -76,10 +76,10 @@ dueño la aplica.
   lo mismo en tu equipo antes de abrir el PR (sección 6).
 - **Orden de despliegue de un cambio con base o n8n:** 1) base de datos, 2) n8n, 3) frontend. El PR no llega a `main`
   hasta completar 1 y 2 con su runbook (recuadro ⛔ obligatorio, ver `CLAUDE.md` raíz, "Despliegue").
-- **Liberar** (`develop` → `main`) y **publicar** son pasos distintos. Un merge a `main` puede desplegar también el
-  Hotel ERP y `hotel-website` (panel en modo automático): antes de liberar, revisar qué más lleva `develop`.
-  En la práctica (2026-12-18), el modo automático **no** desplegó Agro ERP: el dueño trae y despliega `main` a mano desde
-  la línea de comandos del panel y comprueba el sitio después.
+- **Liberar** (`develop` → `main`) **es publicar:** desde el 2026-12-23 una tarea del servidor revisa `main` cada 5 minutos y
+  publica Agro ERP, Hotel ERP y `hotel-website` si cambiaron sus archivos (`docs/ops/panel_autodeploy/README.md`, con el
+  registro y cómo pausarla). Antes de liberar, revisar qué más lleva `develop`; después, comprobar que cambió el
+  `main-*.js` publicado. El modo automático del panel, que falló el 2026-12-18, ya no se usa.
 - **Workflows en n8n 2.x:** nunca `n8n import:workflow`. Se respalda producción, se compara por huella contra `main`
   (producción puede traer cambios manuales), se importa desde el editor, se publica y se vuelve a comparar.
 - Probar los agentes **por el canal real** (Chat Web o WhatsApp) con la empresa de pruebas.
