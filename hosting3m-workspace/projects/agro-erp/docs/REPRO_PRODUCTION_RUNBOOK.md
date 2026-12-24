@@ -503,5 +503,5 @@ Found in the local QA rounds of 2026-10-28 and 2026-10-29, or pending from the o
 6. **Retry on 520 errors** of the model node (`OpenAI Chat Model` / `OpenAI Chat Model1`).
 7. **The lot and UPP rule lives in two places:** the stored procedure (`sp_register_birth_event`, 087) and the queries of the nodes (`births_batch_preview` recomputes the inheritance). Put it in one SQL function the next time migrations may change.
 8. **The owner's notebooks and real palpation dates** (to load; pending from the owner).
-9. **Physically verify the cow with fire number 2011 and ear tag 0720152501.**
+9. **Physically verify the cow flagged in the local QA rounds (identifiers kept outside the repository).**
 10. **Ask the foreman what NR means after a slash** (for example `UNE/NR`): today it is shown as unconfirmed.

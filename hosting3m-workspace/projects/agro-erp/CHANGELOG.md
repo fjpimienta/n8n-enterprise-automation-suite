@@ -320,7 +320,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
   de texto que deben aparecer exactamente una vez; la verificación previa del dry run lo comprueba en PG 15.4 antes de cambiar
   nada, y el rollback devuelve la función byte a byte (md5 del mismo ambiente).
 * **Prototipo:** seed solo en la empresa 3 y su UPP ficticia `99-999-9999-999`: 31 animales con arete ficticio `99` + últimos 8
-  dígitos (el real queda en `metadata`, `metadata.source = 'PROTOTIPO_REPASTO'`), 3 movimientos por guía (7139728, 7139729 y
+  dígitos (el real queda en `metadata`, `metadata.source = 'PROTOTIPO_REPASTO'`), 3 movimientos por guía (dos guías reales y
   `PRUEBA-3A-GUIA`) y 31 renglones `OPEN`. `business_model = 'CRIA'` está **pendiente de confirmar con el dueño**. El retorno
   ficticio (2026-12-10) va en un archivo aparte.
 * **Pruebas:** 83 aserciones en `098_tests.sql` (todas con `ROLLBACK`), seis mutaciones que deben ser detectadas
@@ -328,7 +328,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
   venta contra alta del mismo animal, en ambos órdenes: espera y rechazo con `P0100`/`P0098`, sin interbloqueo). Las pruebas
   encontraron un choque de alias con una variable PL/pgSQL que el dry run no puede ver.
 * **Fuera de alcance:** la carga real de los 31 animales (los aretes reales no caben en la empresa 3 por la unicidad global
-  de `rfid_siniiga`; Santa Lucía está `BLOQUEADA`), la aparcería, y una herramienta o pantalla para registrar retornos.
+  de `rfid_siniiga`; la UPP de la empresa 8 está `BLOQUEADA`), la aparcería, y una herramienta o pantalla para registrar retornos.
 * **Límites conocidos:** las rutas que solo protege el trigger (overloads de 1 y 4 parámetros de `sp_procesar_salida_ganado`,
   `UPDATE` directo) están listadas en el runbook; aprobar una venta que ya estaba pendiente falla con `P0098`. Deuda:
   `sp_move_livestock` puede cambiar de lote a un animal con renglón `OPEN`.
@@ -900,7 +900,7 @@ consumidor; `sp_upsert_producer_pii` sin tenant.
 2026-10-16 (22:00 CDMX), con respaldo previo; la fecha de liberación se fija al desplegar el frontend.*
 
 **Origen (petición del propietario, 2026-10-16):** la venta real se hace por **orden**, no por animal:
-el capataz o cualquier trabajador con acceso pide la venta de "los 30 becerros del lote Maceo" o de
+el capataz o cualquier trabajador con acceso pide la venta de "los 30 becerros del lote Ejemplo" o de
 "8 hembras" de dos UPP distintas, y solo los ADMIN autorizan. Reglas confirmadas:
 * Puede solicitar cualquier miembro con rol de escritura (ADMIN o EDITOR) de la empresa del animal,
   **sin importar la UPP o el lote**; "Solo lectura" (`CUSTOMER`) no puede.
@@ -917,7 +917,7 @@ el capataz o cualquier trabajador con acceso pide la venta de "los 30 becerros d
 * `sp_solicitar_venta_orden(items, email, fecha, preview, canal)`:
   * dos tipos de renglón: un animal `{"identificador","guia_transito"}` o un **lote completo**
     `{"lote","categoria"?,"cantidad"?,"guia_transito"}` que la base expande a sus animales disponibles;
-    si `cantidad` no coincide, el renglón falla ("El lote Maceo tiene 30 animal(es) BECERRO disponibles, no 29");
+    si `cantidad` no coincide, el renglón falla ("El lote Ejemplo tiene 30 animal(es) BECERRO disponibles, no 29");
   * busca cada animal solo en las empresas donde el solicitante es ADMIN/EDITOR y crea cada solicitud
     **en la empresa del animal**, ligadas por la orden;
   * `preview = true` no escribe y agrupa por empresa / UPP / guía; `preview = false` es **todo o nada**;
@@ -951,10 +951,10 @@ Corre **cada 5 minutos**.
 "Esta orden incluye N animal(es) de otras empresas; su ADMIN los autoriza por separado."
 
 **Alta por regularización de padrón (`alta_38_bendicion_20261015.sql`, LOCAL y PRODUCCIÓN):** 38 animales
-que existían físicamente pero nunca se capturaron, tomados de las guías 7139696/7139697/7139698
+que existían físicamente pero nunca se capturaron, tomados de las guías de tránsito
 (`metadata.source = 'REGULARIZACION_PADRON'`, fecha de nacimiento aproximada por edad de la guía):
-30 BECERRO en el nuevo lote **Maceo** (UPP La Bendición – San José y La Pita, empresa 5), 5 NOVILLONA en
-Santa Lucía (empresa 8) y 1 BECERRA + 2 NOVILLONA en San José (empresa 5). "VAQUILLA" de la guía se
+30 BECERRO en el nuevo lote **Lote Ejemplo** (empresa 5), 5 NOVILLONA en
+la empresa 8 y 1 BECERRA + 2 NOVILLONA en la empresa 5. "VAQUILLA" de la guía se
 registró como `NOVILLONA` (no existe en el catálogo).
 
 **QA:** LOCAL — órdenes OV-000010 (30, un lote) y OV-000011 (8, dos empresas), 3 correos, 38/38 APROBADO →
@@ -1347,8 +1347,8 @@ técnica de arquitectura, fuera del alcance de este fix puntual.
 ### 🐛 Context Switcher mostraba empresas a las que el usuario no tenía acceso
 
 Un usuario con una sola empresa activa en `user_companies` (ej. `id_company=6`) veía en el
-selector de rancho empresas de una sesión anterior en el mismo navegador (ej. Hosting3m, UPP La
-Bendición, Rancho El Palomar), pese a que el backend (`jwt-service`, filtrado correctamente por
+selector de rancho empresas de una sesión anterior en el mismo navegador (ej. Hosting3m, la empresa 5,
+Rancho El Palomar), pese a que el backend (`jwt-service`, filtrado correctamente por
 `user_companies`) nunca las autorizó para esa cuenta.
 
 **Causa raíz confirmada** (verificada con cuentas QA sintéticas en LOCAL, sin tocar datos
@@ -1377,7 +1377,7 @@ una vez que el backend empezó a mandar `companies`):**
   (`select_company` → selección → `success`) sigue devolviendo la lista completa sin cambios.
 * **Pendiente antes de cerrar:** aplicar ambos archivos a PRODUCCIÓN (mismo protocolo de
   backup/checksum/rebuild) y verificar con las dos cuentas reales que originaron el reporte —
-  `12095038@gmail.com` (debe ver únicamente `id_company=6`) y `aguilar.resendez@hotmail.com`
+  una cuenta de una sola empresa (debe ver únicamente `id_company=6`) y una cuenta multiempresa
   (debe seguir viendo exactamente `5,6,7,8,9`, caso multi-empresa legítimo que no debe romperse).
 
 **Deuda técnica no bloqueante, detectada durante la revisión (no forma parte de este fix):**
@@ -1685,7 +1685,7 @@ del modal o redirigirse a ese SP.
 
 La pantalla `admin/tenants` y el menú llamaban "UPP" a la **empresa** (`companys`), y la nueva
 pantalla de lotes llama "UPP" al **registro oficial SENASICA** (`production_units`). Al entrar a la
-empresa "UPP 54" aparecía otra "UPP" ("EL PUYACATENGO", clave `27-009-4146-002`), lo que se
+empresa 6 aparecía otra "UPP" (otro nombre y su clave oficial), lo que se
 percibía como un cambio de nombre inesperado.
 
 * `admin/tenants`, su modal de alta/edición y la entrada del menú ahora dicen **Empresas** /
@@ -1695,7 +1695,7 @@ percibía como un cambio de nombre inesperado.
   un ícono sin etiqueta, poco descubrible en modo oscuro).
 
 Fuera de alcance, pendientes de validar con el cliente: "Personal UPP" en el menú, el campo
-"Clave UPP" del modal de empresa (metadata SINIIGA), y el nombre de la empresa "UPP 54" (dato capturado
+"Clave UPP" del modal de empresa (metadata SINIIGA), y el nombre de la empresa 6 (dato capturado
 por el cliente). El Agente IA sigue tratando "UPP" como sinónimo de empresa (Regla 11 de `CLAUDE.md`).
 
 ### ✨ Módulo de administración de Lotes por UPP (`production_unit_lots`)
@@ -2060,7 +2060,7 @@ agrega una en el futuro.
 ### ✅ Confirmaciones del cliente
 
 * Edad de madurez reproductiva `BECERRO_TORETE → TORO`: **16 meses**, confirmado por
-  Alejandro el 2026-09-15. El valor placeholder insertado originalmente resultó correcto.
+  el cliente el 2026-09-15. El valor placeholder insertado originalmente resultó correcto.
 
 ## [1.11.0] - 2026-09-11
 
@@ -2220,10 +2220,10 @@ local y el VPS de producción, con respaldo previo a cada aplicación en producc
 
 ### 📌 Pendientes que quedan abiertos
 * Confirmación de `requires_destination_ack` (cliente).
-* Alta de tenant/UPP/PSG para Juan Carlos (nuevo titular, primo de Alejandro y Pedro).
-* Confirmación de dos grupos de registros de Pedro (8 correcciones NOVILLO→NOVILLONA, 2
+* Alta de tenant/UPP/PSG para un nuevo titular.
+* Confirmación de dos grupos de registros del titular de la empresa 6 (8 correcciones NOVILLO→NOVILLONA, 2
   conflictos de arete reales).
-* Lista final corregida del archivo `TRATAMIENTO_LOTE_ROJO_VACIO_AGO_2026.xlsx`.
+* Lista final corregida del archivo de tratamiento del cliente.
 * Rotación confirmada de `INTERNAL_SECRET`/`JWT_SECRET` en ambos ambientes.
 * Inconsistencia en `jwt-service`: `/verify-token` no valida `internal_secret` pese a
   recibirlo.
