@@ -68,6 +68,13 @@ BEGIN
         IF has_function_privilege('public', 'public.fn_pii_key()', 'EXECUTE') OR has_schema_privilege('public', 'agro_private', 'USAGE') THEN
             RAISE EXCEPTION 'FAIL: PUBLIC can reach the key';
         END IF;
+        IF to_regrole('backup_readonly_user') IS NOT NULL THEN
+            IF NOT (has_schema_privilege('backup_readonly_user', 'agro_private', 'USAGE') AND has_table_privilege('backup_readonly_user', 'agro_private.pii_keys', 'SELECT')
+                    AND has_table_privilege('backup_readonly_user', 'agro_private.pii_key_objects', 'SELECT')) THEN
+                RAISE EXCEPTION 'FAIL: backup_readonly_user cannot read agro_private, so its pg_dump would stop';
+            END IF;
+            RAISE NOTICE 'backup_readonly_user: can dump agro_private';
+        END IF;
         IF EXISTS (SELECT 1 FROM public.crud_models WHERE table_name LIKE '%pii_key%') THEN RAISE EXCEPTION 'FAIL: the key table is registered in crud_models'; END IF;
     ELSE
         IF v_reads THEN RAISE EXCEPTION 'FAIL: 122 is applied (fn_pii_key reads agro_private.pii_keys)'; END IF;

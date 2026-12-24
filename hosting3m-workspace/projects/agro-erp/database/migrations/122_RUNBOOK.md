@@ -24,6 +24,7 @@ publicada**, así que hay que guardarlos con acceso restringido.
 | `fn_pii_key()` | lee la clave activa de la tabla; sin permiso de ejecución para `PUBLIC` |
 | vistas que llevan la clave escrita (`view_employee_credentials`) | llaman a `fn_pii_key()`; mismas columnas y permisos |
 | `trigger_manage_credentials()` (disparador de esa vista) | mismo código, con `fn_pii_key()` en lugar de la clave |
+| permisos de `backup_readonly_user` | puede leer `agro_private` y ejecutar `fn_pii_key()`. Sin eso, `pg_dump` con ese usuario se detendría en el esquema nuevo. No gana acceso: ya podía leer la clave anterior y las vistas descifradas |
 | `011_livestock_producers.sql` | ya no lleva la clave (valor de ejemplo) y se detiene si la función ya existe |
 
 No cambian: las columnas `*_hash`, el gateway, `crud_models`, los workflows ni las pantallas. La clave es una para toda la base, así que la
@@ -31,7 +32,7 @@ rotación cubre todas las empresas. Ninguna fila cambia de empresa.
 
 **`employee_credentials`, su vista y su disparador no están versionados en el repositorio.** Su definición se leyó en producción el 2026-12-24 (sin
 la clave). La migración se detiene, sin cambiar nada, si encuentra algo que no sabe convertir: otra función o un workflow de n8n con la clave escrita, un valor que no abre
-con la clave actual, una columna cifrada con otro nombre o un rol sin superusuario que lea datos descifrados.
+con la clave actual, una columna cifrada con otro nombre u otro rol sin superusuario que lea datos descifrados.
 
 **Lo que no puede detectar:** un programa fuera de esta base que cifre con la clave anterior. Los workflows de n8n viven en otra base (`n8n_db`):
 los revisa el paso 2.
@@ -85,6 +86,7 @@ esperado. Ningún comando muestra la clave, una CURP ni un RFC.
 
    Esperado: `122: preconditions OK`, una línea por columna, `122: OK` y `*** DRY RUN: 122 rolled back ***`. Los conteos deben coincidir con
    los del paso 1. Con cualquier `ABORT`, **detente**: no se cambió nada.
+   Corre también aquí el comando del paso 8: debe decir `RESPALDO OK` **antes** de aplicar, para poder comparar después.
 
 6. **Aplicar:**
 
@@ -103,6 +105,12 @@ esperado. Ningún comando muestra la clave, una CURP ni un RFC.
    Esperado: `STATE OK: applied`. Las líneas `DATA` deben ser iguales a las del paso 1 (mismos conteos y huellas), salvo que alguien haya
    editado un productor. La huella de la clave debe ser distinta.
 
+8. **Comprobar que los respaldos con `backup_readonly_user` siguen funcionando** (solo lectura, no guarda nada):
+
+   ```sh
+   ssh vps 'docker exec n8n-enterprise-db sh -c "pg_dump -U n8n_user --role=backup_readonly_user -d hosting3m_db >/dev/null && echo RESPALDO OK"'
+   ```
+
 ## Rollback
 
 Solo si algo dejó de leer CURP o RFC. **Vuelve a poner en uso la clave publicada.** Conserva lo capturado después de la 122 y no borra nada.
@@ -120,7 +128,7 @@ Después se puede aplicar la 122 otra vez: genera otra clave.
 `122_tests.sql` corre en una base desechable cuyo nombre contenga `test` o `rehearsal`, con las migraciones 011, 018 y 028, sin la 122 y sin `employee_credentials`:
 
 ```sh
-psql -X -v ON_ERROR_STOP=1 -d <base_rehearsal> -f 122_tests.sql    # "27 assertions passed"; los ABORT 122 que imprime son casos esperados
+psql -X -v ON_ERROR_STOP=1 -d <base_rehearsal> -f 122_tests.sql    # "28 assertions passed"; los ABORT 122 que imprime son casos esperados
 ```
 
 También se probó el ciclo completo con commits (antes, dry run, aplicar, rollback, aplicar de nuevo) y un respaldo restaurado en otra base, donde

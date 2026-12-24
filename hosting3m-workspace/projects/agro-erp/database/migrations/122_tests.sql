@@ -71,7 +71,9 @@ $function$
 $f$, '<K>', k);
 END $$;
 CREATE TRIGGER trg_manage_credentials INSTEAD OF INSERT OR UPDATE ON public.view_employee_credentials FOR EACH ROW EXECUTE FUNCTION public.trigger_manage_credentials();
-GRANT SELECT ON public.view_employee_credentials TO CURRENT_USER;
+DO $$ BEGIN IF to_regrole('backup_readonly_user') IS NULL THEN CREATE ROLE backup_readonly_user; END IF; END $$;
+GRANT USAGE ON SCHEMA public TO backup_readonly_user;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO backup_readonly_user;
 
 INSERT INTO snap SELECT 'key', public.fn_pii_key();
 INSERT INTO snap SELECT 'producers', (SELECT string_agg(v::text, '|' ORDER BY id) FROM public.vw_livestock_producers v);
@@ -145,6 +147,12 @@ INSERT INTO t122_all (curp, nss) VALUES ('TEST010101HNEXXXA7', '00000000007');
 UPDATE t122_all SET curp = 'TEST010101HNEXXXA8', nss = '';
 SELECT pg_temp.ok('A15 the trigger function encrypts with the new key', (SELECT public.pgp_sym_decrypt(curp_enc, public.fn_pii_key()) = 'TEST010101HNEXXXA8'
     AND public.pgp_sym_decrypt(nss_enc, public.fn_pii_key()) = '00000000007' FROM t122_all));
+SET LOCAL ROLE backup_readonly_user;
+SELECT count(*) AS k FROM agro_private.pii_keys \gset
+SELECT count(*) AS o FROM agro_private.pii_key_objects \gset
+SELECT count(curp) AS c FROM public.view_employee_credentials \gset
+RESET ROLE;
+SELECT pg_temp.ok('A16 the backup role reads the private tables and the view', :k = 2 AND :o = 3 AND :c = 1);
 CREATE ROLE t122_reader;
 SELECT pg_temp.ok('A11 a plain role cannot reach the key', NOT has_function_privilege('t122_reader', 'public.fn_pii_key()', 'EXECUTE')
                                               AND NOT has_schema_privilege('t122_reader', 'agro_private', 'USAGE') AND NOT has_table_privilege('t122_reader', 'agro_private.pii_keys', 'SELECT'));

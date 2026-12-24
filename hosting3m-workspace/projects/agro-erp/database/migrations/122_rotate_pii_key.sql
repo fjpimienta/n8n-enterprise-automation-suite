@@ -9,13 +9,15 @@
 --   every bytea column "*_enc"       of a public table is decrypted with the current key and encrypted with the new one. No other column changes (triggers do not fire).
 --   public.fn_pii_key()              reads the active key instead of holding a literal. It fails if there is no active key (it never returns NULL).
 --                                    EXECUTE is revoked from PUBLIC.
+--   backup_readonly_user             (if it exists) may read the private schema and execute fn_pii_key(): without it pg_dump stops on the new schema, and a backup without
+--                                    the key could not be read. It is not a new power: that role could already read the old key and the decrypted views.
 --   views that embed the key         (view_employee_credentials) call fn_pii_key() instead. Columns, owner, grants and triggers stay.
 --   trigger_manage_credentials()     same text, with fn_pii_key() instead of the literal. It is the INSTEAD OF trigger of that view; it is not versioned in this
 --                                    repository. Its logic is not changed.
 --   Not touched: the *_hash columns, fn_encrypt_pii, fn_hash_pii, vw_livestock_producers, crud_models, any other data.
 --
 -- FAIL CLOSED: aborts, changing nothing, if a value cannot be decrypted with the current key, if a function other than those two, a materialized view, a column default or
--- an n8n workflow stored in this database embeds the key (production keeps them in another one: 122_n8n_check.sql), if an unexpected column looks encrypted, or if a role without superuser can read a view that decrypts.
+-- an n8n workflow stored in this database embeds the key (production keeps them in another one: 122_n8n_check.sql), if an unexpected column looks encrypted, or if another role without superuser can read a view that decrypts.
 -- The current key is read from fn_pii_key(); it is not written here.
 -- Tenants: the key is one for the whole database, so the rotation covers every company. No row moves between companies and none is shown.
 -- Safety pattern: dry run by default, one transaction, lock_timeout 10s. Rollback: 122_rollback.sql. State: 122_state_check.sql. Tests: 122_tests.sql.
@@ -100,7 +102,7 @@ BEGIN
     -- The key stops being readable by everyone: a restricted role reading a decrypting view would start to fail, so it must be decided first.
     SELECT string_agg(r.rolname || ' on ' || k.oid::regclass::text, ', ') INTO v_list
       FROM pg_class k CROSS JOIN pg_roles r
-     WHERE k.relkind = 'v' AND NOT r.rolsuper AND r.rolname NOT LIKE 'pg\_%'
+     WHERE k.relkind = 'v' AND NOT r.rolsuper AND r.rolname NOT LIKE 'pg\_%' AND r.rolname <> 'backup_readonly_user'
        AND (strpos(pg_get_viewdef(k.oid), v_key) > 0 OR strpos(pg_get_viewdef(k.oid), 'fn_pii_key()') > 0)
        AND has_table_privilege(r.oid, k.oid, 'SELECT') AND has_schema_privilege(r.oid, k.relnamespace, 'USAGE');
     IF v_list IS NOT NULL THEN
@@ -264,6 +266,15 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.fn_pii_key() FROM PUBLIC;
+DO $$
+BEGIN
+    IF to_regrole('backup_readonly_user') IS NOT NULL THEN
+        GRANT USAGE ON SCHEMA agro_private TO backup_readonly_user;
+        GRANT SELECT ON agro_private.pii_keys, agro_private.pii_key_objects TO backup_readonly_user;
+        GRANT EXECUTE ON FUNCTION public.fn_pii_key() TO backup_readonly_user;
+        RAISE NOTICE '122: backup_readonly_user can read the private schema (needed by pg_dump)';
+    END IF;
+END $$;
 COMMENT ON FUNCTION public.fn_pii_key() IS
     '122: active pgcrypto key for the *_enc columns, read from agro_private.pii_keys. Never write a key in a function, view, workflow or file.';
 
