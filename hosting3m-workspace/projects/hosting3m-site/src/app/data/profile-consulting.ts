@@ -5,7 +5,6 @@
  */
 import { SERVICE_PATHS } from './service-paths';
 
-// MARKETING-REVIEW: consulting topics (restate the approved work areas in data/profile.ts; owner to confirm)
 export const CONSULTING_TOPICS: readonly string[] = [
   'Arquitectura y desarrollo de sistemas',
   'Integración de sistemas',
@@ -15,7 +14,6 @@ export const CONSULTING_TOPICS: readonly string[] = [
   'Planeación y seguimiento de proyectos de TI',
 ];
 
-// MARKETING-REVIEW: consulting block (owner to confirm format)
 export const PROFILE_CONSULTING = {
   title: 'Asesorías',
   text: 'Además de los servicios de Hosting3M, doy asesoría tecnológica y de proyectos de TI: te ayudo a decidir qué sistema, servidor o automatización le conviene a tu negocio y a planear tu proyecto. El alcance y el precio se acuerdan por escrito antes de empezar.',
@@ -27,7 +25,6 @@ export const PROFILE_CONSULTING = {
   pageLink: { label: 'Conoce cómo funciona la asesoría', path: `/${SERVICE_PATHS.consulting}` },
 } as const;
 
-// MARKETING-REVIEW: links to the services (labels)
 export const PROFILE_SERVICES = {
   title: 'Con qué te puedo ayudar',
   links: [

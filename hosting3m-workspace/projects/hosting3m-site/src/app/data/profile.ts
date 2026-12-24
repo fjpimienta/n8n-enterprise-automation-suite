@@ -8,7 +8,7 @@ export const PROFILE = {
   title: 'Ingeniero en Sistemas Computacionales, Maestro en Administración de Proyectos',
   location: 'Mérida, Yucatán',
   summary:
-    'Francisco Jesús Pérez Pimienta es ingeniero en Sistemas Computacionales y maestro en Administración de Proyectos, radicado en Mérida, Yucatán, con más de 20 años de experiencia en ingeniería de sistemas y gestión de proyectos. Fundó Hosting3M en enero de 2020 para ofrecer soluciones en la nube y automatización de procesos con agentes de IA. Su trabajo combina arquitectura y desarrollo full-stack (C#, .NET Core, JavaScript), integración de sistemas, DevOps con Docker y VPS Linux, bases de datos (PostgreSQL, SQL Server, MongoDB) y automatización con n8n y modelos de lenguaje.', // MARKETING-REVIEW
+    'Francisco Jesús Pérez Pimienta es ingeniero en Sistemas Computacionales y maestro en Administración de Proyectos, radicado en Mérida, Yucatán, con más de 20 años de experiencia en ingeniería de sistemas y gestión de proyectos. Fundó Hosting3M en enero de 2020 para ofrecer soluciones en la nube y automatización de procesos con agentes de IA. Su trabajo combina arquitectura y desarrollo full-stack (C#, .NET Core, JavaScript), integración de sistemas, DevOps con Docker y VPS Linux, bases de datos (PostgreSQL, SQL Server, MongoDB) y automatización con n8n y modelos de lenguaje.',
   areasTitle: 'Áreas de trabajo',
   areas: [
     'Desarrollo full-stack',
@@ -17,7 +17,7 @@ export const PROFILE = {
     'Automatización (n8n, LLMs)',
     'DevOps (Docker, VPS Linux)',
     'Bases de datos',
-  ], // MARKETING-REVIEW
+  ],
   educationTitle: 'Formación',
   education: [
     { degree: 'Maestría en Administración de Proyectos', school: 'Universidad para la Cooperación Internacional' },

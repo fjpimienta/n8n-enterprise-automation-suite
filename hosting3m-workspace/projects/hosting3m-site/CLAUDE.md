@@ -22,8 +22,8 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - Demo screens (`data/systems-demo.ts`) use fictitious data and are labeled **"Ejemplo ilustrativo"**; they never call an ERP API.
 - Contacts, legal entity, address and hours come only from `core/business.ts` (single source; `LEGAL_LAST_UPDATED` is the publication date of the legal texts).
 - The invoicing-claim section (`data/cfdi-claim.ts`) stays hidden until that service exists.
-- `data/*.ts` (and `app.routes.ts`) carry `// MARKETING-REVIEW: <what>` comments for copy that marketing has not reviewed yet (50 in `src/app` on 2026-11-27, list in
-  `docs/redesign-d-report.md`; 120 on 2026-12-18 after the December pages; 125 on 2026-12-21 after the consulting copy). They are plain comments: no guard checks them and they never reach the build. Keep them when you edit that copy; remove one only when the review is done.
+- New or changed copy that the owner has not reviewed carries a `// MARKETING-REVIEW: <what>` comment in `data/*.ts` (or `app.routes.ts`). It is a plain comment: no guard checks it and it never
+  reaches the build. Remove it only when the review is done. The owner reviewed all marked copy on 2026-12-24, so none remained in `src/app` that day.
 
 ## Legal pages and the guard
 - Routes `/aviso-de-privacidad`, `/politica-de-cookies`, `/terminos-y-condiciones` (title "Condiciones de servicio") and `/eliminardatosusuarios` render structured data in

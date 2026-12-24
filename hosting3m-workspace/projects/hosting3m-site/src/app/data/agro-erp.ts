@@ -10,14 +10,13 @@ import { whatsappLink } from '../core/site.config';
 import { SERVICE_LABELS } from './service-labels';
 
 /** Pre-filled WhatsApp text for the quote request (the site never shows the price). */
-// MARKETING-REVIEW: WhatsApp message
 export const AGRO_WHATSAPP_TEXT = 'Hola, quiero información y el precio del Agro ERP para mi rancho.';
 
 export const AGRO_CTA = {
   price: { label: 'Solicitar cotización por WhatsApp', href: whatsappLink(AGRO_WHATSAPP_TEXT) },
   contact: { label: 'Pedir una demo', service: SERVICE_LABELS.demoAgro, message: 'Quiero una demo del Agro ERP.' },
   page: { label: 'Conocer el Agro ERP', path: '/agro-erp' },
-} as const; // MARKETING-REVIEW (button labels and form message)
+} as const;
 
 /** Status line of the page (same date as the systems tabs). */
 export const AGRO_SINCE = 'En operación desde noviembre de 2026';
@@ -28,7 +27,6 @@ export interface AgroFaq {
   readonly a: string;
 }
 
-// MARKETING-REVIEW: FAQ
 export const AGRO_FAQ: readonly AgroFaq[] = [
   {
     q: '¿Necesito instalar algo?',
@@ -77,10 +75,10 @@ export const AGRO_PAGE = {
   eyebrow: 'SISTEMAS PROPIOS',
   title: 'Agro ERP: tu rancho y tu plantación, al día desde WhatsApp',
   lead:
-    'Tu encargado reporta pesos, vacunas, nacimientos o gastos por WhatsApp, con texto o con un audio. Tú ves el hato, sus números y lo que falta por aprobar desde el panel.', // MARKETING-REVIEW
+    'Tu encargado reporta pesos, vacunas, nacimientos o gastos por WhatsApp, con texto o con un audio. Tú ves el hato, sus números y lo que falta por aprobar desde el panel.',
   whoTitle: 'Para quién es',
   who:
-    'Para productores del sureste de México con uno o varios ranchos o plantaciones: ganado bovino, ovino y equino, y palma de aceite. Cada rancho lleva su UPP, y cada persona ve solo las empresas a las que pertenece, con su propio rol.', // MARKETING-REVIEW
+    'Para productores del sureste de México con uno o varios ranchos o plantaciones: ganado bovino, ovino y equino, y palma de aceite. Cada rancho lleva su UPP, y cada persona ve solo las empresas a las que pertenece, con su propio rol.',
   livestockTitle: 'Qué hace hoy: ganadería',
   livestock: [
     { title: 'Registro por WhatsApp o chat web', text: 'Pesos, vacunas, tratamientos, nacimientos, empadre, palpaciones, desparasitación, castración, compras y cambios de lote, con texto o audio.' },
@@ -93,13 +91,13 @@ export const AGRO_PAGE = {
     { title: 'Palpaciones por campaña', text: 'Compara campañas, sigue a las vacas vacías y descarga esas listas en CSV.' },
     { title: 'Gastos y resultado', text: 'Gastos, costo por animal, ingresos por venta y resultado del periodo.' },
     { title: 'Gastos desde la factura', text: 'Adjuntas el XML del CFDI en el chat, el sistema revisa que esté vigente en el SAT y registra el gasto después de que lo confirmas.' },
-  ] as readonly AgroFeature[], // MARKETING-REVIEW (feature list)
+  ] as readonly AgroFeature[],
   palmTitle: 'Qué hace hoy: palma de aceite',
   palm: [
     { title: 'Plantaciones, lotes y filas', text: 'Conteo de plantas vivas por fila, con historial de cada conteo.' },
     { title: 'Gastos por plantación o lote', text: 'Captura en el panel o por chat; los montos solo los ve el administrador.' },
     { title: 'Ventas', text: 'Resumen, kilos vendidos, precio promedio por kilo y comparación de ingresos contra gastos.' },
-  ] as readonly AgroFeature[], // MARKETING-REVIEW (feature list)
+  ] as readonly AgroFeature[],
   includesTitle: 'Qué incluye el servicio',
   includes: [
     'Alta de tus ranchos, UPP y hato inicial',
@@ -107,22 +105,22 @@ export const AGRO_PAGE = {
     'Capacitación para ti y tu personal',
     'Alojamiento del sistema y respaldo diario',
     `Soporte por ${SUPPORT_CONTACT}`,
-  ], // MARKETING-REVIEW (service scope)
-  pricingModel: 'Se cobra por servicio, según la cantidad de animales.', // MARKETING-REVIEW (pricing model, no amounts)
+  ],
+  pricingModel: 'Se cobra por servicio, según la cantidad de animales.',
   excludesTitle: 'No incluye',
-  excludes: ['Lectores RFID', 'Aretes', 'Celulares', 'Trámites ante SENASICA'], // MARKETING-REVIEW (service scope)
+  excludes: ['Lectores RFID', 'Aretes', 'Celulares', 'Trámites ante SENASICA'],
   faqTitle: 'Preguntas frecuentes',
   roadmapTitle: 'En desarrollo',
-  roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:', // MARKETING-REVIEW
+  roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:',
   roadmap: [
     'Lectura de aretes con lector RFID',
     'Uso sin conexión a internet',
     'Ventas de palma desde la factura XML',
-  ], // MARKETING-REVIEW (in-development list)
-  suiteText: 'El Agro ERP es parte de los sistemas propios de Hosting3M, junto al ERP hotelero y Jornada.', // MARKETING-REVIEW
+  ],
+  suiteText: 'El Agro ERP es parte de los sistemas propios de Hosting3M, junto al ERP hotelero y Jornada.',
   suiteLink: 'Ver el portafolio',
   ctaTitle: 'Pide la cotización para tu rancho',
-  ctaText: 'Cuéntanos cuántos animales y cuántos ranchos tienes, y te enviamos la cotización por WhatsApp.', // MARKETING-REVIEW
+  ctaText: 'Cuéntanos cuántos animales y cuántos ranchos tienes, y te enviamos la cotización por WhatsApp.',
 } as const;
 
 /** Admin panel mock for /agro-erp (fictitious data, labeled "Ejemplo ilustrativo"). No money figures. */
@@ -162,6 +160,6 @@ export const AGRO_PANEL_MOCK = {
 } as const;
 
 export const AGRO_PANEL_SECTION = {
-  title: 'Así lo ve el administrador', // MARKETING-REVIEW
-  text: 'El hato por lote y categoría, los resultados de palpación, lo que falta por aprobar y el estado de tus plantaciones, sin abrir una hoja de cálculo.', // MARKETING-REVIEW
+  title: 'Así lo ve el administrador',
+  text: 'El hato por lote y categoría, los resultados de palpación, lo que falta por aprobar y el estado de tus plantaciones, sin abrir una hoja de cálculo.',
 } as const;

@@ -119,7 +119,7 @@ describe('Article JSON-LD', () => {
     expect(ld['@type']).toBe('Article');
     expect(ld['headline']).toBe(meta.title);
     expect(ld['url']).toBe('https://hosting3m.com/registro-electronico-de-jornada-laboral-2027');
-    expect([ld['datePublished'], ld['dateModified']]).toEqual(['2026-12-16', '2026-12-18']);
+    expect([ld['datePublished'], ld['dateModified']]).toEqual(['2026-12-16', '2026-12-24']);
     expect(ld['image']).toBe(OG_IMAGES['jornada'].url);
     expect((ld['author'] as Record<string, string>)['@id']).toBe('https://hosting3m.com/#business');
   });

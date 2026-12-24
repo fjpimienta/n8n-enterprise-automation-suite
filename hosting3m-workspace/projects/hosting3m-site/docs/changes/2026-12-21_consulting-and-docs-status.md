@@ -29,7 +29,7 @@ first, the copy made without `--delete`, and `index.html` matching the manifest.
 | Brand and `og:image` | Resolved (verified in repo) | No `TODO_BRAND` in `src/`; `public/images/logo-112.webp`, `og-image.jpg`, `og-jornada.jpg`, `og-agro.jpg`; `core/seo.ts` sets `og:image`. |
 | Contact form required fields | Resolved (verified in repo) | `workflows/02-leads-contact/v6/README.md`: the workflow requires `names`, `lastname`, `message` and a valid email, and answers 400 otherwise. The form uses one "Nombre y apellido" field and splits it (`core/contact.ts`, `splitFullName`). |
 | Trust section (`TRUSTED_CLIENTS`) | Open (verified in repo) | Still an empty array in `data/content.ts`, so it is not rendered. Real clients only with written approval. |
-| Fallback news, services copy | Open: marketing review | Covered by the `MARKETING-REVIEW` comments: 125 in `src/app` on 2026-12-21 (120 on 2026-12-18; the consulting copy added 5). |
+| Fallback news, services copy | Marketing review of the marked copy done by the owner on 2026-12-24 | Covered by the `MARKETING-REVIEW` comments: 125 in `src/app` on 2026-12-21 (120 on 2026-12-18; the consulting copy added 5). |
 
 ## 3. Status of "Mismatches with other docs" (2026-11-27 record, section 8)
 
@@ -49,4 +49,4 @@ first, the copy made without `--delete`, and `index.html` matching the manifest.
 - Cloudflare: zone settings read on 2026-12-21 are in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). Its section 5 lists the differences
   with the cutover runbook (SSL mode Full instead of Full (strict), Always Use HTTPS off, minimum TLS 1.0, beta hostname still on the Turnstile
   widget, a WAF challenge on the legacy `v3/contact`). Each one is an owner decision in the dashboard.
-- Still open from 2026-12-18: Jornada FAQ answers, real testimonials, initial bundle over the 360 kB warning, marketing review.
+- Still open from 2026-12-18: Jornada FAQ answers, real testimonials, initial bundle over the 360 kB warning. The marketing review was closed on 2026-12-24.
