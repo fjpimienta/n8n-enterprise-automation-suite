@@ -7,7 +7,7 @@ Nothing here was run against any database. The three SQL scripts in `database/di
 (LOCAL first, then the server). They have **not been executed or syntax-tested by the author** (no local PostgreSQL run was
 possible in this session) — run `repro_01` and `repro_02` on LOCAL first and send back any error.
 
-## Update 2026-10-27 — tenant 5 (UPP La Bendición) measurements and decisions
+## Update 2026-10-27 — tenant 5 measurements and decisions
 
 Source of the numbers: the owner's summary of `out_repro_02/03`, `repro_extra`, `repro_extra2` (tenant 5). **The output files themselves were not
 available in this session**, so figures below are as reported by the owner and have not been re-derived by me.
@@ -404,7 +404,7 @@ Measurement: `database/discovery/repro_02_numero_fuego.sql -v tenant=<id>` repor
 6. **Year-only rule consequence** (section e): keep as specified (all legacy eligible, empty review bucket) or define the review bucket differently (e.g. legacy animals older than N years that never calved)?
 7. **Weight date:** treat `current_weight_kg > 0` as valid regardless of age of the reading, or require a weigh-in within N days?
 8. **Phase 2b:** recipients (users of the company with role ADMIN/EDITOR? specific phone numbers?) and frequency (suggested weekly, Monday 08:00 America/Mexico_City).
-9. **Which tenants** are in scope (5 "La Bendición", 6 "UPP 54", test tenant 3 "Rancho El Palomar"); palm companies are always rejected by `fn_reject_palm_company`.
+9. **Which tenants** are in scope (5, 6, test tenant 3 "Rancho El Palomar"); palm companies are always rejected by `fn_reject_palm_company`.
 10. **Fiscal math:** none involved so far; if any phase touches it I will stop and ask.
 
 ## Files delivered in this phase

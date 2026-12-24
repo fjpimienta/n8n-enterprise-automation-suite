@@ -16,7 +16,7 @@
 --
 -- Aplicado y verificado en LOCAL y PRODUCCIÓN el mismo turno (Regla 7). La verificación del
 -- INSERT se hizo dentro de una transacción con ROLLBACK contra un animal real (ccc04259-...,
--- tenant 6, lote "El Triunfo"), confirmando lot_origen_anterior = 'El Triunfo' y lot_id NULL
+-- tenant 6, lote "Ejemplo Uno"), confirmando lot_origen_anterior = 'Ejemplo Uno' y lot_id NULL
 -- tras el UPDATE, sin persistir ningún cambio.
 BEGIN;
 

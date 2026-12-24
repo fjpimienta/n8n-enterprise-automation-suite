@@ -1,6 +1,6 @@
 -- Migration 029: Adds EQUIDO as a supported species.
 --
--- CONFIRMED GAP (2026-07-29): the client's field notebooks for UPP 54 register 8 horses
+-- CONFIRMED GAP (2026-07-29): the client's field notebooks for UPP Ejemplo D register 8 horses
 -- with full detail (yeguas crianderas, potro, caballos castrados, potranca), but neither
 -- cattle_livestock.species, cattle_breed_catalog.especie, nor cattle_lifestage_catalog.especie
 -- admit EQUIDO. Only BOVINO, BUFALO, BORREGO exist today. This was verified directly
@@ -32,7 +32,7 @@ CHECK (
     category IN (
         'VACA','TORO','NOVILLO','NOVILLONA','BECERRA','BECERRO',
         'BUFALA','BUFALO','BUCERRO','BUCERRA','BORREGO','BORREGA',
-        -- Equine, from the UPP 54 field notebooks (2026-07-29):
+        -- Equine, from the UPP Ejemplo D field notebooks (2026-07-29):
         'CABALLO','YEGUA','POTRO','POTRANCA','CABALLO_CASTRADO'
     )
 );

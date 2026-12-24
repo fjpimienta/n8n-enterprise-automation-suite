@@ -6,14 +6,14 @@
 --   "lo ideal es que sean reporte por fierro". So the brand is not a label: it is who owns
 --   the animal, and it is the required dimension of every financial report.
 --
---   The brand is also a registered title. Pedro's credential (SEDAFOP Tabasco) carries a
+--   The brand is also a registered title. Titular B's credential (SEDAFOP Tabasco) carries a
 --   state registry number, a municipal registry number, the owner's CURP and the drawing
 --   of the mark. It is the document a state transit guide is issued against under the Ley
 --   de Desarrollo Pecuario de Tabasco.
 --
 -- KEY CONSEQUENCE FOR THE DATA MODEL
 --   Brand and production unit are INDEPENDENT dimensions. An 'aR' animal may stand in
---   Pedro's unit and an 'R' animal in Alejandro's. Until now the system assumed the tenant
+--   Titular B's unit and an 'R' animal in Titular A's. Until now the system assumed the tenant
 --   implied ownership; it does not. The tenant is WHERE the animal is, the brand is WHOSE
 --   it is.
 --
@@ -25,6 +25,16 @@
 --   Same treatment as cattle_breed_catalog. Note this one ships with is_global = true,
 --   unlike cattle_lifestage_catalog which is mislabelled (see DT-10).
 BEGIN;
+
+-- PRIVACY GUARD: names, tags and registry numbers in this file are FICTITIOUS; the real
+-- data was already loaded in production. The file refuses to run unless it is asked to
+-- load sample data:  PGOPTIONS='-c agro.allow_sample_data=on' psql ...
+DO $guard$
+BEGIN
+    IF current_setting('agro.allow_sample_data', true) IS DISTINCT FROM 'on' THEN
+        RAISE EXCEPTION 'ABORT: this migration only holds sample data (agro.allow_sample_data is not on)';
+    END IF;
+END $guard$;
 
 -- ---------------------------------------------------------------------------
 -- 1. Brand registry
@@ -68,21 +78,21 @@ COMMENT ON TABLE public.brand_registrations IS
 COMMENT ON COLUMN public.brand_registrations.brand_code IS
     'Short label as written in the field notebooks: R, aR. Case-insensitive unique among active brands.';
 
--- Pedro's brand, from the SEDAFOP Tabasco credential supplied 2026-07-28.
+-- Titular B's brand, from the SEDAFOP Tabasco credential supplied 2026-07-28.
 INSERT INTO public.brand_registrations
     (brand_code, brand_description, owner_name, state_registry, municipal_registry,
      issuing_authority, state_name, municipality_name, registration_year, issued_at, notes)
 SELECT 'R',
-       'Fierro del rancho, titular Pedro Aguilar Reséndez',
-       'PEDRO AGUILAR RESENDEZ',
-       'P01-27-009-01462',
-       '009 L01-H155 REVERSO 2019',
+       'Fierro del rancho, Titular B',
+       'TITULAR EJEMPLO DOS',
+       'P01-27-999-00001',
+       '999 L00-H000 REVERSO 2019',
        'SEDAFOP - Padrón Estatal de Productores Agropecuarios, Forestales y Pesqueros (Tabasco)',
        'Tabasco',
-       'Jalapa',
+       'Municipio Ejemplo',
        2019,
        NULL,
-       'Patente 155, coincide con fire_brand_patent de la UPP 27-009-4146-002. La credencial no imprime fecha de expedición legible; queda NULL en lugar de inventarse.'
+       'Patente 000, coincide con fire_brand_patent de la UPP 27-999-9004-001. La credencial no imprime fecha de expedición legible; queda NULL en lugar de inventarse.'
  WHERE NOT EXISTS (
         SELECT 1 FROM public.brand_registrations b WHERE upper(b.brand_code) = 'R');
 
@@ -109,18 +119,18 @@ BEGIN
 END;
 $$;
 
-SELECT public.sp_upsert_brand_owner_pii(b.id, 'AURP630925HTCGSD05')
+SELECT public.sp_upsert_brand_owner_pii(b.id, 'XEXX010101HNEXXXA5')
   FROM public.brand_registrations b
  WHERE upper(b.brand_code) = 'R' AND b.owner_curp_hash IS NULL;
 
--- Alejandro's brand. Registered separately (client confirmed he holds his own title),
+-- Titular A's brand. Registered separately (client confirmed he holds his own title),
 -- but the credential has not been supplied: the registry numbers stay NULL rather than
 -- being guessed, and the row is marked so it is visibly incomplete.
 INSERT INTO public.brand_registrations
     (brand_code, brand_description, owner_name, issuing_authority, state_name, notes)
 SELECT 'aR',
-       'Fierro propio de Alejandro Aguilar Reséndez (monograma a + R)',
-       'ALEJANDRO AGUILAR RESENDEZ',
+       'Fierro propio de Titular A (monograma a + R)',
+       'TITULAR EJEMPLO UNO',
        NULL, NULL,
        'INCOMPLETO: el cliente confirmó que tiene título propio, pero la credencial no ha sido entregada. Faltan registro estatal, municipal, autoridad emisora y fechas.'
  WHERE NOT EXISTS (

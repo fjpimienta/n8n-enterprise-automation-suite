@@ -1,7 +1,7 @@
 -- Migration 013: Certificate history (folios) and audit-grade document custody.
 --
 -- Why a separate certificates table: hologram folios change on every re-issue
--- (E-882100, F-273464, F-433185, F-591164). Holding "the current folio" as a column on
+-- (E-000001, F-000002, F-000005, F-000004). Holding "the current folio" as a column on
 -- production_units destroys the audit trail on the second re-issue. This table is
 -- APPEND-ONLY by convention and by Meta-CRUD permissions (no UPDATE/DELETE ops).
 --

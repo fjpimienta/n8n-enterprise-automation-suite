@@ -1,7 +1,7 @@
 -- 080_qa_palm_tenant_seed.sql — QA tenant for the palm domain. NOT part of migration 080.
 -- Creates the company "Plantación de Pruebas" (industry "Agricultura de Precisión", so the frontend treats it
 -- as palm domain) and an active ADMIN membership for fjpimienta@gmail.com. Everything under this company is
--- TEST DATA (same convention as company 3, "Rancho El Palomar"). Company 7 ("Plantación Palma Real") is a
+-- TEST DATA (same convention as company 3, "Rancho El Palomar"). Company 7 (the real palm client) is a
 -- real client and must never be used for QA.
 --
 -- Idempotent: the company is found by name + metadata.qa_tenant = true; the membership is created or

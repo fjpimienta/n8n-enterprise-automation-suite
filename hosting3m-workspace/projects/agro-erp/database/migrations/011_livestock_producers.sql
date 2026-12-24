@@ -10,23 +10,29 @@
 --  * The producer's fiscal address is NOT the location of the ranch. Predio location lives
 --    in production_units (migration 012).
 --
--- TECH DEBT flagged: view_employee_credentials hardcodes the pgcrypto symmetric key in the
--- view body, so anyone with \d+ on the view can read it. This migration reuses the same key
--- for consistency but centralizes it in fn_pii_key() so a future rotation is a one-line
--- change instead of a schema-wide hunt. Moving the key to a GUC / external KMS is tracked
--- separately and is NOT solved here.
+-- KEY: this file used to carry the real pgcrypto key in clear text. That key is compromised and
+-- 122_rotate_pii_key.sql replaces it with one generated inside the database. The value below is a
+-- placeholder for new local databases only: run 122 before storing real data.
 BEGIN;
+
+-- Running this file again would overwrite the key in use and leave every stored CURP / RFC unreadable.
+DO $guard$
+BEGIN
+    IF to_regprocedure('public.fn_pii_key()') IS NOT NULL THEN
+        RAISE EXCEPTION 'ABORT 011: fn_pii_key() already exists. This migration is already applied; do not run it again.';
+    END IF;
+END $guard$;
 
 CREATE OR REPLACE FUNCTION public.fn_pii_key()
 RETURNS text
 LANGUAGE sql
 IMMUTABLE
 AS $$
-    SELECT '6nbXOSu79Vjx6g2ySP80I46imAqNToZ/NDVWJsc9AV1d/D82KHcPFfbFYFIrTgqy'::text;
+    SELECT 'sample-key-not-for-production-rotate-with-122'::text;
 $$;
 
 COMMENT ON FUNCTION public.fn_pii_key() IS
-    'Single source of truth for the pgcrypto symmetric key used by PII columns. TECH DEBT: key is embedded in the function body, mirroring the pre-existing view_employee_credentials pattern. Migrate to a GUC or external KMS.';
+    'Single source of truth for the pgcrypto symmetric key used by PII columns. Placeholder until migration 122.';
 
 CREATE TABLE IF NOT EXISTS public.livestock_producers (
     id                  uuid DEFAULT gen_random_uuid() NOT NULL PRIMARY KEY,

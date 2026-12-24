@@ -42,7 +42,7 @@ BEGIN
 
     -- T2: malformed email (trailing "|") is rejected (P0103)
     BEGIN
-        PERFORM sp_access_add_user(v_a, '12095038@gmail.com|', 'X', NULL, NULL, 'EDITOR', 'password123', a1);
+        PERFORM sp_access_add_user(v_a, 'typo-email@example.test|', 'X', NULL, NULL, 'EDITOR', 'password123', a1);
         RAISE NOTICE 'T2 FAIL: malformed email accepted';
     EXCEPTION WHEN OTHERS THEN
         RAISE NOTICE 'T2 % (%): %', CASE WHEN SQLSTATE = 'P0103' THEN 'OK' ELSE 'FAIL' END, SQLSTATE, SQLERRM;

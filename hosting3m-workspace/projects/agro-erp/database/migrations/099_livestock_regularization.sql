@@ -248,7 +248,7 @@ AS $$
                                                        '[^A-Z0-9 ]', ' ', 'g'), '\s+', ' ', 'g')) AS k) s
 $$;
 
--- Ear tag as stored: a numeric tag loses spaces, dashes and dots ("07 2475 7014" = "0724757014"); any other tag is
+-- Ear tag as stored: a numeric tag loses spaces, dashes and dots ("07 9900 0142" = "0799000142"); any other tag is
 -- kept as typed (trimmed). NULL when empty.
 CREATE OR REPLACE FUNCTION public.fn_livestock_chat_tag(p text)
 RETURNS text
@@ -1080,9 +1080,9 @@ BEGIN
         RAISE EXCEPTION '099: smoke test expected forbidden, got %', v_r;
     END IF;
     IF public.fn_livestock_chat_upp_code('070650000001') IS DISTINCT FROM '07-065-0000-001'
-       OR public.fn_livestock_chat_norm('  La   Bendición ') IS DISTINCT FROM 'LA BENDICION'
+       OR public.fn_livestock_chat_norm('  El   Rincón ') IS DISTINCT FROM 'EL RINCON'
        OR NOT public.fn_livestock_chat_is_placeholder('Desconocido')
-       OR public.fn_livestock_chat_tag('07 2475 7014') IS DISTINCT FROM '0724757014'
+       OR public.fn_livestock_chat_tag('07 9900 0142') IS DISTINCT FROM '0799000142'
        OR 'NOVILLO' = ANY (public.fn_livestock_chat_valid_categories('BUFALO'))
        OR NOT ('BUFALA' = ANY (public.fn_livestock_chat_valid_categories('BUFALO'))) THEN
         RAISE EXCEPTION '099: a helper returned an unexpected value';

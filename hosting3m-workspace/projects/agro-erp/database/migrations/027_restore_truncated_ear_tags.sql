@@ -4,26 +4,26 @@
 --   The official bovine SINIIGA identifier is 10 digits: EE + 4 + 4, where EE is the
 --   INEGI state code (07 Chiapas, 27 Tabasco). Confirmed against three independent
 --   client sources on 2026-07-28:
---     * field notebooks, written with the grouping visible: "07 2303 - 9595"
---     * the San Pedro spreadsheet, split into columns: serie 271442 + grande 9552
+--     * field notebooks, written with the grouping visible: "07 9900 - 0002"
+--     * the UPP Ejemplo C spreadsheet, split into columns: serie 279900 + grande 0001
 --     * the tag itself, where "grande" is the large-print number read at a distance —
 --       which is why the notebooks only record the last 4 digits
 --
 --   188 rows in production carry 9 digits. They lost the LEADING ZERO of the Chiapas
 --   prefix, the classic symptom of a spreadsheet import casting the column to numeric.
---   '718436811' is really '0718436811' -> 07 1843 6811, and the notebook independently
---   records "07 1843 - 6809" for a neighbouring animal. Tabasco tags (27...) were never
---   affected, which is exactly why UPP 54's 54 records are intact.
+--   '799000008' is really '0799000008' -> 07 9900 0008, and the notebook independently
+--   records "07 9900 - 0004" for a neighbouring animal. Tabasco tags (27...) were never
+--   affected, which is exactly why UPP Ejemplo D's 54 records are intact.
 --
 -- WHAT THIS MIGRATION DOES NOT FIX
---   4 rows carry 7 or 8 characters, and a handful are free-text ('09-1234', '12654656').
+--   4 rows carry 7 or 8 characters, and a handful are free-text ('NN-NNNN', '8 digits').
 --   Their correct value cannot be derived — a missing digit in the middle is unrecoverable.
 --   They are left untouched and will simply fail the hardened validator, surfacing in
 --   vw_livestock_movement_readiness for manual correction against the physical tag.
 BEGIN;
 
 -- ---------------------------------------------------------------------------
--- 1. Fix the mistyped letter O for a zero (found in production: 'O718127685')
+-- 1. Fix the mistyped letter O for a zero (found in production: 'O799000005')
 -- ---------------------------------------------------------------------------
 UPDATE public.cattle_livestock
    SET rfid_siniiga = '0' || substring(btrim(rfid_siniiga) from 2)
@@ -82,7 +82,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.fn_has_official_ear_tag(character varying) IS
-    'True for a well-formed SINIIGA bovine tag: exactly 10 digits (EE + 4 + 4, EE = INEGI state code). Format confirmed 2026-07-28 against field notebooks, the San Pedro spreadsheet and the physical tag layout. Does NOT verify that the state prefix matches the unit: a legitimately transferred animal keeps the tag of its origin.';
+    'True for a well-formed SINIIGA bovine tag: exactly 10 digits (EE + 4 + 4, EE = INEGI state code). Format confirmed 2026-07-28 against field notebooks, the UPP Ejemplo C spreadsheet and the physical tag layout. Does NOT verify that the state prefix matches the unit: a legitimately transferred animal keeps the tag of its origin.';
 
 -- ---------------------------------------------------------------------------
 -- 4. Expose the tag components for search and reporting

@@ -1,5 +1,5 @@
 -- 090_seed_tenant5_vet_code_meanings.sql
--- Meanings of three ranch codes for company 5 (UPP La Bendicion). SEPARATE from migration 090 and from the 086 seed on purpose:
+-- Meanings of three ranch codes for company 5 (UPP Ejemplo A). SEPARATE from migration 090 and from the 086 seed on purpose:
 -- it is DATA, it is applied only by the owner, and only after 090 itself is applied and verified.
 --
 --   NR       -> meaning NOT_EXAMINED   (No Revision: the animal was not examined; not a diagnosis)

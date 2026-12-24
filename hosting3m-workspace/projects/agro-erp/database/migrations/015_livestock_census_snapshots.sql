@@ -1,6 +1,6 @@
 -- Migration 015: Declared livestock census snapshots.
 --
--- The head counts printed on a constancia (Santa Lucía: 128 vientres, 7 sementales,
+-- The head counts printed on a constancia (UPP Ejemplo B: 128 vientres, 7 sementales,
 -- 41 vaquillas, 3 novillos, 121 otras = 300 bovinos + 2 equinos) are a POINT-IN-TIME
 -- DECLARATION, not an attribute of the UPP. Storing them on production_units would
 -- overwrite history on every re-issue.

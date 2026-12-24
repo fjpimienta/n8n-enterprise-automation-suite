@@ -49,10 +49,10 @@ describe('groupSaleAuthorizations', () => {
 
   it('groups one order with two guides, counting categories per guide', () => {
     const rows = [
-      req({ orden: 'OV-000003', guia: '14288', category: 'VACA' }),
-      req({ orden: 'OV-000003', guia: '14287', category: 'NOVILLO' }),
-      req({ orden: 'OV-000003', guia: '14287', category: 'NOVILLO' }),
-      req({ orden: 'OV-000003', guia: '14287', category: 'VACA' })
+      req({ orden: 'OV-000003', guia: '99002', category: 'VACA' }),
+      req({ orden: 'OV-000003', guia: '99001', category: 'NOVILLO' }),
+      req({ orden: 'OV-000003', guia: '99001', category: 'NOVILLO' }),
+      req({ orden: 'OV-000003', guia: '99001', category: 'VACA' })
     ];
     const { orders, ungrouped, foreignExcluded } = groupSaleAuthorizations(rows, 5);
 
@@ -65,7 +65,7 @@ describe('groupSaleAuthorizations', () => {
     expect(order.total).toBe(4);
     expect(order.requestedBy).toBe('capataz@rancho.mx');
     expect(order.hasForeignRows).toBe(false);
-    expect(order.guides.map(g => g.guiaTransito)).toEqual(['14287', '14288']);
+    expect(order.guides.map(g => g.guiaTransito)).toEqual(['99001', '99002']);
     expect(order.guides[0].requests).toHaveLength(3);
     expect(order.guides[0].categoryCounts).toEqual({ NOVILLO: 2, VACA: 1 });
     expect(formatCategoryCounts(order.guides[0].categoryCounts)).toBe('2 NOVILLO · 1 VACA');
@@ -92,9 +92,9 @@ describe('groupSaleAuthorizations', () => {
 
   it('formats guide and guide-less order titles', () => {
     expect(saleGuideTitle({ guiaTransito: NO_GUIDE_LABEL })).toBe('Sin guía');
-    expect(saleGuideTitle({ guiaTransito: '14287' })).toBe('Guía 14287');
+    expect(saleGuideTitle({ guiaTransito: '99001' })).toBe('Guía 99001');
     expect(saleGuideLabel('OV-000004', { guiaTransito: NO_GUIDE_LABEL })).toBe('sin guía · OV-000004');
-    expect(saleGuideLabel('OV-000004', { guiaTransito: '14287' })).toBe('guía 14287 · OV-000004');
+    expect(saleGuideLabel('OV-000004', { guiaTransito: '99001' })).toBe('guía 99001 · OV-000004');
   });
 
   it('excludes rows of other companies and flags their order (never returned for resolution)', () => {
@@ -131,27 +131,27 @@ describe('groupSaleAuthorizations', () => {
 
 describe('quick filters', () => {
   const rows = [
-    req({ orden: 'OV-000003', guia: '14287' }),
-    req({ orden: 'OV-000003', guia: '14288' }),
-    req({ orden: 'OV-000001', guia: '14287' }),
+    req({ orden: 'OV-000003', guia: '99001' }),
+    req({ orden: 'OV-000003', guia: '99002' }),
+    req({ orden: 'OV-000001', guia: '99001' }),
     req({ guia: '13001' })
   ];
 
   it('lists distinct orders and guides present in the list', () => {
     expect(distinctOrderCodes(rows)).toEqual(['OV-000001', 'OV-000003']);
-    expect(distinctGuides(rows)).toEqual(['13001', '14287', '14288']);
+    expect(distinctGuides(rows)).toEqual(['13001', '99001', '99002']);
   });
 
   it('filters by order and/or guide ("" = any)', () => {
     expect(rows.filter(r => matchesSaleFilters(r, 'OV-000003', '')).length).toBe(2);
-    expect(rows.filter(r => matchesSaleFilters(r, '', '14287')).length).toBe(2);
-    expect(rows.filter(r => matchesSaleFilters(r, 'OV-000003', '14287')).length).toBe(1);
+    expect(rows.filter(r => matchesSaleFilters(r, '', '99001')).length).toBe(2);
+    expect(rows.filter(r => matchesSaleFilters(r, 'OV-000003', '99001')).length).toBe(1);
     expect(rows.filter(r => matchesSaleFilters(r, '', '')).length).toBe(4);
   });
 
   it('filters only guide-less VENTA rows without changing existing guide filters', () => {
     const guideLessSale = req({ orden: 'OV-000004' });
-    const saleWithGuide = req({ orden: 'OV-000005', guia: '14287' });
+    const saleWithGuide = req({ orden: 'OV-000005', guia: '99001' });
     const mortality = req({
       tipo_evento: 'BAJA_MORTANDAD',
       payload: { causa_mortandad: 'Golpe' }
@@ -160,14 +160,14 @@ describe('quick filters', () => {
     expect(matchesSaleFilters(guideLessSale, '', NO_GUIDE_FILTER)).toBe(true);
     expect(matchesSaleFilters(saleWithGuide, '', NO_GUIDE_FILTER)).toBe(false);
     expect(matchesSaleFilters(mortality, '', NO_GUIDE_FILTER)).toBe(false);
-    expect(matchesSaleFilters(saleWithGuide, '', '14287')).toBe(true);
-    expect(matchesSaleFilters(guideLessSale, '', '14287')).toBe(false);
+    expect(matchesSaleFilters(saleWithGuide, '', '99001')).toBe(true);
+    expect(matchesSaleFilters(guideLessSale, '', '99001')).toBe(false);
   });
 });
 
 describe('other-company warning (order-level counts, migration 074)', () => {
   const withCounts = (orden: string, totalAnimals: unknown, totalCompanies: unknown, over: Partial<PendingAuthorization> = {}) => {
-    const row = req({ orden, guia: '14287', ...over });
+    const row = req({ orden, guia: '99001', ...over });
     row.payload = { ...row.payload, orden_total_animales: totalAnimals as any, orden_total_empresas: totalCompanies as any };
     return row;
   };

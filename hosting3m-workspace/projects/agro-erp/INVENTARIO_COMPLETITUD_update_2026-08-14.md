@@ -40,33 +40,33 @@ posterior (`curl` con el valor nuevo debe dar `200`; con el valor viejo debe dar
 14 de 16 filas tienen sus valores reales ya capturados pero `is_confirmed = false`. Falta
 únicamente la respuesta del cliente sobre `requires_destination_ack`: ¿el flujo actual
 (WhatsApp + folio REEMO, sin confirmación del destino en el sistema) es suficiente, o se
-necesita un paso de acuse de recibo? Mensaje ya enviado a Alejandro/Pedro, sin respuesta al
+necesita un paso de acuse de recibo? Mensaje ya enviado a los titulares, sin respuesta al
 corte de este documento.
 
 **No bloquea el uso del sistema** — solo bloquea que el enforcement automático se active.
 
-#### Nuevo titular: Juan Carlos (primo de Alejandro y Pedro)
+#### Nuevo titular
 
 Confirmado por el cliente: tenant propio (`id_company` independiente, sin sociedad con
-Alejandro ni Pedro). Datos de sus UPP/PSG aún no entregados.
+los otros titulares). Datos de sus UPP/PSG aún no entregados.
 
 **Pendiente:** alta de tenant + UPP/PSG en cuanto lleguen los datos — mismo patrón ya
 establecido para los otros dos titulares.
 
-#### Confirmaciones pendientes sobre datos de Pedro (UPP 54)
+#### Confirmaciones pendientes sobre datos de la empresa 6
 
 Dos grupos distintos, ambos derivados del hallazgo de 21 registros `NOVILLO`/`VACÍA`
 contradictorios documentado en el corte anterior:
 
 - **Grupo 1 (corrección mecánica, 8 registros):** aretes con `category = NOVILLO` en el
   sistema pero `metadata.sexo_papel = "Novillona"` en el mismo registro — parece error de
-  captura del campo `category`, no un conflicto real. Pendiente de que Pedro confirme antes
+  captura del campo `category`, no un conflicto real. Pendiente de que el titular confirme antes
   de corregir (tocan datos reales de producción).
-- **Grupo 2 (conflicto real, 2 registros, fuegos `1943` y `1811`):** el sistema dice vacías,
-  la libreta de campo ya documentada dice preñadas. Pendiente de que Pedro indique cuál
+- **Grupo 2 (conflicto real, 2 registros):** el sistema dice vacías,
+  la libreta de campo ya documentada dice preñadas. Pendiente de que el titular indique cuál
   fuente es la correcta.
 
-#### Lista final del archivo `TRATAMIENTO_LOTE_ROJO_VACIO_AGO_2026.xlsx`
+#### Lista final del archivo de tratamiento del cliente
 
 Cruce de validación ya realizado (solo lectura, nada cargado): lote Blanco/Cebú con 37% de
 coincidencia contra el sistema, lote Rojo/DM con 97%. Ambigüedad real detectada — varios

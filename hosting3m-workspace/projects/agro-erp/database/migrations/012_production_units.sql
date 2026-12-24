@@ -7,14 +7,14 @@
 --  Layer 1 - surface_matrix JSONB: verbatim copy of the SENASICA surface grid
 --            [riego, temporal] x [estabulado, agostadero, agricola, forestal_maderable,
 --            praderas, cultivos_forrajeros]. The grid is a third-party format that changes
---            without notice and is extremely sparse (Santa Lucía: 1 non-zero cell of 12).
+--            without notice and is extremely sparse (UPP Ejemplo B: 1 non-zero cell of 12).
 --            Normalizing it would cost 12 rows per unit to store one useful number and
 --            couple the schema to SENASICA's layout. The JSONB is the evidence of record.
 --  Layer 2 - generated columns: what the business actually queries (grazing surface for
 --            stocking-rate math) is materialized, indexable, and cannot drift.
 --
--- DATA-QUALITY FINDING: the real constancias are internally inconsistent. Santa Lucía
--- declares 42.00 ha total (Temporal) while every concept cell reads 0.00. A CHECK
+-- DATA-QUALITY FINDING: the real constancias are internally inconsistent. UPP Ejemplo B
+-- declares 40.00 ha total (Temporal) while every concept cell reads 0.00. A CHECK
 -- enforcing "sum of cells = total" would therefore REJECT the client's own official
 -- document. Consistency is exposed as a computed flag instead of a hard constraint.
 BEGIN;

@@ -122,7 +122,7 @@ INSERT INTO production_units (id, id_company, upp_code, ranch_name, is_active) V
     ('00000000-0000-4102-8000-000000000202', 9822, '99-822-0000-002', 'Sur', true),
     ('00000000-0000-4102-8000-000000000401', 9824, '99-824-0000-001', 'Finca Ajena', true);
 INSERT INTO production_unit_lots (id_company, production_unit_id, lot_name, tenure_type, is_active) VALUES
-    (9821, '00000000-0000-4102-8000-000000000101', 'Maceo', 'PROPIO', true),
+    (9821, '00000000-0000-4102-8000-000000000101', 'Lomas', 'PROPIO', true),
     (9824, '00000000-0000-4102-8000-000000000401', 'Potrero Ajeno', 'PROPIO', true);
 INSERT INTO cattle_lifestage_catalog (especie, categoria_origen, categoria_destino, edad_min_meses) VALUES
     ('BOVINO', 'BECERRA', 'NOVILLONA', 7), ('BOVINO', 'NOVILLONA', 'VACA', 19), ('BOVINO', 'BECERRO', 'NOVILLO', 7),
@@ -185,26 +185,26 @@ SELECT pg_temp.ok(pg_temp.issue(pg_temp.p(9821, 't102-editor@example.test', p_up
                   'B4 the UPP of another company is not found');
 SELECT pg_temp.ok(pg_temp.issue(pg_temp.p(9825, 't102-admin@example.test', p_tag => '9821100005'), 'upp')->>'type' = 'missing',
                   'B5 a company without active UPP: need_info missing');
-SELECT pg_temp.ok(pg_temp.p(9821, 't102-editor@example.test', p_lot => 'Maceo', p_tag => '9821100006')->'preview'->>'lote' = 'Maceo'
+SELECT pg_temp.ok(pg_temp.p(9821, 't102-editor@example.test', p_lot => 'Lomas', p_tag => '9821100006')->'preview'->>'lote' = 'Lomas'
                   AND pg_temp.issue(pg_temp.p(9821, 't102-editor@example.test', p_lot => 'Potrero Ajeno', p_tag => '9821100006'), 'lot') IS NOT NULL,
                   'B6 a lot of the UPP is accepted, a lot of another company is an issue');
 
 -- ---------------------------------------------------------------------------------------------
 -- C. Confirmation
 -- ---------------------------------------------------------------------------------------------
-SELECT pg_temp.put('c1', pg_temp.p(9821, 't102-editor@example.test', p_tag => '07 2475 7014', p_fire => 'F-200', p_chip => '982 100 000 000 009',
-                                    p_weight => '412.5 kg', p_birth => '2025-03-10', p_origin => 'UPP La Bendición',
+SELECT pg_temp.put('c1', pg_temp.p(9821, 't102-editor@example.test', p_tag => '07 9900 0142', p_fire => 'F-200', p_chip => '982 100 000 000 009',
+                                    p_weight => '412.5 kg', p_birth => '2025-03-10', p_origin => 'UPP El Rincón',
                                     p_tb => (pg_temp.today() - 10)::text, p_br => (pg_temp.today() - 10)::text,
-                                    p_lot => 'Maceo', p_notes => 'nota de prueba', p_confirmed => 'commit'));
-SELECT pg_temp.ok(pg_temp.j('c1')->>'status' = 'recorded' AND pg_temp.j('c1')->>'identificador' = '0724757014',
+                                    p_lot => 'Lomas', p_notes => 'nota de prueba', p_confirmed => 'commit'));
+SELECT pg_temp.ok(pg_temp.j('c1')->>'status' = 'recorded' AND pg_temp.j('c1')->>'identificador' = '0799000142',
                   'C1 the commit records the animal (tag normalized)');
 SELECT pg_temp.ok((SELECT count(*) FROM cattle_livestock cl
                     WHERE cl.id = (pg_temp.j('c1')->>'livestock_id')::uuid AND cl.tenant_id = 9821 AND cl.species = 'BOVINO'
                       AND cl.category = 'VACA' AND cl.business_model = 'CRIA' AND cl.current_status = 'ACTIVO'
-                      AND cl.rfid_siniiga = '0724757014' AND cl.numero_fuego = 'F-200' AND cl.electronic_rfid = '982100000000009'
+                      AND cl.rfid_siniiga = '0799000142' AND cl.numero_fuego = 'F-200' AND cl.electronic_rfid = '982100000000009'
                       AND cl.current_weight_kg = 412.5 AND cl.birth_date = DATE '2025-03-10'
                       AND cl.production_unit_id = '00000000-0000-4102-8000-000000000101' AND cl.lot_id IS NOT NULL
-                      AND cl.upp_origen = 'UPP La Bendición' AND cl.tb_test_date = pg_temp.today() - 10
+                      AND cl.upp_origen = 'UPP El Rincón' AND cl.tb_test_date = pg_temp.today() - 10
                       AND cl.br_test_date = pg_temp.today() - 10) = 1,
                   'C2 every field lands in its own column (UPP, lot, fire, chip, weight, birth, origin UPP, TB, BR)');
 SELECT pg_temp.ok((SELECT cl.metadata->>'source' = 'PANEL_ALTA' AND cl.metadata->>'registered_by' = 't102-editor@example.test'

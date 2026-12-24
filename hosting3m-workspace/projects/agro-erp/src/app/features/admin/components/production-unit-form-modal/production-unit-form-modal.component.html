@@ -29,14 +29,14 @@
                         <label class="form-label fw-bold">Nombre del Rancho <span class="text-danger">*</span></label>
                         <input type="text" class="form-control shadow-sm" maxlength="255" [disabled]="isSubmitting()"
                             [ngModel]="unitData().ranchName" (ngModelChange)="updateField('ranchName', $event)"
-                            placeholder="Ej. El Puyacatengo">
+                            placeholder="Ej. Rancho Ejemplo">
                     </div>
                     <div class="col-12 col-md-5 mb-3">
                         <label class="form-label fw-bold">Clave UPP <span class="text-danger">*</span></label>
                         <input type="text" class="form-control shadow-sm font-monospace" maxlength="20"
                             [disabled]="isSubmitting()"
                             [ngModel]="unitData().uppCode" (ngModelChange)="updateField('uppCode', $event)"
-                            placeholder="27-009-4146-002">
+                            placeholder="99-001-0001-001">
                         <small class="form-hint">Formato EE-MMM-NNNN-SSS (estado-municipio-folio-consecutivo).</small>
                     </div>
                 </div>
@@ -61,7 +61,7 @@
                         <label class="form-label fw-bold">Localidad</label>
                         <input type="text" class="form-control shadow-sm" maxlength="255" [disabled]="isSubmitting()"
                             [ngModel]="unitData().localityName" (ngModelChange)="updateField('localityName', $event)"
-                            placeholder="Ej. R/A Puyacatengo Sur">
+                            placeholder="Ej. Ranchería Ejemplo">
                     </div>
                 </div>
             </div>

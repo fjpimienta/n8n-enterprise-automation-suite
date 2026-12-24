@@ -2,7 +2,7 @@
  * Criterio único de "lote" para el módulo de ganadería.
  *
  * Un lote (`production_unit_lots`) es una parcela físicamente distinta dentro de
- * una UPP (ej. "El Triunfo", "Rancho 54", "La Calzada" en UPP 54) — no confundir
+ * una UPP (ej. "Lote Norte", "Lote Sur") — no confundir
  * con un potrero (`production_unit_paddocks`, subdivisión de pastoreo dentro de
  * una parcela). `cattle_livestock.lot_id` referencia siempre un lote de la MISMA
  * `production_unit_id` que el animal (`fn_guard_livestock_lot`, migración 050), y

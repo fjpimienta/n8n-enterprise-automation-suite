@@ -1,6 +1,6 @@
 -- Migration 042: Restructure cattle_movement_rules with real business rules
 --
--- Confirmed by Alejandro/Pedro (audio transcript, Aug 2026), replacing the
+-- Confirmed by the title holders (audio transcript, Aug 2026), replacing the
 -- draft matrix seeded in migration 020. Key corrections vs. the draft:
 --
 --   - PSG -> UPP is NEVER allowed, in any circumstance. Once an animal
@@ -15,12 +15,12 @@
 --     This is why is_interstate is now a row dimension (origin_type,
 --     destination_type, is_interstate), not a boolean attribute — the
 --     matrix goes from 8 rows to 16.
---   - Real example of the interstate case: Tenosique (Tabasco) -> Palenque
+--   - Real example of the interstate case: one municipality of Tabasco -> another
 --     (Chiapas), already loaded in migration 038.
 --
 -- requires_destination_ack is intentionally NOT flipped to true anywhere
 -- in this migration, and is_confirmed stays false for every row except
--- PSG->UPP (see below). The ack question was sent to Alejandro/Pedro
+-- PSG->UPP (see below). The ack question was sent to the title holders
 -- separately and has not been answered yet. Storing the now-known values
 -- while withholding is_confirmed keeps the fail-closed guarantee intact:
 -- no enforcement activates until every relevant field for a row is
@@ -89,7 +89,7 @@ VALUES
     ('UPP', 'UPP', false, true, false, false, false, false, false, false,
      'CONFIRMED (audio, Aug 2026): same-owner, same-state movement between two UPPs only needs a simple transit guide. No health tests, no OIRSA, no introduction permit. requires_destination_ack left at proposed default (false, single-party WhatsApp capture); is_confirmed withheld pending stakeholder sign-off on that specific question.'),
     ('UPP', 'UPP', true, true, true, true, true, true, false, false,
-     'CONFIRMED (audio, Aug 2026): interstate UPP-to-UPP requires valid TB/BR status (or herd-free), an OIRSA screwworm certificate, and the destination state''s introduction permit, in addition to the transit guide. Real example already in the system: Tenosique (Tabasco) -> Palenque (Chiapas), migration 038. is_confirmed withheld pending requires_destination_ack sign-off.'),
+     'CONFIRMED (audio, Aug 2026): interstate UPP-to-UPP requires valid TB/BR status (or herd-free), an OIRSA screwworm certificate, and the destination state''s introduction permit, in addition to the transit guide. Real example already in the system: one municipality of Tabasco -> another (Chiapas), migration 038. is_confirmed withheld pending requires_destination_ack sign-off.'),
 
     -- UPP -> PSG
     ('UPP', 'PSG', false, true, false, false, false, false, false, false,

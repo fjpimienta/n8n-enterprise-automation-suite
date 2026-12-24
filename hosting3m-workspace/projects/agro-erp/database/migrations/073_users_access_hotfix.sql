@@ -549,7 +549,7 @@ SELECT count(*) AS password_columns_in_view
 -- Expected: 0
 
 -- Cleanup candidates (read-only report, nothing is changed): malformed or non-normalized emails.
--- Known case: '12095038@gmail.com|' (company 6), already is_active = false; never delete.
+-- Known case: 'typo-email@example.test|' (company 6), already is_active = false; never delete.
 SELECT uc.id_company, uc.email, uc.role, uc.is_active
   FROM user_companies uc
  WHERE NOT public.fn_is_valid_email(uc.email) OR uc.email <> public.fn_normalize_email(uc.email)

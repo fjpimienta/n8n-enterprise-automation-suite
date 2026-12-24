@@ -1,0 +1,21 @@
+tipo,rfid_siniiga,numero_fuego,fierro,edad_declarada,diagnostico_texto,resultado_normalizado,cria_rfid,cria_sexo,cria_edad_declarada,fecha_palpacion,confianza,revisar,notas
+SEMENTAL,2799000159,2009,R,05 años,,,,,,,ALTA,,Raza Bill Master
+VACA,2799000151,6601,R,09 años,Vacia UNE IF15,VACIA,2799000179,MACHO,03 meses,02/08/2026,ALTA,,"Codigo dual UNE + IF15 en la misma linea - contradictorio segun definicion del cliente (UNE=sin actividad, IF15=foliculo). Confirmar diagnostico real con veterinario. | Confirmado por el cliente 2026-08: cuando UNE aparece junto con lectura de foliculo, prevalece UNE (vacia). El foliculo queda registrado como desarrollo ovarico presente, sin cambiar el estado reproductivo."
+VACA,0799000065,1913,R,02 años,Vacia UNE ESTATICA,VACIA,2799000174,MACHO,05 meses,02/08/2026,ALTA,,
+VACA,2799000146,3501,R,04 años,Vacia UNE IF15,VACIA,2799000170,HEMBRA,05 meses,02/08/2026,ALTA,,"Mismo codigo dual UNE + IF15 - confirmar con veterinario | Confirmado por el cliente 2026-08: cuando UNE aparece junto con lectura de foliculo, prevalece UNE (vacia). El foliculo queda registrado como desarrollo ovarico presente, sin cambiar el estado reproductivo."
+VACA,2799000147,3502,R,03 años,Vacia UNE ESTATICA,VACIA,2799000176,MACHO,03 meses,02/08/2026,ALTA,,Notebook escribe Valia en vez de Vacia - probable error de escritura
+VACA,0799000022,3201,R,02 años,Vacia UNE ESTATICA,VACIA,2799000181,HEMBRA,05 meses,02/08/2026,ALTA,,
+VACA,0799000007,6801,R,02 años,Preñada 03 meses,GESTANTE_CONFIRMADA,2799000184,HEMBRA,05 meses,02/08/2026,ALTA,,
+VACA,0799000053,1802,R,02 años,Preñada 03 meses,GESTANTE_CONFIRMADA,2799000172,HEMBRA,05 meses,02/08/2026,ALTA,,
+VACA,2799000168,7701,R,07 años,Vacia UNE DF15,VACIA,2799000175,HEMBRA,04 meses,02/08/2026,ALTA,,"Codigo dual UNE + DF15 - contradictorio, confirmar con veterinario | Confirmado por el cliente 2026-08: cuando UNE aparece junto con lectura de foliculo, prevalece UNE (vacia). El foliculo queda registrado como desarrollo ovarico presente, sin cambiar el estado reproductivo."
+VACA,2799000169,7702,R,06 años,Preñada 07 meses,GESTANTE_CONFIRMADA,,,,02/08/2026,ALTA,,Sin cria al pie
+VACA,0799000054,1803,R,02 años,Preñada 03 meses,GESTANTE_CONFIRMADA,2799000178,MACHO,05 meses,02/08/2026,ALTA,,
+VACA,0799000013,8601,R,02 años,Preñada 02 meses,GESTANTE_CONFIRMADA,2799000173,MACHO,05 meses,02/08/2026,ALTA,,
+VACA,0799000068,0501,R,02 años,Preñada mes y medio,GESTANTE_CONFIRMADA,2799000186,MACHO,04 meses,02/08/2026,MEDIA,SI,"Mes y medio ~45 dias - aproximado, no es cifra exacta del veterinario"
+VACA,0799000057,1806,R,02 años,Vacia UNE DF15,VACIA,2799000182,MACHO,03 meses,02/08/2026,ALTA,,"Codigo dual UNE + DF15 - confirmar con veterinario | Confirmado por el cliente 2026-08: cuando UNE aparece junto con lectura de foliculo, prevalece UNE (vacia). El foliculo queda registrado como desarrollo ovarico presente, sin cambiar el estado reproductivo."
+VACA,0799000009,6802,R,02 años,DCL1 probable,PROBABLE_GESTANTE,2799000180,HEMBRA,04 meses,02/08/2026,ALTA,,"DCL1 = Derecho Cuerpo Luteo estado 1, confirmado por cliente"
+VACA,0799000049,1201,R,02 años,Vacia UNE ESTATICA,VACIA,2799000183,MACHO,04 meses,02/08/2026,ALTA,,
+VACA,0799000026,3302,R,02 años,Preñada mes y medio,GESTANTE_CONFIRMADA,2799000177,HEMBRA,03 meses,02/08/2026,MEDIA,SI,"Mes y medio ~45 dias - aproximado. Arete de cria incompleto en el original - completado por consistencia con el resto del lote, verificar"
+VACA,0799000024,3301,R,02 años,Vacia UNE IF15,VACIA,2799000185,HEMBRA,04 meses,02/08/2026,ALTA,,"Codigo dual UNE + IF15 - confirmar con veterinario | Confirmado por el cliente 2026-08: cuando UNE aparece junto con lectura de foliculo, prevalece UNE (vacia). El foliculo queda registrado como desarrollo ovarico presente, sin cambiar el estado reproductivo."
+VACA,0799000064,1912,R,02 años,Preñada 02 meses,REVISAR,,,,,BAJA,SI,"PENDIENTE: arete 0799000064 ya existe en el sistema como NOVILLO (280kg, VACIA) - posible reasignacion de arete o error de transcripcion. NO cargar hasta confirmar con el cliente. fecha_palpacion removida a proposito para que el script la excluya."
+VACA,0799000062,1910,R,02 años,Preñada 01 mes,GESTANTE_CONFIRMADA,2799000171,HEMBRA,05 meses,02/08/2026,ALTA,,

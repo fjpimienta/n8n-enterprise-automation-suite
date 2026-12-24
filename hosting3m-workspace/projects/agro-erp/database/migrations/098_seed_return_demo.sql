@@ -12,7 +12,7 @@
 --        psql -v ON_ERROR_STOP=1 -v apply=true -f 098_seed_return_demo.sql                 (COMMIT)
 -- Header variables:
 --   return_date   default 2026-12-10   (fictitious)
---   guide         optional: return only the animals of that guide (e.g. -v guide=7139728) to demonstrate a PARTIAL return
+--   guide         optional: return only the animals of that guide (e.g. -v guide=9999028) to demonstrate a PARTIAL return
 \set ON_ERROR_STOP on
 \if :{?apply}
 \else

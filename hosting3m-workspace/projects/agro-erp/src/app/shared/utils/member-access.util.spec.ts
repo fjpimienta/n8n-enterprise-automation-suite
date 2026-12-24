@@ -47,14 +47,14 @@ describe('normalizeEmail / isValidEmail', () => {
   });
 
   it('rejects malformed values such as a trailing "|"', () => {
-    expect(isValidEmail('12095038@gmail.com|')).toBe(false);
+    expect(isValidEmail('user@example.test|')).toBe(false);
     expect(isValidEmail('sin-arroba.com')).toBe(false);
     expect(isValidEmail('a@b')).toBe(false);
     expect(isValidEmail('')).toBe(false);
   });
 
   it('accepts normal addresses', () => {
-    expect(isValidEmail('12095038@gmail.com')).toBe(true);
+    expect(isValidEmail('user@example.test')).toBe(true);
     expect(isValidEmail('juan.carlos+campo@mi-rancho.com.mx')).toBe(true);
   });
 });

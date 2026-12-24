@@ -41,13 +41,13 @@
                         <label class="form-label fw-bold">Nombres <span class="text-danger">*</span></label>
                         <input type="text" class="form-control shadow-sm"
                             [ngModel]="userData().names" (ngModelChange)="updateField('names', $event)"
-                            [disabled]="!profileEditable() || isSubmitting()" placeholder="Ej. Juan Carlos">
+                            [disabled]="!profileEditable() || isSubmitting()" placeholder="Ej. Juan">
                     </div>
                     <div class="col-6 mb-3">
                         <label class="form-label fw-bold">Apellidos</label>
                         <input type="text" class="form-control shadow-sm"
                             [ngModel]="userData().lastname" (ngModelChange)="updateField('lastname', $event)"
-                            [disabled]="!profileEditable() || isSubmitting()" placeholder="Ej. Hermida">
+                            [disabled]="!profileEditable() || isSubmitting()" placeholder="Ej. Pérez">
                     </div>
                 </div>
                 <div class="row">
