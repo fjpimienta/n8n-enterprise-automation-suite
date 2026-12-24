@@ -30,7 +30,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   `src/app/data/legal/*.ts` through one `LegalPage` component. Legacy URLs are redirected by `docs/nginx-legacy-redirects.conf`.
 - Unreviewed legal text carries an editorial marker (`[VERIFICAR]`, `[DECIDIR]`, `[REVISAR]`, `[FECHA DE PUBLICACIÓN]`). `scripts/check-legal-markers.mjs` makes a **production** build fail while one is
   in the output (beta/development only warn); `scripts/check-todo.mjs` does the same for `TODO_` tokens. Both have tests and run in `build.mjs` and in CI. Never weaken them to get a build through.
-- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `22 de diciembre de 2026` (contact number changed).
+- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `24 de diciembre de 2026` (Jornada terms added, approved by the owner).
 - Analytics is consent-gated (`core/consent.ts`, Consent Mode v2 default denied; only `analytics_storage` is granted on Accept). Do not add any tag or script that loads before consent.
 
 ## Plans (catalog) and the snapshot

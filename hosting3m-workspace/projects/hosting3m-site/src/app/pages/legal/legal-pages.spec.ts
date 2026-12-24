@@ -37,7 +37,7 @@ describe('legal data and inline syntax', () => {
   });
 
   it('keeps LEGAL_LAST_UPDATED as the single date', () => {
-    expect(LEGAL_LAST_UPDATED).toBe('22 de diciembre de 2026');
+    expect(LEGAL_LAST_UPDATED).toBe('24 de diciembre de 2026');
   });
 });
 
@@ -88,12 +88,14 @@ describe('LegalPage', () => {
   it('terms: all sections, links to privacy and cookies, and the last update date', async () => {
     const el = await render('terms');
     expect(el.querySelectorAll('h1')).toHaveLength(1);
-    expect(el.querySelectorAll('h2')).toHaveLength(14);
+    expect(el.querySelectorAll('h2')).toHaveLength(15);
     const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(['/aviso-de-privacidad', '/politica-de-cookies']);
     const text = el.textContent ?? '';
     expect(text).toContain('Ningún servicio se renueva de forma automática');
     expect(text).toContain('con 30 días de anticipación');
+    expect(text).toContain('Salvo Jornada, se cobran por periodos anuales');
+    expect(text).toContain('en archivos CSV en un plazo de 30 días');
     expect(text).toContain('tribunales competentes de Mérida, Yucatán');
     expect(text).toContain(`Última actualización: ${LEGAL_LAST_UPDATED}.`);
     expect(text).toContain(`pertenecen a ${BUSINESS.legalName}`);
