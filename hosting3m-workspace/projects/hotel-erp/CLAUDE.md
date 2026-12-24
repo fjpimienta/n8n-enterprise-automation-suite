@@ -19,7 +19,7 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
 - Angular 21 standalone con signals; el estado derivado usa `computed()`.
 - Backend: gateway `v5/CRUD` de n8n. Migración pendiente a `v6/CRUD` (deuda de la suite).
 - **Producción:** `hotelerp.hosting3m.com`, compilado con `production-next` (interfaz next; confirmado por el dueño
-  2026-12-18). Se despliega desde `main` por el panel en modo automático: todo merge a `main` llega a producción.
+  2026-12-18). Se despliega desde `main` con la tarea del servidor de `docs/ops/panel_autodeploy/`: todo merge a `main` llega a producción.
 - **Usuarios reales (2026-12-18):** un ADMIN (el dueño) y una cuenta de recepción. No escribir correos ni nombres
   de usuarios en el repo.
 - **Renombre `dashboard` → `hotel-erp` (2026-12):** cambió la carpeta, el proyecto Angular, `dist/hotel-erp/` y los

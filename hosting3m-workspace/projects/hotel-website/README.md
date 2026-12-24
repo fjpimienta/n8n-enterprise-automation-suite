@@ -53,9 +53,9 @@ El proyecto sigue una estructura desacoplada para facilitar el mantenimiento:
 
 ### Recursos externos
 
-* Tabler CSS (`@tabler/core@latest`, jsdelivr) se importa con `@import` en `src/styles.css`, junto con Font Awesome 6.0.0 (cdnjs) y el webfont de Tabler Icons (`@latest`). Clases como `avatar` dependen de estas hojas.
-* En `src/index.html`: Google Fonts (Inter, Merriweather), Lucide (`unpkg.com/lucide@latest`) y Google tag (gtag).
-* Las URLs con `@latest` no tienen versión fijada y pueden cambiar sin aviso.
+* Tabler CSS (`@tabler/core@1.7.5`, jsdelivr) se importa con `@import` en `src/styles.css`, junto con Font Awesome 6.0.0 (cdnjs) y el webfont de Tabler Icons (`3.31.0`). Clases como `avatar` dependen de estas hojas. No subir Tabler a 1.8.0 o posterior: agrega `.grid-cols-*` con `!important`, que anula `md:grid-cols-*` y `lg:grid-cols-*` de Tailwind.
+* En `src/index.html`: Google Fonts (Inter, Merriweather), Lucide (`unpkg.com/lucide@1.96.0`) y Google tag (gtag).
+* Las versiones de Tabler, Font Awesome y Lucide están fijas: cambian solo con un commit. Sin hashes de integridad (SRI).
 
 ### Current Tailwind build setup
 
@@ -138,7 +138,7 @@ ng test hotel-website
 * **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). El repositorio no contiene medición de LCP ni prueba de rendimiento. TODO(verify): medir el sitio publicado (p. ej. Lighthouse o CrUX).
 * **Presupuesto de build (`angular.json`):** bundle inicial con aviso a 500 kB y error a 1 MB; estilos de componente con aviso a 4 kB y error a 8 kB. Son límites de tamaño, no de tiempo.
 * **Tailwind:** solo genera utilidades de los `@source` declarados (`src/` y `ui-chat/src`).
-* **Carga bloqueante:** `src/styles.css` importa tres hojas CDN con `@import`, y `src/index.html` carga el script de Lucide en `<head>` sin `defer`, dos veces. TODO(verify): impacto real en LCP.
+* **Carga bloqueante:** `src/styles.css` importa tres hojas CDN con `@import`, y `src/index.html` carga el script de Lucide en `<head>` sin `defer`. TODO(verify): impacto real en LCP.
 * **AOT:** `angular.json` no fuerza AOT de forma explícita. TODO(verify): confirmar en el build de producción.
 
 ---

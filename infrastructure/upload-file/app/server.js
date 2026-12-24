@@ -31,9 +31,18 @@ if (!JWT_SECRET || !INTERNAL_SECRET) {
     process.exit(1);
 }
 
+// Constant-time comparison: hashing both sides gives equal-length buffers, so neither the
+// secret's content nor its length leaks through response timing.
+function safeEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string') return false;
+    const digestA = crypto.createHash('sha256').update(a).digest();
+    const digestB = crypto.createHash('sha256').update(b).digest();
+    return crypto.timingSafeEqual(digestA, digestB);
+}
+
 function requireAuth(req, res, next) {
     const internalSecret = req.headers['x-internal-secret'];
-    if (internalSecret && internalSecret === INTERNAL_SECRET) {
+    if (internalSecret && safeEqual(internalSecret, INTERNAL_SECRET)) {
         req.auth = { type: 'internal' };
         return next();
     }
@@ -53,8 +62,15 @@ function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Unauthorized: provide a valid JWT or the internal service secret' });
 }
 
+// Files are served as inert data: no MIME sniffing, and a sandboxing CSP so an uploaded
+// HTML or SVG file can never run script in this origin even when opened directly.
+function setInertHeaders(res) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+}
+
 // Aplicación de rate limiting y autenticación en la ruta estática protegida
-app.use('/uploads', apiLimiter, requireAuth, express.static('uploads'));
+app.use('/uploads', apiLimiter, requireAuth, express.static('uploads', { setHeaders: setInertHeaders }));
 
 const storage = multer.diskStorage({
     destination: './uploads',
@@ -66,8 +82,27 @@ const storage = multer.diskStorage({
     }
 });
 
+// Extensions that a browser or a server could execute. Everything else (images, PDF, audio,
+// video, office documents, XML, ZIP...) is accepted, so existing callers keep working.
+const BLOCKED_EXTENSIONS = new Set([
+    '.html', '.htm', '.xhtml', '.shtml', '.svg', '.svgz', '.js', '.mjs', '.cjs',
+    '.php', '.phtml', '.phar', '.jsp', '.asp', '.aspx', '.cgi', '.pl', '.py',
+    '.sh', '.bash', '.exe', '.dll', '.bat', '.cmd', '.com', '.msi', '.ps1', '.vbs', '.jar', '.hta'
+]);
+
+function fileFilter(req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (BLOCKED_EXTENSIONS.has(ext)) {
+        const err = new Error(`File type not allowed: ${ext}`);
+        err.code = 'BLOCKED_FILE_TYPE';
+        return cb(err);
+    }
+    cb(null, true);
+}
+
 const upload = multer({
     storage,
+    fileFilter,
     limits: { fileSize: 25 * 1024 * 1024 }
 });
 
@@ -104,6 +139,19 @@ app.post('/upload', apiLimiter, requireAuth, upload.single('file'), (req, res) =
         uploaded_by: req.auth.type === 'user' ? req.auth.user : 'internal-service',
         url: `https://upload.hosting3m.com/uploads/${req.file.filename}`
     });
+});
+
+// Upload errors return clean JSON instead of the default HTML error page
+app.use((err, req, res, next) => {
+    if (err && err.code === 'BLOCKED_FILE_TYPE') {
+        return res.status(415).json({ error: err.message });
+    }
+    if (err instanceof multer.MulterError) {
+        const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+        return res.status(status).json({ error: err.message });
+    }
+    console.error('Unhandled error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
 });
 
 app.listen(3000, '0.0.0.0', () => console.log('Server running on port 3000'));

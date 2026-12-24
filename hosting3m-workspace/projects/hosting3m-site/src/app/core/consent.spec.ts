@@ -193,7 +193,7 @@ describe('revoking consent removes the GA cookies', () => {
       (win().dataLayer ?? []).map((e) => Array.from(e as ArrayLike<unknown>)).filter((a) => a[0] === 'event' && a[1] === name);
     const clickWhatsapp = (testid: string) => {
       const a = document.createElement('a');
-      a.href = 'https://wa.me/5219993902625?text=hola';
+      a.href = 'https://wa.me/5219834711729?text=hola';
       a.setAttribute('data-testid', testid);
       a.addEventListener('click', (e) => e.preventDefault());
       document.body.appendChild(a);

@@ -4,6 +4,7 @@
  * and features still in development are listed as such, without dates or promises.
  * The mock uses only "Empresa Demo" with fictitious data and is labeled "Ejemplo ilustrativo".
  */
+import { SUPPORT_CONTACT } from '../core/business';
 import { whatsappLink } from '../core/site.config';
 import { SERVICE_LABELS } from './service-labels';
 
@@ -65,7 +66,7 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   },
   {
     q: '¿Qué incluye la implementación?',
-    a: 'Damos de alta tus sedes, a tu personal y las tablets que uses para marcar, y capacitamos a tu equipo. El servicio incluye el alojamiento del sistema, respaldo diario y soporte por WhatsApp al 983 471 1729, de lunes a viernes de 9:00 a 18:00.',
+    a: `Damos de alta tus sedes, a tu personal y las tablets que uses para marcar, y capacitamos a tu equipo. El servicio incluye el alojamiento del sistema, respaldo diario y soporte por ${SUPPORT_CONTACT}.`,
   },
   {
     q: '¿Tengo que comprar equipo?',
@@ -115,7 +116,7 @@ export const JORNADA_PAGE = {
     'Implementación: alta de tus sedes, de tu personal y de las tablets',
     'Capacitación para tu equipo',
     'Alojamiento del sistema y respaldo diario',
-    'Soporte por WhatsApp al 983 471 1729, de lunes a viernes de 9:00 a 18:00',
+    `Soporte por ${SUPPORT_CONTACT}`,
   ], // MARKETING-REVIEW (service scope)
   pricingModel: 'Se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato.', // MARKETING-REVIEW (pricing model, no amounts)
   excludesTitle: 'No incluye',

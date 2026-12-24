@@ -30,7 +30,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   `src/app/data/legal/*.ts` through one `LegalPage` component. Legacy URLs are redirected by `docs/nginx-legacy-redirects.conf`.
 - Unreviewed legal text carries an editorial marker (`[VERIFICAR]`, `[DECIDIR]`, `[REVISAR]`, `[FECHA DE PUBLICACIÓN]`). `scripts/check-legal-markers.mjs` makes a **production** build fail while one is
   in the output (beta/development only warn); `scripts/check-todo.mjs` does the same for `TODO_` tokens. Both have tests and run in `build.mjs` and in CI. Never weaken them to get a build through.
-- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `21 de diciembre de 2026`.
+- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `22 de diciembre de 2026` (contact number changed).
 - Analytics is consent-gated (`core/consent.ts`, Consent Mode v2 default denied; only `analytics_storage` is granted on Accept). Do not add any tag or script that loads before consent.
 
 ## Plans (catalog) and the snapshot
@@ -92,7 +92,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - Official build (off the VPS): `PLANS_SKIP_FETCH=1 node projects/hosting3m-site/scripts/build.mjs --configuration production|beta|development`
   (output: `dist/hosting3m-site/browser/`). `production` FAILS on any `TODO_*` token or legal marker; `beta`/`development` warn.
 - `ng serve` uses `runtime-config.development.ts`: the API is simulated (CORS only allows the production origin and, historically, the beta one).
-- Deploy-script tests (from the repo root): `bash tests/deploy/test_deploy_site.sh`; ShellCheck covers `docs/deploy/deploy-site.sh`, `scripts/package-artifact.sh` and the test.
+- Deploy-script tests (from the repo root): `bash tests/deploy/test_deploy_site.sh` and `bash tests/deploy/test_auto_deploy.sh` (not as root); ShellCheck covers the scripts in `docs/deploy/`, `scripts/package-artifact.sh`, `scripts/verify-live.sh` and the tests.
 
 ## Deploy flow (git-based; details in `docs/deploy/README.md`)
 - Release `develop` → `main` with the branch rulesets in force (PR required on both, strict checks on `main`): `docs/deploy/README.md`, section 3.0.
@@ -103,7 +103,9 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   installed by hand, never run from the repo). It verifies the checksums, backs up the docroot, copies with `rsync` **without `--delete`** (excluding `/webcard` and `/g`) and prints the rollback.
 - Production only: the owner fetches **and then** deploys `deploy/prod` in the panel (a deploy without a fresh fetch copies the previous artifact), runs the script as a dry run,
   checks that `BUILD_INFO` shows the new commit, then runs it with `--apply`. The build and the site tests run in CI; the dry run shows what would change. The manual `rsync` of the cutover runbook is the fallback.
-- The panel's Git for `hotel-website`, `agro-erp` and the dashboard works differently (automatic pull of `main`, build on the VPS); see section 7 of `docs/deploy/README.md`.
+- Automatic deploy (installed by the owner on 2026-12-21): a server timer runs `docs/deploy/auto-deploy.sh`, which calls the same `deploy-site.sh` and restores the backup if the copy fails;
+  the CI job `verify-live` then purges the CDN. Once installed, a merge to `main` publishes with no other step. Install, pause and rollback: `docs/deploy/README.md`, section 10.
+- The panel's Git for `hotel-website`, `agro-erp` and the dashboard works differently (build of `main` on the VPS, see `docs/ops/panel_autodeploy/`); see section 7 of `docs/deploy/README.md`.
 
 ## Docs
 - `docs/HANDOFF.md` (handoff guide for a new maintainer of this site, in Spanish) and `docs/STARTER_PROMPT.md` (first prompt for their assistant). Update both when the release flow or the list of accesses changes.

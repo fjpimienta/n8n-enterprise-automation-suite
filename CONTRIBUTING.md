@@ -57,9 +57,10 @@ No los uses como única fuente de verdad.
 
 ### Despliegue de producción
 
-- El panel de hosting de los sitios de la suite (`hotel-website`, `agro-erp`, `hotel-erp`) está en **modo automático**: tras mergear
-  a `main` se despliegan solos (la acción post-despliegue compila en el servidor). `hosting3m-site` no funciona así: su `main` solo
-  publica la rama `deploy/prod` por CI y el dueño la despliega a mano (ver
+- El panel de hosting de los sitios de la suite (`hotel-website`, `agro-erp`, `hotel-erp`) **no publica solo** (el
+  repositorio no tiene webhooks, 2026-12-23): los publica la tarea del servidor de `docs/ops/panel_autodeploy/`,
+  encendida desde el 2026-12-23. Trata todo merge a `main` como publicación (la acción del panel compila en el servidor). `hosting3m-site` no funciona así: su `main` solo
+  publica la rama `deploy/prod` por CI y otra tarea del servidor la despliega (ver
   `hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md`). Mientras haya trabajo de agro-erp sin liberar en `develop`, un release
   solo del sitio usa una rama cortada desde `main` más cherry-picks (PR como #1168), y el check "Agent workflow consistency" queda en rojo
   como se espera hasta que se libere agro-erp; documéntalo en el PR. El backend (compose, n8n y base de datos) se despliega manualmente en el VPS
@@ -74,7 +75,7 @@ No los uses como única fuente de verdad.
 - Todo runbook que toque base de datos o n8n debe comenzar con este aviso:
 
   > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n,
-  verificadas con sus huellas). `main` se despliega automáticamente desde el panel de hosting (modo automático):
+  verificadas con sus huellas). Un merge a `main` puede llegar a producción sin más confirmación:
   si el frontend se despliega antes, la pantalla nueva puede fallar en producción.
 
 - Para cada operación destructiva o irreversible contra datos/servicios, exige backup o

@@ -6,7 +6,15 @@ services:
     ports:
       - "127.0.0.1:3005:3000"
     volumes:
+      # Host directory must be owned by uid 1000 (the image runs as user node)
       - ./app/uploads:/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       # MUST match the exact same values already set in n8n-jwt-service's
       # environment -- these are shared secrets across both containers,

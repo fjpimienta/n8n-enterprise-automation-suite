@@ -7,7 +7,7 @@
       <address class="space-y-1 not-italic">
         <p>{{ business.legalName }}</p>
         <p>{{ addressLine }}</p>
-        <p><a class="text-teal underline" [href]="'tel:' + site.phoneTel">{{ site.phoneDisplay }}</a></p>
+        <p><a class="text-teal underline" [href]="whatsappHref" target="_blank" rel="noopener noreferrer">WhatsApp: {{ site.phoneDisplay }}</a></p>
         <p><a class="text-teal underline" [href]="'mailto:' + site.emails.general">{{ site.emails.general }}</a></p>
       </address>
       <p class="mt-3">{{ business.hoursText }}</p>

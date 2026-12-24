@@ -19,6 +19,49 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-23]
+
+* New server timer that publishes `hotel-erp`, `agro-erp` and `hotel-website` when `main` changes
+  (`docs/ops/panel_autodeploy/`), with a backup before each deploy. The panel's automatic mode does not publish because the
+  repository has no webhooks; the documentation that said otherwise is corrected. Installed and
+  started on the server on 2026-12-23.
+* `hotel-website` loads a fixed version of the Lucide icons (`lucide@1.96.0`) once, instead of `lucide@latest` twice, so its
+  icons no longer change without a release.
+* `hotel-website`: the room cards and the amenities use their desktop columns again. Tabler 1.8.0 (published 2026-12-01 and
+  picked up through `@latest`) added `.grid-cols-*` rules with `!important` that beat Tailwind's; the site now uses
+  `@tabler/core@1.7.5`. `hotel-erp` stays on 1.8.5.
+* Workspace build tools: `hono` 4.13.28, and `beasties` overridden to `^0.5.5` so that `domutils` resolves to a patched 4.1.x
+  without moving to Angular 22. Closes Dependabot alerts 239, 240, 241 and 244. Remove the override with the Angular 22 upgrade.
+
+## [2026-12-21] (third release)
+
+* `hotel-erp` and `hotel-website` load fixed CDN versions of Tabler (`@tabler/core@1.8.5`, `@tabler/icons-webfont@3.31.0`)
+  instead of `@latest`. The old icon URL pointed to a file the package no longer has since 3.0.0, so Tabler icons outside the
+  new shell were not drawn.
+* `hotel-erp`: two empty states of the room board use icons that exist (`ti-building`, `ti-door`).
+* Workspace minor and patch updates (#1455).
+
+## [2026-12-21] (second release)
+
+Applied on the VPS by the owner on 2026-12-21 (terminal output): both services `healthy`, uid 1000, read-only root filesystem,
+Node 22.24.0. `jwt-service` stays on Node 22 there while the repository `Dockerfile` says Node 24; that upgrade is pending.
+
+### 🔒 Service hardening
+
+* `jwt-service` and `upload-file` run as the unprivileged `node` user with a read-only root filesystem, `/tmp` as tmpfs, all
+  capabilities dropped and `no-new-privileges`. `jwt-service` no longer bind-mounts `index.js` and `package.json`: code ships
+  in the image. Both compare secrets in constant time (`crypto.timingSafeEqual`).
+* `upload-file` rejects executable or script file types (`.html`, `.svg`, `.js`, `.php`, `.exe`, …) with HTTP 415, serves
+  files with `nosniff` and a sandboxing CSP, and returns JSON for upload errors (413 above 25 MB).
+  Runbook: [`docs/ops/SERVICE_HARDENING_RUNBOOK.md`](docs/ops/SERVICE_HARDENING_RUNBOOK.md) (includes a `chown` of the upload folder).
+* Removed obsolete root scripts and compose copies (`backup_*.sh`, `restore_*.sh`, `export_credentials.js`,
+  `docker-compose.yml.bak`, `dockercompose.yml.2025.10.19`). They targeted volumes that no longer exist; the daily backup lives in
+  [`docs/ops/daily_backup/`](docs/ops/daily_backup/).
+
+### 🐛 agro-erp
+
+* The empty user list uses `ti-user-off`; `ti-users-off` does not exist in the icon font (#1456).
+
 ## [2026-12-21]
 
 Released to `main` on 2026-12-21 (#1426). The backend changes are applied on the VPS by hand, as the table says.
