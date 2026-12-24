@@ -23,14 +23,12 @@ export const routes: Routes = [
   {
     path: 'portfolio',
     title: `Portafolio | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: { description: 'Sistemas propios de Hosting3M: ERP hotelero, Agro ERP con asistente de IA y Jornada, registro electrónico de jornada laboral.' },
     loadComponent: () => import('./pages/portfolio').then((m) => m.Portfolio),
   },
   {
     path: 'jornada',
     title: `Jornada: registro electrónico de jornada laboral | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: {
       ogImage: 'jornada',
       description:
@@ -42,7 +40,6 @@ export const routes: Routes = [
   {
     path: SERVICE_PATHS.web,
     title: `Páginas web para negocios en Mérida | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: {
       servicePage: 'web',
       description: 'Páginas web modernas, rápidas y optimizadas para Google, hechas en Mérida, Yucatán, con botón de WhatsApp y formulario. Cotiza por WhatsApp.',
@@ -52,7 +49,6 @@ export const routes: Routes = [
   {
     path: SERVICE_PATHS.automation,
     title: `Automatización de procesos con n8n e IA | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: {
       servicePage: 'automation',
       description: 'Automatiza tareas repetitivas de tu negocio con n8n e inteligencia artificial: formularios, correo, CRM y WhatsApp. Instalado y operado por Hosting3M.',
@@ -62,7 +58,6 @@ export const routes: Routes = [
   {
     path: SERVICE_PATHS.vps,
     title: `Servidores VPS administrados, Linux y Windows | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: {
       servicePage: 'vps',
       description: 'Servidores VPS Linux y Windows con infraestructura de IONOS y factura de Hosting3M, autoadministrados o administrados con instalación y soporte.',
@@ -72,7 +67,6 @@ export const routes: Routes = [
   {
     path: SERVICE_PATHS.consulting,
     title: `Asesoría tecnológica y de proyectos de TI en Mérida | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: {
       servicePage: 'consulting',
       description: 'Asesoría tecnológica en Mérida: sistemas, automatización con n8n e IA, servidores, bases de datos y proyectos de TI. Alcance y precio por escrito.',
@@ -82,7 +76,6 @@ export const routes: Routes = [
   {
     path: 'erp-hotelero',
     title: `ERP hotelero: reservas, check-in y caja | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: {
       description:
         'Sistema para hoteles pequeños en México: reservas, check-in y check-out, mantenimiento, inventario, caja e indicadores, desde el celular. Pide una demo.',
@@ -92,7 +85,6 @@ export const routes: Routes = [
   {
     path: 'agro-erp',
     title: `Agro ERP: control de ganado y palma por WhatsApp | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: {
       ogImage: 'agro',
       description:
@@ -112,7 +104,6 @@ export const routes: Routes = [
   {
     path: 'fjpimienta',
     title: `Francisco Jesús Pérez Pimienta: asesoría tecnológica | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page title and description
     data: {
       description: 'Francisco Jesús Pérez Pimienta, ingeniero en Sistemas Computacionales y fundador de Hosting3M en Mérida, Yucatán. Asesoría tecnológica y de proyectos de TI.',
     },
@@ -121,21 +112,18 @@ export const routes: Routes = [
   {
     path: 'aviso-de-privacidad',
     title: `Aviso de privacidad | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: { legal: 'privacy', description: 'Aviso de privacidad de Hosting3M: qué datos recabamos, para qué, con quién los compartimos y cómo ejercer tus derechos ARCO.' },
     loadComponent: () => import('./pages/legal/legal-page').then((m) => m.LegalPage),
   },
   {
     path: 'politica-de-cookies',
     title: `Política de cookies | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: { legal: 'cookies', description: 'Política de cookies de Hosting3M: qué cookies usa el sitio, para qué y cómo aceptarlas o rechazarlas.' },
     loadComponent: () => import('./pages/legal/legal-page').then((m) => m.LegalPage),
   },
   {
     path: 'terminos-y-condiciones',
     title: `Condiciones de servicio | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: { legal: 'terms', description: 'Condiciones de servicio de Hosting3M: precios, cobro, renovación, soporte, disponibilidad y responsabilidad.' },
     loadComponent: () => import('./pages/legal/legal-page').then((m) => m.LegalPage),
   },
@@ -143,7 +131,6 @@ export const routes: Routes = [
     // The path /eliminardatosusuarios is referenced by Meta: do not rename it or add a redirect.
     path: 'eliminardatosusuarios',
     title: `Eliminación de datos de usuario | ${SITE_NAME}`,
-    // MARKETING-REVIEW: page description
     data: { legal: 'deletion', description: 'Cómo solicitar la cancelación y supresión de tus datos personales en Hosting3M: pasos, plazos, costo y conservación.' },
     loadComponent: () => import('./pages/legal/legal-page').then((m) => m.LegalPage),
   },

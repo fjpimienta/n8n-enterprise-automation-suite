@@ -1,6 +1,6 @@
 /**
  * Copy of the home page, grouped per section. Marketing edits are text-only changes in this file.
- * Every string that depends on marketing validation carries a `// MARKETING-REVIEW` comment.
+ * Copy reviewed by the owner on 2026-12-24. New copy that is not reviewed yet carries a `// MARKETING-REVIEW` comment.
  * Never write prices or client names here: prices come from the catalog (POST /v6/plans).
  */
 import { BUSINESS } from '../core/business';
@@ -11,19 +11,19 @@ import type { IconName } from '../sections/icon';
 // ---- 1 · Hero (dark) ----
 export const HERO = {
   /** Link chip above the h1: the newest system (owner-approved 2026-12-18). */
-  announce: { badge: 'Nuevo', text: 'Jornada: registro electrónico de jornada laboral', path: '/jornada' }, // MARKETING-REVIEW
-  title: 'Menos trabajo manual, más control de tu negocio', // MARKETING-REVIEW (owner-approved 2026-12-18)
-  promise: 'Sitios web, servidores, sistemas y automatización con IA, instalados y administrados por una persona de confianza en Mérida, Yucatán.', // MARKETING-REVIEW
+  announce: { badge: 'Nuevo', text: 'Jornada: registro electrónico de jornada laboral', path: '/jornada' },
+  title: 'Menos trabajo manual, más control de tu negocio',
+  promise: 'Sitios web, servidores, sistemas y automatización con IA, instalados y administrados por una persona de confianza en Mérida, Yucatán.',
   ctaPrimary: 'Cotiza por WhatsApp',
-  ctaSecondary: 'Elige tu servicio', // MARKETING-REVIEW
+  ctaSecondary: 'Elige tu servicio',
   imageAlt: 'Persona trabajando con una laptop bajo una nube con íconos de servidores, inteligencia artificial y sitios web',
   flowCaption: 'flujo.n8n · ejemplo de automatización',
   flowSteps: ['Formulario web', 'Agente IA', 'CRM'],
   facts: [
-    { title: 'Infraestructura de IONOS', text: 'Con atención personalizada' }, // MARKETING-REVIEW
-    { title: 'Factura de Hosting3M', text: 'Un solo proveedor para todo' }, // MARKETING-REVIEW
+    { title: 'Infraestructura de IONOS', text: 'Con atención personalizada' },
+    { title: 'Factura de Hosting3M', text: 'Un solo proveedor para todo' },
     { title: 'Soporte directo', text: BUSINESS.hoursShort },
-    { title: 'Respuesta en 1 día hábil', text: 'Por WhatsApp o correo' }, // MARKETING-REVIEW
+    { title: 'Respuesta en 1 día hábil', text: 'Por WhatsApp o correo' },
   ],
 } as const;
 
@@ -52,8 +52,8 @@ export interface NeedOption {
 
 export const SELECTOR = {
   eyebrow: '01 · ELIGE',
-  title: '¿Qué quieres resolver?', // MARKETING-REVIEW
-  intro: 'Elige lo que más se parezca a tu caso y te digo qué te conviene. Si no está, cuéntame tu problema.', // MARKETING-REVIEW
+  title: '¿Qué quieres resolver?',
+  intro: 'Elige lo que más se parezca a tu caso y te digo qué te conviene. Si no está, cuéntame tu problema.',
   recommendLabel: 'Te recomiendo',
   quote: 'Cotiza por WhatsApp',
   /** Shown instead of a price for own systems and for the help option (no prices for them on the site). */
@@ -62,31 +62,31 @@ export const SELECTOR = {
     {
       id: 'server', icon: 'server', label: 'Tener mi sistema en línea', hint: 'Servidor VPS', family: 'vps', service: SERVICE_LABELS.vps,
       fallbackTitle: 'Servidor VPS',
-      text: 'Servidor virtual para tu sistema o tu sitio. Autoadministrado, o administrado por Hosting3M.', // MARKETING-REVIEW
+      text: 'Servidor virtual para tu sistema o tu sitio. Autoadministrado, o administrado por Hosting3M.',
       cta: 'Cotizar VPS',
     },
     {
       id: 'domain', icon: 'domain', label: 'Mi nombre en internet', hint: 'Dominio y correo', family: 'domain', service: SERVICE_LABELS.domain,
       fallbackTitle: 'Dominio',
-      text: 'Registro y administración de tu dominio, con las extensiones que necesites.', // MARKETING-REVIEW
+      text: 'Registro y administración de tu dominio, con las extensiones que necesites.',
       cta: 'Cotizar dominio',
     },
     {
       id: 'automation', icon: 'automation', label: 'Dejar de capturar a mano', hint: 'Automatización con n8n e IA', family: 'automation', service: SERVICE_LABELS.automation,
       fallbackTitle: 'n8n administrado',
-      text: 'Flujos con n8n y modelos de lenguaje que hacen el trabajo repetitivo por ti, instalados y operados por Hosting3M.', // MARKETING-REVIEW
+      text: 'Flujos con n8n y modelos de lenguaje que hacen el trabajo repetitivo por ti, instalados y operados por Hosting3M.',
       cta: 'Cotizar automatización',
     },
     {
       id: 'web', icon: 'web', label: 'Que me encuentren en Google', hint: 'Sitio web', family: 'web', service: SERVICE_LABELS.web,
       fallbackTitle: 'Página web',
-      text: 'Sitios modernos, responsivos y optimizados para buscadores.', // MARKETING-REVIEW
+      text: 'Sitios modernos, responsivos y optimizados para buscadores.',
       cta: 'Cotizar sitio web',
     },
     {
       id: 'jornada', icon: 'clock', label: 'Controlar la asistencia', hint: 'Jornada', family: null, service: SERVICE_LABELS.jornada,
       fallbackTitle: 'Jornada',
-      text: 'Registro electrónico de jornada laboral: tu personal marca entrada y salida desde el celular, con hora del servidor y ubicación validada.', // MARKETING-REVIEW
+      text: 'Registro electrónico de jornada laboral: tu personal marca entrada y salida desde el celular, con hora del servidor y ubicación validada.',
       cta: 'Pedir información',
       message: 'Quiero información de Jornada, el registro electrónico de jornada laboral.',
       page: { path: '/jornada', label: 'Conoce Jornada' },
@@ -94,7 +94,7 @@ export const SELECTOR = {
     {
       id: 'hotel', icon: 'hotel', label: 'Administrar mi hotel', hint: 'ERP hotelero', family: null, service: SERVICE_LABELS.demoHotel,
       fallbackTitle: 'ERP hotelero',
-      text: 'Habitaciones, reservas, huéspedes, inventario y caja en un solo lugar, desde el celular.', // MARKETING-REVIEW
+      text: 'Habitaciones, reservas, huéspedes, inventario y caja en un solo lugar, desde el celular.',
       cta: 'Pedir una demo',
       message: 'Quiero una demo del ERP hotelero.',
       page: { path: '/erp-hotelero', label: 'Conoce el ERP hotelero' },
@@ -102,7 +102,7 @@ export const SELECTOR = {
     {
       id: 'agro', icon: 'agro', label: 'Controlar mi rancho', hint: 'Agro ERP', family: null, service: SERVICE_LABELS.demoAgro,
       fallbackTitle: 'Agro ERP',
-      text: 'Hato, palpaciones y gastos con factura, con un asistente al que le escribes como por WhatsApp.', // MARKETING-REVIEW
+      text: 'Hato, palpaciones y gastos con factura, con un asistente al que le escribes como por WhatsApp.',
       cta: 'Pedir una demo',
       message: 'Quiero una demo del Agro ERP.',
       page: { path: '/agro-erp', label: 'Conoce el Agro ERP' },
@@ -110,7 +110,7 @@ export const SELECTOR = {
     {
       id: 'help', icon: 'help', label: 'No sé, ayúdame', hint: 'Cuéntame tu problema', family: null, service: '',
       fallbackTitle: 'Cuéntame tu problema',
-      text: 'Escríbelo con tus palabras: qué te quita tiempo, qué se te complica o qué quieres lograr. Te digo qué te conviene, sin compromiso.', // MARKETING-REVIEW
+      text: 'Escríbelo con tus palabras: qué te quita tiempo, qué se te complica o qué quieres lograr. Te digo qué te conviene, sin compromiso.',
       cta: 'Contar mi problema',
       message: 'Necesito ayuda con: ',
       page: { path: '/', fragment: 'diagnostico', label: 'O responde el diagnóstico de 1 minuto' },
@@ -131,8 +131,8 @@ export interface ServiceCard {
 }
 
 export const SERVICES_SECTION = {
-  title: 'Todo en un solo lugar', // MARKETING-REVIEW
-  intro: 'Instalo, configuro, administro y doy soporte. Tú te dedicas a tu negocio.', // MARKETING-REVIEW
+  title: 'Todo en un solo lugar',
+  intro: 'Instalo, configuro, administro y doy soporte. Tú te dedicas a tu negocio.',
   cards: [
     { icon: 'server', title: 'Servidores VPS', text: 'Servidores virtuales Linux y Windows con la configuración que tu proyecto necesita.', wide: true, page: { path: '/vps-administrado', label: 'Ver VPS administrados' } },
     { icon: 'automation', title: 'n8n y automatización con IA', text: 'Infraestructura para flujos inteligentes con n8n y modelos de lenguaje (LLM), lista para operar.', hint: 'formulario → agente IA → CRM', wide: true, page: { path: '/automatizacion-con-ia', label: 'Ver automatización' } },
@@ -141,7 +141,7 @@ export const SERVICES_SECTION = {
     { icon: 'web', title: 'Páginas web', text: 'Modernas, responsivas y optimizadas para buscadores.', page: { path: '/paginas-web-merida', label: 'Ver páginas web' } },
     { icon: 'cloud', title: 'Cómputo en la nube', text: 'Tus sistemas y datos accesibles desde cualquier lugar.' },
   ] as readonly ServiceCard[],
-  // MARKETING-REVIEW: consulting card (full width, after the grid so the 4-column layout stays intact)
+  // Consulting card (full width, after the grid so the 4-column layout stays intact)
   consulting: {
     title: 'Asesoría tecnológica',
     text: 'Una segunda opinión antes de invertir: sistemas, automatización, servidores, bases de datos y proyectos de TI, directo con Francisco Jesús Pérez Pimienta.',
@@ -158,17 +158,17 @@ export const SERVICES_SECTION = {
 
 // ---- 6 · "Así de simple" + "Por qué Hosting3M" (light) ----
 export const STEPS_SECTION = {
-  title: 'Así de simple', // MARKETING-REVIEW
+  title: 'Así de simple',
   steps: [
     { title: 'Me cuentas qué necesitas', text: 'Por WhatsApp o por el formulario, sin compromiso.' },
     { title: 'Te cotizo', text: 'Precio claro, en pesos mexicanos y más IVA.' },
     { title: 'Instalo y configuro', text: 'Tu servicio queda listo para usarse.' },
     { title: 'Te doy soporte', text: 'Respondo tu primer mensaje en un día hábil.' },
-  ], // MARKETING-REVIEW (the four steps)
+  ],
 } as const;
 
 export const WHY_SECTION = {
-  title: 'Por qué Hosting3M', // MARKETING-REVIEW
+  title: 'Por qué Hosting3M',
   /** "Quién te atiende" (owner-approved 2026-12-18): facts from data/profile.ts only. */
   who: {
     label: 'Quién te atiende',
@@ -176,12 +176,12 @@ export const WHY_SECTION = {
     text: 'Ingeniero en Sistemas Computacionales con más de 20 años de experiencia. Fundó Hosting3M en 2020 en Mérida, Yucatán.',
     link: 'Conoce mi perfil',
     consultingLink: 'Pide una asesoría',
-  }, // MARKETING-REVIEW
+  },
   items: [
     { title: 'Atención directa', text: 'Hablas con la persona que instala y administra tu servicio, sin tickets ni intermediarios.' },
     { title: 'Instalación y configuración', text: 'En la modalidad administrada, Hosting3M instala, configura, administra y da soporte a tu servicio.' },
     { title: 'Infraestructura de IONOS', text: 'Contratas la misma infraestructura de IONOS, con factura emitida por Hosting3M.' },
-  ], // MARKETING-REVIEW (the three reasons)
+  ],
 } as const;
 
 export const FAQ_SECTION = { title: 'Preguntas frecuentes' } as const;
@@ -189,16 +189,16 @@ export const FAQ_SECTION = { title: 'Preguntas frecuentes' } as const;
 // ---- 5 · "02 Compara" intro (dark; the cards come from the catalog) ----
 export const PACKAGES_SECTION = {
   eyebrow: '02 · COMPARA',
-  title: 'Paquetes con precio claro', // MARKETING-REVIEW
-  intro: 'Precios en pesos mexicanos. Autoadministrado, o administrado por Hosting3M con instalación, configuración y soporte.', // MARKETING-REVIEW
+  title: 'Paquetes con precio claro',
+  intro: 'Precios en pesos mexicanos. Autoadministrado, o administrado por Hosting3M con instalación, configuración y soporte.',
   emptyIntro: 'Armamos tu paquete a la medida. Cuéntanos qué necesitas y te cotizamos por WhatsApp.',
-  // MARKETING-REVIEW: section for every plan sold by quote; the line restates the terms of service
+  // Section for every plan sold by quote; the line restates the terms of service
   // ("Los servicios con precio "cotiza" se acuerdan por escrito antes de contratar").
   quoteSection: {
     title: 'Servicios a la medida',
     line: 'Precio por cotización: se acuerda por escrito antes de contratar.',
   },
-  // MARKETING-REVIEW: restates the terms of service ("servicios propios de automatización con IA, creación de páginas web y correo profesional").
+  // Restates the terms of service ("servicios propios de automatización con IA, creación de páginas web y correo profesional").
   // Only own-service families appear here. No features, prices, delivery times or limits: those need owner input.
   familyNotes: {
     automation: 'Automatización de procesos con agentes de IA: servicio propio de Hosting3M.',
@@ -210,8 +210,8 @@ export const PACKAGES_SECTION = {
 // ---- 7 · "03 Cotiza" contact (dark) ----
 export const CONTACT_SECTION = {
   eyebrow: '03 · COTIZA',
-  title: 'Cuéntame qué necesitas', // MARKETING-REVIEW
-  intro: 'Escríbeme y te respondo en un día hábil, dentro del horario de atención. Sin compromiso.', // MARKETING-REVIEW
+  title: 'Cuéntame qué necesitas',
+  intro: 'Escríbeme y te respondo en un día hábil, dentro del horario de atención. Sin compromiso.',
   whatsapp: 'Cotiza por WhatsApp',
 } as const;
 

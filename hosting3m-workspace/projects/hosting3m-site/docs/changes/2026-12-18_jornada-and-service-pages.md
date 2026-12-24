@@ -54,4 +54,4 @@ now in `docs/deploy/README.md`, sections 3.0 and 3.1. The owner approved on 2026
   delivers it to its employees), and the client's data is handed over as CSV within 30 days of cancelling.
 - Testimonials and Google Business Profile reviews: only real ones, with permission.
 - Initial bundle over the 360 kB warning (about 379 kB on `develop`).
-- The `MARKETING-REVIEW` comments grew to 120.
+- The `MARKETING-REVIEW` comments grew to 120. All were reviewed by the owner on 2026-12-24.

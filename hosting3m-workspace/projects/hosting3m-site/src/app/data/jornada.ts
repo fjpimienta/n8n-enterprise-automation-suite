@@ -13,10 +13,10 @@ export const JORNADA_CTA = {
   price: { label: 'Solicitar precio por WhatsApp', href: whatsappLink(JORNADA_WHATSAPP_TEXT) },
   contact: { label: 'Pedir información de Jornada', service: SERVICE_LABELS.jornada, message: 'Quiero información y el precio de Jornada para mi empresa.' },
   page: { label: 'Conocer Jornada', path: '/jornada' },
-} as const; // MARKETING-REVIEW (button labels and form message)
+} as const;
 
 /** Status line shared by the tab and the page. */
-export const JORNADA_SINCE = 'En piloto con un primer cliente'; // MARKETING-REVIEW
+export const JORNADA_SINCE = 'En piloto con un primer cliente';
 
 export const JORNADA_MOCK = {
   title: 'Jornada',
@@ -39,7 +39,6 @@ export interface JornadaFaq {
   readonly a: string;
 }
 
-// MARKETING-REVIEW: FAQ (legal answers are general information, not legal advice)
 export const JORNADA_FAQ: readonly JornadaFaq[] = [
   {
     q: '¿Qué es el registro electrónico de jornada laboral?',
@@ -47,7 +46,7 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   },
   {
     q: '¿Es obligatorio llevar un registro electrónico de la jornada?',
-    a: 'Sí, por etapas según el tamaño de la empresa. La reforma a la Ley Federal del Trabajo agregó la fracción XXXIV al artículo 132, y las disposiciones de la STPS publicadas en diciembre de 2026 fijan las fechas: empresas grandes (251 o más personas) desde el 1 de mayo de 2027, medianas (51 a 250) desde el 1 de enero de 2029 y pequeñas (11 a 50) desde el 1 de enero de 2030. Las microempresas (1 a 10 personas), algunos giros y el personal de confianza quedan exentos, aunque cualquier empresa puede adoptarlo por su cuenta. Para revisar tu caso en particular, consulta a un especialista laboral.',
+    a: 'Sí, por etapas según el tamaño de la empresa. La reforma a la Ley Federal del Trabajo agregó la fracción XXXIV al artículo 132, y las disposiciones de la STPS publicadas en diciembre de 2026 fijan las fechas: empresas grandes (251 o más personas) desde el 1 de mayo de 2027, medianas (51 a 250) desde el 1 de enero de 2029 y pequeñas (11 a 50) desde el 1 de enero de 2030. Los centros de trabajo de 1 a 10 personas, algunos giros y el personal de confianza que organiza su propio tiempo quedan exentos, aunque cualquier empresa puede adoptarlo por su cuenta. Para revisar tu caso en particular, consulta a un especialista laboral.',
   },
   {
     q: '¿Jornada sustituye al reloj checador?',
@@ -108,14 +107,14 @@ export const JORNADA_PAGE = {
   eyebrow: 'SISTEMAS PROPIOS',
   title: 'Jornada: registro electrónico de jornada laboral',
   lead:
-    'Tu personal marca entrada y salida desde el celular o una tablet. La hora la pone el servidor, la ubicación se valida contra la sede y ningún registro se puede alterar.', // MARKETING-REVIEW
+    'Tu personal marca entrada y salida desde el celular o una tablet. La hora la pone el servidor, la ubicación se valida contra la sede y las marcas no se editan ni se borran: cada corrección queda como un registro nuevo.',
   whyTitle: '¿Por qué ahora?',
   why: [
     'La reforma a la Ley Federal del Trabajo agrega la fracción XXXIV al artículo 132, y la STPS ya fijó el calendario: el registro electrónico de la jornada será obligatorio para las empresas grandes (251 o más personas) desde el 1 de mayo de 2027, para las medianas desde el 1 de enero de 2029 y para las pequeñas desde el 1 de enero de 2030.',
     'La misma reforma reduce poco a poco el límite semanal, y eso sí aplica a todas las empresas: 48 horas hasta el 31 de diciembre de 2026 y 46 horas desde el 1 de enero de 2027. Llevar el registro desde ahora te ayuda a cuidar ese límite y a que tu empresa llegue preparada a su fecha.',
-  ], // MARKETING-REVIEW (legal wording: confirm with the owner)
+  ],
   articleLink: 'Lee la nota completa: a quién le toca y desde cuándo',
-  legalNote: 'Información general; no sustituye la asesoría de un especialista laboral.', // MARKETING-REVIEW
+  legalNote: 'Información general; no sustituye la asesoría de un especialista laboral.',
   featuresTitle: 'Qué hace hoy',
   features: [
     { title: 'Marcas desde celular o tablet', text: 'Entrada y salida en un toque, sin reloj checador.' },
@@ -127,28 +126,28 @@ export const JORNADA_PAGE = {
     { title: 'Turnos y horarios', text: 'Asigna a cada persona su turno y su horario de trabajo.' },
     { title: 'Altas desde el panel', text: 'Das de alta a tu personal desde el panel de administración.' },
     { title: 'Entrada con huella o rostro', text: 'Cada persona inicia sesión con la huella o el rostro de su propio celular (passkeys).' },
-  ] as readonly JornadaFeature[], // MARKETING-REVIEW (feature list)
+  ] as readonly JornadaFeature[],
   includesTitle: 'Qué incluye el servicio',
   includes: [
     'Implementación: alta de tus sedes, de tu personal y de las tablets',
     'Capacitación para tu equipo',
     'Alojamiento del sistema y respaldo diario',
     `Soporte por ${SUPPORT_CONTACT}`,
-  ], // MARKETING-REVIEW (service scope)
-  pricingModel: 'Se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato.', // MARKETING-REVIEW (pricing model, no amounts)
+  ],
+  pricingModel: 'Se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato.',
   excludesTitle: 'No incluye',
-  excludes: ['Tablets ni celulares', 'Integración con tu sistema de nómina'], // MARKETING-REVIEW (service scope)
+  excludes: ['Tablets ni celulares', 'Integración con tu sistema de nómina'],
   faqTitle: 'Preguntas frecuentes',
   roadmapTitle: 'En desarrollo',
-  roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:', // MARKETING-REVIEW
+  roadmapIntro: 'Estas funciones están en desarrollo todavía; no forman parte del servicio actual:',
   roadmap: [
     'Marcas sin conexión a internet',
     'Integración con WhatsApp',
-  ], // MARKETING-REVIEW (in-development list)
-  suiteText: 'Jornada es parte de los sistemas propios de Hosting3M, junto al ERP hotelero y el Agro ERP.', // MARKETING-REVIEW
+  ],
+  suiteText: 'Jornada es parte de los sistemas propios de Hosting3M, junto al ERP hotelero y el Agro ERP.',
   suiteLink: 'Ver el portafolio',
   ctaTitle: 'Pide el precio para tu empresa',
-  ctaText: 'Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización.', // MARKETING-REVIEW
+  ctaText: 'Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización.',
 } as const;
 
 /** Admin panel mock for /jornada (fictitious data, labeled "Ejemplo ilustrativo"). Same figures as the social media image. */
@@ -180,8 +179,8 @@ export const JORNADA_PANEL_MOCK = {
 } as const;
 
 export const JORNADA_PANEL_SECTION = {
-  title: 'Así lo ve el administrador', // MARKETING-REVIEW
-  text: 'Quién está en sede, las horas de la semana, las correcciones por aprobar y quién se acerca al límite semanal. Los reportes se descargan en PDF y CSV.', // MARKETING-REVIEW
+  title: 'Así lo ve el administrador',
+  text: 'Quién está en sede, las horas de la semana, las correcciones por aprobar y quién se acerca al límite semanal. Los reportes se descargan en PDF y CSV.',
 } as const;
 
 /** Company-size bands of the STPS calendar (same dates as the FAQ and the 2027 article). */
@@ -193,14 +192,13 @@ export interface JornadaSizeBand {
   readonly whatsappSize: string;
 }
 
-// MARKETING-REVIEW: calculator copy (legal wording: general information, not legal advice)
 export const JORNADA_CALENDAR = {
   title: '¿Cuándo le toca a tu empresa?',
   intro: 'Elige cuántas personas trabajan en tu empresa y te decimos desde cuándo es obligatorio el registro electrónico de la jornada.',
   legend: 'Personas que trabajan en tu empresa',
   prompt: 'Elige una opción para ver tu fecha.',
   hoursNote: 'El límite de 46 horas a la semana aplica a todas las empresas desde el 1 de enero de 2027.',
-  legalNote: 'Información general. Algunos giros y el personal de confianza quedan exentos; para revisar tu caso, consulta a un especialista laboral.',
+  legalNote: 'Información general. Algunos giros y el personal de confianza que organiza su propio tiempo quedan exentos; para revisar tu caso, consulta a un especialista laboral.',
   cta: 'Pedir información por WhatsApp',
   bands: [
     {
@@ -227,8 +225,8 @@ export const JORNADA_CALENDAR = {
     {
       id: 'micro',
       label: '1 a 10',
-      result: 'Tu empresa queda exenta del registro electrónico',
-      detail: 'Las microempresas no están obligadas, pero cualquier empresa puede llevar el registro por su cuenta y cuidar el límite de 46 horas.',
+      result: 'Los centros de trabajo de 1 a 10 personas quedan exentos del registro electrónico',
+      detail: 'Si tienes varias sucursales, consulta tu caso con un especialista laboral.',
       whatsappSize: 'de 1 a 10 personas',
     },
   ] as readonly JornadaSizeBand[],

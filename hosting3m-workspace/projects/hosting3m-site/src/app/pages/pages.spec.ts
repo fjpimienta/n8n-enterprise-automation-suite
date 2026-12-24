@@ -177,7 +177,7 @@ describe('Jornada page (/jornada)', () => {
     pick('pequena');
     expect(result()).toContain('1 de enero de 2030');
     pick('micro');
-    expect(result()).toContain('exenta');
+    expect(result()).toContain('quedan exentos');
     expect(result()).toContain('46 horas');
   });
 
@@ -292,25 +292,24 @@ describe('Hotel ERP page (/erp-hotelero)', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('shows the features, the service, what is in development and the FAQ, with no price or client data', () => {
+  it('shows the features, the service, and the FAQ, with no price or client data', () => {
     const { el } = setup();
     const text = el.textContent ?? '';
     expect(el.querySelector('h1')?.textContent).toContain('ERP hotelero');
     expect(text).toContain('En operación desde enero de 2026');
-    expect(el.querySelectorAll('section[aria-labelledby="hotel-features"] li')).toHaveLength(12);
-    expect(el.querySelectorAll('section[aria-labelledby="hotel-roadmap"] li')).toHaveLength(4);
+    expect(el.querySelectorAll('section[aria-labelledby="hotel-features"] li')).toHaveLength(16);
+    // Every listed feature is in production (2026-12-18), so the page has no "En desarrollo" section.
+    expect(text).not.toContain('En desarrollo');
     expect(el.querySelectorAll('section[aria-labelledby="hotel-faq"] h3')).toHaveLength(8);
     expect(el.querySelectorAll('[data-testid="hotel-includes"] li')).toHaveLength(4);
     expect(el.querySelectorAll('[data-testid="hotel-excludes"] li')).toHaveLength(4);
-    // What the code does not do is stated as excluded or in development, never as a current feature.
+    // What the code does not do is stated as excluded, never as a current feature.
     const excludes = el.querySelector('[data-testid="hotel-excludes"]')!.textContent ?? '';
     expect(excludes).toContain('CFDI');
     expect(excludes).toContain('Booking');
-    const roadmap = el.querySelector('section[aria-labelledby="hotel-roadmap"]')!.textContent ?? '';
-    expect(roadmap).toContain('conciliación bancaria');
-    expect(roadmap).toContain('Bitácora');
     const today = el.querySelector('section[aria-labelledby="hotel-features"]')!.textContent ?? '';
-    expect(today).not.toMatch(/CFDI|timbra|Booking|Airbnb|conciliaci|bitácora|cierre de mes|WhatsApp|asistente/i);
+    expect(today).not.toMatch(/CFDI|timbra|Booking|Airbnb|WhatsApp|asistente/i);
+    for (const feature of ['Conciliación bancaria', 'Cierre de mes', 'Bitácora de cambios', 'Tablero de limpieza']) expect(today).toContain(feature);
     expect(text).toContain('Ejemplo ilustrativo');
     // The shared hotel mock shows fictitious amounts; the price rule applies to the page copy around it.
     const pageEl = el.querySelector('app-hotel-erp')!.cloneNode(true) as HTMLElement;
