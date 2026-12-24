@@ -49,4 +49,5 @@ first, the copy made without `--delete`, and `index.html` matching the manifest.
 - Cloudflare: zone settings read on 2026-12-21 are in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). Its section 5 lists the differences
   with the cutover runbook (SSL mode Full instead of Full (strict), Always Use HTTPS off, minimum TLS 1.0, beta hostname still on the Turnstile
   widget, a WAF challenge on the legacy `v3/contact`). Each one is an owner decision in the dashboard.
-- Still open from 2026-12-18: Jornada FAQ answers, real testimonials, initial bundle over the 360 kB warning. The marketing review was closed on 2026-12-24.
+- Still open from 2026-12-18: real testimonials. The Jornada FAQ answers, the marketing review and the initial bundle warning
+  (355.41 kB, verified with a production build) were resolved on 2026-12-24.
