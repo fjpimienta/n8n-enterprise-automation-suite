@@ -129,8 +129,9 @@ gh pr merge N -R $REPO --merge
 
 ### 3.1 From `main` to production
 
-> The panel's "Deploy now" only updates the staging directory. Nothing reaches the site until step 4 runs: on 2026-12-21 the site kept serving the
-> previous release after the panel deploy until the script ran with `--apply`. Check `https://hosting3m.com/BUILD_INFO` after step 4.
+> Manual flow only (with the section 10 timer installed, the timer runs steps 2 to 5): the panel's "Deploy now" only updates the staging directory.
+> Nothing reaches the site until step 4 runs: on 2026-12-21 the site kept serving the previous release after the panel deploy until the script ran
+> with `--apply`. Check `https://hosting3m.com/BUILD_INFO` after step 4.
 > The installed script's file name and location on the server are in the owner's private notes, not in this public repo.
 
 1. **Merge to `main`.** CI builds the production artifact and publishes `deploy/prod`. Open the run in GitHub Actions: all steps green (the build and the site tests run there); the log prints
