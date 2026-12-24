@@ -2,14 +2,14 @@
 -- PROTOTYPE data for the grazing-loan feature (migration 098). Test company ONLY.
 --
 -- SCOPE (read before running): this script writes rows for company id 3 ("Rancho El Palomar", the suite's test tenant) and
--- reads/creates nothing else. It never touches Santa Lucia (company 8), San Jose, La Pita or Maceo (company 5), any real UPP
+-- reads/creates nothing else. It never touches UPP Ejemplo B (company 8), any lot of company 5, any real UPP
 -- or any real animal. The only production unit it uses is the fictitious UPP 99-999-9999-999 of company 3.
 --   * 31 FICTITIOUS animals: rfid_siniiga = '99' || right(real_tag, 8). The real tag lives in metadata.real_rfid_siniiga
 --     (rfid_siniiga is UNIQUE across the whole database, so the real tags cannot be loaded into company 3).
 --     metadata.source = 'PROTOTIPO_REPASTO'. Weight stays NULL. birth_date is ESTIMATED (movement date minus the declared
 --     months) and flagged as such in metadata.
---   * 1 external destination (third-party UPP 07-068-0171-001, Moises Guichard, Pichucalco, Chiapas).
---   * 3 grazing movements, one per transit guide (7139728, 7139729, PRUEBA-3A-GUIA), each with a REEMO_TRANSIT_GUIDE
+--   * 1 external destination (third-party UPP 07-999-9007-001, Rancho Tercero, Municipio Ejemplo, Chiapas).
+--   * 3 grazing movements, one per transit guide (9999028, 9999029, PRUEBA-3A-GUIA), each with a REEMO_TRANSIT_GUIDE
 --     certificate marked as a test record, and 31 loan rows (return_status = 'OPEN').
 -- The fictitious return is NOT here: see 098_seed_return_demo.sql.
 -- The REAL load of the 31 animals and the sharecropping (aparceria) model are OUT OF SCOPE.
@@ -49,6 +49,16 @@
 \if :{?embedded}
 \else
 BEGIN;
+
+-- PRIVACY GUARD: names, tags and registry numbers in this file are FICTITIOUS; the real
+-- data was already loaded in production. The file refuses to run unless it is asked to
+-- load sample data:  PGOPTIONS='-c agro.allow_sample_data=on' psql ...
+DO $guard$
+BEGIN
+    IF current_setting('agro.allow_sample_data', true) IS DISTINCT FROM 'on' THEN
+        RAISE EXCEPTION 'ABORT: this migration only holds sample data (agro.allow_sample_data is not on)';
+    END IF;
+END $guard$;
 \endif
 
 SELECT set_config('seed098.allow_create_company', :'allow_create_company', true) AS allow_create_company,
@@ -122,10 +132,10 @@ BEGIN
 
     -- ---- third-party destination ----------------------------------------------------------------------------------
     SELECT id INTO v_dest FROM public.external_destinations
-     WHERE id_company = c_company AND name = 'Moisés Guichard — UPP 07-068-0171-001 (Pichucalco, Chiapas)';
+     WHERE id_company = c_company AND name = 'Rancho Tercero — UPP 07-999-9007-001 (Municipio Ejemplo, Chiapas)';
     IF NOT FOUND THEN
         INSERT INTO public.external_destinations (id_company, name, destination_type, normative_type, notes)
-        VALUES (c_company, 'Moisés Guichard — UPP 07-068-0171-001 (Pichucalco, Chiapas)', 'THIRD_PARTY_RANCH', 'UPP',
+        VALUES (c_company, 'Rancho Tercero — UPP 07-999-9007-001 (Municipio Ejemplo, Chiapas)', 'THIRD_PARTY_RANCH', 'UPP',
                 c_source || ': third-party UPP receiving animals for grazing (repasto); test record in the test company.')
         RETURNING id INTO v_dest;
     END IF;
@@ -134,33 +144,33 @@ BEGIN
     DROP TABLE IF EXISTS pg_temp.seed098_animals;
     CREATE TEMP TABLE seed098_animals (real_tag text, guide text, category text, sex text, months int) ON COMMIT DROP;
     INSERT INTO seed098_animals VALUES
-        ('0724388351','7139728','BECERRA','HEMBRA',9),   ('0724388340','7139728','NOVILLONA','HEMBRA',14),
-        ('0724388357','7139728','BECERRA','HEMBRA',11),  ('0724388383','7139728','BECERRA','HEMBRA',10),
-        ('0724388327','7139728','BECERRA','HEMBRA',10),  ('0724388385','7139728','BECERRA','HEMBRA',11),
-        ('0724388338','7139728','NOVILLONA','HEMBRA',13),('0724388374','7139728','NOVILLONA','HEMBRA',13),
-        ('0724388369','7139728','BECERRA','HEMBRA',10),  ('0724388345','7139728','NOVILLONA','HEMBRA',14),
-        ('0724388339','7139728','NOVILLONA','HEMBRA',13),('0724388344','7139728','BECERRA','HEMBRA',11),
-        ('0719880159','7139728','TORO','MACHO',80),
-        ('0724756886','7139729','BECERRA','HEMBRA',8),   ('0724756996','7139729','BECERRA','HEMBRA',9),
-        ('0724756946','7139729','BECERRA','HEMBRA',9),   ('0724756916','7139729','BECERRA','HEMBRA',9),
-        ('0724756865','7139729','BECERRA','HEMBRA',9),   ('0724756913','7139729','BECERRA','HEMBRA',8),
-        ('0724756854','7139729','BECERRA','HEMBRA',8),   ('0724756923','7139729','BECERRA','HEMBRA',7),
-        ('0724756845','7139729','BECERRA','HEMBRA',8),   ('0724756870','7139729','BECERRA','HEMBRA',8),
-        ('0724756848','7139729','BECERRA','HEMBRA',8),   ('0724756953','7139729','BECERRA','HEMBRA',8),
-        ('0724756892','7139729','BECERRA','HEMBRA',6),   ('0724756962','7139729','BECERRA','HEMBRA',8),
-        ('0724757019','7139729','BECERRA','HEMBRA',8),   ('0724756914','7139729','BECERRA','HEMBRA',8),
-        ('0724756937','7139729','BECERRA','HEMBRA',8),
-        ('0724019839','PRUEBA-3A-GUIA','NOVILLONA','HEMBRA',13);
+        ('0799000118','9999028','BECERRA','HEMBRA',9),   ('0799000115','9999028','NOVILLONA','HEMBRA',14),
+        ('0799000119','9999028','BECERRA','HEMBRA',11),  ('0799000122','9999028','BECERRA','HEMBRA',10),
+        ('0799000111','9999028','BECERRA','HEMBRA',10),  ('0799000123','9999028','BECERRA','HEMBRA',11),
+        ('0799000113','9999028','NOVILLONA','HEMBRA',13),('0799000121','9999028','NOVILLONA','HEMBRA',13),
+        ('0799000120','9999028','BECERRA','HEMBRA',10),  ('0799000117','9999028','NOVILLONA','HEMBRA',14),
+        ('0799000114','9999028','NOVILLONA','HEMBRA',13),('0799000116','9999028','BECERRA','HEMBRA',11),
+        ('0799000015','9999028','TORO','MACHO',80),
+        ('0799000129','9999029','BECERRA','HEMBRA',8),   ('0799000141','9999029','BECERRA','HEMBRA',9),
+        ('0799000136','9999029','BECERRA','HEMBRA',9),   ('0799000133','9999029','BECERRA','HEMBRA',9),
+        ('0799000127','9999029','BECERRA','HEMBRA',9),   ('0799000131','9999029','BECERRA','HEMBRA',8),
+        ('0799000126','9999029','BECERRA','HEMBRA',8),   ('0799000134','9999029','BECERRA','HEMBRA',7),
+        ('0799000124','9999029','BECERRA','HEMBRA',8),   ('0799000128','9999029','BECERRA','HEMBRA',8),
+        ('0799000125','9999029','BECERRA','HEMBRA',8),   ('0799000137','9999029','BECERRA','HEMBRA',8),
+        ('0799000130','9999029','BECERRA','HEMBRA',6),   ('0799000138','9999029','BECERRA','HEMBRA',8),
+        ('0799000143','9999029','BECERRA','HEMBRA',8),   ('0799000132','9999029','BECERRA','HEMBRA',8),
+        ('0799000135','9999029','BECERRA','HEMBRA',8),
+        ('0799000097','PRUEBA-3A-GUIA','NOVILLONA','HEMBRA',13);
 
     -- Self-check of the fixture list: 31 rows, no duplicates, unique fictitious tags, the agreed distribution.
     SELECT count(*) INTO v_total FROM seed098_animals;
     IF v_total <> 31
        OR (SELECT count(DISTINCT real_tag) FROM seed098_animals) <> 31
        OR (SELECT count(DISTINCT '99' || right(real_tag, 8)) FROM seed098_animals) <> 31
-       OR (SELECT count(*) FROM seed098_animals WHERE guide = '7139728' AND category = 'BECERRA') <> 7
-       OR (SELECT count(*) FROM seed098_animals WHERE guide = '7139728' AND category = 'NOVILLONA') <> 5
-       OR (SELECT count(*) FROM seed098_animals WHERE guide = '7139728' AND category = 'TORO') <> 1
-       OR (SELECT count(*) FROM seed098_animals WHERE guide = '7139729' AND category = 'BECERRA') <> 17
+       OR (SELECT count(*) FROM seed098_animals WHERE guide = '9999028' AND category = 'BECERRA') <> 7
+       OR (SELECT count(*) FROM seed098_animals WHERE guide = '9999028' AND category = 'NOVILLONA') <> 5
+       OR (SELECT count(*) FROM seed098_animals WHERE guide = '9999028' AND category = 'TORO') <> 1
+       OR (SELECT count(*) FROM seed098_animals WHERE guide = '9999029' AND category = 'BECERRA') <> 17
        OR (SELECT count(*) FROM seed098_animals WHERE guide = 'PRUEBA-3A-GUIA' AND category = 'NOVILLONA') <> 1 THEN
         RAISE EXCEPTION 'ABORT: the fixture list is not the agreed 31 animals';
     END IF;
@@ -196,8 +206,8 @@ BEGIN
                 (id_company, production_unit_origin_id, external_destination_id, reemo_folio, movement_date, captured_by,
                  notes, purpose, expected_return_date)
             VALUES (c_company, v_unit, v_dest, v_guide, v_move, 'seed 098',
-                    c_source || ': grazing (repasto) to the third-party UPP 07-068-0171-001. TEST RECORD in the test company; '
-                    || CASE WHEN v_guide = 'PRUEBA-3A-GUIA' THEN 'the folio is a test marker, not a real guide.' ELSE 'the folio is the real guide number used to build the prototype.' END,
+                    c_source || ': grazing (repasto) to the third-party UPP 07-999-9007-001. TEST RECORD in the test company; '
+                    || CASE WHEN v_guide = 'PRUEBA-3A-GUIA' THEN 'the folio is a test marker, not a real guide.' ELSE 'the folio is fictitious.' END,
                     'REPASTO', v_expected)
             RETURNING id INTO v_ev;
             v_new_events := v_new_events + 1;

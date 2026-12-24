@@ -25,7 +25,7 @@ CREATE OR REPLACE VIEW public.vw_upp_compliance_status AS
         pu.is_partial_surface,
         pu.grazing_surface_ha,
         -- Declared surface vs the sum of the grid. The real constancias disagree with
-        -- themselves (Santa Lucía: 42.00 ha total, every concept cell 0.00), so this is
+        -- themselves (UPP Ejemplo B: 40.00 ha total, every concept cell 0.00), so this is
         -- surfaced as a reviewable flag, never as a blocking constraint.
         (pu.total_surface_ha IS NOT NULL
          AND pu.is_partial_surface = false

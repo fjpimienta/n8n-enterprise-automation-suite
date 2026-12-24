@@ -1,6 +1,6 @@
 -- Migration 016: Replaces the free-text cattle_livestock.upp_origen with a real FK.
 --
--- upp_origen is a VARCHAR(100) holding strings like 'UPP La Bendición'. It cannot be
+-- upp_origen is a VARCHAR(100) holding strings like 'UPP Ejemplo A'. It cannot be
 -- joined, cannot be validated, and silently tolerates typos. production_unit_id fixes that.
 --
 -- upp_origen is NOT dropped: sp_procesar_salida_ganado and historico_movimientos snapshot

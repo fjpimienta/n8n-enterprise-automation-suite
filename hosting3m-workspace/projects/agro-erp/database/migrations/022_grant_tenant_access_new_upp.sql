@@ -1,6 +1,6 @@
 -- Migration 022: Grants tenant access for the companies created by migration 019.
 --
--- Migration 019 created two tenants (UPP Santa Lucía, UPP San Pedro) but did not create the
+-- Migration 019 created two tenants (UPP Ejemplo B, UPP Ejemplo C) but did not create the
 -- matching rows in user_companies, so both were born ORPHANED: no user could administer them
 -- and they never appeared in the Context Switcher. Fixed by hand in production on 2026-07-27;
 -- this migration versions that fix so a from-scratch deployment reproduces it.
@@ -13,14 +13,24 @@
 -- access to companies 5, 6 and 7. Change the email below if a different administrator applies.
 BEGIN;
 
+-- PRIVACY GUARD: names, tags and registry numbers in this file are FICTITIOUS; the real
+-- data was already loaded in production. The file refuses to run unless it is asked to
+-- load sample data:  PGOPTIONS='-c agro.allow_sample_data=on' psql ...
+DO $guard$
+BEGIN
+    IF current_setting('agro.allow_sample_data', true) IS DISTINCT FROM 'on' THEN
+        RAISE EXCEPTION 'ABORT: this migration only holds sample data (agro.allow_sample_data is not on)';
+    END IF;
+END $guard$;
+
 INSERT INTO public.user_companies (email, id_company, role, is_active)
-SELECT 'aguilar.resendez@hotmail.com', c.id_company, 'ADMIN', true
+SELECT 'titular-a@example.test', c.id_company, 'ADMIN', true
   FROM public.companys c
- WHERE c.company_name IN ('UPP Santa Lucía y Anexo Nuevo Horizonte 2', 'UPP San Pedro')
-   AND EXISTS (SELECT 1 FROM public.users u WHERE u.email = 'aguilar.resendez@hotmail.com')
+ WHERE c.company_name IN ('UPP Ejemplo B', 'UPP Ejemplo C')
+   AND EXISTS (SELECT 1 FROM public.users u WHERE u.email = 'titular-a@example.test')
    AND NOT EXISTS (
         SELECT 1 FROM public.user_companies uc
-         WHERE uc.email = 'aguilar.resendez@hotmail.com'
+         WHERE uc.email = 'titular-a@example.test'
            AND uc.id_company = c.id_company);
 
 COMMIT;

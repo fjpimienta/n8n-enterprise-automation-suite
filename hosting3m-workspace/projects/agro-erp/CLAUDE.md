@@ -154,7 +154,7 @@ Debes actuar siempre como mi **Technical Lead auxiliar y Senior Project Manager 
 * ⚠️ **Orden de despliegue obligatorio: base de datos → workflows → frontend.** El 2026-10-16 se importaron los workflows antes de 074 y la notificación falló en producción hasta aplicar la migración.
 * ⚠️ **Antes de probar en LOCAL, verificar la URL del nodo "MCP Cattle Management" del chat y de WhatsApp.** El export de producción trae `https://n8n.hosting3m.com/mcp/v6/cattle-management`; importado en LOCAL sin cambiarla, las pruebas "locales" consultan la base de producción (pasó el 2026-10-16). En LOCAL usar `http://localhost:5678/mcp/v6/cattle-management`; **en el repo siempre la de producción**.
 * ⚠️ El n8n LOCAL envía correos reales a los ADMIN reales: desactivar la notificación o poner un destinatario propio en el nodo SMTP mientras se prueba (sin versionar ese cambio).
-* Alta por regularización de padrón: animales reales nunca capturados se registran con `metadata.source = 'REGULARIZACION_PADRON'` y la guía de tránsito como fuente (ver `alta_38_bendicion_20261015.sql`). "VAQUILLA" de las guías = `NOVILLONA` en el catálogo.
+* Alta por regularización de padrón: animales reales nunca capturados se registran con `metadata.source = 'REGULARIZACION_PADRON'` y la guía de tránsito como fuente (ver `alta_38_company5_20261015.sql`). "VAQUILLA" de las guías = `NOVILLONA` en el catálogo.
 
 ### 17. Usuarios y Accesos (v1.16.1, migración 073)
 * Personal UPP escribe solo vía `sp_access_add_user`, `sp_access_update_member` y `sp_access_set_active` (modelos `access_*`) y lee `vw_company_members` (modelo `company_members`); nunca escribir directo en `users` ni `user_companies`.

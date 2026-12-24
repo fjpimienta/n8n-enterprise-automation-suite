@@ -1,5 +1,5 @@
 -- 070_regularize_tenant6_direct_sales_20261003.sql
--- One-off data fix (tenant 6 only). Six direct sales made on 2026-10-03 (transit guides 14287 / 14288)
+-- One-off data fix (tenant 6 only). Six direct sales made on 2026-10-03 (two transit guides)
 -- were requested on 2026-10-08 22:09 CDMX, blocked by the TB/Brucellosis check and then expired.
 -- The company authorized them outside the system. This script records them as approved with a
 -- sanitary exception, using the same dispatcher as the panel (sp_procesar_venta_autorizada), so the

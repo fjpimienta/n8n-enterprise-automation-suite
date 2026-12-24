@@ -8,6 +8,11 @@
 
 # Runbook 098 — repasto con retorno (prototipo en la empresa 3)
 
+> **Datos ficticios (privacidad):** los aretes, las guías y el destino de `098_seed_repasto_prototipo.sql` y de este
+> documento son ficticios. La carga real ya se hizo en producción: **no la repitas ahí**. El script se detiene salvo que la
+> sesión lo pida con `PGOPTIONS='-c agro.allow_sample_data=on'` (solo LOCAL). Para el retorno (`098_seed_return_demo.sql`)
+> usa el número de guía que devuelva la consulta de la base, no el de este documento.
+
 ## Alcance
 
 Una vez aplicada la migración, un animal puede salir de su UPP hacia una UPP de tercero **por guía** (propósito
@@ -33,7 +38,7 @@ Códigos de error: **`P0098`** animal fuera, no se vende ni finaliza · **`P0099
 ### Fuera de alcance (declarado)
 
 * **La carga real de los 31 animales.** Los aretes reales no pueden entrar a la empresa 3 (`rfid_siniiga` es UNIQUE
-  global) y la carga real exige decidir empresas de origen (5 y 8), el estado de Santa Lucía (`registry_status =
+  global) y la carga real exige decidir empresas de origen (5 y 8), el estado de UPP Ejemplo B (`registry_status =
   'BLOQUEADA'`) y la regularización de padrón. Este PR solo carga el **prototipo** con aretes ficticios.
 * **La aparcería** (modelo de propiedad compartida/medias): no está modelada.
 * Una herramienta del agente, un modelo `crud_models` o una pantalla para **registrar retornos**. Hoy el retorno se
@@ -149,7 +154,7 @@ repositorio ni en logs compartidos. Ejecuta los comandos desde la carpeta de las
 
    ```sql
    SELECT reemo_folio, event_state, count(*) FROM vw_livestock_out_on_loan WHERE id_company = 3 GROUP BY 1, 2 ORDER BY 1;
-   -- 7139728 → 13, 7139729 → 17, PRUEBA-3A-GUIA → 1, todos OPEN
+   -- 9999028 → 13, 9999029 → 17, PRUEBA-3A-GUIA → 1, todos OPEN
    ```
 
 7. **Prueba funcional en producción — solo empresa 3.** No uses animales ni usuarios reales ni otra empresa. Todo con
@@ -165,7 +170,7 @@ repositorio ni en logs compartidos. Ejecuta los comandos desde la carpeta de las
 8. **Verificación por el canal real, empresa 3** (WhatsApp o Chat Web con un usuario ADMIN de la empresa 3; **nunca** desde el
    panel de chat del editor de n8n ni con otra empresa). Pide vender el animal `9924388351` con una guía cualquiera. El agente
    llama a `preview_livestock_sale_order` y **debe relatar** el error de la base:
-   «Animal fuera en repasto (guía 7139728, retorno esperado 2026-12-14): no se puede vender». Responde **«No»** al final: no
+   «Animal fuera en repasto (guía 9999028, retorno esperado 2026-12-14): no se puede vender». Responde **«No»** al final: no
    confirmes ninguna orden. Guarda el id de la ejecución. Si el agente parafrasea o esconde el motivo, regístralo como
    hallazgo (el ajuste del prompt queda fuera de este PR).
 
@@ -173,7 +178,7 @@ repositorio ni en logs compartidos. Ejecuta los comandos desde la carpeta de las
 
    ```sh
    psql <CONEXION_PRODUCCION> -v ON_ERROR_STOP=1 -f 098_seed_return_demo.sql
-   psql <CONEXION_PRODUCCION> -v ON_ERROR_STOP=1 -v apply=true -v guide=7139729 -f 098_seed_return_demo.sql   # parcial
+   psql <CONEXION_PRODUCCION> -v ON_ERROR_STOP=1 -v apply=true -v guide=9999029 -f 098_seed_return_demo.sql   # parcial
    ```
 
    Es un `UPDATE` directo, solo empresa 3 (aborta si algún renglón es de otra), con fecha ficticia `2026-12-10`. **No es la

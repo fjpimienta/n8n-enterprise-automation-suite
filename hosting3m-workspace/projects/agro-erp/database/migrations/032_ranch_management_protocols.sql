@@ -1,6 +1,6 @@
 -- Migration 032: Ranch management / sanitary protocol.
 --
--- SOURCE: Rancho El Triunfo notebook (2026), which records pasture type, water source,
+-- SOURCE: Rancho Ejemplo Uno notebook (2026), which records pasture type, water source,
 -- supplements and four recurring sanitary periods (vaccination, deworming, vitamins,
 -- tick/fly bath) as a block at the end of the herd inventory. This is reusable operational
 -- knowledge per site, not a per-animal fact — modeled as its own entity rather than a note
@@ -10,6 +10,16 @@
 -- mutual-exclusion pattern as compliance_certificates (migration 013) and
 -- cattle_livestock's own location columns (migration 031).
 BEGIN;
+
+-- PRIVACY GUARD: names, tags and registry numbers in this file are FICTITIOUS; the real
+-- data was already loaded in production. The file refuses to run unless it is asked to
+-- load sample data:  PGOPTIONS='-c agro.allow_sample_data=on' psql ...
+DO $guard$
+BEGIN
+    IF current_setting('agro.allow_sample_data', true) IS DISTINCT FROM 'on' THEN
+        RAISE EXCEPTION 'ABORT: this migration only holds sample data (agro.allow_sample_data is not on)';
+    END IF;
+END $guard$;
 
 CREATE TABLE IF NOT EXISTS public.ranch_management_protocols (
     id                  uuid DEFAULT gen_random_uuid() NOT NULL PRIMARY KEY,
@@ -57,7 +67,7 @@ COMMENT ON TABLE public.ranch_management_protocols IS
     'Reusable operational protocol (pasture, water, supplements, sanitary periods) per production unit or leased site. Periods stored in days for consistent math (e.g. next-due-date calculations); the source notebook wrote them in months, converted at load time (1 mes = 30 días, documented per row in notes).';
 
 -- ---------------------------------------------------------------------------
--- Seed: Rancho El Triunfo protocol, transcribed from the notebook verbatim where
+-- Seed: Rancho Ejemplo Uno protocol, transcribed from the notebook verbatim where
 -- possible. Month-based periods converted to days (1 mes ≈ 30 días) — flagged in notes
 -- so nobody mistakes the stored number for something more precise than it is.
 -- ---------------------------------------------------------------------------
@@ -76,9 +86,9 @@ SELECT ls.id_company, ls.id,
        8,    -- "cada 08 días", already in days
        'Periodos convertidos de meses a días (1 mes = 30 días) desde la libreta original; '
        || 'no son un valor clínico exacto, son la unidad de captura del sistema. '
-       || 'Transcrito de la libreta de Rancho El Triunfo, 2026.'
+       || 'Transcrito de la libreta de Rancho Ejemplo Uno, 2026.'
   FROM public.leased_land_sites ls
- WHERE ls.id_company = 6 AND upper(ls.site_name) = 'RANCHO EL TRIUNFO'
+ WHERE ls.id_company = 6 AND upper(ls.site_name) = 'RANCHO EJEMPLO UNO'
    AND NOT EXISTS (
         SELECT 1 FROM public.ranch_management_protocols rmp
          WHERE rmp.leased_site_id = ls.id);

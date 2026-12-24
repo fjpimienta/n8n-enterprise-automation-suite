@@ -1,5 +1,5 @@
 -- 086_seed_tenant5_uterine_codes.sql
--- Seed of the confirmed uterine-code mapping of company 5 (UPP La Bendicion). SEPARATE from migration 086 on purpose:
+-- Seed of the confirmed uterine-code mapping of company 5 (UPP Ejemplo A). SEPARATE from migration 086 on purpose:
 -- it is DATA, it is applied only by the owner, and only after 086 itself is applied and verified.
 --
 --   UNE   -> ESTATICA     (Utero Normal Estatico)
