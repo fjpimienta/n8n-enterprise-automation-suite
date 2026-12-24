@@ -149,7 +149,7 @@ POSTS["05-cuando-te-toca.png"] = page(f"""
   {CAL.format(d="1 may 2027", c="#f58220", t="Grandes", n="251 o más personas trabajadoras", s="border-color:#f58220")}
   {CAL.format(d="1 ene 2029", c="#5fd4c8", t="Medianas", n="De 51 a 250", s="")}
   {CAL.format(d="1 ene 2030", c="#5fd4c8", t="Pequeñas", n="De 11 a 50", s="")}
-  {CAL.format(d="Exentas", c="#8fb0b4", t="Micro", n="De 1 a 10 (pueden adoptarlo por su cuenta)", s="")}
+  {CAL.format(d="Exentos", c="#8fb0b4", t="Centros de trabajo de 1 a 10", n="¿Varias sucursales? Consulta tu caso", s="")}
 </div>
 <div class="lead" style="margin-top:12px;font-size:30px">Para todas desde el 1 de enero de 2027: <strong>límite de 46 h a la semana</strong>.</div>
 </div>""")

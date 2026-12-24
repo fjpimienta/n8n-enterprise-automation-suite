@@ -74,7 +74,7 @@ export const SELECTOR = {
     {
       id: 'automation', icon: 'automation', label: 'Dejar de capturar a mano', hint: 'Automatización con n8n e IA', family: 'automation', service: SERVICE_LABELS.automation,
       fallbackTitle: 'n8n administrado',
-      text: 'Flujos con n8n y modelos de lenguaje que hacen el trabajo repetitivo por ti, instalados y operados por Hosting3M.',
+      text: 'Flujos con n8n y modelos de lenguaje que hacen el trabajo repetitivo por ti, creados y administrados por Hosting3M.',
       cta: 'Cotizar automatización',
     },
     {
@@ -135,7 +135,7 @@ export const SERVICES_SECTION = {
   intro: 'Instalo, configuro, administro y doy soporte. Tú te dedicas a tu negocio.',
   cards: [
     { icon: 'server', title: 'Servidores VPS', text: 'Servidores virtuales Linux y Windows con la configuración que tu proyecto necesita.', wide: true, page: { path: '/vps-administrado', label: 'Ver VPS administrados' } },
-    { icon: 'automation', title: 'n8n y automatización con IA', text: 'Infraestructura para flujos inteligentes con n8n y modelos de lenguaje (LLM), lista para operar.', hint: 'formulario → agente IA → CRM', wide: true, page: { path: '/automatizacion-con-ia', label: 'Ver automatización' } },
+    { icon: 'automation', title: 'n8n y automatización con IA', text: 'Flujos con n8n y modelos de lenguaje (LLM), creados y administrados por Hosting3M.', hint: 'formulario → agente IA → CRM', wide: true, page: { path: '/automatizacion-con-ia', label: 'Ver automatización' } },
     { icon: 'domain', title: 'Dominios', text: '.com, .mx, .com.mx y nuevas extensiones.' },
     { icon: 'mail', title: 'Correo electrónico', text: 'Correo con tu propio dominio.' },
     { icon: 'web', title: 'Páginas web', text: 'Modernas, responsivas y optimizadas para buscadores.', page: { path: '/paginas-web-merida', label: 'Ver páginas web' } },

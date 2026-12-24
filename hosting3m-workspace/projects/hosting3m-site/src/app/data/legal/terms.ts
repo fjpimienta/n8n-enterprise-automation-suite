@@ -18,7 +18,16 @@ export const TERMS: LegalDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'Los precios están en pesos mexicanos y se muestran más IVA. Se cobran por periodos anuales, por adelantado, y el precio publicado es el vigente en la fecha indicada en el sitio. Hosting3M emite la factura como revendedor. Los servicios con precio "cotiza" se acuerdan por escrito antes de contratar.',
+          text: 'Los precios están en pesos mexicanos y se muestran más IVA. Salvo Jornada, se cobran por periodos anuales, por adelantado, y el precio publicado es el vigente en la fecha indicada en el sitio. Hosting3M emite la factura como revendedor. Los servicios con precio "cotiza" se acuerdan por escrito antes de contratar.',
+        },
+      ],
+    },
+    {
+      heading: 'Jornada',
+      blocks: [
+        {
+          type: 'p',
+          text: 'El servicio de registro electrónico de jornada laboral se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato. Si cancelas antes de cumplir los 12 meses, pagas una penalización del 50 % de las mensualidades que falten para terminar el contrato, calculada sobre la última mensualidad facturada. Al cancelar, te entregamos los datos de tu empresa en archivos CSV en un plazo de 30 días. Tu empresa entrega el aviso de privacidad a su personal; nosotros te damos el texto.',
         },
       ],
     },

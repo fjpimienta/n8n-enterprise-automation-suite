@@ -18,6 +18,8 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 ## Content rules
 - No invented prices, clients, testimonials, certifications or SLA claims. "uptime", "24/7" and "enterprise security" stay out until an SLA exists.
   Unapproved copy stays `TODO_*` (the production build fails on it).
+- n8n: say that Hosting3M builds and manages the flows. Never offer n8n itself or access to its editor: its license restricts hosting it for clients who edit
+  workflows (license FAQ read on 2026-12-24; the owner reported that day that no client can edit). The catalog plan name "n8n administrado" comes from the API.
 - No third-party logos. Only the owner's own brand assets and photo are used.
 - Demo screens (`data/systems-demo.ts`) use fictitious data and are labeled **"Ejemplo ilustrativo"**; they never call an ERP API.
 - Contacts, legal entity, address and hours come only from `core/business.ts` (single source; `LEGAL_LAST_UPDATED` is the publication date of the legal texts).
@@ -30,7 +32,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
   `src/app/data/legal/*.ts` through one `LegalPage` component. Legacy URLs are redirected by `docs/nginx-legacy-redirects.conf`.
 - Unreviewed legal text carries an editorial marker (`[VERIFICAR]`, `[DECIDIR]`, `[REVISAR]`, `[FECHA DE PUBLICACIÓN]`). `scripts/check-legal-markers.mjs` makes a **production** build fail while one is
   in the output (beta/development only warn); `scripts/check-todo.mjs` does the same for `TODO_` tokens. Both have tests and run in `build.mjs` and in CI. Never weaken them to get a build through.
-- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `22 de diciembre de 2026` (contact number changed).
+- Changing legal text, contacts or the entity needs a new legal-date review (`LEGAL_LAST_UPDATED`). The legal text was reviewed and published by the owner (reported by owner, 2026-12-21; not verifiable in the repo); `LEGAL_LAST_UPDATED` is `24 de diciembre de 2026` (Jornada terms added, approved by the owner).
 - Analytics is consent-gated (`core/consent.ts`, Consent Mode v2 default denied; only `analytics_storage` is granted on Accept). Do not add any tag or script that loads before consent.
 
 ## Plans (catalog) and the snapshot
