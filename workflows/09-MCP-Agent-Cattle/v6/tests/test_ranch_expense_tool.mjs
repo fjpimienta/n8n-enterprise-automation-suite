@@ -96,6 +96,14 @@ ROLLBACK;`;
     assert.equal(result.company_name, 'Empresa de pruebas');
     assert.equal(rows.length, 0);
   });
+  check('SQL: the message shows every field, the category included, and only asks for what is missing', () => {
+    const args = { amount: '1300.5', quantity: '20', unit_measure: 'bultos' };
+    const lines = ['Empresa: Empresa de pruebas', 'Categoría: ALIMENTACION', 'Monto: $1,300.50', 'Descripción: Alimento', 'Cantidad: 20 BULTOS', 'Fecha: 2026-12-24'];
+    assert.equal(run(args).result.message, ['Vista previa del gasto (todavía no se guarda):', ...lines, '¿Confirmas? (Sí/No)'].join('\n'));
+    assert.equal(run({ ...args, ...yes }).result.message, ['Gasto registrado.', ...lines].join('\n'));
+    assert.ok(!run({}).result.message.includes('Cantidad'));
+    assert.equal(run({ amount: '' }).result.message, 'Falta el monto del gasto.');
+  });
   check('SQL: at 20:30 in Mexico City the expense keeps that day, not the next one', () => {
     const { result, rows } = run(yes);
     assert.equal(result.status, 'recorded');

@@ -15,7 +15,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * The agent takes category, amount, description, quantity and unit from the message, asks only for what is missing, and shows one server preview with a single Sí/No (`confirmed="false"` writes nothing). The tool moves from NIVEL 2 to NIVEL 3 in both prompts.
 * Only active ADMIN, EDITOR and OWNER members can register; `CUSTOMER` gets `forbidden`.
 * The web expense form proposes the Mexico City day too. Expenses already stored are not changed.
-* No migration. **n8n not imported yet:** `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md` (MCP server first, then both agents).
+* The tool returns the full summary text (`message`), so the category the agent chose is always shown. In the first production test the agent left it out.
+* No migration. The three workflows were imported to production on 2026-12-24; the `message` change needs `v6/MCP Server Cattle` imported again: `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md`.
 
 ### Remaining client data replaced with fictitious examples
 
