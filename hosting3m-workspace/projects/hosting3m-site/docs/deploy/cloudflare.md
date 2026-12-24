@@ -24,8 +24,8 @@ Status vocabulary: **read on 2026-12-21** (from the API), **expected** (what the
 | Setting | Read on 2026-12-21 | Expected | Note |
 |---|---|---|---|
 | SSL/TLS mode | Full → **Full (strict)** since 2026-12-24 | Full (strict) | Changed by the owner after every proxied name passed the origin-certificate check (section 6). |
-| Always Use HTTPS | **Off** | On | See section 5. |
-| Minimum TLS version | **1.0** | Not set by the runbook | 1.2 is the usual baseline. |
+| Always Use HTTPS | **Off** (still off on 2026-12-24) | On | The origin already redirects HTTP to HTTPS (section 6). See section 5. |
+| Minimum TLS version | 1.0 → **1.2** on 2026-12-24 | Not set by the runbook | Changed by the owner; read through the API. |
 | TLS 1.3 | On | | |
 | HSTS | Off | Off | Intentional: not enabled until the owner decides (2026-11-27 record). |
 | Automatic HTTPS Rewrites | On | | |
@@ -71,9 +71,9 @@ None of them touches the site's three endpoints (`v6/contact`, `v6/news`, `v6/pl
 Nothing below was changed. Each item needs the owner's decision, made in the dashboard.
 
 1. ~~**SSL/TLS mode Full → Full (strict).**~~ Done on 2026-12-24, see section 6.
-2. **Always Use HTTPS on.** Check first whether nginx already redirects HTTP to HTTPS (`curl -sI http://hosting3m.com/` must answer 301 to `https://`).
-   If it does, this setting is defense in depth. Rollback: turn it off.
-3. **Minimum TLS 1.0 → 1.2.** It affects every hostname in the zone, n8n included. Rollback: set it back.
+2. **Always Use HTTPS on.** Pending (recommended, not confirmed). The origin already answers 301 to `https://` on the six sites (section 6), so this
+   is defense in depth. Rollback: turn it off. Do not enable HSTS: browsers keep it for months and it cannot be rolled back quickly.
+3. ~~**Minimum TLS 1.0 → 1.2.**~~ Done on 2026-12-24 (read through the API). Rollback: set it back to 1.0.
 4. **Turnstile:** remove `beta.hosting3m.com` from the widget hostnames.
 5. **"Protección Webhook Contacto":** decide whether to retire it (if `v3/contact` is no longer used) or point it at the endpoint that needs it.
    Do not add a Managed Challenge on `v6/contact`: a `fetch` from the browser cannot solve a challenge, so the form would fail.
@@ -100,6 +100,9 @@ DNS-only names (mail) and breaks if a name loses the proxy.
 **State on 2026-12-24 (reported by owner, command output):** all proxied names in use answer `Verify return code: 0` with a certificate that
 names the host and expires in March 2027; the public check answers 200 on every name in use (301 on `www`). Names of removed subdomains no
 longer have a valid certificate; their DNS records are to be cleaned up separately.
+
+**HTTP to HTTPS (reported by owner, command output, 2026-12-24):** `http://` answers 301 to the matching `https://` URL on the six sites in use
+(the main site, n8n, upload and the three panel sites), so the redirect does not depend on Cloudflare. HSTS stays off on purpose.
 
 **Not yet verified:** an automatic renewal. The first one is due about 30 days before expiry (February 2027): check the panel log and the
 expiry dates then.
