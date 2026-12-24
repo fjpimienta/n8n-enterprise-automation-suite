@@ -11,8 +11,12 @@ Status vocabulary as in the 2026-11-27 record: **verified in repo** (checked in 
 | `5b9694b` | 12-21 | Technology consulting: service page `/asesoria-tecnologica-merida` (shared service-page component), "Asesorías" block on `/fjpimienta`, home and FAQ links, sitemap entry; copy in `data/profile-consulting.ts`. Terms and privacy notice name the service. |
 | `17160d4` | 12-21 | `LEGAL_LAST_UPDATED` set to `21 de diciembre de 2026` (owner date for the updated terms and privacy notice). |
 
-Release state: both commits are on `develop` and **not on `main`** (verified in repo: `git log origin/main..origin/develop`).
-They reach production only with the next `develop` → `main` release and the `deploy/prod` publish of `docs/deploy/README.md`.
+Release state: released to `main` in #1435 (merge `274723b`), with the documentation of #1437. CI published `deploy/prod` (artifact for `274723b`,
+built 2026-12-21T20:55:19Z, verified in repo). The plans snapshot was fetched before the release: 17 plans, unchanged, so there was no `chore` commit.
+
+Production (reported by owner, 2026-12-21): after the panel deploy the site still served `7568860` (the 2026-12-18 build), because the panel only
+updates the staging directory. The owner then ran the deploy script with `--apply` as the subscription user: 77 files verified, a backup taken
+first, the copy made without `--delete`, and `index.html` matching the manifest. The site now serves `274723b`.
 
 ## 2. Status of the pending lists (`docs/phase-2/TODO.md`, `docs/phase-3/TODO.md`)
 
@@ -39,7 +43,8 @@ They reach production only with the next `develop` → `main` release and the `d
 
 ## 4. Pending
 
-- Release `develop` → `main` with the consulting page and the new legal date, then publish `deploy/prod`.
+- After this release: purge the CDN for the changed URLs and run the smoke checks of `docs/deploy/README.md`, section 4.
+- Backups: 24 docroot backups are kept on the server (none is removed by the script); prune old ones by hand, keeping the last few releases.
 - `docs/nginx-security-headers.conf`: copy the live Plesk directives into the file (owner reads them; the file is not pasted while it disagrees).
 - Cloudflare: zone settings read on 2026-12-21 are in [`../deploy/cloudflare.md`](../deploy/cloudflare.md). Its section 5 lists the differences
   with the cutover runbook (SSL mode Full instead of Full (strict), Always Use HTTPS off, minimum TLS 1.0, beta hostname still on the Turnstile
