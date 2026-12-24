@@ -190,6 +190,13 @@ for (const ch of Object.keys(AGENTS)) {
   ok(`${ch}: every reproduction dictionary tool has a level`, setEq(all.filter((t) => !AGENT_DIRECT_TOOLS.includes(t) && !TAG_DIRECT_TOOLS.includes(t)).sort(), reproductionDict), fmt(diff(all.filter((t) => !AGENT_DIRECT_TOOLS.includes(t) && !TAG_DIRECT_TOOLS.includes(t)).sort(), reproductionDict)));
 }
 
+// production tests of 2026-12-24: with the amount missing, the agent asked for the optional date too
+ok('both prompts carry the same expense rule (D6): call first, never ask for the date',
+  Object.keys(AGENTS).every((ch) => {
+    const d6 = (sys[ch].match(/^D6\. .*$/m) || [''])[0];
+    return d6 === (sys.chat.match(/^D6\. .*$/m) || [''])[0] && d6.includes('AUNQUE falte el monto') && d6.includes('NUNCA preguntes ni menciones la fecha');
+  }));
+
 // each new tool's description agrees with its level
 const descOf = (n) => toolNodes.find((x) => x.name === n).parameters.toolDescription || '';
 const saleOrderTools = ['preview_livestock_sale_order', 'request_livestock_sale_order'].map((name) =>

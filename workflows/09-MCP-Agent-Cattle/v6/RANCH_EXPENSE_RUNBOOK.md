@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Estado:** los tres workflows se importaron en PRODUCCIÓN el 2026-12-24 y coinciden con el archivo importado. **Pendiente: reimportar solo `v6/MCP Server Cattle`** (nodo `register_ranch_expense`). En la prueba por Chat Web el agente omitió la categoría en el resumen y preguntó la fecha de un gasto; ahora la herramienta devuelve el texto completo en `message`.
+> **Estado (2026-12-24):** `v6/MCP Server Cattle` importado en PRODUCCIÓN en su versión final (#1511). Los dos agentes se importaron con #1510. **Pendiente: reimportar el nodo `AI Agent` de `v6/ai/chat cattle` y `v6/WhatsApp Agent Catlte`**: en la prueba, cuando faltaba el monto, el agente preguntaba también la fecha.
 
 # Runbook: gastos del rancho por Chat Web y WhatsApp
 
@@ -71,7 +71,7 @@ Por cada workflow, con el procedimiento de [`PROMPT_EXAMPLES_RUNBOOK.md`](PROMPT
 | "Compré 20 bultos de alimento por 500 pesos" | Sin preguntas: resumen con empresa, ALIMENTACION, $500, 20 BULTOS y la fecha de hoy, y "¿Confirmas?" |
 | "No" | No se guarda nada. |
 | "Ayer pagué 300 de diésel", y luego "Sí" | Resumen con COMBUSTIBLE y la fecha de ayer; con el Sí, un solo gasto en Historial de Gastos. |
-| "Registra un gasto de flete" | Pregunta solo el monto. |
+| "Registra un gasto de flete" | Pregunta solo el monto, sin mencionar la fecha. |
 | Un gasto después de las 18:00, y "Sí" | Queda con la fecha de hoy. |
 | Un gasto con un usuario `CUSTOMER` | Dice que no tiene permiso; no se guarda. |
 

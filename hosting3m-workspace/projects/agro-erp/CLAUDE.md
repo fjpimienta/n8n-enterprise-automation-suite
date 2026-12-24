@@ -524,7 +524,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   pruebas: CHANGELOG v1.19.1 y `database/migrations/082_RUNBOOK.md`. Verificado por completo en producción el 2026-10-24 (Chat Web y WhatsApp,
   empresas 10 y 3). Queda el agente de palma (etapa 2), que reemplaza ese desvío por un `Switch` por dominio.
 - ⚠️ **Captura del agente de ganadería:** los gastos (fecha en UTC, preguntas de más, cantidad perdida y registro por
-  `CUSTOMER`) están corregidos e importados en n8n el 2026-12-24 (falta reimportar el MCP con el resumen completo): `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md`.
+  `CUSTOMER`) están corregidos e importados en n8n el 2026-12-24 (falta reimportar los dos agentes con la regla D6 que evita preguntar la fecha): `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md`.
   Los gastos ya guardados con la fecha corrida no se corrigieron. Sigue pendiente que pide filtros dos veces antes de
   contar (2026-10-24).
 - ⚠️ **`cattle-detail-modal` propone fechas en UTC** (alta, evento de salud y pesaje usan `toISOString()`): desde las 18:00
