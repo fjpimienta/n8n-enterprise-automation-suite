@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Estado: NO importado.**
+> **Estado:** los tres workflows se importaron en PRODUCCIÓN el 2026-12-24 y coinciden con el archivo importado. **Pendiente: reimportar solo `v6/MCP Server Cattle`** (nodo `register_ranch_expense`). En la prueba por Chat Web el agente omitió la categoría en el resumen y preguntó la fecha de un gasto; ahora la herramienta devuelve el texto completo en `message`.
 
 # Runbook: gastos del rancho por Chat Web y WhatsApp
 
