@@ -105,7 +105,10 @@ ls -l ~/h3m-campaign/
 
 ## 5. Part 3: go live (before Fri 18 Dec, 08:30)
 
-1. In the **same** workflow: **⋯ → Import from file…** → `~/h3m-campaign/jornada-campaign.live.json` → **Save** → **Publish**.
+1. In the **same** workflow: **⋯ → Download** (backup), then **empty the canvas** (select all, delete), then **⋯ → Import from file…** →
+   `~/h3m-campaign/jornada-campaign.live.json` → **Save**. *Import from file* **adds** nodes to the canvas (checked in the n8n 2.29.0
+   editor source): without emptying it, two schedule triggers would remain and each post could go out twice.
+   Before **Publish**, check that there are **17 nodes**, a single `Daily 08:30`, and no credential warning (part 2 step 3).
 2. Open **⋯ → Settings**: timezone `America/Mexico_City` and the error workflow set (copied from `v4/OmniChannel`).
 3. Do not press *Execute workflow* on the live version: it stops with "Manual runs are blocked in live mode" by design.
 4. **18 Dec after 08:30:** *Executions* shows one green run; `Check Results` shows `facebook_page`, `linkedin_org` and
@@ -115,6 +118,7 @@ ls -l ~/h3m-campaign/
 ## 6. Change, pause or roll back
 
 - **Change a text or a date:** edit `posts.json` in a branch and PR (CI runs the tests), then repeat part 2 step 1 and part 3 step 1.
+  Do not do it around 08:30 on a day with a post. The workflow keeps no record of sent posts: it only publishes the post dated today.
   Images: edit `images-src/render.py`, run it (needs Chrome), and release the site again.
 - **Pause:** **Unpublish** the workflow (never delete it). Republish to resume; past dates are not posted again.
 - **A post went out wrong:** delete it on the network by hand; the workflow never edits or deletes posts.
