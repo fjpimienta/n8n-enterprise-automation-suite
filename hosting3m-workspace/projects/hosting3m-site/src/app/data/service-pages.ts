@@ -102,7 +102,7 @@ export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = 
     includesTitle: 'Qué incluye',
     includes: [
       'Revisión de tu proceso y propuesta con precio por escrito',
-      'n8n administrado, instalado en infraestructura de IONOS',
+      'Flujos creados y administrados por Hosting3M, en infraestructura de IONOS',
       'Desarrollo y prueba de los flujos',
       'Operación y soporte directo',
     ],
@@ -111,7 +111,7 @@ export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = 
       link: { label: 'Ver la suite en GitHub', href: 'https://github.com/fjpimienta/n8n-enterprise-automation-suite' },
     },
     faq: [
-      { q: '¿Qué es n8n?', a: 'Una plataforma de automatización con código disponible que conecta aplicaciones y servicios con flujos visuales. Hosting3M la instala, configura y opera por ti.' },
+      { q: '¿Qué es n8n?', a: 'Una plataforma de automatización con código disponible que conecta aplicaciones y servicios con flujos visuales. Hosting3M crea, opera y mantiene los flujos por ti.' },
       { q: '¿Necesito saber programar?', a: 'No. Me cuentas tu proceso y yo armo, pruebo y opero los flujos.' },
       { q: '¿Cuánto cuesta?', a: 'Depende del proceso. El precio se acuerda por escrito antes de contratar.' },
     ],
@@ -130,7 +130,7 @@ export const SERVICE_PAGES: Readonly<Record<ServicePageKey, ServicePageCopy>> = 
     problems: [
       'Tu sistema o tu sitio es lento o se cae',
       'Tu hosting compartido ya se quedó chico',
-      'Necesitas un servidor para tu sistema, n8n o una base de datos',
+      'Necesitas un servidor para tu sistema o una base de datos',
       'No tienes quién administre tu servidor',
     ],
     includesTitle: 'Qué incluye',
