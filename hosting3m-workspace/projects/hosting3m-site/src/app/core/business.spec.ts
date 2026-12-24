@@ -1,5 +1,5 @@
 import { BUSINESS, BUSINESS_ADDRESS_LINE, SUPPORT_CONTACT } from './business';
-import { buildJsonLd } from './seo';
+import { buildJsonLd } from '../pages/home';
 
 describe('business data (single source of truth)', () => {
   it('feeds the JSON-LD address and machine-readable hours', () => {

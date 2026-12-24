@@ -1,5 +1,5 @@
 /**
- * Own articles (static, prerendered). Only the metadata lives here, because SeoService builds the Article JSON-LD from it;
+ * Own articles (static, prerendered). Only the metadata lives here, because the router uses it for the page title and description;
  * each article body lives in its own file and is loaded with its page.
  */
 export interface ArticleMeta {

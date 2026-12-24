@@ -3,17 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, TitleStrategy } from '@angular/router';
 import { filter } from 'rxjs';
-import { BUSINESS } from './business';
 import { SITE } from './site.config';
-import { CONTACT_SERVICES } from './contact';
-import { ARTICLES, ArticleMeta } from '../data/articles';
-import { AGRO_FAQ, AGRO_PAGE } from '../data/agro-erp';
-import { HOTEL_FAQ, HOTEL_PAGE } from '../data/hotel-erp';
-import { JORNADA_FAQ, JORNADA_PAGE } from '../data/jornada';
-import { PROFILE } from '../data/profile';
-import { CONSULTING_TOPICS } from '../data/profile-consulting';
-
-const JSON_LD_ID = 'jsonld-site';
 
 /** Social preview (1200x630 JPG: crawlers do not all support WebP/AVIF). */
 export const OG_IMAGE = {
@@ -39,176 +29,7 @@ export const OG_IMAGES: Readonly<Record<string, { readonly url: string; readonly
   },
 };
 
-/** schema.org graph for the home page. Only verified facts (see core/business.ts): no ratings or prices. */
-export function buildJsonLd(): Record<string, unknown> {
-  const businessId = `${SITE.url}/#business`;
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'LocalBusiness',
-        '@id': businessId,
-        name: SITE.name,
-        url: `${SITE.url}/`,
-        telephone: SITE.phoneTel,
-        email: SITE.emails.general,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: BUSINESS.address.street,
-          addressLocality: BUSINESS.address.locality,
-          addressRegion: BUSINESS.address.region,
-          addressCountry: BUSINESS.address.country,
-        },
-        openingHours: [...BUSINESS.openingHours],
-        image: OG_IMAGE.url,
-        areaServed: { '@type': 'Country', name: 'México' },
-        sameAs: [SITE.social.linkedin, SITE.social.facebook, SITE.githubSuiteUrl],
-      },
-      ...CONTACT_SERVICES.map((name) => ({
-        '@type': 'Service',
-        name,
-        provider: { '@id': businessId },
-        areaServed: { '@type': 'Country', name: 'México' },
-      })),
-    ],
-  };
-}
-
-/**
- * schema.org Person for /fjpimienta. Built only from what that page shows (data/profile.ts): name, title as written, location,
- * photo, the LinkedIn and Facebook links, the business it works for and the consulting topics. No certifications, employers, clients or personal contact data.
- */
-export function buildPersonJsonLd(): Record<string, unknown> {
-  const [locality, region] = PROFILE.location.split(',').map((part) => part.trim());
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    '@id': `${SITE.url}/fjpimienta#person`,
-    name: PROFILE.name,
-    url: `${SITE.url}/fjpimienta`,
-    jobTitle: PROFILE.title,
-    image: `${SITE.url}${PROFILE.photo.src}`,
-    address: { '@type': 'PostalAddress', addressLocality: locality, addressRegion: region },
-    worksFor: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
-    knowsAbout: [...CONSULTING_TOPICS],
-    sameAs: [PROFILE.linkedin.url, PROFILE.facebook.url],
-  };
-}
-
-/**
- * schema.org graph for /jornada: the product (SoftwareApplication, no offer or rating: the price is quoted on request and there are no reviews)
- * and its FAQ, built from the same data the page renders.
- */
-export function buildJornadaJsonLd(): Record<string, unknown> {
-  const url = `${SITE.url}/jornada`;
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'SoftwareApplication',
-        '@id': `${url}#software`,
-        name: 'Jornada',
-        description: JORNADA_PAGE.lead,
-        url,
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web',
-        inLanguage: 'es-MX',
-        image: OG_IMAGES['jornada'].url,
-        featureList: JORNADA_PAGE.features.map((f) => f.title),
-        provider: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
-      },
-      {
-        '@type': 'FAQPage',
-        '@id': `${url}#faq`,
-        mainEntity: JORNADA_FAQ.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
-      },
-    ],
-  };
-}
-
-/**
- * schema.org graph for /erp-hotelero: the product (SoftwareApplication, no offer or rating: the price is quoted on request and there are no
- * reviews) and its FAQ, built from the same data the page renders. Uses the default share image.
- */
-export function buildHotelJsonLd(): Record<string, unknown> {
-  const url = `${SITE.url}/erp-hotelero`;
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'SoftwareApplication',
-        '@id': `${url}#software`,
-        name: 'ERP hotelero',
-        description: HOTEL_PAGE.lead,
-        url,
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web',
-        inLanguage: 'es-MX',
-        image: OG_IMAGE.url,
-        featureList: HOTEL_PAGE.features.map((f) => f.title),
-        provider: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
-      },
-      {
-        '@type': 'FAQPage',
-        '@id': `${url}#faq`,
-        mainEntity: HOTEL_FAQ.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
-      },
-    ],
-  };
-}
-
-/**
- * schema.org graph for /agro-erp: the product (SoftwareApplication, no offer or rating: the price is quoted on request and there are no reviews)
- * and its FAQ, built from the same data the page renders.
- */
-export function buildAgroJsonLd(): Record<string, unknown> {
-  const url = `${SITE.url}/agro-erp`;
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'SoftwareApplication',
-        '@id': `${url}#software`,
-        name: 'Agro ERP',
-        description: AGRO_PAGE.lead,
-        url,
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web',
-        inLanguage: 'es-MX',
-        image: OG_IMAGES['agro'].url,
-        featureList: [...AGRO_PAGE.livestock, ...AGRO_PAGE.palm].map((f) => f.title),
-        provider: { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` },
-      },
-      {
-        '@type': 'FAQPage',
-        '@id': `${url}#faq`,
-        mainEntity: AGRO_FAQ.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
-      },
-    ],
-  };
-}
-
-/** schema.org Article for one of the own articles (route data `article`), published by the business. */
-export function buildArticleJsonLd(article: ArticleMeta): Record<string, unknown> {
-  const url = `${SITE.url}/${article.slug}`;
-  const business = { '@type': 'Organization', '@id': `${SITE.url}/#business`, name: SITE.name, url: `${SITE.url}/` };
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    '@id': `${url}#article`,
-    headline: article.title,
-    description: article.description,
-    url,
-    mainEntityOfPage: url,
-    inLanguage: 'es-MX',
-    datePublished: article.datePublished,
-    dateModified: article.dateModified,
-    image: (OG_IMAGES[article.ogImage] ?? OG_IMAGE).url,
-    author: business,
-    publisher: business,
-  };
-}
-
+/** Title, description, canonical and social tags per route. Structured data is not here: each page publishes its own (core/json-ld.ts). */
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly router = inject(Router);
@@ -224,8 +45,7 @@ export class SeoService {
       // The router emits NavigationEnd before its TitleStrategy updates <title>, so read the new route's title from the
       // snapshot; Title.getTitle() would still return the previous page's title (the home title on every prerendered page).
       const title = this.titleStrategy.buildTitle(snapshot) ?? this.title.getTitle();
-      const article = ARTICLES[data['article'] as string] as ArticleMeta | undefined;
-      this.apply(e.urlAfterRedirects, title, data['description'] as string | undefined, data['jsonLd'] as string | undefined, data['ogImage'] as string | undefined, article);
+      this.apply(e.urlAfterRedirects, title, data['description'] as string | undefined, data['ogImage'] as string | undefined);
     });
   }
 
@@ -233,7 +53,7 @@ export class SeoService {
     return route.firstChild ? this.deepest(route.firstChild) : route;
   }
 
-  private apply(url: string, title: string, description: string | undefined, jsonLd: string | undefined, ogImage: string | undefined, article?: ArticleMeta): void {
+  private apply(url: string, title: string, description: string | undefined, ogImage: string | undefined): void {
     const image = (ogImage && OG_IMAGES[ogImage]) || OG_IMAGE;
     const path = url.split(/[?#]/)[0];
     const canonical = `${SITE.url}${path === '/' ? '/' : path.replace(/\/$/, '')}`;
@@ -253,7 +73,6 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     this.meta.updateTag({ name: 'twitter:image', content: image.url });
     this.meta.updateTag({ name: 'twitter:image:alt', content: image.alt });
-    this.setJsonLd(jsonLd, article);
   }
 
   private setLink(rel: string, href: string): void {
@@ -264,17 +83,5 @@ export class SeoService {
       this.document.head.appendChild(link);
     }
     link.setAttribute('href', href);
-  }
-
-  private setJsonLd(kind: string | undefined, article?: ArticleMeta): void {
-    this.document.getElementById(JSON_LD_ID)?.remove();
-    const payload = kind === 'home' ? buildJsonLd() : kind === 'person' ? buildPersonJsonLd() : kind === 'jornada' ? buildJornadaJsonLd() : kind === 'agro' ? buildAgroJsonLd() : kind === 'hotel' ? buildHotelJsonLd() : kind === 'article' && article ? buildArticleJsonLd(article) : null;
-    if (!payload) return;
-    const script = this.document.createElement('script');
-    script.id = JSON_LD_ID;
-    script.type = 'application/ld+json';
-    // Static, trusted data; "<" is escaped so the payload can never close the script element.
-    script.textContent = JSON.stringify(payload).replace(/</g, '\\u003c');
-    this.document.head.appendChild(script);
   }
 }

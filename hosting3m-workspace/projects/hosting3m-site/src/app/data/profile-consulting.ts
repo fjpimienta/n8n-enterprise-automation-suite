@@ -1,7 +1,6 @@
 /**
  * Consulting (asesoría) offered by the founder, shown on /fjpimienta and on the consulting service page.
  * No price, format, client, testimonial or delivery time: scope and price are agreed in writing (terms of service).
- * Kept apart from data/profile.ts so core/seo.ts (initial bundle) only pulls CONSULTING_TOPICS.
  */
 import { SERVICE_PATHS } from './service-paths';
 
