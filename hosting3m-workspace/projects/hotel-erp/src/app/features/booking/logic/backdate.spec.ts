@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityDays, atHour, checkBackdate, dayOfInput, describeDays, isValidDay, missingCaptureDays, paymentDay } from './backdate';
+import { departureLooksForgotten, activityDays, atHour, checkBackdate, dayOfInput, describeDays, isValidDay, missingCaptureDays, paymentDay } from './backdate';
 
 const today = '2026-12-24';
 
@@ -82,5 +82,17 @@ describe('describeDays', () => {
     expect(describeDays([])).toBe('');
     expect(describeDays(['2026-12-20'])).toBe('20 de dic');
     expect(describeDays(['2026-12-20', '2026-12-21', '2026-12-22'])).toBe('20 de dic, 21 de dic y 22 de dic');
+  });
+});
+
+describe('departureLooksForgotten', () => {
+  it('flags a stay that started before today', () => {
+    expect(departureLooksForgotten('2026-12-19T21:00:00.000Z', today)).toBe(true);
+    expect(departureLooksForgotten('2026-12-23T18:00:00-06:00', today)).toBe(true);
+  });
+  it('does not flag a stay that started today or has no valid arrival', () => {
+    expect(departureLooksForgotten('2026-12-24T09:00:00-06:00', today)).toBe(false);
+    expect(departureLooksForgotten('', today)).toBe(false);
+    expect(departureLooksForgotten('junk', today)).toBe(false);
   });
 });

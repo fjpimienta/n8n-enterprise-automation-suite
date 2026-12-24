@@ -34,14 +34,23 @@
 
                 <div class="modal-body">
                     @if (canBackdate()) {
-                    <div class="mb-3">
-                        <label class="form-label" for="departure-at">Fecha y hora real de salida <span class="text-muted">(opcional)</span></label>
+                    <fieldset class="mb-3" [disabled]="submitting()">
+                        <legend class="form-label fs-5 mb-1">¿Cuándo salió el huésped?</legend>
+                        <div class="btn-group w-100" role="radiogroup" aria-label="Fecha de salida">
+                            <input class="btn-check" type="radio" name="departureMode" id="dep-now" [checked]="departureMode() === 'now'" (change)="setDepartureMode('now')">
+                            <label class="btn btn-outline-primary" for="dep-now">Salida ahora</label>
+                            <input class="btn-check" type="radio" name="departureMode" id="dep-past" [checked]="departureMode() === 'past'" (change)="setDepartureMode('past')">
+                            <label class="btn btn-outline-primary" for="dep-past">Salida en otra fecha</label>
+                        </div>
+                        @if (departureMode() === 'past') {
+                        <label class="form-label mt-2" for="departure-at">Fecha y hora real de salida</label>
                         <input id="departure-at" type="datetime-local" class="form-control" [max]="nowLocal" name="departureAt"
-                            [ngModel]="departureAt()" (ngModelChange)="departureAt.set($event)" [ngModelOptions]="{standalone: true}" [disabled]="submitting()">
-                        <small class="form-hint" [class.text-warning]="!!departureAt()">
-                            @if (departureAt()) { ⚠️ Captura tardía: se guardará esta salida y el cobro de este paso llevará su fecha. } @else { Vacío = ahora. Solo administradores pueden capturar salidas pasadas. }
-                        </small>
-                    </div>
+                            [ngModel]="departureAt()" (ngModelChange)="departureAt.set($event)" [ngModelOptions]="{standalone: true}">
+                        <small class="form-hint text-warning">⚠️ Captura tardía: se guardará esta salida y el cobro de este paso llevará su fecha.</small>
+                        } @else {
+                        <small class="form-hint">Se guardará con la fecha y hora de este momento.</small>
+                        }
+                    </fieldset>
                     }
                     <!-- Final account -->
                     <div class="card card-sm mb-3" aria-label="Cuenta final">
