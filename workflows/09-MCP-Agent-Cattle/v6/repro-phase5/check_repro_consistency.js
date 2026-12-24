@@ -42,9 +42,9 @@ const NEW_CONFIRM = ['births_batch_register', 'register_historical_birth', 'void
 const EXPECTED = {
   1: ['get_livestock_info', 'find_livestock_by_criteria', 'find_calf_by_dam', 'count_livestock', 'list_pending_requests', 'list_lots', 'preview_livestock_sale_order', ...NEW_READS],
   2: ['log_cattle_weight', 'log_health_event', 'log_vaccination_event', 'log_supplement_event', 'log_palpation_event', 'log_breeding_event', 'log_deworming_event',
-      'log_weaning_event', 'register_ranch_expense', 'move_livestock', ...NEW_ROUTINE],
+      'log_weaning_event', 'move_livestock', ...NEW_ROUTINE],
   3: ['log_mortality_event', 'request_livestock_sale_order', 'request_livestock_sale', 'review_pending_request', 'cancel_pending_request', 'cancel_tag_change',
-      'log_castration_event', 'void_event', ...NEW_CONFIRM, ...AGENT_DIRECT_TOOLS],
+      'log_castration_event', 'void_event', 'register_ranch_expense', ...NEW_CONFIRM, ...AGENT_DIRECT_TOOLS],
 };
 const REQUIRED_G_WORDS = ['not_examined', 'needs_explicit_result', 'NEEDS_EXPLICIT_RESULT', 'DIAGNOSIS_UNRECOGNIZED', 'DIAGNOSIS_CONFLICT', 'vet_flag', 'POSTPARTUM', 'UNFIT',
   'rp_without_registered_birth', 'palpation_code_contradicts_result', 'known_meanings', 'composite_unconfirmed', 'known_pending', 'possible_duplicate', "force='true'",

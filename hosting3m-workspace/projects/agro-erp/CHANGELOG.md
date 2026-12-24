@@ -9,6 +9,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Ranch expenses from the agents: Mexico City date, fewer questions, quantity and role check
+
+* `register_ranch_expense` (Web Chat and WhatsApp) stores the `America/Mexico_City` day. It used the UTC day, so an expense registered after 18:00 was dated the next day. It also accepts the day the user says and rejects future or impossible dates.
+* The agent takes category, amount, description, quantity and unit from the message, asks only for what is missing, and shows one server preview with a single Sí/No (`confirmed="false"` writes nothing). The tool moves from NIVEL 2 to NIVEL 3 in both prompts.
+* Only active ADMIN, EDITOR and OWNER members can register; `CUSTOMER` gets `forbidden`.
+* The web expense form proposes the Mexico City day too. Expenses already stored are not changed.
+* No migration. **n8n not imported yet:** `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md` (MCP server first, then both agents).
+
 ### Remaining client data replaced with fictitious examples
 
 * Animal detail (legacy create form and edit form): the "UPP origin" list had two fixed values shown to every company. It now offers the active company's name and, when different, the label already stored in the animal. No stored value changes.
