@@ -54,6 +54,18 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
     a: 'Sí: las marcas se hacen desde el celular o una tablet, sin comprar ni instalar un reloj checador. La hora la pone el servidor, no el teléfono.',
   },
   {
+    q: '¿Jornada registra la ubicación de mi personal todo el día?',
+    a: 'No. La ubicación se registra solo al momento de marcar la entrada o la salida, para validarla contra la sede.',
+  },
+  {
+    q: '¿Quién entrega el aviso de privacidad a los empleados?',
+    a: 'Tu empresa. Nosotros te damos el texto del aviso para que lo entregues a tu personal.',
+  },
+  {
+    q: '¿Puedo usarlo en varias sucursales?',
+    a: 'Sí. Damos de alta cada sucursal como una sede, y en el panel ves a tu personal por sede.',
+  },
+  {
     q: '¿Qué pasa si alguien se equivoca al marcar?',
     a: 'La marca original no se edita ni se borra. La corrección queda como un registro nuevo, aprobado por otra persona, y las dos quedan en el historial.',
   },
@@ -66,6 +78,10 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
     a: `Damos de alta tus sedes, a tu personal y las tablets que uses para marcar, y capacitamos a tu equipo. El servicio incluye el alojamiento del sistema, respaldo diario y soporte por ${SUPPORT_CONTACT}.`,
   },
   {
+    q: '¿Cuánto tarda la implementación?',
+    a: 'La implementación tarda una semana.',
+  },
+  {
     q: '¿Tengo que comprar equipo?',
     a: 'No necesitas reloj checador. Tu personal marca desde su celular o desde una tablet en la sede; las tablets o celulares los pone la empresa.',
   },
@@ -76,6 +92,10 @@ export const JORNADA_FAQ: readonly JornadaFaq[] = [
   {
     q: '¿Cuánto cuesta?',
     a: 'Se cobra por persona activa al mes, con contrato de 12 meses y precio fijo durante el contrato. Escríbenos por WhatsApp o desde el formulario de contacto y te enviamos la cotización para tu empresa.',
+  },
+  {
+    q: '¿Qué pasa con mis datos si cancelo?',
+    a: 'Te entregamos los datos de tu empresa en archivos CSV en 30 días.',
   },
 ];
 
