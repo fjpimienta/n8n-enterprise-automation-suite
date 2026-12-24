@@ -149,7 +149,7 @@ describe('ProductionUnitLotService', () => {
   });
 
   describe('updateProductionUnit', () => {
-    const edit = { ranchName: ' Rancho Nuevo ', uppCode: '27-009-4146-002', stateName: 'Tabasco', municipalityName: '', localityName: null };
+    const edit = { ranchName: ' Rancho Nuevo ', uppCode: '99-001-0001-001', stateName: 'Tabasco', municipalityName: '', localityName: null };
 
     it('refuses to update a UPP owned by another tenant', async () => {
       gateway.responses['production_units:getone'] = { error: false, data: { id: UPP, id_company: 6, is_active: true } };
@@ -170,7 +170,7 @@ describe('ProductionUnitLotService', () => {
       expect(update.body.id).toBe(UPP);
       expect(update.body.fields).toEqual({
         ranch_name: 'Rancho Nuevo',
-        upp_code: '27-009-4146-002',
+        upp_code: '99-001-0001-001',
         state_name: 'Tabasco',
         municipality_name: null,
         locality_name: null,

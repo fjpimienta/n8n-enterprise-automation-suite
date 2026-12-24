@@ -261,8 +261,9 @@
                             <label class="form-label text-purple">UPP Origen</label>
                             <select class="form-select" formControlName="upp_origen">
                                 <option value="">Sin asignar</option>
-                                <option value="UPP La Bendición">UPP La Bendición</option>
-                                <option value="UPP 54">UPP 54</option>
+                                @for (name of originUppOptions(); track name) {
+                                    <option [value]="name">{{ name }}</option>
+                                }
                             </select>
                         </div>
                         <div class="col-md-4 col-12 mb-3">
@@ -418,8 +419,9 @@
                             <label class="form-label text-purple">UPP Origen</label>
                             <select class="form-select" formControlName="upp_origen">
                                 <option value="">Sin asignar</option>
-                                <option value="UPP La Bendición">UPP La Bendición</option>
-                                <option value="UPP 54">UPP 54</option>
+                                @for (name of originUppOptions(); track name) {
+                                    <option [value]="name">{{ name }}</option>
+                                }
                             </select>
                         </div>
                         <div class="col-md-4 col-12 mb-3">

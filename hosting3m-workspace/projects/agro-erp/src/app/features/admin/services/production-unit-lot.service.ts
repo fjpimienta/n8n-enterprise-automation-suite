@@ -97,7 +97,7 @@ export class ProductionUnitLotService {
 
     const uppCode = payload.uppCode.trim();
     if (!UPP_CODE_PATTERN.test(uppCode)) {
-      throw new Error('La clave UPP debe tener el formato EE-MMM-NNNN-SSS (ej. 27-009-4146-002).');
+      throw new Error('La clave UPP debe tener el formato EE-MMM-NNNN-SSS (ej. 99-001-0001-001).');
     }
 
     await this.post<any>('production_units', {
@@ -259,7 +259,7 @@ export class ProductionUnitLotService {
         throw new DuplicateUppCodeError('Esa clave UPP ya está registrada en otra UPP activa del sistema.');
       }
       if (/production_units_upp_code_format_check/i.test(message)) {
-        throw new Error('La clave UPP debe tener el formato EE-MMM-NNNN-SSS (ej. 27-009-4146-002).');
+        throw new Error('La clave UPP debe tener el formato EE-MMM-NNNN-SSS (ej. 99-001-0001-001).');
       }
       if (/uq_lot_name_per_unit|duplicate key/i.test(message)) {
         throw new DuplicateLotNameError('Ya existe un lote activo con ese nombre en esta UPP.');
