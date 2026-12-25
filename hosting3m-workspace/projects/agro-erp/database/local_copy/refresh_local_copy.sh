@@ -107,29 +107,34 @@ create() {
     echo "row counts that differ (< production, > copy). Expected only in tables written after the dump:"; cat "$TMP/rows.diff"
   fi
 
+  # terse: an error must not print the row.
   echo "== 4. remove CURP / RFC from the copy and create a local key"
-  lpsql "$new" -v new="$new" -v mark="$MARK" <<'SQL'
+  lpsql "$new" -v VERBOSITY=terse -v new="$new" -v mark="$MARK" <<'SQL'
 BEGIN;
 SELECT set_config('copy.expected', :'new', true) \g /dev/null
 DO $$
-DECLARE c record;
+DECLARE
+    c     record;
+    v_key text := encode(public.gen_random_bytes(48), 'base64');
 BEGIN
     IF current_database() <> current_setting('copy.expected') OR current_database() !~ '^hosting3m_copy_' THEN
         RAISE EXCEPTION 'wrong database: %', current_database();
     END IF;
     -- No audit, updated_at or encryption trigger may fire.
     SET LOCAL session_replication_role = replica;
-    FOR c IN SELECT a.attrelid::regclass AS tbl, a.attname FROM pg_attribute a JOIN pg_class k ON k.oid = a.attrelid
+    -- A column that does not accept NULL gets a fixed text encrypted with the local key, so the screens can still read it.
+    FOR c IN SELECT a.attrelid::regclass AS tbl, a.attname, a.attnotnull FROM pg_attribute a JOIN pg_class k ON k.oid = a.attrelid
               WHERE k.relnamespace = 'public'::regnamespace AND k.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
                 AND a.attname LIKE '%\_enc' AND a.atttypid = 'bytea'::regtype
     LOOP
-        EXECUTE format('UPDATE %s SET %I = NULL WHERE %I IS NOT NULL', c.tbl, c.attname, c.attname);
+        EXECUTE format('UPDATE %s SET %I = CASE WHEN $1 THEN public.pgp_sym_encrypt(''REMOVED'', $2) END WHERE %I IS NOT NULL', c.tbl, c.attname, c.attname)
+          USING c.attnotnull, v_key;
     END LOOP;
     UPDATE public.companys SET metadata = metadata - 'curp' - 'rfc' WHERE metadata ?| ARRAY['curp', 'rfc'];
     IF to_regclass('agro_private.pii_keys') IS NOT NULL THEN
         IF EXISTS (SELECT 1 FROM agro_private.pii_keys) THEN RAISE EXCEPTION 'the production key is in the copy'; END IF;
         INSERT INTO agro_private.pii_keys (key_version, key_value, is_active, note)
-        VALUES (1, encode(public.gen_random_bytes(48), 'base64'), true, 'local copy only');
+        VALUES (1, v_key, true, 'local copy only');
     END IF;
 END $$;
 SELECT format('COMMENT ON DATABASE %I IS %L', :'new', :'mark') \gexec

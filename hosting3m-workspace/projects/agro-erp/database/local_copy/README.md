@@ -19,7 +19,8 @@
 
 La copia trae datos reales de **toda** la base, también del hotel: nombres, teléfonos, correos y contraseñas cifradas de los usuarios.
 
-- **No trae** la llave que descifra CURP y RFC, ni sus valores: las columnas `*_enc` y `companys.metadata` (`curp`, `rfc`) quedan vacías en la copia.
+- **No trae** la llave que descifra CURP, RFC y NSS, ni sus valores: las columnas `*_enc` y `companys.metadata` (`curp`, `rfc`) quedan vacías en la copia,
+  o con el texto `REMOVED` si la columna es obligatoria (`employee_credentials`).
   Quedan los hashes con los que se buscan duplicados. LOCAL recibe su propia llave, así que las altas de prueba con CURP funcionan.
 - El volcado se guarda en una carpeta temporal privada y se destruye al terminar.
 - No la compartas ni la entregues con el proyecto ([`HANDOFF.md`](../../docs/HANDOFF.md), sección 3).
