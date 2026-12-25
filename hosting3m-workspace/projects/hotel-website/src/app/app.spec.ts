@@ -79,6 +79,30 @@ describe('App.submitForm', () => {
   });
 });
 
+describe('App page content', () => {
+  function render(): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('links only to sections that exist', () => {
+    const el = render();
+    const targets = [...el.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')!);
+    expect(targets.length).toBeGreaterThan(0);
+    expect(targets.filter((target) => !el.querySelector(target))).toEqual([]);
+  });
+
+  // Remove this test when online booking is enabled again.
+  it('does not promise online availability while the search is disabled', () => {
+    expect(render().textContent).not.toMatch(/tiempo real|\d+ Disp\./i);
+  });
+});
+
 describe('App room options', () => {
   it('draws the icon of every room type the booking flow uses', () => {
     TestBed.configureTestingModule({

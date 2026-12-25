@@ -82,11 +82,11 @@
         sizes="(min-width: 1024px) 600px, 100vw" width="1280" height="576" loading="lazy" decoding="async"
         alt="Mural del Hotel San José"
         class="rounded-2xl shadow-2xl border-4 border-eco-700/50 object-cover w-full h-auto">
-      <a href="#galeria"
-        class="absolute -bottom-5 -right-5 bg-tierra-500 text-eco-900 p-4 rounded-xl shadow-lg hidden sm:block hover:bg-tierra-600 hover:scale-105 transition-all cursor-pointer">
+      <div
+        class="absolute -bottom-5 -right-5 bg-tierra-500 text-eco-900 p-4 rounded-xl shadow-lg hidden sm:block">
         <svg class="site-icon w-6 h-6 mb-1 mx-auto" aria-hidden="true"><use href="images/icons.svg#camera" /></svg>
         <span class="text-xs font-bold uppercase block text-center">Arte Local</span>
-      </a>
+      </div>
     </div>
     <div class="order-1 lg:order-2">
       <span class="text-tierra-500 font-semibold tracking-wider uppercase text-sm mb-2 block">Ubicación
@@ -222,7 +222,7 @@
         <div class="bg-eco-900 p-6 text-center relative">
           <div
             class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
-            6 Disp.</div>
+            6 habitaciones</div>
           <svg class="site-icon w-12 h-12 text-tierra-500 mx-auto mb-2" aria-hidden="true"><use href="images/icons.svg#user" /></svg>
           <h3 class="text-xl font-bold text-white font-serif">Sencilla</h3>
         </div>
@@ -249,7 +249,7 @@
         <div class="bg-eco-900 p-6 text-center relative">
           <div
             class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
-            4 Disp.</div>
+            4 habitaciones</div>
           <svg class="site-icon w-12 h-12 text-tierra-500 mx-auto mb-2" aria-hidden="true"><use href="images/icons.svg#crown" /></svg>
           <h3 class="text-xl font-bold text-white font-serif">King Size</h3>
         </div>
@@ -273,7 +273,7 @@
         <div class="bg-eco-900 p-6 text-center relative">
           <div
             class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
-            6 Disp.</div>
+            6 habitaciones</div>
           <svg class="site-icon w-12 h-12 text-tierra-500 mx-auto mb-2" aria-hidden="true"><use href="images/icons.svg#users" /></svg>
           <h3 class="text-xl font-bold text-white font-serif">Doble</h3>
         </div>
@@ -297,7 +297,7 @@
         <div class="bg-eco-900 p-6 text-center relative">
           <div
             class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
-            1 Exclusiva</div>
+            1 habitación</div>
           <svg class="site-icon w-12 h-12 text-tierra-500 mx-auto mb-2" aria-hidden="true"><use href="images/icons.svg#bed-double" /></svg>
           <h3 class="text-xl font-bold text-white font-serif">Triple</h3>
         </div>
@@ -332,13 +332,15 @@
     <div class="text-center mb-12">
       <span
         class="text-tierra-500 font-semibold tracking-wider uppercase text-sm mb-3 flex justify-center items-center gap-2">
-        <svg class="site-icon w-5 h-5" aria-hidden="true"><use href="images/icons.svg#calendar-check" /></svg> Disponibilidad en Tiempo Real
+        <svg class="site-icon w-5 h-5" aria-hidden="true"><use href="images/icons.svg#calendar-check" /></svg> Disponibilidad por WhatsApp
       </span>
       <h2 class="text-4xl md:text-5xl font-serif font-bold text-white mb-4">
         Asegura tu Descanso
       </h2>
       <p class="text-gray-300 max-w-2xl mx-auto text-lg font-light">
-        Selecciona tus fechas y reserva directamente con nosotros para obtener la mejor tarifa garantizada, <span
+        La reserva en línea no está disponible por ahora. <a href="https://wa.me/529931092457?text=Hola,%20me%20gustaría%20consultar%20la%20disponibilidad%20de%20una%20habitación%20en%20el%20Hotel%20San%20José."
+          target="_blank" rel="noopener noreferrer" class="text-white underline font-medium">Escríbenos por WhatsApp</a>
+        y reserva directamente con nosotros para obtener la mejor tarifa garantizada, <span
           class="text-tierra-500 font-medium">sin intermediarios ni comisiones ocultas.</span>
       </p>
     </div>
@@ -383,7 +385,7 @@
         @if (bookingStep() === 1) {
         <div class="animate-fade-in">
           <h3 class="text-xl font-bold text-eco-900 mb-2">¿Cuándo nos visitas?</h3>
-          <p class="text-gray-500 text-sm mb-6">Selecciona tus fechas para verificar disponibilidad en tiempo real.</p>
+          <p class="text-gray-500 text-sm mb-6">Por ahora no mostramos la disponibilidad en línea: consúltala por WhatsApp o teléfono.</p>
 
           <form (ngSubmit)="searchAvailability()" #step1Form="ngForm" class="space-y-5">
             <div class="grid grid-cols-2 gap-5">
@@ -405,7 +407,7 @@
               @if(isSearching()) {
               <span>Buscando...</span>
               } @else {
-              <span>Buscar Disponibilidad</span>
+              <span>Consultar Disponibilidad</span>
               <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#search" /></svg>
               }
             </button>
