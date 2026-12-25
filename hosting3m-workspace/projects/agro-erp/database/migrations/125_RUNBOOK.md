@@ -2,7 +2,8 @@
 > Un merge a `main` puede llegar a producción sin más confirmación. La Parte 2 (n8n) no aplica: este cambio no toca workflows.
 > La pantalla de este cambio no depende de la base, pero se conserva el orden: primero la base, al final el frontend.
 
-> **Estado: pendiente.** No se ha aplicado en LOCAL ni en producción.
+> **Estado: Parte 1 COMPLETA.** Aplicada y verificada en LOCAL y en producción el 2026-12-25 (`STATE OK: applied`, huellas de datos iguales antes y después).
+> En producción, las únicas palpaciones que cambian de día son 8 de la empresa 3, que es de pruebas. Falta la Parte 3 (frontend).
 
 # Runbook 125: vistas de cumplimiento, tablero de hato y palpaciones con el día de Ciudad de México
 
@@ -107,7 +108,9 @@ En una base desechable (PostgreSQL 15.5; producción usa 15.20) con tablas míni
 - Las mismas pruebas sin la migración (`-v baseline=true`) fallan en T1. Quitar cualquiera de los nueve reemplazos hace fallar las pruebas.
 - Ciclo completo: antes, dry run, aplicar, repetir, rollback y aplicar otra vez. Con una vista alterada a mano, se detiene sin cambiar nada.
 
-No se probó con las tablas y reglas reales. Para hacerlo, **solo en LOCAL o en una base desechable** (todo se revierte):
+En LOCAL, con las tablas y reglas reales, T1 a T7 también pasaron el 2026-12-25.
+
+Para repetirlas, **solo en LOCAL o en una base desechable** (todo se revierte):
 
 ```sh
 docker cp 125_views_cdmx_day.sql n8n-enterprise-db:/tmp/
@@ -119,6 +122,7 @@ docker exec n8n-enterprise-db psql -X -v ON_ERROR_STOP=1 -v tenant=<empresa> -U 
 
 ## Fuera de este cambio
 
+- `vw_animal_effective_birth` (edad en meses, la usa el agente): toma el día UTC y suma un mes de más la última noche de cada mes, desde las 18:00.
 - La fecha que dice el agente al confirmar una vacuna o un suplemento nocturno: la devuelve la herramienta de n8n sin convertir. El dato guardado es correcto.
 - Los valores por omisión `CURRENT_DATE` de `fn_is_herd_free` y `fn_psg_validity_status`: las vistas ya mandan la fecha.
 - `production_units.last_update_at` no se convierte: guarda la hora local impresa en la constancia.

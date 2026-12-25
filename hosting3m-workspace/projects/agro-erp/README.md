@@ -215,7 +215,7 @@ adicionales. Los huecos se conservan explícitamente.
 | `122` | Rotación de la clave que cifra CURP, RFC y NSS (`agro_private.pii_keys`). Aplicada en producción el 2026-12-24: [`122_RUNBOOK.md`](database/migrations/122_RUNBOOK.md) |
 | `123` | Ventas: la vigencia de 60 días de TB y brucelosis, el dictamen de hato libre y la fecha del movimiento usan el día de Ciudad de México. Aplicada en producción el 2026-12-24: [`123_RUNBOOK.md`](database/migrations/123_RUNBOOK.md) |
 | `124` | Corrige la fecha de 20 gastos guardados con el día siguiente (empresas 5 y 6) y crea `cattle_expense_date_fixes_124` como registro. Aplicada en producción el 2026-12-24: [`124_RUNBOOK.md`](database/migrations/124_RUNBOOK.md) |
-| `125` | Vistas de cumplimiento, `vw_cattle_kpi` y fecha de las palpaciones con el día de Ciudad de México. **Sin aplicar:** [`125_RUNBOOK.md`](database/migrations/125_RUNBOOK.md) |
+| `125` | Vistas de cumplimiento, `vw_cattle_kpi` y fecha de las palpaciones con el día de Ciudad de México. Aplicada en producción el 2026-12-25: [`125_RUNBOOK.md`](database/migrations/125_RUNBOOK.md) |
 
 > **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. No existen `113` ni `121` en `develop` (la `121` está en un PR abierto de otro proyecto). Esa consulta no revisa n8n: faltan por comparar `v6/palm sale from xml` (117) y `v6/CRUD` (103 y 107).
 >

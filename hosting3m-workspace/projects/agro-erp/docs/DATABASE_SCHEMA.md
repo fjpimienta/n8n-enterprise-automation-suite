@@ -1022,8 +1022,7 @@ cambia ninguna de las columnas/ramas existentes (`PESO`/`SALUD`/`NACIMIENTO`/`CO
     administración de Lotes (v1.15.0), ninguno de los cuales requirió una migración nueva.
 * ⚠️ **Column order constraint:** `CREATE OR REPLACE VIEW` requires existing columns to keep their name/position; new columns can only be appended at the end (see migration `004_vw_cattle_kpi_add_salida_fields.sql`).
 
-* ⚠️ **Day boundary:** `adg_lifetime_kg` uses `CURRENT_DATE` until migration 125 is applied: from 18:00 Mexico City time the age counts one more day.
-  The same applies to the compliance views below. See "Views with the Mexico City day (migration 125)".
+* ⚠️ **Day boundary:** `adg_lifetime_kg` counts the age to the Mexico City day since migration 125, and so do the compliance views below. See "Views with the Mexico City day (migration 125)".
 
 ### `vw_upp_compliance_status` (20 columns)
 *Añadido en v1.9.0.* Server-computed `update_status` (OK/WARNING/EXPIRED/UNKNOWN) from `last_update_at`, with
@@ -1631,7 +1630,7 @@ Both applied in production on 2026-12-24.
 
 ## Views with the Mexico City day (migration 125)
 
-Not applied yet: see the status at the top of `database/migrations/125_RUNBOOK.md`.
+Applied in production on 2026-12-25 (`database/migrations/125_RUNBOOK.md`).
 
 * `vw_cattle_kpi`, `vw_upp_compliance_status`, `vw_psg_compliance_status` and `vw_livestock_movement_readiness` compare with
   `fn_livestock_chat_today()` instead of `CURRENT_DATE`. Same columns and limits.
