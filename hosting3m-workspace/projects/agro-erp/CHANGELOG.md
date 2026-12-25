@@ -11,6 +11,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Direct sale from the herd list: ADMIN only (migration 127)
+
+* The truck button of "Censo Biológico" sold an animal for any role, with no approval, price or transit guide. It is now shown only to an ADMIN of the active company, the role is checked again on submit, and the dialog says that price and guide are not stored. Everybody else requests the sale through the assistant.
+* Migration 127 makes the server enforce it: `allowed_roles_insert` of the gateway model `salida_ganado` goes from `ADMIN,EDITOR` to `ADMIN`. **Not applied yet:** `database/migrations/127_RUNBOOK.md`.
+* Still open: the edit dialog lets any role that edits animals set the status to sold or dead.
+
 ### Animal ages, birth reports and agent confirmations: Mexico City day (migration 126)
 
 * On the last evening of a month, from 18:00, every animal was one month older for the agent, also when it picks heifers for breeding. Birth reports without dates ended tomorrow. `vw_animal_effective_birth`, `fn_estimate_birth_from_fire_number`, `sp_repro_list_births` and `sp_repro_births_summary` now use `fn_livestock_chat_today()`.

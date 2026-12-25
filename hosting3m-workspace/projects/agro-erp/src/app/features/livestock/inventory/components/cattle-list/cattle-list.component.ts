@@ -207,6 +207,8 @@ export class CattleListComponent implements OnInit {
     // Defensa en profundidad: aunque el botón "Costos" esté oculto en el template, bloquea abrir
     // el modal financiero por consola/binding forzado para un rol no-ADMIN.
     if (action === 'COSTOS' && !this.isAdminForActiveTenant()) return;
+    // A direct sale skips the approval flow, so it is ADMIN-only; anyone else requests it through the assistant.
+    if (action === 'SALIDA' && !this.isAdminForActiveTenant()) return;
     if (action === 'ALTA' && !this.canRegisterAnimal()) return;
     this.registeredNotice.set(null);
     this.openedWithPanelFlow = action === 'ALTA' && this.panelAltaEnabled();

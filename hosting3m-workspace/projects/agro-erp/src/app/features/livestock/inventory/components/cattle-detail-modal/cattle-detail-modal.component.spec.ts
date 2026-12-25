@@ -7,6 +7,7 @@ import { ToastService } from '@shared/services/toast.service';
 import { PanelLivestockResponse } from '../../../models/panel-livestock.model';
 import { todayInMexicoCity } from '../../../panel-livestock.util';
 import {
+  DIRECT_SALE_FORBIDDEN_MESSAGE,
   CattleDetailModalComponent,
   DUPLICATE_IDENTIFIER_MESSAGE,
   PANEL_FORBIDDEN_MESSAGE,
@@ -335,6 +336,39 @@ describe('CattleDetailModalComponent — ALTA', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       await component.submitForm();
       expect(alerted()).toBe('Ocurrió un error al guardar: Error de red');
+    });
+  });
+
+  describe('SALIDA — direct sale is ADMIN-only', () => {
+    const sale = vi.fn();
+    async function submitSale(r: string | undefined) {
+      role = r;
+      sale.mockReset().mockResolvedValue({ success: true });
+      Object.assign(api, { procesarSalidaGanado: sale });
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'SALIDA';
+      component.selectedAnimal = { id: 'a1', electronic_rfid: '482000000000001', current_status: 'ACTIVO' };
+      fixture.detectChanges();
+      await component.submitForm();
+    }
+
+    it.each(['EDITOR', 'OWNER', 'CUSTOMER', undefined])('%s gets the message and no request is made', async r => {
+      await submitSale(r);
+      expect(sale).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(DIRECT_SALE_FORBIDDEN_MESSAGE);
+      expect(component.isSaving()).toBe(false);
+    });
+
+    it('ADMIN sells through the procedure', async () => {
+      await submitSale('ADMIN');
+      expect(sale).toHaveBeenCalledWith('482000000000001');
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('warns that price and guide are not stored', async () => {
+      await submitSale('ADMIN');
+      expect(el().textContent).toContain('No guarda precio ni guía');
     });
   });
 
