@@ -14,6 +14,9 @@ import { environment } from '../environments/environment';
 export class App implements OnInit {
   // The public reviews endpoint is not available for anonymous visitors yet.
   readonly reviewsEnabled = false;
+  // Online booking is disabled: the page offers WhatsApp instead of the date form.
+  // Enabling it also requires removing the kill switch in searchAvailability().
+  readonly bookingEnabled = false;
 
   private http = inject(HttpClient);
   private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));

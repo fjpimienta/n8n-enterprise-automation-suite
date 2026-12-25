@@ -338,8 +338,7 @@
         Asegura tu Descanso
       </h2>
       <p class="text-gray-300 max-w-2xl mx-auto text-lg font-light">
-        La reserva en línea no está disponible por ahora. <a href="https://wa.me/529931092457?text=Hola,%20me%20gustaría%20consultar%20la%20disponibilidad%20de%20una%20habitación%20en%20el%20Hotel%20San%20José."
-          target="_blank" rel="noopener noreferrer" class="text-white underline font-medium">Escríbenos por WhatsApp</a>
+        La reserva en línea no está disponible por ahora. Escríbenos por WhatsApp
         y reserva directamente con nosotros para obtener la mejor tarifa garantizada, <span
           class="text-tierra-500 font-medium">sin intermediarios ni comisiones ocultas.</span>
       </p>
@@ -358,6 +357,7 @@
           <div class="text-eco-900 text-sm uppercase tracking-widest mt-2">Catazajá, Chiapas</div>
         </div>
 
+        @if (bookingEnabled) {
         <div class="w-full pt-6 border-t border-eco-900/30">
           <h3 class="font-serif font-bold text-eco-900 mb-2 text-lg">Proceso de Reserva</h3>
 
@@ -378,6 +378,7 @@
             </div>
           </div>
         </div>
+        }
       </div>
 
       <div class="md:w-7/12 p-8 flex flex-col justify-center">
@@ -385,7 +386,8 @@
         @if (bookingStep() === 1) {
         <div class="animate-fade-in">
           <h3 class="text-xl font-bold text-eco-900 mb-2">¿Cuándo nos visitas?</h3>
-          <p class="text-gray-500 text-sm mb-6">Por ahora no mostramos la disponibilidad en línea: consúltala por WhatsApp o teléfono.</p>
+          @if (bookingEnabled) {
+          <p class="text-gray-500 text-sm mb-6">Selecciona tus fechas para consultar la disponibilidad.</p>
 
           <form (ngSubmit)="searchAvailability()" #step1Form="ngForm" class="space-y-5">
             <div class="grid grid-cols-2 gap-5">
@@ -412,6 +414,20 @@
               }
             </button>
           </form>
+          } @else {
+          <p class="text-gray-600 mb-6">Envíanos por WhatsApp tus fechas de llegada y salida, el número de personas y el tipo de
+            habitación que buscas.</p>
+
+          <a href="https://wa.me/529931092457?text=Hola,%20me%20gustaría%20consultar%20la%20disponibilidad%20de%20una%20habitación%20en%20el%20Hotel%20San%20José."
+            target="_blank" rel="noopener noreferrer"
+            class="w-full bg-eco-900 text-white font-medium py-4 px-4 rounded-xl hover:bg-eco-700 hover:text-white transition-colors flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eco-500">
+            <svg class="text-2xl" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" /><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" /></svg>
+            <span>Consultar por WhatsApp</span>
+          </a>
+          <p class="text-gray-600 text-sm text-center mt-4 mb-0">¿Prefieres llamar?
+            <a href="tel:+529931092457" class="inline-block py-2 text-eco-700 font-medium underline">+52 (993) 109 2457</a>
+          </p>
+          }
         </div>
         }
 
