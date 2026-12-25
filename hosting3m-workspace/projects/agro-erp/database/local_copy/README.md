@@ -19,7 +19,8 @@
 
 La copia trae datos reales de **toda** la base, también del hotel: nombres, teléfonos, correos y contraseñas cifradas de los usuarios.
 
-- **No trae** la llave que descifra CURP y RFC, ni sus valores: las columnas `*_enc` y `companys.metadata` (`curp`, `rfc`) quedan vacías en la copia.
+- **No trae** la llave que descifra CURP, RFC y NSS, ni sus valores: las columnas `*_enc` y `companys.metadata` (`curp`, `rfc`) quedan vacías en la copia,
+  o con el texto `REMOVED` si la columna es obligatoria (`employee_credentials`).
   Quedan los hashes con los que se buscan duplicados. LOCAL recibe su propia llave, así que las altas de prueba con CURP funcionan.
 - El volcado se guarda en una carpeta temporal privada y se destruye al terminar.
 - No la compartas ni la entregues con el proyecto ([`HANDOFF.md`](../../docs/HANDOFF.md), sección 3).
@@ -38,12 +39,12 @@ En la laptop, no en el servidor. Desde esta carpeta:
    bash refresh_local_copy.sh create
    ```
    Debe decir `structure: identical` y `DONE`. Si los conteos difieren, solo es normal en tablas en las que alguien escribió en ese momento.
-3. Detén el n8n local, intercambia y vuelve a encenderlo:
+3. Intercambia los nombres:
    ```sh
-   docker stop n8n-enterprise-core
    bash refresh_local_copy.sh swap <copia que imprimió create>
-   docker start n8n-enterprise-core
    ```
+   No hace falta reiniciar n8n: se vuelve a conectar por nombre. Si responde `open connection(s)`, cierra tus clientes de base y espera un minuto.
+   Detén el n8n local solo si sigue igual, y antes desactiva ahí el agente de WhatsApp: al arrancar, su disparador puede volver a registrarse en Meta.
 4. Entra a la pantalla en LOCAL y revisa que la empresa de pruebas (3) aparezca con sus animales.
 
 **Si algo falla:** `ABORT` significa que `hosting3m_db` no cambió. Después del paso 3, regresa con el comando `undo` que imprimió `swap`.
