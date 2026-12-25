@@ -34,11 +34,12 @@ export const PANEL_UNCERTAIN_SAVE_MESSAGE =
 export const DUPLICATE_IDENTIFIER_MESSAGE =
   'Ese identificador ya está registrado. Revisa el número o consulta a un administrador.';
 export const PANEL_SAVED_MESSAGE = 'Animal registrado.';
+export const REQUIRED_FIELDS_MESSAGE = 'Completa los campos obligatorios.';
+
 export const CALF_SEX_REQUIRED_MESSAGE = 'Elige el sexo de la cría.';
 export const BIRTH_SAVED_MESSAGE = 'Parto registrado. La cría ya está en el censo, ligada a su madre.';
 export const BIRTH_NOT_SAVED_MESSAGE = 'No se registró el parto.';
 export const BIRTH_DUPLICATE_MESSAGE = 'La madre ya tiene un parto cercano a esa fecha. No se registró nada.';
-export const REQUIRED_FIELDS_MESSAGE = 'Completa los campos obligatorios.';
 
 function assertNever(value: never): never {
   throw new Error(`Estado no manejado del alta de ganado: ${String(value)}`);
