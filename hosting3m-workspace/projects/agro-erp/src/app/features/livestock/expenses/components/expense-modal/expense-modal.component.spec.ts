@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { Subject } from 'rxjs';
+import { CattleApiService, UNCONFIRMED_EXPENSE_MESSAGE } from '@core/services/cattle-api.service';
 import { AuthService } from 'core-auth';
 import { ExpenseModalComponent } from './expense-modal.component';
 
@@ -48,6 +50,48 @@ describe('ExpenseModalComponent', () => {
     fixture.detectChanges();
     const options = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('option')).map(o => o.textContent?.trim());
     expect(options).toEqual(expect.arrayContaining(['VACUNA — 12/11/2026', 'PALPACION — 13/11/2026', 'OTRO — sin fecha']));
+  });
+
+  describe('failed save', () => {
+    const alertText = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="expense-error"]')?.textContent?.trim();
+    const http = (status: number, error: unknown) => new HttpErrorResponse({ status, error, url: 'https://example.invalid/crud' });
+
+    async function submitWith(result: () => Promise<void>) {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.spyOn(TestBed.inject(CattleApiService), 'createExpense').mockImplementation(result);
+      component.pickCategory('MEDICINA');
+      component.expenseForm.controls.amount.setValue(10);
+      await component.submit();
+      fixture.detectChanges();
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+      ['a gateway error', new Error('Monto inválido'), 'El gasto no se guardó: Monto inválido'],
+      ['a rejected request', http(403, { message: 'Sin permiso' }), 'El gasto no se guardó: Sin permiso'],
+      ['an unauthorized request', http(401, { mensaje: 'Acceso denegado' }), 'El gasto no se guardó: Acceso denegado'],
+      ['a rejection without a reason', http(400, null), 'El gasto no se guardó. Intenta de nuevo.'],
+      ['a dropped connection', http(0, null), UNCONFIRMED_EXPENSE_MESSAGE],
+      ['a server failure', http(500, { message: 'internal' }), UNCONFIRMED_EXPENSE_MESSAGE],
+      ['an unconfirmed answer', new Error(UNCONFIRMED_EXPENSE_MESSAGE), UNCONFIRMED_EXPENSE_MESSAGE]
+    ])('shows %s, keeps the data and does not report success', async (_name, error, text) => {
+      const saved = vi.fn();
+      component.onSaveSuccess.subscribe(saved);
+      await submitWith(() => Promise.reject(error));
+      expect(alertText()).toBe(text);
+      expect(saved).not.toHaveBeenCalled();
+      expect(component.expenseForm.value.amount).toBe(10);
+      expect(component.isSubmitting()).toBe(false);
+    });
+
+    it('clears the error when the next attempt succeeds', async () => {
+      const saved = vi.fn();
+      component.onSaveSuccess.subscribe(saved);
+      await submitWith(() => Promise.reject(new Error('x')));
+      await submitWith(() => Promise.resolve());
+      expect(alertText()).toBeUndefined();
+      expect(saved).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('layout', () => {
