@@ -7,6 +7,9 @@
 * The booking form shows success only on an explicit success response from the booking engine; anything else shows the
   error message (#1061).
 * Only approved reviews are shown (#940).
+* Texts no longer promise online availability while the search is disabled: the booking section points to WhatsApp and
+  the room cards show how many rooms of each type the hotel has instead of "Disp.". Review them when booking is enabled.
+* The "Arte Local" label on the mural photo is no longer a link: it pointed to `#galeria`, which does not exist.
 * The heading "Comodidad y Cultura en un Solo Lugar" is white again: it was rendered almost black on dark green.
 
 ### Accessibility
