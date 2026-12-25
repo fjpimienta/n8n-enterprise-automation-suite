@@ -4,6 +4,7 @@ import { lastValueFrom, firstValueFrom } from 'rxjs';
 import { environment } from '@env/environment';
 import { TenantService } from 'core-auth';
 import { LoggerService } from './logger.service';
+import { isFlowOnlyStatus } from '@shared/utils/herd-status.util';
 import { fetchAllPages, sortByDateDesc } from '@shared/utils/gateway-paging.util';
 import { CattleEventLogRow } from '@features/livestock/models/cattle-event-log.model';
 import {
@@ -18,6 +19,10 @@ export const UNCONFIRMED_EXPENSE_MESSAGE =
 /** The gateway did not answer clearly, so the calf may or may not have been created. */
 export const UNCONFIRMED_BIRTH_MESSAGE =
     'No se pudo confirmar si el parto se guardó. Revisa si la cría aparece en el censo antes de repetirlo.';
+
+/** A sale, a death or a removal never goes through a plain update of the animal. */
+export const FLOW_ONLY_STATUS_MESSAGE =
+    'Una venta o una muerte no se registra editando el animal. Pídela con el asistente para que la autoricen.';
 
 @Injectable({ providedIn: 'root' })
 export class CattleApiService {
@@ -169,6 +174,7 @@ export class CattleApiService {
     public async updateLivestock(id: string, fields: any): Promise<void> {
         const idRanchoActivo = this.tenantService.activeTenantId();
         if (!idRanchoActivo) throw new Error('Sesión inválida: No hay un rancho activo.');
+        if (isFlowOnlyStatus(fields?.current_status)) throw new Error(FLOW_ONLY_STATUS_MESSAGE);
 
         const res: any = await lastValueFrom(
             this.http.post(`${this.apiUrl_crud}/cattle_livestock`, {

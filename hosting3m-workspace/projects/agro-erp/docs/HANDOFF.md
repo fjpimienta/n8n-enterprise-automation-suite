@@ -151,9 +151,12 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
   n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). **Falta la prueba después de las 18:00**; la de las 03:02 salió bien, pero a esa hora no comprueba el cambio.
 - **Pendientes sin empezar, en orden sugerido:**
-  1. **Editar un animal permite marcarlo como vendido, muerto o dado de baja.** El formulario del lápiz en Censo Biológico ofrece esos
-     estatus a cualquier rol que edite. Riesgo: una venta o una muerte sin autorización, sin reglas sanitarias y sin movimiento. Falta decidir
-     quién puede hacerlo; bloquearlo de verdad toca el gateway o la base.
+  1. **El servidor todavía acepta un cambio de estatus a vendido o muerto por la edición directa** (modelo `cattle_livestock` de
+     `v6/CRUD`, `update` e `insert`). La pantalla ya no lo permite a ningún rol (el lápiz de Censo Biológico solo conserva el estatus o
+     lo pasa a `ACTIVO`), pero quien tenga una sesión válida podría mandarlo fuera de la pantalla. Propuesta, sin aprobar: que
+     `Build Query` rechace esos estatus en ese modelo y no deje cambiar el de un animal que ya salió. Es el gateway compartido y no
+     necesita migración. Va **después** del frontend: la versión anterior del lápiz reenvía siempre el estatus, así que con el gateway
+     primero fallaría la edición de un animal vendido.
   2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - **Corregido en producción el 2026-12-25** (base, n8n y release #1576) y probado en pantalla por el dueño en la empresa 3:
   - **Venta directa desde el censo:** solo `ADMIN`, en la pantalla y en el servidor ([`127_RUNBOOK.md`](../database/migrations/127_RUNBOOK.md)).
