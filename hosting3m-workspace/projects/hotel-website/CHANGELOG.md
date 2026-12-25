@@ -33,12 +33,21 @@
 * A WhatsApp button and a phone link replace the date form, which only led to the maintenance notice. The form is behind
   `bookingEnabled` in `app.ts`, currently `false`; the kill switch in `searchAvailability()` stays in place.
 
+* The chat is hidden behind `chatEnabled` in `app.ts`, currently `false`: it could not send messages from this site and it
+  will be replaced. WhatsApp and the phone link stay.
+
 ### Performance
 
 * The page is prerendered at build time, the hero and mural photos are served as resized WebP files, icons come from
   a local SVG sprite, and Font Awesome, Tabler Icons, Merriweather (never visible) and the Lucide CDN script are no
   longer downloaded. The chat widget loads after the main content.
 * `@lucide/angular` is not used: compiling it raised the build to 5.4 GB of memory and exhausted the server on 2026-12-24.
+
+### Documentation
+
+* `README.md` and `ARCHITECTURE.md` are rewritten in Spanish to match the code, and `docs/OPERACION.md` is a new
+  operations guide: publishing, verification, rollback, content changes and common failures.
+* `docs/changes/2026-12-24_mejoras-del-sitio.md` records the improvements and the incident of that day.
 
 ### Security
 

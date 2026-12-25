@@ -703,6 +703,8 @@
 </div>
 
 <!-- Loaded after the main content, and never during the build: ui-chat needs a browser. -->
+@if (chatEnabled) {
 @defer (on idle) {
 <lib-ai-chat></lib-ai-chat>
+}
 }

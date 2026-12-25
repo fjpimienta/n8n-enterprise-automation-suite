@@ -1,157 +1,193 @@
-# 🏛️ Architecture Overview: Hotel Eco-Website
+# Arquitectura del sitio público del hotel
 
-## 📝 Descripción
+Describe el código de `hotel-website` revisado el 2026-12-25 (hora UTC). Lo que no se puede comprobar desde el repositorio está marcado con
+`TODO(verify)`. Para publicar o atender una falla, ve a [docs/OPERACION.md](docs/OPERACION.md).
 
-**Project:** Hotel Eco-Website (Hosting3M Automation Suite)
-**Stack:** Angular 21 SPA | Tailwind CSS | shared `ui-chat` | n8n webhooks / Meta-CRUD | PostgreSQL behind n8n
-**Author:** Francisco Jesus Pérez Pimienta
-
-The public hotel SPA lives alongside the hotel dashboard and shared libraries in the Angular
-workspace. The inspected application imports `ui-chat`; it does not import `core-auth` or
-`ui-pdf-export`. Its online availability search currently has a preventive kill switch:
-the handler shows a maintenance notice and returns before requesting availability.
-
-## 1. 🗺️ High-Level Design (The "Big Picture")
-
-El sistema mantiene el patrón **Data-Access Service** para el Dashboard, pero expande su alcance integrando micro-frontends (librerías) y múltiples aplicaciones que consumen el mismo motor de **n8n**.
+## 1. Vista general
 
 ```mermaid
 graph LR
-    Website["Hotel Website\nAngular SPA"]
-    Chat["Shared ui-chat"]
-    N8N["n8n\npublic webhook / v5 CRUD / AI webhook"]
-    DB[("PostgreSQL\nhotel data")]
-    Dashboard["Hotel Dashboard\nseparate Angular app"]
-
-    Website -->|"HTTP: apiUrl_public"| N8N
-    Website -->|"HTTP: apiUrl_crud / hotel_reviews"| N8N
-    Chat -->|"HTTP: apiUrl_ai"| N8N
-    N8N --> DB
-    Dashboard -. "separate hotel operations client" .-> N8N
-
+    V["Visitante"] --> S["hotel-website<br/>HTML estático + Angular"]
+    V -->|"enlace"| W["WhatsApp / teléfono"]
+    S -.->|"oculto"| AI["n8n: webhook de IA<br/>apiUrl_ai"]
+    S -.->|"deshabilitado"| B["n8n: Public Booking Engine<br/>apiUrl_public"]
+    S -.->|"deshabilitado"| R["n8n: v5/CRUD<br/>apiUrl_crud"]
+    B --> DB[("PostgreSQL")]
+    R --> DB
 ```
 
-### Principios de integración
+Las líneas punteadas son integraciones que existen en el código, pero que hoy no reciben peticiones del sitio. El navegador
+nunca se conecta directo a la base de datos.
 
-1. **Shared monorepo:** The public website and dashboard are separate Angular applications; only dependencies actually imported by this app are listed as integrations.
-2. **Backend mediation:** The browser sends HTTP requests to n8n; it does not connect directly to PostgreSQL.
-3. **Booking safety:** The availability handler is currently disabled in code and does not issue its normal request to the public booking endpoint.
-4. **Public UI:** Tailwind CSS provides the website presentation. `src/styles.css` also imports the Tabler CSS from a CDN (pinned to 1.7.5); icons come from the local sprite `public/images/icons.svg`; dashboard routing and theming are outside this application's architecture.
+| Dependencia del monorepo | Uso |
+|---|---|
+| `ui-chat` | Widget de chat, configurado con `CHAT_CONFIG_TOKEN` en `app.config.ts` |
+| `core-auth` | Solo indirecto: `ui-chat` usa su `TenantService`. El sitio no tiene inicio de sesión ni interceptor |
+| `ui-pdf-export` | No se usa |
 
-### Prerendering
+## 2. Estructura del código
 
-The build prerenders the single page into `index.html` (`outputMode: static`, `src/main.server.ts`), and the
-browser hydrates it. Production still serves static files only. Startup code must not touch `window` or call an
-API during the build. `lib-ai-chat` loads with `@defer (on idle)`, so it is never rendered at build time.
+| Archivo | Qué contiene |
+|---|---|
+| `src/index.html` | Título, descripción, Open Graph, datos estructurados (`Hotel`), Google Fonts y Google Analytics |
+| `src/app/app.ts` | Único componente: interruptores (`chatEnabled`, `bookingEnabled`, `reviewsEnabled`), menú, reserva y reseñas |
+| `src/app/app.html` | Toda la página |
+| `src/app/app.config.ts` | `HttpClient` sin interceptores, hidratación y configuración del chat |
+| `src/app/app.config.server.ts`, `app.routes.server.ts`, `src/main.server.ts` | Prerender al compilar |
+| `src/app/app.spec.ts` | Pruebas (Vitest) |
+| `src/styles.css`, `tailwind.config.js`, `.postcssrc.json` | Estilos |
+| `public/` | Fotos, íconos, `robots.txt`, `sitemap.xml` y favicon |
 
-### Tailwind build and deployment
+No hay rutas (`app.routes.ts` exporta `[]`); la navegación usa anclas. `app.scss` no se usa.
 
-The website uses Tailwind CSS v4 through `@tailwindcss/postcss`, configured in
-`.postcssrc.json`. In `src/styles.css`, `@import "tailwindcss" source(none)` disables
-automatic source discovery, `@config "../tailwind.config.js"` retains the existing
-eco/tierra design tokens, and `@source` includes the website and `ui-chat`. A small
-compatibility layer preserves the v3 default border color and `shadow-sm`.
+## 3. Build y prerender
 
-Build from the workspace root with `npx ng build hotel-website --configuration production`.
-The site is served through the Plesk Git deploy action.
+- El builder es `@angular/build:application` con `outputMode: static`: escribe la página completa en
+  `dist/hotel-website/browser/index.html`, y el navegador la hidrata. El título se ve sin esperar a JavaScript.
+- El código que corre al iniciar también se ejecuta **durante el build**: no debe usar `window` ni `localStorage`, ni llamar a
+  las APIs. Usa `isPlatformBrowser`, como hace `ngOnInit()`.
+- `lib-ai-chat` está oculto con `chatEnabled = false`. Cuando se muestra, se carga con `@defer (on idle)`: aparece después del contenido y nunca se genera en el build, porque `ui-chat`
+  necesita un navegador.
+- **Presupuestos** (`angular.json`): paquete inicial con aviso a 500 kB y error a 1 MB; estilos por componente con aviso a 4 kB y
+  error a 8 kB. El 2026-12-25 el paquete inicial medía 422 kB (111 kB comprimidos, estimado por Angular).
+- **Memoria:** el build llega a unos 1.7 GB. El servidor que lo corre tiene 3.8 GB para todo, así que este número es un límite
+  real ([Memoria del build](docs/OPERACION.md#memoria-del-build)).
 
-A merge to `main` publishes the site without further steps: a server timer checks `main` every
-5 minutes, backs up the published files, runs the Plesk action and restores the backup if the site
-is left incomplete. The action empties the site before building, so it can be offline for about a
-minute. See [`docs/ops/panel_autodeploy/`](../../../docs/ops/panel_autodeploy/README.md) to read the
-log, pause it or roll back.
+## 4. Integraciones con n8n
 
-The build runs on the server, which has 3.8 GB of RAM shared with n8n and the database. Before adding
-a dependency, compare the peak memory of the production build: on 2026-12-24 a 5.4 GB build exhausted
-the server and took every site down.
+El sitio no envía token ni `id_company` propio en ninguna petición.
 
-TODO(verify): the Plesk action itself (its build steps) is not defined in the repository.
+**Regla general:** una ejecución fallida de n8n puede responder HTTP 200 vacío, y un error de base de datos llega como HTTP 200
+con `error: true`. Solo cuenta como éxito una respuesta que lo diga de forma explícita; todo lo demás se muestra como error.
 
-#### Tailwind v4 deployment troubleshooting
+### 4.1 Chat (`apiUrl_ai`), oculto
 
-If a build fails, check the deploy log first. A Tailwind/PostCSS error indicates an
-incorrect change to `.postcssrc.json` or `src/styles.css`; compare those files with the
-Tailwind v4 configuration described above.
+`AiService` enviaría `{ chatInput, sessionId, tenant_id }` y espera `{ output }`. Sin archivos adjuntos.
 
----
+Está oculto con `chatEnabled = false` porque es obsoleto y se va a sustituir. Tampoco funcionaría: sin una empresa activa en
+`TenantService`, `AiService` rechaza el mensaje antes de la petición, y este sitio nunca define una. ⛔ No lo reactives enviando la
+empresa desde el navegador ([pendientes del README](README.md#pendientes)).
 
-## 2. 📂 Workspace Structure (Distributed Architecture)
+TODO(verify): qué workflow atiende `apiUrl_ai` en producción y cómo usa `tenant_id`.
 
-La aplicación ha migrado a un espacio de trabajo estructurado por proyectos.
+### 4.2 Disponibilidad y pre-reserva (`apiUrl_public`), inactivas
 
-### Aplicaciones Principales
+Contrato completo:
+[README del Public Booking Engine v4](../../../workflows/08-public-booking-engine/v4/README.md).
 
-| Proyecto | Ruta / Dominio | Responsabilidad |
-| --- | --- | --- |
-| **dashboard** | Separate app | Hotel operations: room rack, bookings, finance, maintenance and assets. |
-| **hotel-website** | Public site | Hotel presentation, AI chat and reviews; online availability/booking search is currently disabled by the code kill switch. |
+| Paso | Petición | Respuesta que acepta el sitio |
+|---|---|---|
+| Disponibilidad | `POST /availability` con `checkin` y `checkout` | `status: 'success'` y `data` |
+| Pre-reserva | `POST /lead` con `name`, `phone`, `email`, `checkin`, `checkout`, `room_type`, `guests`, `total_price_per_night` y `origen` | `status: 'success'` **y** `booking_id` |
 
-### Librerías Compartidas (Shared Libs)
+Estados de `submitForm()`:
 
-| Librería | Responsabilidad | Servicios Core |
-| --- | --- | --- |
-| **ui-chat** | Shared conversational widget configured by the host. Used by this app. | `AiService`, `CHAT_CONFIG_TOKEN`. |
-| **ui-pdf-export** | Client-side PDF generation library. Not imported by this app. | Not applicable here. |
-| **core-auth** | Shared IAM library. Not imported by this app. | Not applicable here. |
+| Respuesta de `/lead` | `formStatus` |
+|---|---|
+| 200 con `status: 'success'` y `booking_id` | `success` |
+| Cualquier otro 2xx (vacío, `error: true`, sin `booking_id`) | `error` |
+| 400 / 409 / 422 | `invalid_email` / `sold_out` / `email_bounce` |
+| Otro código o sin conexión | `error` |
 
----
+**Empresa:** la fija el nodo `Site Config` del workflow (`id_company = 1`), no el sitio.
 
-## 3. 🧠 Service boundaries
+### 4.3 Reseñas (`apiUrl_crud`), inactivas
 
-### Finance service boundary
+`POST /hotel_reviews` con `operation: 'getall'` o `'insert'` (este último con `is_approved: false`). Solo se muestran las
+reseñas con `is_approved === true`.
 
-The finance `ReportService` belongs to the separate dashboard application and is not part
-of the public website.
+**Empresa:** según el export de [`v5/CRUD`](../../../workflows/06-dynamic-crud-engine/v5/README.md) en el repositorio,
+`hotel_reviews` es la única tabla **sin aislamiento por empresa**: no tiene esa columna y su código la marca como decisión
+pendiente. Además, el gateway exige un token que el sitio no envía. TODO(verify): que lo publicado en n8n coincida con el export.
 
----
+## 5. Funciones deshabilitadas
 
-## 4. ⚙️ Current workflows and constraints
+### Reserva en línea
 
-### A. Pattern: Tokenized Chat Configuration
+Tiene **dos** seguros: `bookingEnabled = false` muestra el botón de WhatsApp en lugar del formulario, y `searchAvailability()`
+muestra un aviso de mantenimiento y termina antes de llamar a n8n. El motivo que indica el código es evitar sobreventa.
 
-The root application configures `ui-chat` with `CHAT_CONFIG_TOKEN`, including the AI
-webhook URL and hotel branding. This host does not enable file attachments.
+Para reactivarla, con aprobación del dueño:
 
-### B. Pattern: Availability kill switch
+1. Resolver en n8n lo que lista el [`CLAUDE.md` de la raíz](../../../CLAUDE.md) sobre el Public Booking Engine: validación de
+   campos obligatorios, huéspedes ligados por correo y fechas guardadas a medianoche UTC.
+2. Hacer que una respuesta vacía de `/availability` muestre un error. Hoy solo apaga el indicador «Buscando...».
+3. Probar de punta a punta en un ambiente que **no** sea producción: disponibilidad, pre-reserva, correo y cada error.
+4. Quitar el bloqueo de `searchAvailability()` y poner `bookingEnabled = true`.
+5. Actualizar los textos («La reserva en línea no está disponible por ahora», la descripción de `index.html`) y retirar las dos
+   pruebas marcadas para ello en `app.spec.ts`.
 
-`searchAvailability()` currently displays a maintenance notice, clears its loading state and
-returns before the public availability HTTP request. The remaining booking flow in the
-component is dormant code and is not an available public booking capability.
+### Reseñas
 
-The date form that calls it is hidden by `bookingEnabled = false` in `app.ts`; visitors get a WhatsApp button and a
-phone link instead.
+`reviewsEnabled = false` evita cargar y enviar reseñas, y oculta la sección y su ventana. Para reactivarlas:
 
-## 5. 🗄️ Backend and data scope
+1. Decidir a qué empresa pertenecen y cómo se leen sin token (sección 4.3). Cambia datos y tenant: requiere al dueño.
+2. Corregir `submitReview()`: hoy agradece la reseña ante cualquier 2xx, aunque no se haya guardado. También hay que mostrar un
+   aviso si falla la carga.
+3. Probar el envío, la moderación y la publicación.
 
-The app's current HTTP paths include the public n8n API (`apiUrl_public`: `/availability` and `/lead`, both only reachable from the dormant booking flow) and hotel Meta-CRUD
-(`apiUrl_crud`, `crud/v5`), used for review reads (`getall`) and submissions. The shared chat calls the
-configured AI webhook (`apiUrl_ai`). These services mediate persistence in PostgreSQL.
-The app registers `provideHttpClient()` without interceptors and does not import `core-auth`, so none of
-these requests carries an `Authorization` header.
+## 6. Estilos y recursos
 
-`submitForm()` (the `/lead` call) sets `formStatus` to `success` only when the response carries
-`status: 'success'` and a `booking_id`. Any other 2xx response, such as the empty HTTP 200 of a failed n8n
-execution, is shown as an error (#1061).
+### Tailwind y Tabler
 
-No `hotel_metrics` table, energy readings, CFE/water sub-meter integration, or `ui-pdf-export`
-usage was found in the website source. Such items should be treated as proposals only, not as
-implemented schema or features.
+- Tailwind v4 corre con `@tailwindcss/postcss`. `styles.css` usa `source(none)` y declara a mano dos fuentes: este proyecto y
+  `ui-chat/src`. Una clase usada en otra carpeta no se genera.
+- Los tokens `eco` (verdes) y `tierra` (terracota) están en `tailwind.config.js`. Una capa pequeña conserva el borde y la sombra
+  de Tailwind v3.
+- Solo existen los tonos `eco` 50, 100, 500, 700 y 900, y `tierra` 100, 500 y 900. Otra clase, como `bg-eco-600` o
+  `bg-tierra-50`, **no genera estilo**, y la plantilla todavía usa algunas.
+- Tabler (`@tabler/core@1.7.5`) llega por jsDelivr en la capa más baja, `vendor`. La usan clases como `avatar` y el encabezado del
+  chat. ⛔ **No subir a 1.8.0 o posterior:** agrega `.grid-cols-*` con `!important` y rompe las rejillas de Tailwind. La versión de
+  `@tabler/core` en `package.json` es de otras apps y no afecta a este sitio.
 
----
+### Recursos externos
 
-## 6. 🚀 Future Scalability
+| Recurso | Origen |
+|---|---|
+| Tabler CSS 1.7.5 | jsDelivr, sin hash de integridad (SRI) |
+| Fuente Inter | Google Fonts |
+| Google Analytics (`gtag`) | Google |
 
-* **CRM y Eco-Metrics:** definir y validar alcance, datos y backend antes de documentar como implementados.
-* **PWA Offline Mode:** evaluar soporte offline para los flujos públicos que se definan como críticos.
+Los títulos usan Georgia, una fuente del sistema. Justifica cualquier recurso nuevo contra la meta de LCP menor a 1.2 s.
 
-## 📦 Authors
+### Íconos
 
-**Francisco Jesus Pérez Pimienta**
-*Senior Systems Architect & Project Lead*
-Hosting3M Automation Suite
+Están en `public/images/icons.svg` (trazos de Lucide). Para agregar uno, copia su trazo como `<symbol id="nombre">` y úsalo así:
 
+```html
+<svg class="site-icon w-6 h-6" aria-hidden="true"><use href="images/icons.svg#nombre" /></svg>
 ```
----
-*Built with the assistance of AI-powered development tools.*
 
-```
+⛔ **No importes `@lucide/angular`:** subió la memoria del build a 5.4 GB y dejó sin memoria al servidor el 2026-12-24. El paquete
+sigue en `package.json`, pero este sitio no lo usa. El ícono de WhatsApp va directo en la plantilla.
+
+### Fotos
+
+| Archivo | Uso | Original |
+|---|---|---|
+| `hero-1920.webp` (1920×864, 208 kB) | Portada | `IMG20260128091822.jpg` |
+| `hero-portrait-900.webp` (900×1200, 110 kB) | Portada en pantallas verticales | El mismo |
+| `mural-1280.webp` y `mural-720.webp` | Sección «Nuestra Esencia» | `IMG20260226143327.jpg` |
+| `og-fachada-1200x630.jpg` (184 kB) | Vista previa al compartir el enlace | `IMG20260128091822.jpg` |
+
+`IMG20260226143342.jpg` no se usa en la página.
+
+## 7. Accesibilidad y SEO
+
+Reglas que mantienen el 100 de accesibilidad:
+
+- Sobre `tierra-500` el texto va en `eco-900` (6.6:1), nunca en blanco (2.3:1).
+- Un botón que solo tiene un ícono necesita `aria-label`; el del menú también anuncia si está abierto (`aria-expanded`).
+- Los íconos decorativos llevan `aria-hidden="true"`, y las animaciones continuas, `motion-reduce:animate-none`.
+- Se conservan el enlace «Saltar al contenido», el `<main id="contenido">` y el orden de los títulos.
+
+SEO: la descripción, la URL canónica, Open Graph y los datos estructurados son fijos y viven en `src/index.html`. La descripción
+menciona la tarifa base y el número de habitaciones, así que cambia junto con ellos
+([dónde se edita cada dato](docs/OPERACION.md#4-cambiar-el-contenido)).
+
+## 8. Pruebas
+
+`app.spec.ts` cubre los estados de `submitForm()`, que las anclas existan, que WhatsApp reemplace al formulario, que no se prometa
+disponibilidad en línea, los íconos por tipo de habitación y que la confirmación no muestre datos bancarios.
+
+No cubre el chat, las reseñas ni la vista móvil: revísalos a mano. `should render title` está desactualizada.
