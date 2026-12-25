@@ -544,6 +544,11 @@ La validación del cliente es una defensa en profundidad: el filtro de la base y
 * **RISK — `AdminService.saveUserCompany`** (marcado `@deprecated`). Según su comentario en [admin.service.ts](./src/app/features/admin/services/admin.service.ts), desde la migración `073` el gateway rechaza las escrituras a `user_companies` (las membresías se escriben solo vía `sp_access_*`), y su único llamador (alta de empresa en [tenant-list.component.ts](./src/app/features/admin/components/tenant-list/tenant-list.component.ts), línea 132) es inalcanzable porque `canCreateCompany = false` (línea 55). Las migraciones confirman la retirada de `INSERT`/`UPDATE`/`DELETE` sobre `user_companies` en `073`; la `065` es un borrador (según su cabecera, no aplicado en producción) que solo restringe esas operaciones a ADMIN. El método sigue en el código, así que el riesgo residual es que otro llamador lo use. `TODO(verify)`: que el correo en `user` (y no en `email`) impida la ejecución no está confirmado; `authorization-actions.util.ts:11` lee `user ?? email`. `TODO(verify)`: `allowed_ops` de `user_companies` en el `crud_models` vivo.
 * **RISK — build de producción con URLs de desarrollo** (ver "Entorno de build").
 
+### Fechas y zona horaria
+
+"Hoy" es siempre el día de Ciudad de México, nunca el UTC. Qué función usar, qué pantallas lo aplican, cómo comprobarlo en
+producción y qué hacer con un registro mal fechado: [`docs/FECHAS_Y_ZONA_HORARIA.md`](docs/FECHAS_Y_ZONA_HORARIA.md).
+
 ### Limitaciones y TODO(verify)
 
 * `TODO(verify)`: tratamiento de `Fiscal`/impuestos. La app no contiene lógica de IVA ni ISH (búsqueda vacía en `src/app`); los importes de venta (`agri_sales`, `sp_agri_sales_balance`) llegan del servidor. Ubicar el cálculo real en `cfdi-service` o en la base antes de documentarlo. No recalcular nada desde el cliente.
