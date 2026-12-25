@@ -51,7 +51,8 @@ BEGIN
     -- T1 herd KPI: the age in days counts to the Mexico City day
     v_a := pg_temp.animal(1, d - 10, d - 60, d - 60);
     PERFORM pg_temp.eq('T1 daily gain of a 10-day-old animal', (SELECT adg_lifetime_kg FROM public.vw_cattle_kpi WHERE id = v_a), 30.00);
-    PERFORM pg_temp.eq('T1 no daily gain on the day of birth', (SELECT adg_lifetime_kg FROM public.vw_cattle_kpi WHERE id = pg_temp.animal(2, d, NULL, NULL)), NULL::numeric);
+    v_b := pg_temp.animal(2, d, NULL, NULL);
+    PERFORM pg_temp.eq('T1 no daily gain on the day of birth', (SELECT coalesce(adg_lifetime_kg::text, 'none') FROM public.vw_cattle_kpi WHERE id = v_b), 'none');
 
     -- T2 movement readiness: 60 days, by disease
     PERFORM pg_temp.eq('T2 tests on day 60', (SELECT concat_ws(',', tb_lot_test_valid, br_lot_test_valid, is_movable) FROM public.vw_livestock_movement_readiness WHERE livestock_id = v_a), 't,t,t');
