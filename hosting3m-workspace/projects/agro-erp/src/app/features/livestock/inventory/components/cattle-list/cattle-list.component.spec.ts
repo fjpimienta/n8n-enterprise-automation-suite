@@ -58,6 +58,12 @@ describe('CattleListComponent — "Nuevo Registro" entry point', () => {
     expect(c.isModalOpen).toBe(true);
   });
 
+  it('shows the entry point on phones and offers no Excel download', () => {
+    create();
+    expect(button()?.classList.contains('d-none')).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('Descargar Excel');
+  });
+
   it('follows an active-tenant change in the same session', () => {
     role.set('OWNER');
     tenant.set('5');

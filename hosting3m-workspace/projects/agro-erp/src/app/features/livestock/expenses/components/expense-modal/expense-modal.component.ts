@@ -3,7 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
-import { CattleApiService } from '@core/services/cattle-api.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { CattleApiService, UNCONFIRMED_EXPENSE_MESSAGE } from '@core/services/cattle-api.service';
 import { CattleDataService } from '@core/services/cattle-data.service';
 import { CategoryChipsComponent } from '@shared/expenses-ui/category-chips.component';
 import { formatMoney } from '@shared/expenses-ui/expenses-ui.util';
@@ -31,6 +32,8 @@ export class ExpenseModalComponent implements OnChanges {
   protected readonly eventDay = healthEventDay;
 
   public isSubmitting = signal(false);
+  /** Why the last attempt failed; stays visible (with the captured data) until the next attempt. */
+  public saveError = signal<string | null>(null);
   public loadingHealthLogs = signal(false);
 
   // Estado del buscador de animal
@@ -125,6 +128,7 @@ export class ExpenseModalComponent implements OnChanges {
       return;
     }
 
+    this.saveError.set(null);
     this.isSubmitting.set(true);
     try {
       const animal = this.selectedAnimal();
@@ -138,6 +142,7 @@ export class ExpenseModalComponent implements OnChanges {
       this.resetForm();
     } catch (error) {
       console.error('Error en el pipeline de guardado:', error);
+      this.saveError.set(expenseErrorMessage(error));
     } finally {
       this.isSubmitting.set(false);
     }
@@ -152,4 +157,23 @@ export class ExpenseModalComponent implements OnChanges {
     this.selectedHealthEventId.set(null);
     this.healthLogs.set([]);
   }
+}
+
+/**
+ * User text of a failed save. Only an explicit answer of the gateway means "not saved"; a dropped connection or a
+ * server failure leaves it unknown, so the user is told to check before repeating. Never shows the HTTP URL.
+ */
+function expenseErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status < 400 || error.status >= 500) return UNCONFIRMED_EXPENSE_MESSAGE;
+    // The gateway's 401 answers with `mensaje`; its other rejections use `message`.
+    return notSavedMessage(error.error?.message ?? error.error?.mensaje);
+  }
+  const message = error instanceof Error ? error.message : '';
+  return message === UNCONFIRMED_EXPENSE_MESSAGE ? message : notSavedMessage(message);
+}
+
+function notSavedMessage(reason: unknown): string {
+  const message = typeof reason === 'string' ? reason.trim() : '';
+  return message ? `El gasto no se guardó: ${message}` : 'El gasto no se guardó. Intenta de nuevo.';
 }

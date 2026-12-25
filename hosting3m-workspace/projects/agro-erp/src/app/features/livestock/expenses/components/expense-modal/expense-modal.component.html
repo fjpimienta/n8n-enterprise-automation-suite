@@ -20,7 +20,8 @@
                 <button type="button" class="btn-close" style="min-width: 44px; min-height: 44px;" (click)="onClose.emit()" aria-label="Cerrar"></button>
             </div>
 
-            <form [formGroup]="expenseForm" (ngSubmit)="submit()">
+            <!-- Flex column: only the body scrolls, so the error and the save button never leave the screen. -->
+            <form [formGroup]="expenseForm" (ngSubmit)="submit()" class="d-flex flex-column flex-fill" style="min-height: 0;">
                 <div class="modal-body">
                     <div class="exp-screen exp-livestock" style="background: transparent; padding: 0; overflow: visible;">
 
@@ -177,6 +178,9 @@
                     </div>
                 </div>
 
+                @if (saveError(); as msg) {
+                <div class="alert alert-danger mx-3 my-2 flex-shrink-0" role="alert" data-testid="expense-error">{{ msg }}</div>
+                }
                 <div class="modal-footer border-top">
                     <button type="button" class="btn btn-link link-secondary me-auto font-weight-bold" style="min-height: 44px;"
                         (click)="onClose.emit()">Cancelar</button>

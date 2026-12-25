@@ -138,9 +138,7 @@ Después:
 
 Si dice que **ese arete ya existe**, no lo captures de otra forma. Avisa al administrador.
 
-### En la página (en computadora)
-
-En pantallas chicas, como la del celular, el botón de alta no aparece: usa el asistente.
+### En la página
 
 1. Entra a **Censo Biológico** y pulsa **Nuevo Registro**.
 2. Llena **Arete (SINIIGA)**. Si no tiene, deja `S/N`.
@@ -320,7 +318,7 @@ No captures el mismo gasto a mano: quedaría dos veces.
 5. Si quieres anotar cantidad o descripción, abre **Más detalles (opcional)**.
 6. Pulsa **Guardar gasto**.
 
-La ventana se cierra cuando el gasto se guardó. **Si no se cierra, algo falló:** revisa tu internet y busca el gasto en el historial antes de repetirlo.
+La ventana se cierra cuando el gasto se guardó. Si algo falla, sale un aviso en rojo y tus datos siguen ahí. **Lee el aviso:** si dice que no se pudo confirmar, busca el gasto en el historial antes de repetirlo.
 
 Los gastos ya guardados están en **Panel de Control → Historial de Gastos**.
 
@@ -362,7 +360,7 @@ Para revisar lo que se ha capturado, entra a **Panel de Control → Cattle Event
 | WhatsApp dice que tu número es de más de un usuario | Pide al administrador que corrija tu teléfono |
 | WhatsApp dice que no encontró ninguna propiedad | Pide al administrador que registre tu número |
 | La solicitud se venció | Pídela otra vez y avisa al administrador |
-| No aparece un botón o un menú | Puede ser por tu rol o por el tamaño de la pantalla. Pregunta al administrador |
+| No aparece un botón o un menú | Puede ser por tu rol. Pregunta al administrador |
 | Al editar un animal, el estatus o la categoría sale en blanco | Déjalo así. Si eliges otro, cambias el dato |
 | Ves animales de otro rancho que no es tuyo | **Avisa de inmediato** al administrador. No captures nada |
 
