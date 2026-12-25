@@ -100,6 +100,9 @@ Other rules in the same node:
   of the requesting company and of no other company, `delete` throws, `getall`/`getone` require `x-tenant-id`;
   `getall` joins `user_companies` and `getone` filters with an `EXISTS` on it.
 * `companys`: `insert` never takes `id_company` and never upserts.
+* `cattle_livestock`: `Security Validation` refuses an `insert` or `update` whose `current_status` takes the animal out of the
+  herd (code `HERD_STATUS_FLOW_ONLY`, HTTP 200 with `error: true`); sales and deaths go through their procedures. When a status
+  is sent, `Build Query` also skips animals that already left the herd (0 rows, answered as `error: true`).
 * **Documented exception (#1064): public `companys` `getall`.** This is a deliberate decision by the owner, not an
   oversight. `companys` + `getall` skips `Verify Token`, membership (`Get Membresia`) and `X-Tenant-ID`; it is the
   only branch of `If` that does so. The `If` node and `Security Validation` evaluate the same effective operation
@@ -216,6 +219,7 @@ Node.js; there is no `package.json` in this folder. From the repository root:
 node workflows/06-dynamic-crud-engine/v6/tests/test_v6_panel_sp.mjs
 node workflows/06-dynamic-crud-engine/v6/tests/test_agri_sale_sp.mjs
 node workflows/06-dynamic-crud-engine/v6/tests/test_v6_parent_scope.mjs
+node workflows/06-dynamic-crud-engine/v6/tests/test_v6_herd_status.mjs
 ```
 
 | Test | Covers |
@@ -224,12 +228,14 @@ node workflows/06-dynamic-crud-engine/v6/tests/test_v6_parent_scope.mjs
 | [`test_agri_sale_sp.mjs`](./tests/test_agri_sale_sp.mjs) | `sp_agri_void_sale` and `sp_agri_sales_balance` (migration 107): argument order against the signatures parsed from migration 104, tenant and actor handling, hostile values stay bound parameters, unknown models throw, the two model rows of migration 107 match, and the export is compared with a base git ref. |
 
 | [`test_v6_parent_scope.mjs`](./tests/test_v6_parent_scope.mjs) | The five child models scoped through their parent: one `EXISTS` per parent with a bound tenant, missing or invalid header throws, two-parent model, hostile values stay out of the SQL, unmapped models unchanged, weight insert with role `IOT`, no move to a parent of another tenant on `update` or upsert. When the PGlite of `v5/tests` is installed (`npm ci` there), it also runs the generated SQL on a real Postgres with two synthetic tenants; otherwise that part prints `SKIP`. |
+| [`test_v6_herd_status.mjs`](./tests/test_v6_herd_status.mjs) | A plain `insert`/`update` of `cattle_livestock` cannot set or undo a sold, dead or removed status; other requests are unchanged. Runs the SQL on PGlite when it is installed. |
 
-`test_agri_sale_sp.mjs` reads migrations 104 and 107 and calls `git` for its comparison; its change control accepts the exact block pinned in [`parent_scope_edits.json`](./tests/parent_scope_edits.json) (and nothing else) for `Build Query`; optional environment
+`test_agri_sale_sp.mjs` reads migrations 104 and 107 and calls `git` for its comparison; its change control accepts the exact blocks pinned in [`parent_scope_edits.json`](./tests/parent_scope_edits.json) and [`herd_status_edits.json`](./tests/herd_status_edits.json) (and nothing else); optional environment
 overrides are `V6_CRUD_JSON`, `SQL_104` and `SQL_107`. The v5 tests are described in [`../v5/README.md`](../v5/README.md).
 
 ## Related runbooks
 
+* [`HERD_STATUS_RUNBOOK.md`](./HERD_STATUS_RUNBOOK.md): sold, dead and removed statuses are not accepted as an edit.
 * [`107_RUNBOOK.md`](../../../hosting3m-workspace/projects/agro-erp/database/migrations/107_RUNBOOK.md): palm sales
   void and balance through the gateway (two `crud_models` rows and two `spConfigByModel` entries).
 * [`102_RUNBOOK.md`](../../../hosting3m-workspace/projects/agro-erp/database/migrations/102_RUNBOOK.md): panel
