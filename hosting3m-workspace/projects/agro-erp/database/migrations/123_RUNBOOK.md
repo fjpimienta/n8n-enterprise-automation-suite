@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (base de datos, verificada con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la ventana de salida dirá 60 días y la base rechazará la venta. La Parte 2 (n8n) no aplica: este cambio no toca workflows.
 
-> **Estado: NO aplicada.** Escrita y probada en una base desechable el 2026-12-24.
+> **Estado: Parte 1 COMPLETA.** Aplicada y verificada en LOCAL y en producción el 2026-12-24 (`STATE OK: applied`, huellas de datos iguales antes y después). Falta la Parte 3 hasta que el release llegue a `main`.
 
 # Runbook 123: vigencia de TB y brucelosis con el día de Ciudad de México
 
@@ -110,6 +110,8 @@ ahí las mismas huellas que la 096 registró de producción, así que las huella
 - Las mismas pruebas sin la migración (`-v baseline=true`) fallan en T1: reproducen la falla.
 - Quitar cualquiera de los tres reemplazos hace fallar las pruebas.
 - Ciclo completo: antes, dry run, aplicar, repetir, rollback. Con una función alterada a mano, la migración se detiene sin cambiar nada.
+
+En LOCAL, con las tablas y reglas reales, T1 a T7 también pasaron el 2026-12-24.
 
 Para repetirlas, **solo en LOCAL o en una base desechable** (todo se revierte):
 

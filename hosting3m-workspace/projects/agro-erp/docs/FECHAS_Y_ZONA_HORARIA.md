@@ -54,11 +54,14 @@ otra vez. Toda consulta nueva sobre estas columnas debe usar `fn_event_ts_cdmx()
 Ciudad de México cambia al siguiente. Toda pantalla nueva que proponga "hoy" debe probar esas dos horas con el reloj simulado
 (`vi.useFakeTimers({ toFake: ['Date'], now: ... })`); una prueba con la hora real pasa casi todo el día aunque el código falle.
 
+### Vigencia de 60 días de TB y brucelosis en ventas
+
+Las funciones de venta comparaban contra `CURRENT_DATE`, el día UTC, y desde las 18:00 contaban un día más. Desde la migración 123
+([`123_RUNBOOK.md`](../database/migrations/123_RUNBOOK.md), aplicada en producción el 2026-12-24) usan `fn_livestock_chat_today()`. La
+ventana de salida cuenta igual con `daysSinceInMexicoCity()`. Si cambias una, cambia la otra.
+
 ### Pendientes
 
-- **Vigencia de 60 días de TB y brucelosis en ventas:** las funciones de venta (migración 096) comparan contra `CURRENT_DATE`, el día
-  UTC, y desde las 18:00 cuentan un día más. Lo corrige la migración 123, **todavía no aplicada**
-  ([`123_RUNBOOK.md`](../database/migrations/123_RUNBOOK.md)). La ventana de salida usa `daysSinceInMexicoCity()`, que cuenta igual.
 - **Vistas de cumplimiento y `vw_cattle_kpi`:** siguen usando el día UTC.
 - **Evento sanitario en el formulario de gastos, deducido:** la lista muestra `event_date` sin convertir; un evento que el agente
   registró después de las 18:00 aparece con el día siguiente. Lo mismo puede decir el agente al confirmar, porque recibe la
