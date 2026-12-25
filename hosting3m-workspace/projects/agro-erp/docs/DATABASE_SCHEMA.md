@@ -871,7 +871,7 @@ Esta sección decía (2026-09-16) que `sp_register_birth_event` existía en **do
   ⚠️ **Esto cambió a partir de v1.15.0/v1.16.0** conforme se usa el módulo de Lotes y
   `move_livestock` — ver la entrada de `production_unit_lots` arriba.
 
-### `sp_register_birth_panel` (migración 128, sin aplicar al 2026-12-25)
+### `sp_register_birth_panel` (migración 128, en producción desde el 2026-12-25)
 
 `(p_tenant_id integer, p_dam_id, p_calf_sex, p_birth_date, p_birth_weight_kg, p_notes, p_force, p_actor_email: text) RETURNS jsonb`. Parto desde Sanidad.
 Exige `ADMIN` o `EDITOR` activo en la empresa, toma la especie de la madre y delega en `sp_repro_register_birth` (087). Responde `recorded`,

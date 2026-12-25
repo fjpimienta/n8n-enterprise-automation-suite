@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (base de datos, verificada con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación. La Parte 2 (n8n) no aplica: este cambio no toca workflows.
 
-> **Estado: propuesta, sin aplicar.** Probada solo en una base desechable.
+> **Estado: COMPLETO en producción (2026-12-25), salvo la prueba en pantalla.** Resultados al final.
 
 # Runbook 127: la venta directa desde el censo, solo para el administrador
 
@@ -101,7 +101,18 @@ La pantalla se regresa revirtiendo el PR.
 ## Pruebas hechas
 
 En una base desechable (PostgreSQL 16) con `crud_models` mínima y la fila de la migración 003: `127_tests.sql` (T1 a T7) y el ciclo completo antes,
-dry run, aplicar, rollback y aplicar otra vez. No se probó contra el gateway real ni con la copia de producción.
+dry run, aplicar, rollback y aplicar otra vez.
+
+**Resultados del 2026-12-25:**
+
+| Paso | Resultado |
+|---|---|
+| Pruebas en LOCAL (copia de producción) | T1 a T7 `OK` |
+| Respaldo de producción | Legible, 135 tablas con datos |
+| Aplicar en LOCAL y en producción | `127 COMMITTED` |
+| Estado después, producción | `STATE OK: applied`; 104 modelos y la misma huella que antes |
+| Release #1576 | Publicado; cambió el nombre de `main-*.js` |
+| Botón con `EDITOR` y con `ADMIN`, empresa 3 | **Pendiente** |
 
 ## Fuera de este cambio
 
