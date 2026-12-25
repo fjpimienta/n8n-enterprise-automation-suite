@@ -373,6 +373,62 @@ describe('CattleDetailModalComponent — ALTA', () => {
     });
   });
 
+  describe('EDITAR — a sale or a death is never an edit', () => {
+    const update = vi.fn();
+    function edit(status: string | null, r = 'EDITOR') {
+      role = r;
+      update.mockReset().mockResolvedValue(undefined);
+      Object.assign(api, { updateLivestock: update });
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'EDITAR';
+      component.livestockId = '55';
+      component.selectedAnimal = {
+        rfid_siniiga: '99-0000001', electronic_rfid: null, business_model: 'CRIA', category: 'VACA',
+        current_status: status, current_weight_kg: 350, birth_date: '2022-01-01',
+      };
+      fixture.detectChanges();
+    }
+    const select = () => el().querySelector('select[formcontrolname="current_status"]') as HTMLSelectElement | null;
+    const options = () => Array.from(select()?.options ?? []).map(o => o.value);
+
+    it.each(['ADMIN', 'EDITOR', 'OWNER'])('%s is offered only the living status and ACTIVO', r => {
+      edit('PREÑADA', r);
+      expect(options()).toEqual(['PREÑADA', 'ACTIVO']);
+      expect(select()?.value).toBe('PREÑADA');
+      edit('ACTIVO', r);
+      expect(options()).toEqual(['ACTIVO']);
+    });
+
+    it('does not send the status when it was not changed', async () => {
+      edit('PREÑADA');
+      component.editForm.patchValue({ current_weight_kg: 400 });
+      await component.submitForm();
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(update.mock.calls[0][1]).not.toHaveProperty('current_status');
+      expect(update.mock.calls[0][1].current_weight_kg).toBe(400);
+    });
+
+    it('sends ACTIVO when the user picks it', async () => {
+      edit('RIESGO');
+      select()!.value = 'ACTIVO';
+      select()!.dispatchEvent(new Event('change'));
+      await component.submitForm();
+      expect(update.mock.calls[0][1].current_status).toBe('ACTIVO');
+    });
+
+    it.each(['VENDIDO', 'BAJA_MORTANDAD', 'FINALIZADO', 'BAJA_DEPURACION_DATOS', 'MUERTO', 'BAJA'])(
+      '%s is read-only and is never sent, not even as ACTIVO', async status => {
+        edit(status);
+        expect(select()).toBeNull();
+        expect(tid('status-locked')).not.toBeNull();
+        component.editForm.patchValue({ current_status: 'ACTIVO' });
+        await component.submitForm();
+        expect(update).toHaveBeenCalledTimes(1);
+        expect(update.mock.calls[0][1]).not.toHaveProperty('current_status');
+      });
+  });
+
   describe('EDITAR — electronic_rfid is validated only when modified', () => {
     function edit(storedChip: string | null) {
       fixture = TestBed.createComponent(CattleDetailModalComponent);

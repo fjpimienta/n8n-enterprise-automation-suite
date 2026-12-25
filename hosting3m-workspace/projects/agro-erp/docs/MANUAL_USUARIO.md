@@ -270,7 +270,7 @@ Solo puedes cancelar las tuyas y mientras estén pendientes.
 
 En **Censo Biológico**, el administrador ve un botón con un camión en cada animal. **Ese botón vende en ese momento:** no guarda precio ni guía, y no se puede deshacer desde ahí. Para una venta normal, usa el asistente. Si eres operador, no te aparece: pide la venta con el asistente.
 
-Tampoco marques una venta ni una muerte con el botón de editar (el lápiz).
+Con el botón de editar (el lápiz) no se registran ventas ni muertes. Un animal vendido o muerto muestra su estatus, pero no se cambia desde ahí.
 
 ## 9. Animales muertos
 
@@ -363,7 +363,7 @@ Para revisar lo que se ha capturado, entra a **Panel de Control → Cattle Event
 | WhatsApp dice que no encontró ninguna propiedad | Pide al administrador que registre tu número |
 | La solicitud se venció | Pídela otra vez y avisa al administrador |
 | No aparece un botón o un menú | Puede ser por tu rol. Pregunta al administrador |
-| Al editar un animal, el estatus o la categoría sale en blanco | Déjalo así. Si eliges otro, cambias el dato |
+| Al editar un animal, la categoría sale en blanco | Déjala así. Si eliges otro, cambias el dato |
 | Ves animales de otro rancho que no es tuyo | **Avisa de inmediato** al administrador. No captures nada |
 
 **Para pedir ayuda:** habla con `[nombre y teléfono de quien da soporte]`. Di qué querías hacer, qué mensaje salió y a qué hora. No mandes tu contraseña.

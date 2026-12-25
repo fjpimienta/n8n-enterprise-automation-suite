@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TenantService } from 'core-auth';
 import { environment } from '@env/environment';
-import { UNCONFIRMED_BIRTH_MESSAGE, CattleApiService } from './cattle-api.service';
+import { FLOW_ONLY_STATUS_MESSAGE, UNCONFIRMED_BIRTH_MESSAGE, CattleApiService } from './cattle-api.service';
 import { LoggerService } from './logger.service';
 import { PANEL_LIVESTOCK_STATUSES } from '@features/livestock/models/panel-livestock.model';
 
@@ -271,4 +271,11 @@ describe('CattleApiService tenant check on writes (#1040)', () => {
       await p;
     });
   }
+
+  it.each(['VENDIDO', 'BAJA_MORTANDAD', 'FINALIZADO', 'BAJA_DEPURACION_DATOS', 'MUERTO', ' baja '])(
+    'updateLivestock: rejects the status "%s" without a request', async current_status => {
+      tenant = '3';
+      await expect(service.updateLivestock('a1', { current_status })).rejects.toThrow(FLOW_ONLY_STATUS_MESSAGE);
+      http.expectNone(`${base}/cattle_livestock`);
+    });
 });

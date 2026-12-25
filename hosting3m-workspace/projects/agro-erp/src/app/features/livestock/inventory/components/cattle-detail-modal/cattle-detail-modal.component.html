@@ -424,13 +424,21 @@
                     </div>
                     <div class="row">
                         <div class="col-6 mb-3">
-                            <label class="form-label required">Estatus Actual</label>
-                            <select class="form-select" formControlName="current_status">
-                                <option value="ACTIVO">Activo</option>
-                                <option value="VENDIDO">Vendido</option>
-                                <option value="MUERTO">Muerto</option>
-                                <option value="BAJA">Baja Administrativa</option>
+                            <label class="form-label required" for="edit-status">Estatus Actual</label>
+                            @if (statusLocked) {
+                            <input type="text" class="form-control" id="edit-status" readonly
+                                [value]="statusLabel(editForm.value.current_status)" data-testid="status-locked">
+                            <div class="form-text">Este animal ya salió del hato. Su estatus no se cambia desde aquí.</div>
+                            } @else {
+                            <select class="form-select" id="edit-status" formControlName="current_status">
+                                @for (status of statusOptions; track status) {
+                                <option [value]="status">{{ statusLabel(status) }}</option>
+                                }
                             </select>
+                            <div class="form-text" data-testid="status-hint">
+                                Las ventas y las muertes se piden con el asistente y las autoriza un administrador.
+                            </div>
+                            }
                         </div>
                         <div class="col-6 mb-3">
                             <label class="form-label required">Peso Actual (kg)</label>

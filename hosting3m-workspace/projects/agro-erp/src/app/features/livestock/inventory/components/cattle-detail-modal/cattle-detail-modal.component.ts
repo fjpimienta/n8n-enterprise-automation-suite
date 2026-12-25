@@ -10,6 +10,7 @@ import { REFERENCE_PRICE_PER_KG, categoryLabel } from '../../../expenses/livesto
 import { TenantService } from 'core-auth';
 import { RfidInputDirective, isValidIso15, rfidIso15Validator } from 'ui-rfid-scanner';
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
+import { isFlowOnlyStatus } from '@shared/utils/herd-status.util';
 import { ToastService } from '@shared/services/toast.service';
 import { isPanelAltaEnabledForTenant } from '../../../panel-livestock.switch';
 import { canUsePanelAlta, daysSinceInMexicoCity, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from '../../../panel-livestock.util';
@@ -162,6 +163,19 @@ export class CattleDetailModalComponent implements OnInit {
 
   /** Chip stored for the animal being edited; a legacy value is only validated once the user changes it. */
   private storedElectronicRfid = '';
+
+  /** Status of the animal when the dialog opened. */
+  private storedStatus = '';
+  /** Sold, dead or removed: the status is shown but cannot be edited. */
+  public statusLocked = false;
+  /** Living animal: keep its status or set it to ACTIVO. Sales and deaths have their own flow. */
+  public statusOptions: string[] = ['ACTIVO'];
+
+  /** 'PREÑADA' -> 'Preñada', 'BAJA_MORTANDAD' -> 'Baja mortandad'. */
+  public statusLabel(status: string): string {
+    const text = status.replace(/_/g, ' ').toLowerCase();
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
 
   private readonly editRfidValidator: ValidatorFn = (control) =>
     control.dirty && control.value !== this.storedElectronicRfid ? rfidIso15Validator(control) : null;
@@ -509,6 +523,9 @@ export class CattleDetailModalComponent implements OnInit {
     }
     if (this.selectedAnimal && this.actionType === 'EDITAR') {
       this.storedElectronicRfid = this.selectedAnimal.electronic_rfid ?? '';
+      this.storedStatus = this.selectedAnimal.current_status ?? '';
+      this.statusLocked = isFlowOnlyStatus(this.storedStatus);
+      this.statusOptions = [...new Set([this.storedStatus, 'ACTIVO'])].filter(Boolean);
       this.storedOriginUpp.set(this.selectedAnimal.upp_origen ?? '');
       this.editForm.patchValue({
         rfid_siniiga: this.selectedAnimal.rfid_siniiga,
@@ -584,7 +601,14 @@ export class CattleDetailModalComponent implements OnInit {
         });
       }
       else if (this.actionType === 'EDITAR') {
-        await this.cattleApi.updateLivestock(this.livestockId, this.sanitizeDates(this.editForm.value));
+        const { current_status, ...fields } = this.editForm.value;
+        // Send the status only when the user changed it: the list may be old, and re-sending the status it had would
+        // undo a sale or a death approved in the meantime.
+        const statusChanged = !this.statusLocked && current_status !== this.storedStatus;
+        await this.cattleApi.updateLivestock(
+          this.livestockId,
+          this.sanitizeDates(statusChanged ? { ...fields, current_status } : fields)
+        );
       }
       else if (this.actionType === 'SALIDA') {
         // Re-checked on submit: the role of the active company can change while the modal is open.
