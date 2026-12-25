@@ -75,7 +75,7 @@ este modelo y siguen igual.
 
    Esperado: `STATE OK: applied` y la misma huella (`models` y `md5`) del paso 1.
 
-**Entre la Parte 1 y la 3**, un `EDITOR` todavía ve el botón, pero al confirmar recibe un aviso de que su rol no tiene permiso y el animal no cambia.
+**Entre la Parte 1 y la 3**, un `EDITOR` todavía ve el botón, pero al confirmar recibe un aviso de error y el animal no cambia.
 
 ## Parte 3: pantalla (solo si la Parte 1 está OK)
 
