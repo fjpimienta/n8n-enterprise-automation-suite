@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, el tablero y el agente dan totales distintos.
 
-> **Estado: pendiente de importar en producción.**
+> **Estado (2026-12-24): Partes 1 y 2 completas en PRODUCCIÓN** (salida del dueño). El workflow descargado de nuevo coincide con el archivo importado (#1549) y el Chat Web da el total sin las muertas. Falta la Parte 3, que se publica con el release a `main`.
 
 # Runbook: el conteo del hato no incluye animales muertos
 
@@ -49,7 +49,7 @@ Nada que aplicar.
 | Mensaje | Esperado |
 |---|---|
 | "¿Cuántas vacas hay?" | El total sin la dada de baja por mortandad, que ya no aparece en el desglose. |
-| "¿Cuántas vacas activas tengo?" | El mismo total: incluye preñadas y vacías. |
+| "¿Cuántas vacas activas tengo?" | El mismo total, o solo las de estatus `ACTIVO` si antes dio el desglose (así respondió en producción el 2026-12-24). |
 | "¿Cuántas vacas han muerto?" | Las que están en `BAJA_MORTANDAD`. |
 | "¿Qué lotes hay?" | Cada lote con sus animales del hato. |
 
