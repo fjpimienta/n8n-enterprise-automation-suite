@@ -136,7 +136,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
   con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). La consulta no revisa n8n.
 - **Workflows en n8n:** `v6/MCP Server Cattle`, `v6/ai/chat cattle` (incluye la 120) y `v6/WhatsApp Agent Catlte` se compararon con el
-  repositorio el 2026-12-24 y el 25. El 2026-12-25 también `v6/palm sale from xml` (117) y el gateway compartido `v6/CRUD` (103 y 107):
+  repositorio el 2026-12-24 y el 25. El 2026-12-25 también `v6/palm sale from xml` (117) y el gateway compartido `v6/CRUD` (103, 107 y 128):
   no falta importar nada. Cómo compararlos y qué diferencias son normales: [`OPERACION.md`](OPERACION.md), sección 4.
 - **Migración 122** (rotación de la llave de CURP y RFC): aplicada en producción el 2026-12-24 (`122_RUNBOOK.md`).
 - **Fechas después de las 18:00:** los formularios de gastos, alta, sanidad y pesaje ya proponen el día de Ciudad de México, en
@@ -151,16 +151,17 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
   n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). **Falta la prueba después de las 18:00**; la de las 03:02 salió bien, pero a esa hora no comprueba el cambio.
 - **Pendientes sin empezar, en orden sugerido:**
-  1. **Editar un animal permite marcarlo como vendido, muerto o dado de baja.** El formulario del lápiz en Censo Biológico ofrece esos
-     estatus a cualquier rol que edite. Riesgo: una venta o una muerte sin autorización, sin reglas sanitarias y sin movimiento. Falta decidir
-     quién puede hacerlo; bloquearlo de verdad toca el gateway o la base.
+  1. **El servidor todavía acepta un cambio de estatus a vendido o muerto por la edición directa** (modelo `cattle_livestock` de
+     `v6/CRUD`, `update` e `insert`). La pantalla ya no lo permite a ningún rol (el lápiz de Censo Biológico solo conserva el estatus o
+     lo pasa a `ACTIVO`), pero quien tenga una sesión válida podría mandarlo fuera de la pantalla. Propuesta, sin aprobar: que
+     `Build Query` rechace esos estatus en ese modelo y no deje cambiar el de un animal que ya salió. Es el gateway compartido y no
+     necesita migración. Va **después** del frontend: la versión anterior del lápiz reenvía siempre el estatus, así que con el gateway
+     primero fallaría la edición de un animal vendido.
   2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
-- **Fallas con corrección preparada, sin aplicar en producción (2026-12-25):**
-  - **Venta directa desde el censo (migración 127).** El botón del camión vende sin autorización, precio ni guía, y el servidor lo acepta también de un
-    `EDITOR`. La corrección lo deja solo para `ADMIN`, en la pantalla y en el servidor. Mientras tanto, las ventas normales se piden con el asistente.
-  - **"Parto Registrado" en Sanidad (migración 128).** Solo guarda una nota: no crea la cría y la madre sigue como preñada. La corrección toca base,
-    el gateway compartido `v6/CRUD` y la pantalla, en ese orden. Mientras tanto, los partos se registran con el asistente. Los ya anotados en Sanidad no se
-    rellenan solos; el `state_check` de la 128 los cuenta por empresa.
+- **Corregido en producción el 2026-12-25** (base, n8n y release #1576) y probado en pantalla por el dueño en la empresa 3:
+  - **Venta directa desde el censo:** solo `ADMIN`, en la pantalla y en el servidor ([`127_RUNBOOK.md`](../database/migrations/127_RUNBOOK.md)).
+  - **"Parto Registrado" en Sanidad:** da de alta a la cría ligada a su madre ([`128_RUNBOOK.md`](../database/migrations/128_RUNBOOK.md)). No había partos
+    anotados antes en Sanidad, así que no quedan crías por recuperar.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.

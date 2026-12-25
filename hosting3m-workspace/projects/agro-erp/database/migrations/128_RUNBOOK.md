@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, registrar un parto desde Sanidad falla en producción.
 
-> **Estado: propuesta, sin aplicar.** Probada solo en una base desechable.
+> **Estado: COMPLETO en producción (2026-12-25).** Resultados en "Pruebas hechas".
 
 # Runbook 128: "Parto Registrado" en Sanidad da de alta a la cría
 
@@ -126,7 +126,21 @@ Al revés: pantalla, n8n y base.
 - En una base desechable (PostgreSQL 16) con tablas mínimas y las migraciones 084, 085 y 087: `128_tests.sql` (T1 a T5: roles, empresa ajena, madre no
   válida, alta de la cría, repetidos, gemelos, especie y rollback) y el ciclo antes, dry run, aplicar, rollback y aplicar otra vez.
 - `test_v6_panel_sp.mjs` y `test_agri_sale_sp.mjs` ejecutan el código real de `Build Query`.
-- No se probó contra el gateway real ni con la copia de producción. La 088 (servicio ligado al parto) no se cargó en la base desechable.
+- La 088 (servicio ligado al parto) no se cargó en la base desechable.
+
+**Resultados del 2026-12-25:**
+
+| Paso | Resultado |
+|---|---|
+| Pruebas en LOCAL (copia de producción) | T1 a T5 `OK` |
+| Respaldo de producción | Legible, 135 tablas con datos |
+| Partos anotados antes en Sanidad | Ninguno: no hay crías por recuperar |
+| Aplicar en LOCAL y en producción | `128 COMMITTED` |
+| Estado después, producción | `STATE OK: applied`; las cuatro huellas iguales |
+| `v6/CRUD` contra `main`, antes de importar | `No differences.` |
+| `v6/CRUD` descargado después de importar, con `--meta` | `No differences.` El primer intento usó por error el archivo de otro workflow; n8n rechazó publicarlo |
+| Release #1576 | Publicado; cambió el nombre de `main-*.js` |
+| Pesaje y "Parto Registrado" en pantalla, empresa 3 | Aprobado por el dueño el 2026-12-25 |
 
 ## Fuera de este cambio
 

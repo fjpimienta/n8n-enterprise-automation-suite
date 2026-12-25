@@ -18,6 +18,17 @@
 /** Estados que sacan al animal del hato vivo. Comparación normalizada a MAYÚSCULAS. */
 export const INACTIVE_HERD_STATUSES: readonly string[] = ['VENDIDO', 'BAJA_MORTANDAD', 'FINALIZADO', 'BAJA_DEPURACION_DATOS'];
 
+/** `MUERTO` and `BAJA` are not statuses of the schema: the edit dialog used to offer them. Never accepted as an edit. */
+const FLOW_ONLY_STATUSES: readonly string[] = [...INACTIVE_HERD_STATUSES, 'MUERTO', 'BAJA'];
+
+/**
+ * `true` for a status that takes the animal out of the herd. It is set only by its own flow (approved sale or death,
+ * direct sale by an ADMIN, data cleanup), which also stores the movement; a plain edit neither sets nor removes it.
+ */
+export function isFlowOnlyStatus(status: string | null | undefined): boolean {
+  return FLOW_ONLY_STATUSES.includes((status ?? '').trim().toUpperCase());
+}
+
 /** Opciones del selector "Estado" visible en las tablas de inventario. */
 export type HerdStatusFilter = 'ACTIVOS' | 'TODOS' | 'BAJAS';
 

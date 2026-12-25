@@ -324,7 +324,7 @@ A continuación se detalla el comportamiento del motor para los modelos vigentes
 * **Naturaleza:** Modelo Meta-CRUD atípico — `table_name` apunta a una función PL/pgSQL (`sp_procesar_salida_ganado`) en lugar de una tabla física, y `primary_key` es `electronic_rfid`.
 * **Permisos de Operación:** `INSERT` únicamente (invocación de la rutina, no persistencia directa).
 * **RBAC Operativo:**
-* *Invocación:* `ADMIN` desde la migración 127 (antes `ADMIN, EDITOR`; sin aplicar al 2026-12-25)
+* *Invocación:* `ADMIN` desde la migración 127 (2026-12-25; antes `ADMIN, EDITOR`)
 * *Update/Delete:* `ADMIN` (sin efecto práctico, el modelo no expone esas operaciones)
 * **Efecto Colateral:** Cada invocación exitosa muta `cattle_livestock` (`current_status = VENDIDO`, `upp_origen = NULL`) e inserta un registro `VENTA` en `historico_movimientos`. Ver [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md#sp_procesar_salida_ganadop_electronic_rfid) para las reglas normativas de rechazo (TB/Brucelosis > 60 días).
 * **Registrado:** 2026-07-02, como parte del Sprint 1 de trazabilidad de salida de ganado (300 cabezas / empresas 5 y 6).

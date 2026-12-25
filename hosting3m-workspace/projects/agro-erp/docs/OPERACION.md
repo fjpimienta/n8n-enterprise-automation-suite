@@ -110,7 +110,9 @@ conserva valores propios (credenciales, el subflujo de `Venta Palma XML` y ajust
    ```
    Solo deben diferir los nodos que pusiste en `NODOS`.
 5. **En n8n:** haz clic en el lienzo, **Ctrl+A** y **Supr** hasta dejarlo vacío. Si no lo vacías, los nodos se duplican.
-6. **⋯ → Import from file…** y elige `NUEVO.json`. No elijas el respaldo ni una descarga vieja, que se llaman casi igual.
+6. **⋯ → Import from file…** y elige `NUEVO.json` de la carpeta de hoy para ese workflow. No elijas el respaldo ni un archivo de otra importación, que se
+   llaman igual: cópialo antes con un nombre propio (por ejemplo, `GATEWAY_128.json`). Si al publicar sale `Conflicting Trigger Path`, importaste el archivo
+   de **otro** workflow: no desactives el que menciona el aviso; vacía el lienzo e importa el correcto.
 7. Revisa que ningún nodo marque una credencial faltante. Pulsa **Save** y **Publish**, y confirma que aparece publicado.
 8. Descárgalo otra vez, actualiza `DESCARGA` con el archivo nuevo y comprueba:
    ```sh
@@ -123,8 +125,8 @@ conserva valores propios (credenciales, el subflujo de `Venta Palma XML` y ajust
 
 **Después de importar, lleva `develop` a `main`** aunque la pantalla no cambie. Si no, la siguiente comparación del paso 3 marcará una diferencia.
 
-**Comparados con producción el 2026-12-25:** el gateway `v6/CRUD` (103 y 107; archivo `workflows/06-dynamic-crud-engine/v6/v6-crud.json`)
-dio `No differences.` El gateway es compartido: no lo importes desde esta guía. `v6/palm sale from xml` (117) tiene la misma lógica,
+**Comparados con producción el 2026-12-25:** el gateway `v6/CRUD` (103, 107 y 128; archivo `workflows/06-dynamic-crud-engine/v6/v6-crud.json`)
+dio `No differences.` El gateway es compartido: solo se importa con un runbook propio, como el de la 128. `v6/palm sale from xml` (117) tiene la misma lógica,
 credenciales y conexiones; con `--meta` marca el nodo de entrada y los ajustes. Es normal si solo son estos valores:
 
 | Dónde | Producción | Repositorio | Por qué no importa |

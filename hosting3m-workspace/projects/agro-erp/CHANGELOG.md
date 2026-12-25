@@ -7,15 +7,21 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > Versions 1.16.0 to 1.20.0 have their own headings below (1.16.x dates added on 2026-12-21 from the release PRs). Dates come from `CLAUDE.md` of this app and from the text of each entry (split on 2026-12-21, approved by the owner).
 
-> **Migrations 102 to 120 (there is no 113) are applied in production**, checked by the owner on 2026-12-19 with `database/migrations/migration_status_check.sql`; 122, 123 and 124 since 2026-12-24, and 125 and 126 since 2026-12-25. Entries below that say "not applied" keep the text of the day they were written. That check does not cover n8n: `v6/palm sale from xml` (117) and `v6/CRUD` (103, 107) were compared with production on 2026-12-25 and need no import (`docs/OPERACION.md`, section 4).
+> **Migrations 102 to 120 (there is no 113) are applied in production**, checked by the owner on 2026-12-19 with `database/migrations/migration_status_check.sql`; 122, 123 and 124 since 2026-12-24, and 125 to 128 since 2026-12-25. Entries below that say "not applied" keep the text of the day they were written. That check does not cover n8n: `v6/palm sale from xml` (117) and `v6/CRUD` (103, 107, 128) match production as of 2026-12-25 (`docs/OPERACION.md`, section 4).
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
+
+### Edit dialog: a sale or a death is no longer an edit
+
+* The pencil of "Censo Biológico" let any role that edits animals set "Vendido", "Muerto" or "Baja", with no approval, sanitary rules or movement. No role can do it now, ADMIN included: a sale or a death goes through its own flow. "Muerto" and "Baja" are not statuses of the schema.
+* A living animal keeps its status or goes to "Activo", as before. The real status is shown (it was blank for "Preñada", "Vacía" and others). The status of an animal that already left the herd is read-only, so the pencil no longer brings a sold animal back without a record.
+* The status is sent only when the user changes it. Before, saving any other field re-sent the status of the loaded list and could undo a sale or a death approved in the meantime.
+* Frontend only; `updateLivestock` also rejects those statuses. Still open: the gateway accepts them from a valid session outside the screen (`docs/HANDOFF.md`, section 7).
 
 ### Direct sale from the herd list: ADMIN only (migration 127)
 
 * The truck button of "Censo Biológico" sold an animal for any role, with no approval, price or transit guide. It is now shown only to an ADMIN of the active company, the role is checked again on submit, and the dialog says that price and guide are not stored. Everybody else requests the sale through the assistant.
-* Migration 127 makes the server enforce it: `allowed_roles_insert` of the gateway model `salida_ganado` goes from `ADMIN,EDITOR` to `ADMIN`. **Not applied yet:** `database/migrations/127_RUNBOOK.md`.
-* Still open: the edit dialog lets any role that edits animals set the status to sold or dead.
+* Migration 127 makes the server enforce it: `allowed_roles_insert` of the gateway model `salida_ganado` goes from `ADMIN,EDITOR` to `ADMIN`. **In production since 2026-12-25** (database, then release #1576): `database/migrations/127_RUNBOOK.md`.
 
 ### Animal ages, birth reports and agent confirmations: Mexico City day (migration 126)
 
@@ -27,7 +33,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 * "Parto Registrado" saved a note on the dam and nothing else: no calf, no birth event, and the dam stayed pregnant. It now asks for the sex of the calf (and, optionally, its birth weight) and registers the birth with the same checks as the agents. A close birth of the same dam needs a confirmation (twins).
 * Database: new `sp_register_birth_panel` and gateway model `register_birth_panel`. n8n: one new entry in `Build Query` of the shared gateway `v6/CRUD`.
-* **Not applied yet.** Order: database, n8n, screen: `database/migrations/128_RUNBOOK.md`. Births already noted in the health form are not backfilled.
+* **In production since 2026-12-25** (database, n8n, then release #1576): `database/migrations/128_RUNBOOK.md`. No birth had been noted in the health form, so there was nothing to backfill.
 
 ### Local copy of production (developer tool)
 
