@@ -26,7 +26,7 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
   Los errores de la base llegan como HTTP 200 con `error: true`, las listas vacías como `data: [{}]` y los números
   como texto.
 - **La lógica de negocio vive en la base** (procedimientos `sp_*`, vistas `vw_*`, migraciones numeradas en
-  `database/migrations/`, la última es la 125). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
+  `database/migrations/`, la última es la 126). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
 - **PWA con lectura sin conexión** del inventario y PIN de desbloqueo; las escrituras sin conexión **no** existen
   todavía (no hay cola).
 
@@ -148,9 +148,10 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Conteo del hato:** el agente y el tablero ya no cuentan animales muertos, y el agente cuenta por especie. En producción desde el
   2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
 - **LOCAL:** copia de producción del 2026-12-25. Se renueva a mano: [`database/local_copy/`](../database/local_copy/README.md).
+- **Migración 126, sin aplicar:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Lleva
+  base y n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md).
 - **Pendientes sin empezar, en orden sugerido:**
-  1. `vw_animal_effective_birth` y otras funciones del agente todavía usan el día UTC ([`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md), "Pendientes").
-  2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+  1. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.
