@@ -15,9 +15,10 @@
 
 ### Performance
 
-* The page is prerendered at build time, the hero and mural photos are served as resized WebP files, icons are bundled
-  from `@lucide/angular`, and Font Awesome, Tabler Icons, Merriweather (never visible) and the Lucide CDN script are no
+* The page is prerendered at build time, the hero and mural photos are served as resized WebP files, icons come from
+  a local SVG sprite, and Font Awesome, Tabler Icons, Merriweather (never visible) and the Lucide CDN script are no
   longer downloaded. The chat widget loads after the main content.
+* `@lucide/angular` is not used: compiling it raised the build to 5.4 GB of memory and exhausted the server on 2026-12-24.
 
 ### Security
 
