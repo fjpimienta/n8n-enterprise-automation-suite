@@ -9,6 +9,19 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Herd counts without dead animals
+
+* `count_livestock` and `list_lots` (agents, `v6/MCP Server Cattle`) and the web app (`INACTIVE_HERD_STATUSES`) leave `BAJA_MORTANDAD` out of the herd. The agent answered "¿Cuántas vacas hay?" with the dead ones included, and `list_lots` counted every status, sold animals too.
+* The status is only set when the death request is approved; a pending request keeps its previous status and still counts. Asking for the dead or sold animals by status still works.
+* Dashboard: active heads, charts, lot counts and the "Activos" filter drop them; "Solo bajas y ventas" now shows them. Estimated value, biomass and mortality loss do not change.
+* CI checks that the agent and the app exclude the same statuses (`tests/test_herd_count_tools.mjs`). No database change. **n8n imported in production on 2026-12-24;** the frontend is published with the release that carries this entry: `workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md`.
+
+### Ranch expenses stored with the next day's date (migration 124)
+
+* Moves back one day the 20 expenses of companies 5 and 6 captured after 18:00 and stored with the next day's date. No amount, monthly total or other table changes.
+* `database/discovery/shifted_dates_count.sql`: read-only count of records dated after their capture day. On production (2026-12-24) only expenses and two test purchases had this error.
+* **Applied and verified in production on 2026-12-24.** Database only: `database/migrations/124_RUNBOOK.md`.
+
 ### TB / Brucellosis validity of sales: Mexico City day (migration 123)
 
 * `sp_procesar_salida_ganado` (4 and 5 parameters) and `sp_procesar_venta_autorizada` compare with the Mexico City day instead of the UTC day. From 18:00, a test on its day 60 and a herd-free certificate on its last day were refused, and tomorrow was accepted as movement date. The limit is still 60 days.

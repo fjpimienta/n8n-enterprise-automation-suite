@@ -270,9 +270,9 @@ describe('deceased animals (BAJA_MORTANDAD) and the estimated herd value', () =>
     expect(valuedBiomassKg([{ current_status: 'ACTIVO', current_weight_kg: '250' }, { current_status: 'VENDIDO', current_weight_kg: 90 }, { current_weight_kg: 'x' }])).toBe(250);
     expect(valuedBiomassKg([dead])).toBe(0);
   });
-  it('keeps counting them as heads and keeps the mortality loss', () => {
-    expect(isActiveHead(dead)).toBe(true);
-    expect(deadList.filter(isActiveHead).length).toBe(3);
+  it('does not count them as active heads and keeps the mortality loss', () => {
+    expect(isActiveHead(dead)).toBe(false);
+    expect(deadList.filter(isActiveHead).length).toBe(1);
     expect(mortalityLoss([dead, deadNoWeight], P)).toEqual({ count: 2, estimatedLoss: 3000, withoutWeight: 1 });
   });
 });

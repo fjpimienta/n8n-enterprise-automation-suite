@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { uppCodeOf, unweightedHeads } from './herd-status.util';
+import { filterByHerdStatus, uppCodeOf, unweightedHeads } from './herd-status.util';
+
+describe('filterByHerdStatus', () => {
+  const alive = ['ACTIVO', 'PREÑADA', 'VACÍA', 'DESARROLLO', 'RIESGO', 'CUARENTENA', 'EN_TRANSITO', null];
+  const gone = ['VENDIDO', 'BAJA_MORTANDAD', ' baja_mortandad ', 'FINALIZADO', 'BAJA_DEPURACION_DATOS'];
+  const list = [...alive, ...gone].map(current_status => ({ current_status }));
+  const statuses = (filter: 'ACTIVOS' | 'TODOS' | 'BAJAS') => filterByHerdStatus(list, filter).map(a => a.current_status);
+
+  it('keeps dead animals out of "Activos" and shows them in "Solo bajas y ventas"', () => {
+    expect(statuses('ACTIVOS')).toEqual(alive);
+    expect(statuses('BAJAS')).toEqual(gone);
+    expect(statuses('TODOS')).toHaveLength(list.length);
+  });
+});
 
 describe('unweightedHeads', () => {
   it('counts missing, null, NaN, zero and negative weights, and parses string weights', () => {
