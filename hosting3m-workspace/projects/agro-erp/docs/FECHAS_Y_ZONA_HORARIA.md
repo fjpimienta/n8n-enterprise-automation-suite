@@ -1,0 +1,93 @@
+# Fechas y zona horaria en Agro ERP
+
+Regla: **"hoy" es el día calendario de Ciudad de México** (`America/Mexico_City`, UTC-6 sin horario de verano), no el día UTC
+ni el del navegador. Desde las 18:00 de Ciudad de México, en UTC ya es el día siguiente; por eso un "hoy" calculado en UTC
+funciona toda la mañana y falla cada tarde.
+
+Estados usados aquí: *comprobado* = leído en el código o probado; *deducido* = se desprende del código, sin confirmar con datos.
+
+## 1. Parte técnica
+
+### Qué función usar
+
+| Función | Dónde | Zona | Uso |
+|---|---|---|---|
+| `todayInMexicoCity()` | `src/app/features/livestock/panel-livestock.util.ts` | Ciudad de México | Fecha propuesta en los formularios de ganadería |
+| `todayCdmx()` | `src/app/features/agriculture/utils/agri.util.ts` | Ciudad de México | Lo mismo en palma |
+| `todayLocal()` | `src/app/features/livestock/palpations/utils/palpation-dates.ts` | La del navegador | Solo el reporte de palpaciones; no usarla para guardar |
+| `fn_livestock_chat_today()` | Base de datos | Ciudad de México | "Hoy" del alta por panel y del chat |
+
+No usar `new Date().toISOString().split('T')[0]` ni `.slice(0, 10)` para obtener "hoy". Sí es correcto para dar formato a una
+fecha construida con `Date.UTC(...)`, como en los periodos de los reportes.
+
+### Dónde se propone la fecha de hoy en ganadería
+
+| Pantalla | Campo | Columna | Estado |
+|---|---|---|---|
+| Alta clásica | Fecha de nacimiento | `cattle_livestock.birth_date` (`DATE`) | Corregido en #1536 |
+| Alta por panel (empresas habilitadas) | Fecha de nacimiento | La recibe `sp_register_livestock_panel`, que rechaza fechas futuras | Ya era correcta |
+| Sanidad | Fecha del evento | `cattle_health_logs.event_date` (`TIMESTAMP`) | Corregido en #1536 |
+| Pesar | Fecha del pesaje | `cattle_weight_logs.log_date` (`TIMESTAMP`) | Corregido en #1536 |
+| Gastos | Fecha del gasto | `cattle_expenses.expense_date` (`DATE`) | Corregido en el release #1515 |
+
+Los cuatro formularios del animal están en `cattle-detail-modal.component.ts`. La fecha se calcula una vez, al abrir la ventana:
+si queda abierta después de la medianoche conserva la del día en que se abrió. El usuario puede cambiarla. En el alta clásica,
+Sanidad y Pesar, el formulario **no** impide elegir una fecha futura.
+
+### Pruebas
+
+`cattle-detail-modal.component.spec.ts`, bloque `default dates`: a las 18:00 en punto propone el mismo día y a la medianoche de
+Ciudad de México cambia al siguiente. Toda pantalla nueva que proponga "hoy" debe probar esas dos horas con el reloj simulado
+(`vi.useFakeTimers({ toFake: ['Date'], now: ... })`); una prueba con la hora real pasa casi todo el día aunque el código falle.
+
+### Pendientes
+
+- **Agentes (Chat Web y WhatsApp), deducido:** `log_cattle_weight`, `log_health_event`, `log_supplement_event` (sin fecha) y
+  `log_vaccination_event` (aplicada hoy) guardan `CURRENT_TIMESTAMP` en columnas sin zona. Si la base trabaja en UTC, como indica el
+  `CLAUDE.md` raíz, un registro posterior a las 18:00 queda con el día siguiente. No se ha confirmado con datos. Corregirlo es
+  un cambio de n8n con su runbook, no de esta app.
+- **Días desde la prueba de TB o brucelosis, comprobado en el código:** `diasDesde()` cuenta desde la medianoche UTC y suma un
+  día desde las 18:00. Solo afecta el color y el número en la ventana de salida; la vigencia la valida la base.
+- **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
+- **Registros anteriores:** no se corrigieron ni se han contado (ver la parte operativa).
+
+## 2. Parte operativa
+
+### Qué cambia para el usuario
+
+En **Nuevo Registro**, **Sanidad** y **Pesar**, la fecha propuesta es la de hoy a cualquier hora. Antes, desde las 18:00 aparecía
+la de mañana. Todo lo demás funciona igual.
+
+### Publicar
+
+Es un cambio solo de frontend: no lleva migración ni importación en n8n. Un merge a `main` lo publica con la tarea del
+servidor, que revisa cada 5 minutos ([cómo funciona](../../../../docs/ops/panel_autodeploy/README.md)).
+
+### Comprobar en producción
+
+Hazlo **después de las 18:00** de Ciudad de México; antes de esa hora la versión con la falla también muestra la fecha correcta.
+
+1. Abre Agro ERP y recarga la página dos veces: la app instalada puede mostrar la versión anterior en la primera carga.
+2. En el inventario de ganadería, pulsa **Pesar** en cualquier animal. La fecha debe ser la de hoy. Cierra **sin guardar**.
+3. Repite con **Sanidad** y, si tu usuario puede dar de alta, con el botón de nuevo registro. Cierra sin guardar.
+
+### Si aparece la fecha de mañana
+
+| Revisa | Qué hacer |
+|---|---|
+| Sigue la versión anterior | Cierra todas las pestañas de la app, ábrela de nuevo y recarga |
+| El sitio no se publicó | Revisa la tarea del servidor con su guía, enlazada arriba |
+| El reloj del equipo está mal | Corrige la hora: la app toma la del equipo y la convierte a Ciudad de México |
+
+### Si ya se guardó un registro con la fecha equivocada
+
+- **Fecha de nacimiento:** se corrige en el inventario, con **Editar ficha del animal**.
+- **Evento de sanidad o pesaje:** la app no permite editarlos ni borrarlos. No los vuelvas a capturar, porque quedarían
+  duplicados. Anota el animal, la fecha guardada y la correcta, y pasa el caso al dueño del sistema.
+- Corregir varios registros exige primero una consulta de solo lectura, por empresa, y después una migración numerada con
+  respaldo, dry run y runbook. Nunca SQL suelto.
+
+### Regresar a la versión anterior
+
+Se revierte el PR #1536 con un PR a `develop` y un release a `main`. No hay nada que deshacer en la base ni en n8n. Mientras tanto,
+el usuario puede corregir la fecha a mano antes de guardar.

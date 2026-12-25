@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Estado (2026-12-24): Partes 1 y 2 completas en PRODUCCIÓN** (salida del dueño). La tabla tiene las columnas esperadas y los tres workflows, descargados de nuevo, coinciden con el archivo importado (#1510 a #1513). **Pendiente:** Parte 3 (frontend).
+> **Estado (2026-12-24): Partes 1, 2 y 3 completas en PRODUCCIÓN** (salida del dueño). La tabla tiene las columnas esperadas y los tres workflows, descargados de nuevo, coinciden con el archivo importado (#1510 a #1513). El frontend se publicó con el release #1515.
 
 # Runbook: gastos del rancho por Chat Web y WhatsApp
 

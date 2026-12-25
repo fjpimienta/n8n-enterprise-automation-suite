@@ -42,7 +42,7 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
 5. Un runbook completo como ejemplo del formato: [`database/migrations/120_RUNBOOK.md`](../database/migrations/120_RUNBOOK.md).
 6. [`workflows/09-MCP-Agent-Cattle/v6/README.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/README.md) y
    [`workflows/06-dynamic-crud-engine/v6/README.md`](../../../../workflows/06-dynamic-crud-engine/v6/README.md): agentes y gateway.
-7. Por tema, cuando haga falta: `docs/FACTURAS_CFDI.md`, `docs/PALM_2B_STAGE2_DESIGN.md`, `docs/REPRO_PRODUCTION_RUNBOOK.md`,
+7. Por tema, cuando haga falta: `docs/FECHAS_Y_ZONA_HORARIA.md`, `docs/FACTURAS_CFDI.md`, `docs/PALM_2B_STAGE2_DESIGN.md`, `docs/REPRO_PRODUCTION_RUNBOOK.md`,
    `docs/rfid-feasibility.md`.
 8. Del repositorio raíz: `CONTRIBUTING.md` (commits, secretos) y las secciones "Despliegue" (incluye el runbook de
    workflows en n8n 2.x) y "Deuda técnica" del `CLAUDE.md` raíz.
