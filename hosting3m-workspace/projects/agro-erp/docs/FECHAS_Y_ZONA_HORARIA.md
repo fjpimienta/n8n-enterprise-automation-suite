@@ -17,7 +17,7 @@ Estados usados aquí: *comprobado* = leído en el código o probado; *deducido* 
 | `todayCdmx()` | `src/app/features/agriculture/utils/agri.util.ts` | Ciudad de México | Lo mismo en palma |
 | `todayLocal()` | `src/app/features/livestock/palpations/utils/palpation-dates.ts` | La del navegador | Solo el reporte de palpaciones; no usarla para guardar |
 | `healthEventDay()` | `src/app/features/livestock/panel-livestock.util.ts` | Ciudad de México | Mostrar el día de un evento leído de `cattle_health_logs` |
-| `fn_livestock_chat_today()` | Base de datos | Ciudad de México | "Hoy" del alta por panel, del chat, de las ventas (123) y de las vistas (125) |
+| `fn_livestock_chat_today()` | Base de datos | Ciudad de México | "Hoy" del alta por panel, del chat, de las ventas (123) y de las vistas (125 y 126) |
 
 No usar `new Date().toISOString().split('T')[0]` ni `.slice(0, 10)` para obtener "hoy". Sí es correcto para dar formato a una
 fecha construida con `Date.UTC(...)`, como en los periodos de los reportes.
@@ -75,12 +75,14 @@ cumplimiento y la fecha de las palpaciones (`vw_palpation_events` y `fn_repro_pa
 el 2026-12-25. En el mismo cambio, la lista de eventos sanitarios del formulario de gastos usa `healthEventDay()`, con la
 regla de `fn_event_ts_cdmx()`. `production_units.last_update_at` no se convierte: guarda la hora local impresa en la constancia.
 
+### Edad de los animales, reportes de partos y confirmaciones del agente
+
+La migración 126 ([`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md), **sin aplicar**) pasa al día de Ciudad de México
+`vw_animal_effective_birth`, `fn_estimate_birth_from_fire_number`, `sp_repro_list_births` y `sp_repro_births_summary`. Su parte de n8n hace que
+`log_vaccination_event`, `log_supplement_event` y `log_cattle_weight` **devuelvan** el día con `fn_event_ts_cdmx()`; lo que guardan no cambia.
+
 ### Pendientes
 
-- **Confirmación del agente, deducido:** al registrar una vacuna o un suplemento después de las 18:00, el agente puede decir el día siguiente,
-  porque la herramienta le devuelve `event_date` sin convertir. El dato guardado es correcto. Corregirlo exige importar un workflow.
-- **Edad en meses para el agente:** `vw_animal_effective_birth` y `fn_estimate_birth_from_fire_number` (084) usan `CURRENT_DATE`. La edad sale con
-  un mes de más solo la última noche de cada mes, desde las 18:00. `sp_repro_list_births` y `sp_repro_births_summary` también lo usan como fecha final por omisión.
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
 - **Registros anteriores:** contados en producción el 2026-12-24. Solo había gastos corridos: los 20 de las empresas 5 y 6 se corrigieron ese día
   con la migración 124 ([`124_RUNBOOK.md`](../database/migrations/124_RUNBOOK.md)). Quedan sin corregir 4 gastos y 2 compras de la empresa 3, que es de pruebas.
