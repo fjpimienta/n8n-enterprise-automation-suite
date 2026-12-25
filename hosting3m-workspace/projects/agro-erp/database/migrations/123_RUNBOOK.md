@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (base de datos, verificada con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la ventana de salida dirá 60 días y la base rechazará la venta. La Parte 2 (n8n) no aplica: este cambio no toca workflows.
 
-> **Estado: NO aplicada.** Escrita y probada en una base desechable el 2026-12-24.
+> **Estado: Parte 1 COMPLETA.** Aplicada y verificada en LOCAL y en producción el 2026-12-24 (`STATE OK: applied`, huellas de datos iguales antes y después). Falta la Parte 3 hasta que el release llegue a `main`.
 
 # Runbook 123: vigencia de TB y brucelosis con el día de Ciudad de México
 
@@ -111,11 +111,17 @@ ahí las mismas huellas que la 096 registró de producción, así que las huella
 - Quitar cualquiera de los tres reemplazos hace fallar las pruebas.
 - Ciclo completo: antes, dry run, aplicar, repetir, rollback. Con una función alterada a mano, la migración se detiene sin cambiar nada.
 
+En LOCAL, con las tablas y reglas reales, T1 a T7 también pasaron el 2026-12-24.
+
 Para repetirlas, **solo en LOCAL o en una base desechable** (todo se revierte):
 
 ```sh
-psql -X -v ON_ERROR_STOP=1 -v tenant=<empresa_de_pruebas> -d <base> -f 123_tests.sql
+docker cp 123_sale_validity_cdmx_day.sql n8n-enterprise-db:/tmp/
+docker cp 123_tests.sql n8n-enterprise-db:/tmp/
+docker exec n8n-enterprise-db psql -X -v ON_ERROR_STOP=1 -v tenant=<empresa> -U n8n_user -d hosting3m_db -f /tmp/123_tests.sql
 ```
+
+`<empresa>` debe existir en esa base y tener una UPP. Los animales son ficticios (arete `99123…`).
 
 ## Fuera de este cambio
 
