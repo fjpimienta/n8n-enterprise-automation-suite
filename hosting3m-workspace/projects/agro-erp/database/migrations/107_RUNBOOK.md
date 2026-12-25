@@ -1,8 +1,11 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > `main` se despliega manualmente: el dueño entra a Plesk y despliega con git. Si el frontend se despliega antes, si se mergea antes, la pantalla nueva falla en producción.
 
-> **Status: tested on a throwaway LOCAL database (PostgreSQL 15.4) and with an offline gateway test. NOT applied to production, NOT imported into n8n.**
-> TODO(verify): the status line above was not re-checked in this review; confirm with the owner whether 107 is applied in production and imported in n8n before using this runbook.
+> ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
+> La parte de n8n (`v6/CRUD`) no la revisa esa consulta: compárala por huella antes de volver a importar.
+> El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
+
+> **Status when written: tested on a throwaway LOCAL database (PostgreSQL 15.4) and with an offline gateway test. NOT applied to production, NOT imported into n8n.**
 > Parts 1 and 2 are required. Part 3 (frontend) is **not** part of this pull request (the "Ventas" screen is a later one): until it exists nothing in the application calls the new models.
 
 # Runbook 107 — void and balance of the palm sales through the gateway (ADMIN only)

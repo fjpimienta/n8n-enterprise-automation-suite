@@ -1,7 +1,10 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > `main` se despliega manualmente por Plesk con git: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Status: tested on a throwaway LOCAL database only. NOT applied to production.**
+> ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
+> El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
+
+> **Status when written: tested on a throwaway LOCAL database only. NOT applied to production.**
 > Part 1 (database) is the only part that exists in this pull request. Part 2 (n8n: the reply texts of the sale sub-workflow for the new reasons and for several tickets) and Part 3 (frontend: ticket detail in the sales list) are the next two pull requests; they depend on this one being applied and verified.
 > Requires 080, 081, 104 and 105 applied in production. 106-111 are independent of this migration.
 

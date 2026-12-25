@@ -16,7 +16,8 @@ Estados usados aquí: *comprobado* = leído en el código o probado; *deducido* 
 | `daysSinceInMexicoCity()` | `src/app/features/livestock/panel-livestock.util.ts` | Ciudad de México | Días transcurridos desde una fecha |
 | `todayCdmx()` | `src/app/features/agriculture/utils/agri.util.ts` | Ciudad de México | Lo mismo en palma |
 | `todayLocal()` | `src/app/features/livestock/palpations/utils/palpation-dates.ts` | La del navegador | Solo el reporte de palpaciones; no usarla para guardar |
-| `fn_livestock_chat_today()` | Base de datos | Ciudad de México | "Hoy" del alta por panel y del chat |
+| `healthEventDay()` | `src/app/features/livestock/panel-livestock.util.ts` | Ciudad de México | Mostrar el día de un evento leído de `cattle_health_logs` |
+| `fn_livestock_chat_today()` | Base de datos | Ciudad de México | "Hoy" del alta por panel, del chat, de las ventas (123) y de las vistas (125) |
 
 No usar `new Date().toISOString().split('T')[0]` ni `.slice(0, 10)` para obtener "hoy". Sí es correcto para dar formato a una
 fecha construida con `Date.UTC(...)`, como en los periodos de los reportes.
@@ -67,14 +68,19 @@ Las funciones de venta comparaban contra `CURRENT_DATE`, el día UTC, y desde la
 ([`123_RUNBOOK.md`](../database/migrations/123_RUNBOOK.md), aplicada en producción el 2026-12-24) usan `fn_livestock_chat_today()`. La
 ventana de salida cuenta igual con `daysSinceInMexicoCity()`. Si cambias una, cambia la otra.
 
+### Vistas de cumplimiento, tablero de hato, palpaciones y formulario de gastos
+
+La migración 125 ([`125_RUNBOOK.md`](../database/migrations/125_RUNBOOK.md)) pasa al día de Ciudad de México `vw_cattle_kpi`, las vistas de
+cumplimiento y la fecha de las palpaciones (`vw_palpation_events` y `fn_repro_palpations`, que usa el agente). Aplicada en producción
+el 2026-12-25. En el mismo cambio, la lista de eventos sanitarios del formulario de gastos usa `healthEventDay()`, con la
+regla de `fn_event_ts_cdmx()`. `production_units.last_update_at` no se convierte: guarda la hora local impresa en la constancia.
+
 ### Pendientes
 
-- **Vistas de cumplimiento y `vw_cattle_kpi`:** siguen usando el día UTC.
-- **Evento sanitario en el formulario de gastos, deducido:** la lista muestra `event_date` sin convertir; un evento que el agente
-  registró después de las 18:00 aparece con el día siguiente. Lo mismo puede decir el agente al confirmar, porque recibe la
-  fecha sin convertir. El dato guardado es correcto.
-- **Reporte de palpaciones, deducido:** sin una fecha dicha, `sp_log_palpation_event` guarda el instante UTC (`CLAUDE.md`, 2026-09-27) y
-  `vw_palpation_events` toma el día sin convertir. Una palpación registrada después de las 18:00 saldría con el día siguiente.
+- **Confirmación del agente, deducido:** al registrar una vacuna o un suplemento después de las 18:00, el agente puede decir el día siguiente,
+  porque la herramienta le devuelve `event_date` sin convertir. El dato guardado es correcto. Corregirlo exige importar un workflow.
+- **Edad en meses para el agente:** `vw_animal_effective_birth` y `fn_estimate_birth_from_fire_number` (084) usan `CURRENT_DATE`. La edad sale con
+  un mes de más solo la última noche de cada mes, desde las 18:00. `sp_repro_list_births` y `sp_repro_births_summary` también lo usan como fecha final por omisión.
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
 - **Registros anteriores:** contados en producción el 2026-12-24. Solo había gastos corridos: los 20 de las empresas 5 y 6 se corrigieron ese día
   con la migración 124 ([`124_RUNBOOK.md`](../database/migrations/124_RUNBOOK.md)). Quedan sin corregir 4 gastos y 2 compras de la empresa 3, que es de pruebas.

@@ -44,7 +44,40 @@ graph TD
 
 ## 🧠 Protocolo MCP (Herramientas Expuestas)
 
-El servidor (`v6_MCP_Server_Cattle`) expone **15 herramientas** vía `mcpTrigger` en el path `v6/cattle-management` — confirmado contando los 15 nodos `postgresTool` reales del export y sus 15 conexiones `ai_tool` hacia el nodo `MCP Server Cattle` (2026-09-26; corrige el conteo de 11 que este README manejaba antes).
+El servidor (`v6_MCP_Server_Cattle`) expone **54 herramientas** vía `mcpTrigger` en el path `v6/cattle-management` (contadas en el JSON del repositorio el 2026-12-25). Dos están obsoletas y así lo dice su descripción: `register_birth_event` y `register_livestock_purchase_obsolete`.
+
+### Catálogo por nivel de confirmación
+
+El nivel lo fija el prompt del agente de ganadería y es idéntico en Chat Web y WhatsApp. Si agregas una herramienta, ponla en su nivel en los dos prompts.
+
+| Nivel | Qué hace el agente | Herramientas |
+|---|---|---|
+| 1. Lectura | Responde sin pedir confirmación | `get_livestock_info`, `find_livestock_by_criteria`, `find_calf_by_dam`, `count_livestock`, `list_lots`, `list_pending_requests`, `preview_livestock_sale_order`, `get_dam_reproductive_history`, `get_dam_birth_history`, `list_births`, `get_births_summary`, `get_births_config`, `births_batch_preview`, `list_historical_births`, `list_unregistered_historical_births`, `identifier_quality_report`, `get_empadre_config`, `list_heifers_eligible_for_empadre`, `list_empadre_entries`, `list_open_cows`, `list_palpation_due`, `list_upcoming_calvings`, `list_unmapped_uterine_codes` |
+| 2. Escritura rutinaria | Escribe en cuanto tiene los datos y luego avisa | `log_cattle_weight`, `log_health_event`, `log_vaccination_event`, `log_supplement_event`, `log_palpation_event`, `log_palpation_with_condition`, `log_breeding_event`, `log_deworming_event`, `log_weaning_event`, `register_birth_checked`, `log_empadre_entry`, `log_empadre_entry_batch`, `move_livestock` |
+| 3. Sensible | Muestra un resumen y espera un Sí | `log_mortality_event`, `request_livestock_sale`, `request_livestock_sale_order`, `review_pending_request`, `cancel_pending_request`, `cancel_tag_change`\*, `log_castration_event`, `void_event`, `births_batch_register`, `register_historical_birth`, `void_historical_birth`, `void_empadre_entry`, `register_ranch_expense`, `register_livestock_regularization`\*, `register_livestock_purchase`\* |
+| 3-VP. Vista previa de la herramienta | La herramienta da la vista previa y un código; escribe con ese código y un Sí | `assign_livestock_identifier`\*, `request_tag_change`\* |
+
+\* Conectada directo al agente de cada canal, no al servidor MCP: la empresa y el correo salen de la sesión verificada, no del modelo.
+
+Fuera de esos niveles: `preview_expense_invoice` y `register_expense_invoice` (facturas, con su propio flujo de vista previa y confirmación en el prompt), `get_table_metadata` y `log_palpation_event_batch` (no aparece en el prompt).
+
+El **agente de palma** tiene 7 herramientas propias en los dos canales: `list_plantations_and_lots`, `get_lot_summary`, `register_palm_expense`, `list_recent_palm_expenses`, `void_palm_expense`, `palm_expense_balance` y `record_row_census`. Chat Web suma `preview_palm_expense_invoice` y `register_palm_expense_invoice`.
+
+### Workflows de esta carpeta
+
+| Workflow | Para qué |
+|---|---|
+| `v6/MCP Server Cattle` | Herramientas de ganadería, compartidas por los dos agentes |
+| `v6/ai/chat cattle` | Agente del Chat Web (ganadería y palma) |
+| `v6/WhatsApp Agent Catlte` | Agente de WhatsApp. El nombre en n8n lleva ese error de escritura |
+| `v6/palm sale from xml` | Subflujo: venta de palma desde un XML adjunto en el Chat Web, sin IA |
+| `V6/Notificación de Autorizaciones Pendientes` | Correo al ADMIN por cada solicitud |
+| `v6/Expiración Diaria` | Vence las solicitudes sin respuesta |
+| `v6/infra-whatsapp-trigger-resync` | Reinicia el disparador de WhatsApp |
+
+### Detalle de las primeras herramientas
+
+Describe las 15 que existían en septiembre. Si algo contradice al catálogo, manda el catálogo.
 
 * **get_livestock_info**: busca un animal por `identificador` (arete SINIIGA, número de fuego o `electronic_rfid`) dentro del `tenant_id` del usuario. Valida `EXISTS` sobre `user_companies`/`users`/`is_active` (pertenencia al tenant), sin chequeo de rol — es de solo lectura, cualquier rol autenticado puede usarla. Si devuelve más de un registro, el agente debe detener el flujo y pedir que se aclare por categoría/especie.
 * **log_cattle_weight**: registra el pesaje (`livestock_id`, `weight_kg`). Su `WHERE EXISTS` valida pertenencia al tenant (`user_companies`/`users`/`is_active`) — **no valida `role` en absoluto**.
@@ -83,12 +116,12 @@ Ni el `systemMessage` de WhatsApp ni el de `v6_ai_chat_cattle` condicionan ningu
 El nodo `Resolver Tenant` (Code) determina `resolved`/`ambiguous`/`none` con prioridad: (a) coincidencia de UPP mencionada en el mensaje actual, (b) selección previa persistida (`user_tenant_selection`), (c) única UPP disponible. `IF - Bloquear Tenant Ambiguo` corta el flujo antes del `AI Agent` si no quedó resuelto. La pregunta original del usuario se guarda en `pending_user_query` y se recupera una vez resuelto el tenant, sin obligar a repetirla.
 
 ### 6. Protocolo de Confirmación (Human-in-the-Loop) — ya presente en AMBOS canales
-Solo `log_mortality_event` y `request_livestock_sale` exigen confirmación afirmativa explícita del último mensaje del usuario. Las 13 tools de escritura restantes son rutinarias, incluidas `log_vaccination_event`, `log_supplement_event`, `log_palpation_event` y `register_livestock_purchase` — aunque 3 de esas 4 tools ni siquiera aparecen mencionadas en el diccionario del prompt (ver punto 8bis).
+Las herramientas de los niveles 3 y 3-VP del catálogo de arriba exigen un Sí explícito en el último mensaje del usuario; las del nivel 2 se ejecutan sin preguntar. Hasta septiembre solo lo exigían `log_mortality_event` y `request_livestock_sale`.
 
 ### 7. `tenant_id` — mitigación v1.12.0
 Ambos prompts repiten el valor literal del tenant justo antes del diccionario de herramientas, e incluyen explícitamente una lista de tools que deben usarlo "sin excepción" (con cláusula de cierre "aunque la herramienta no aparezca en esta lista en el futuro"). **Confirmado que esa lista explícita en ambos prompts no incluye `count_livestock`, `register_livestock_purchase`, `log_supplement_event` ni `log_palpation_event`** — cubiertas solo por la cláusula de cierre genérica, no por mención literal. Sigue siendo mitigación de prompt, no garantía de arquitectura.
 
-### 7bis. Empresas de palma — agente propio (v1.20.0, sin desplegar)
+### 7bis. Empresas de palma — agente propio (v1.20.0, en producción desde el 2026-10-24)
 Los dos chats separan por dominio con un Switch `Dominio`: `PALM` va a `Catálogo Palma` y a `AI Agent Palma`, un agente aparte (memoria y modelo propios) con 7 tools `postgresTool` conectadas **directo** al agente, sin pasar por este MCP Server; cualquier otro dominio sigue al agente de ganadería de este README sin cambios. A diferencia del punto 7, en palma el `tenant_id` y el correo **no** son parámetros: salen por expresión de la sesión verificada (`$('Resolver Empresa Chat').first()` / `$('Resolver Tenant').first()`), así que el modelo no puede sustituirlos. Detalle: `hosting3m-workspace/projects/agro-erp/docs/PALM_2B_STAGE2_DESIGN.md` y `CLAUDE.md` del agro-erp, Regla 21.
 
 ### 8. Zero-Hallucination — reglas 4bis/5/6 confirmadas en ambos `systemMessage` reales
@@ -177,7 +210,7 @@ Orígenes permitidos (CORS): `https://agroerp.hosting3m.com`, `http://localhost:
 ⚠️ Si `sessionId` no llega, la memoria de conversación cae a la clave fija `'test-session-123'`.
 
 ### Servidor MCP (uso interno)
-El cliente (WhatsApp Agent o Web Chat Agent) se conecta como MCP Client al siguiente endpoint para invocar las 15 herramientas descritas arriba:
+El cliente (WhatsApp Agent o Web Chat Agent) se conecta como MCP Client al siguiente endpoint para invocar las herramientas del catálogo:
 ```json
 { "messages": [...], "action": "chat" }
 ```
@@ -188,4 +221,4 @@ El cliente (WhatsApp Agent o Web Chat Agent) se conecta como MCP Client al sigui
 2. Configura el nodo *MCP Client* del agente correspondiente para apuntar a `https://n8n.hosting3m.com/mcp/v6/cattle-management`.
 3. Confirma que `v3/SW ValidaToken` (workflow `RSz6L3aXj3NfumwG`) esté activa y accesible desde `v6_ai_chat_cattle`, y que el dominio consumidor esté en `allowedOrigins`.
 4. Activa manualmente `v6/infra-whatsapp-trigger-resync` en n8n.
-5. El diccionario de herramientas (punto 8bis) y el bug de `event_date` (punto 9) ya están resueltos. **Pendientes para la próxima sesión:** verificar por WhatsApp las 4 tools agregadas al diccionario (solo probadas por Web Chat hasta ahora), y alinear el criterio de "activo" entre el dashboard y `count_livestock` (punto 8ter).
+5. El diccionario de herramientas (punto 8bis) y el bug de `event_date` (punto 9) ya están resueltos. Para cambiar un workflow que ya está en producción, sigue [`docs/OPERACION.md`](../../../hosting3m-workspace/projects/agro-erp/docs/OPERACION.md), sección 4.

@@ -1,0 +1,180 @@
+# Guía de operación de Agro ERP
+
+Qué hacer, paso a paso, para publicar, cambiar la base o los agentes, comprobar y regresar. Las reglas y su porqué están en
+[`CLAUDE.md`](../CLAUDE.md) y [`HANDOFF.md`](HANDOFF.md); cada migración o workflow tiene además su runbook, **que manda sobre esta guía**.
+
+| Necesito… | Sección |
+|---|---|
+| Publicar un cambio de pantalla | [2](#2-publicar-un-cambio) |
+| Aplicar una migración | [3](#3-aplicar-una-migración) |
+| Importar o comparar un workflow de n8n | [4](#4-importar-un-workflow-de-n8n) |
+| Comprobar que todo quedó bien | [5](#5-comprobar-en-producción) |
+| Regresar a la versión anterior | [6](#6-regresar) |
+| Algo falla y no sé por dónde empezar | [7](#7-cuando-algo-falla) |
+| Respaldos y claves | [8](#8-respaldos-y-claves) |
+
+## 1. Antes de empezar
+
+- **Quién:** la base, n8n y los merges los corre el dueño. Quien prepara el cambio entrega el PR y el runbook.
+- **Dónde se corre cada comando:**
+  - **[repo]** = terminal de tu equipo, en la raíz del clon.
+  - **[migraciones]** = tu equipo, en `hosting3m-workspace/projects/agro-erp/database/migrations`.
+  - **[cualquiera]** = tu equipo, en cualquier carpeta.
+- `ssh vps` es el alias del servidor en la configuración de SSH de tu equipo.
+- **Orden fijo:** base de datos, luego n8n, al final el frontend. Un merge a `main` publica solo, así que los dos primeros van antes.
+- **Un paso a la vez.** Si la salida no es la esperada, detente ahí; no sigas "a ver si con el siguiente se arregla".
+- **Pruebas:** solo en la empresa 3 (ganadería) o en la de pruebas de palma ([`CLAUDE.md`](../CLAUDE.md), reglas 11 y 18). Nunca en una de cliente.
+
+## 2. Publicar un cambio
+
+1. **[cualquiera]** Integra el PR a `develop` cuando sus checks estén en verde. Cambia `N` por su número:
+   ```sh
+   gh pr checks N --watch --repo fjpimienta/n8n-enterprise-automation-suite
+   gh pr merge N --squash --repo fjpimienta/n8n-enterprise-automation-suite
+   ```
+2. **[repo]** Mira qué más se va a publicar. `main` publica también Hotel ERP y los sitios:
+   ```sh
+   git fetch origin && git diff --stat origin/main origin/develop
+   ```
+   Si aparece algo que depende de la base o de n8n y su runbook no está completo, **detente**.
+3. **[cualquiera]** Si `develop` está atrás de `main` (pasa después de cada release), sincroniza primero. Este merge lleva `--merge`, no `--squash`:
+   ```sh
+   gh pr create --base develop --head main --title "chore: sync main into develop" --body "Sync after the last release." --repo fjpimienta/n8n-enterprise-automation-suite
+   gh pr merge N --merge --repo fjpimienta/n8n-enterprise-automation-suite
+   ```
+4. **[cualquiera]** Anota la versión publicada hoy:
+   ```sh
+   curl -s "https://agroerp.hosting3m.com/?v=$(date +%s)" | grep -oE 'main-[A-Za-z0-9_-]+\.js' | sort -u
+   ```
+5. **[cualquiera]** Abre el release y, con los checks en verde, intégralo. **Este paso publica en producción:**
+   ```sh
+   gh pr create --base main --head develop --title "release(agro-erp): <qué cambia>" --body "<resumen>" --repo fjpimienta/n8n-enterprise-automation-suite
+   gh pr merge N --merge --repo fjpimienta/n8n-enterprise-automation-suite
+   ```
+6. Espera unos 10 minutos: el servidor revisa `main` cada 5 y luego compila. Repite el paso 4; el nombre debe ser otro. Solo cambia si
+   el release trae código de la app: con documentación o SQL queda igual.
+
+Si `gh pr merge` dice "base branch policy prohibits the merge", falta un check: espera y repite. No uses `--admin`, porque se salta la protección.
+
+## 3. Aplicar una migración
+
+Usa los comandos del `NNN_RUNBOOK.md` de esa migración. Todas siguen esta secuencia:
+
+| Paso | Qué hace | Señal para seguir |
+|---|---|---|
+| 1. Estado antes | `NNN_state_check.sql` con `expect=before`; solo lee | `STATE OK: before` |
+| 2. Respaldo | `pg_dump` en el servidor, con permisos solo para tu usuario | Archivo mayor que 0 |
+| 3. Prueba del respaldo | `pg_restore --list` | Un número mayor que 0 |
+| 4. Dry run | Hace el cambio y lo revierte | `*** DRY RUN: NNN rolled back ***` |
+| 5. Aplicar | El mismo archivo con `-v apply=true` | `*** NNN COMMITTED ***` |
+| 6. Estado después | `state_check` con `expect=applied` | `STATE OK: applied` y las mismas huellas de datos |
+
+- `ABORT` significa que no se cambió nada. Guarda el mensaje y revisa antes de repetir.
+- **LOCAL no es copia de producción** (sin la empresa 3 y con pocos animales). Sirve para ensayar la mecánica; los datos reales se
+  comprueban con el paso 1 y el dry run en producción.
+- `NNN_tests.sql` nunca se corre en producción.
+
+**[migraciones]** Para saber qué migraciones están aplicadas, de la 102 en adelante (solo lectura):
+
+```sh
+ssh vps 'docker exec -i n8n-enterprise-db psql -X -v ON_ERROR_STOP=1 -U n8n_user -d hosting3m_db' < migration_status_check.sql
+```
+
+## 4. Importar un workflow de n8n
+
+Nunca `n8n import:workflow`: desactiva el workflow. Se importa desde el editor, a partir del respaldo de producción, porque producción
+conserva valores propios (credenciales, el subflujo de `Venta Palma XML` y ajustes) que el archivo del repositorio no tiene.
+
+1. **En n8n:** abre el workflow y usa **⋯ → Download**.
+2. **[repo]** Prepara las variables. Ajusta las tres primeras líneas; el ejemplo es el servidor de herramientas de ganadería:
+   ```sh
+   DESCARGA="$HOME/Descargas/v6_MCP Server Cattle.json"
+   ARCHIVO=workflows/09-MCP-Agent-Cattle/v6/v6_MCP_Server_Cattle.json
+   NODOS=(count_livestock)
+   B=~/backups/n8n_$(date +%F); mkdir -p "$B"; chmod 700 "$B"
+   cp "$DESCARGA" "$B/RESPALDO.json"; chmod 600 "$B/RESPALDO.json"
+   git fetch origin
+   git show origin/develop:workflows/06-dynamic-crud-engine/v5/workflow_import_tools.py > "$B/tools.py"
+   git show origin/main:"$ARCHIVO" > "$B/main.json"; git show origin/develop:"$ARCHIVO" > "$B/develop.json"
+   ```
+3. **[repo]** Compara producción con `main`:
+   ```sh
+   python3 "$B/tools.py" compare "$B/RESPALDO.json" "$B/main.json"
+   ```
+   Esperado: `No differences.` En `v6/ai/chat cattle` es normal que difiera `Venta Palma XML`. **Cualquier otra diferencia es un cambio
+   hecho a mano en producción: detente** y pásalo primero al repositorio. Si solo querías comparar, termina aquí.
+4. **[repo]** Construye el archivo a importar:
+   ```sh
+   python3 "$B/tools.py" build "$B/RESPALDO.json" "$B/develop.json" "$B/NUEVO.json" --nodes "${NODOS[@]}"
+   python3 "$B/tools.py" compare "$B/RESPALDO.json" "$B/NUEVO.json" --meta
+   ```
+   Solo deben diferir los nodos que pusiste en `NODOS`.
+5. **En n8n:** haz clic en el lienzo, **Ctrl+A** y **Supr** hasta dejarlo vacío. Si no lo vacías, los nodos se duplican.
+6. **⋯ → Import from file…** y elige `NUEVO.json`. No elijas el respaldo ni una descarga vieja, que se llaman casi igual.
+7. Revisa que ningún nodo marque una credencial faltante. Pulsa **Save** y **Publish**, y confirma que aparece publicado.
+8. Descárgalo otra vez, actualiza `DESCARGA` con el archivo nuevo y comprueba:
+   ```sh
+   python3 "$B/tools.py" compare "$DESCARGA" "$B/NUEVO.json" --meta
+   ```
+   Debe decir `No differences.` Si no, la importación no se guardó o se eligió otro archivo.
+9. Prueba por el canal real (Chat Web y WhatsApp), no desde el editor.
+
+**Varios workflows:** el orden lo da su runbook. Si cambia una herramienta y los prompts, normalmente va primero `v6/MCP Server Cattle`.
+
+**Después de importar, lleva `develop` a `main`** aunque la pantalla no cambie. Si no, la siguiente comparación del paso 3 marcará una diferencia.
+
+**Falta comparar con producción:** `v6/palm sale from xml` (migración 117) y el gateway `v6/CRUD` (103 y 107; archivo
+`workflows/06-dynamic-crud-engine/v6/v6-crud.json`). Bastan los pasos 1 a 3. El gateway es compartido: no lo importes desde esta guía.
+
+## 5. Comprobar en producción
+
+Con la empresa 3, y recargando con **Ctrl+Shift+R** (la app instalada puede mostrar la versión anterior en la primera carga):
+
+| Qué | Cómo | Esperado |
+|---|---|---|
+| Conteo | Chat Web y WhatsApp: "¿Cuántas vacas hay?" y "¿Cuántas vacas activas tengo?" | El mismo número en las dos preguntas y en los dos canales |
+| Especie | "¿Cuántos borregos hay?" | Machos y hembras de esa especie, no todo el hato |
+| Tablero | Filtro "Solo bajas y ventas" | Los animales muertos aparecen ahí y no en "Activos" |
+| Gasto | "Compré 5 kilos de sal por 100 pesos", y luego "No" | Resumen con la fecha de hoy y un solo Sí/No; no guarda nada |
+| Fecha | **Después de las 18:00:** abre **Pesar** y **Sanidad**, y cierra sin guardar | La fecha de hoy, no la de mañana |
+
+## 6. Regresar
+
+| Qué se cambió | Cómo se regresa |
+|---|---|
+| Pantalla | Revierte el PR con otro PR a `develop` y haz un release (sección 2) |
+| Pantalla, y urge | Restaura el respaldo del sitio: [`ROLLBACK.md`](../../../../docs/ops/panel_autodeploy/ROLLBACK.md). Revierte también en `main`, o se vuelve a publicar |
+| Workflow | Vacía el lienzo, importa `RESPALDO.json`, **Save** y **Publish** |
+| Base | `NNN_rollback.sql` del runbook: primero dry run y después `-v apply=true` |
+
+Si el cambio tocó varias capas, regresa al revés: pantalla, n8n y al final la base. Restaurar un `pg_dump` completo es el último recurso:
+**se pierde todo lo capturado después de ese respaldo** y se deshacen las migraciones posteriores.
+
+## 7. Cuando algo falla
+
+| Síntoma | Revisa primero |
+|---|---|
+| El sitio sigue en la versión anterior después de 15 minutos | El registro de la publicación en el servidor y si quedó marcada como fallida: [`panel_autodeploy`](../../../../docs/ops/panel_autodeploy/README.md), "Read the log and retry" |
+| Un usuario ve la versión anterior | Que cierre todas las pestañas de la app, abra de nuevo y recargue |
+| Un agente no contesta | En n8n, que el workflow esté publicado, y su última ejecución. Para ganadería, revisa también `v6/MCP Server Cattle` |
+| Solo falla WhatsApp | `v6/WhatsApp Agent Catlte` y `v6/infra-whatsapp-trigger-resync`, que debe estar activo |
+| Llega una alerta de error | Trae el workflow, el nodo y el enlace a la ejecución. Ábrela en n8n para ver la causa |
+| El agente y el tablero dan totales distintos | Que ambos excluyan los mismos estatus: [`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md) |
+| Un registro quedó con la fecha de mañana | [`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md), parte operativa |
+| No se ven CURP o RFC | No repitas la rotación. Corre `122_state_check.sql` con `expect=applied` ([`122_RUNBOOK.md`](../database/migrations/122_RUNBOOK.md)) |
+| Un usuario ve datos de otra empresa | **Es un incidente de seguridad.** Anota usuario, empresa, pantalla y hora, y avisa al dueño de inmediato |
+
+Para pedir ayuda, manda: empresa (número, no nombre), usuario (rol, no correo), pantalla o mensaje exacto, y hora. Sin aretes, CURP, RFC ni capturas con
+datos de clientes.
+
+## 8. Respaldos y claves
+
+- **Respaldo diario:** corre en el servidor a las 03:30 (hora del servidor), cifrado, y guarda 7 días. Qué incluye:
+  [`daily_backup`](../../../../docs/ops/daily_backup/README.md). Cómo probar que se puede restaurar:
+  [`BACKUP_RESTORE_TEST.md`](../../../../docs/ops/BACKUP_RESTORE_TEST.md).
+- **Respaldos hechos a mano** (`pre_NNN.dump` y los de n8n): traen datos personales. Guárdalos con permisos `600`, fuera del repositorio.
+- **Clave de CURP, RFC y NSS:** vive dentro de la base y nadie la conoce. Va incluida en los respaldos de la base, así que no hay que guardarla aparte.
+  Los respaldos **anteriores a la migración 122** se abren con la clave que estuvo publicada: restringe su acceso.
+- **`JWT_SECRET` e `INTERNAL_SECRET`:** se rotan juntos y en todos los servicios que los usan. Pasos y precauciones en el
+  [`CLAUDE.md` raíz](../../../../CLAUDE.md), "Rotación de secretos". Al rotarlos se cierran todas las sesiones.
+- Nunca pegues un secreto en un chat, un PR o una captura. Si pasó, dalo por comprometido y rótalo.

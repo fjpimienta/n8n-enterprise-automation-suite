@@ -38,6 +38,18 @@ describe('ExpenseModalComponent', () => {
     }
   });
 
+  it('lists the health events with their Mexico City day', () => {
+    component.selectedAnimal.set({ id: 'a1' });
+    component.healthLogs.set([
+      { id: 'h1', event_type: 'VACUNA', event_date: '2026-11-13T07:30:00.000Z' }, // stored by the agent at 19:30 of the 12th
+      { id: 'h2', event_type: 'PALPACION', event_date: '2026-11-13T06:00:00.000Z' }, // captured with a date
+      { id: 'h3', event_type: 'OTRO', event_date: null }
+    ]);
+    fixture.detectChanges();
+    const options = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('option')).map(o => o.textContent?.trim());
+    expect(options).toEqual(expect.arrayContaining(['VACUNA — 12/11/2026', 'PALPACION — 13/11/2026', 'OTRO — sin fecha']));
+  });
+
   describe('layout', () => {
     const render = () => {
       fixture.detectChanges();

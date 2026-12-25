@@ -194,17 +194,30 @@ adicionales. Los huecos se conservan explícitamente.
 | `099` | Alta por regularización de padrón y compra endurecida por chat (desplegada 2026-11-10 según el CHANGELOG) |
 | `100` | Folio de guía normalizado en la regularización por chat |
 | `101` | Bitácora: rama de altas por regularización en `vw_cattle_event_log` |
-| `102` | Función `sp_register_livestock_panel` (alta del panel web en dos pasos); SQL pendiente de ejecutar según el CHANGELOG |
-| `103` | Modelo `register_livestock_panel` en `crud_models`; pendiente según el CHANGELOG |
-| `104` | Ventas de palma desde CFDI: banderas por empresa, RFC emisores, registro, `sp_agri_register_sale`, `sp_agri_void_sale`, `sp_agri_sales_balance` (no aplicada en producción según el CHANGELOG) |
+| `102` | Función `sp_register_livestock_panel` (alta del panel web en dos pasos) |
+| `103` | Modelo `register_livestock_panel` en `crud_models` |
+| `104` | Ventas de palma desde CFDI: banderas por empresa, RFC emisores, registro, `sp_agri_register_sale`, `sp_agri_void_sale`, `sp_agri_sales_balance` |
 | `105` | Modelos de solo lectura de ventas de palma (`agri_sales`, `agri_sale_summary`) y vista `vw_agri_sale_ui_list` |
 | `106` | `id_company` en `allowed_fields` de `hotel_rooms` y `hotel_maintenance_tickets` (solo datos) |
 | `107` | Modelos `call_sp` de ventas de palma: `agri_sale_void` y `agri_sale_balance` (`sp_agri_void_sale`, `sp_agri_sales_balance`) |
+| `108` | Reporte de palpaciones: vistas `vw_palpation_*` y dos modelos de solo lectura |
+| `109` | Clasificador de CFDI (venta o gasto) según el RFC de la empresa: `fn_classify_cfdi_role_detail` |
+| `110` | Gastos con factura: solo comprobantes recibidos por la empresa; los RFC genéricos del SAT no se registran |
+| `111` | Palma: gastos con CFDI recibido (borrador, vista previa y confirmación) y tabla `agri_expense_invoices` |
 | `112` | Ventas de palma: varios conceptos por comprobante (hasta 10) y unidad `TNE` además de `KGM`; columnas `concept_count` y `ticket_detail`; `sp_agri_register_sale` con la misma firma (solo base de datos; n8n y frontend en PR aparte) |
+| `114` | Historial de identificadores: columna de empresa, append-only, actor y motivo |
+| `115` | Cambio de arete con autorización: reglas por tipo (`fn_tag_rules`), solicitud y vista previa |
+| `116` | El cambio de arete no se aprueba desde el chat, solo desde el panel |
+| `117` | Ventas de palma: acepta comprobantes PPD (pago diferido) además de PUE |
+| `118` | Desactiva los modelos `cattle_tenants` y `pending_user_query` en el gateway |
+| `119` | Modelo `users` de solo lectura en el gateway |
+| `120` | Palma: confirmar una factura de gasto registra exactamente la última vista previa (`previewed_params`) |
+| `122` | Rotación de la clave que cifra CURP, RFC y NSS (`agro_private.pii_keys`). Aplicada en producción el 2026-12-24: [`122_RUNBOOK.md`](database/migrations/122_RUNBOOK.md) |
 | `123` | Ventas: la vigencia de 60 días de TB y brucelosis, el dictamen de hato libre y la fecha del movimiento usan el día de Ciudad de México. Aplicada en producción el 2026-12-24: [`123_RUNBOOK.md`](database/migrations/123_RUNBOOK.md) |
 | `124` | Corrige la fecha de 20 gastos guardados con el día siguiente (empresas 5 y 6) y crea `cattle_expense_date_fixes_124` como registro. Aplicada en producción el 2026-12-24: [`124_RUNBOOK.md`](database/migrations/124_RUNBOOK.md) |
+| `125` | Vistas de cumplimiento, `vw_cattle_kpi` y fecha de las palpaciones con el día de Ciudad de México. Aplicada en producción el 2026-12-25: [`125_RUNBOOK.md`](database/migrations/125_RUNBOOK.md) |
 
-> **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. Los encabezados "NOT applied" de sus runbooks son anteriores. Los workflows de n8n de esas migraciones no se revisaron con esa consulta.
+> **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. No existen `113` ni `121` en `develop` (la `121` está en un PR abierto de otro proyecto). Esa consulta no revisa n8n: faltan por comparar `v6/palm sale from xml` (117) y `v6/CRUD` (103 y 107).
 >
 > Las migraciones `094`–`107` son el estado de `[Unreleased]` del [CHANGELOG.md](./CHANGELOG.md). Las descripciones de `094`, `095` y `097` se comprobaron contra el contenido de sus archivos SQL.
 
@@ -551,10 +564,14 @@ La validación del cliente es una defensa en profundidad: el filtro de la base y
 "Hoy" es siempre el día de Ciudad de México, nunca el UTC. Qué función usar, qué pantallas lo aplican, cómo comprobarlo en
 producción y qué hacer con un registro mal fechado: [`docs/FECHAS_Y_ZONA_HORARIA.md`](docs/FECHAS_Y_ZONA_HORARIA.md).
 
+### Operación
+
+Publicar, aplicar una migración, importar un workflow, comprobar, regresar una versión y atender incidentes, paso a paso:
+[`docs/OPERACION.md`](docs/OPERACION.md).
+
 ### Limitaciones y TODO(verify)
 
 * `TODO(verify)`: tratamiento de `Fiscal`/impuestos. La app no contiene lógica de IVA ni ISH (búsqueda vacía en `src/app`); los importes de venta (`agri_sales`, `sp_agri_sales_balance`) llegan del servidor. Ubicar el cálculo real en `cfdi-service` o en la base antes de documentarlo. No recalcular nada desde el cliente.
-* `TODO(verify)`: el estado de `102`–`107` en producción (ver la tabla de migraciones).
 * `TODO(verify)`: versión de PostgreSQL usada en producción (la sección de arquitectura menciona 15+).
 
 ---
@@ -594,7 +611,7 @@ producción y qué hacer con un registro mal fechado: [`docs/FECHAS_Y_ZONA_HORAR
 - [x] **Consistencia dashboard vs. Agente IA en conteo de "activos":** resuelto — `herd-status.util.ts` alineado con el criterio de `count_livestock` (excluye solo `VENDIDO`/`FINALIZADO`/`BAJA_DEPURACION_DATOS`, ya no `BAJA_MORTANDAD`). Verificado en LOCAL y producción: dashboard y Agente IA coinciden para el mismo tenant. Confirmado además que ningún tenant en producción tiene animales reales en `FINALIZADO` o `BAJA_DEPURACION_DATOS` — el cambio de criterio no alteró ningún conteo existente (v1.14.1, 2026-09-27). Desde el 2026-12-24 el criterio común excluye también `BAJA_MORTANDAD` (`HERD_COUNT_RUNBOOK.md`).
 - [x] **Módulo de Reproducción en el dashboard:** pestaña y tablero dedicados para el modelo de negocio `REPRODUCCION` (v1.15.0, 2026-09-28).
 - [x] **Cattle Event Log con cobertura de las 15 tools MCP:** compras, destetes y solicitudes de baja/venta visibles en la bitácora (v1.15.0, 2026-09-28).
-- [ ] **Asignar `REPRODUCCION` desde la UI:** el formulario de alta/edición de ganado solo ofrece Cría y Engorda.
+- [x] **Asignar `REPRODUCCION` desde la UI** (en producción desde el 2026-12-18). Antes, el formulario de alta/edición de ganado solo ofrecía Cría y Engorda.
 - [x] **Gestión avanzada de hato vía Agente IA (8 tools nuevas):** traslado intra-UPP, reproducción, desparasitación, castración, cambio de identificador, listado/resolución de solicitudes pendientes y anulación de eventos — probadas de punta a punta en producción por chat real (v1.16.0, 2026-10-03/04).
 - [x] **Tres bugs reales corregidos en `register_livestock_purchase`:** inferencia de UPP desde el lote, bug de tipos `number`/`null` en `current_weight_kg` (y el peso inventado por el Agente IA que ese bug disfrazaba), y validación de identificador duplicado (v1.16.0, 2026-10-04).
 - [ ] **Anulación de eventos sin reversión de estado:** `void_event` no revierte efectos secundarios sobre `cattle_livestock` (ej. categoría tras anular una castración) — decisión de producto pendiente sobre si corregirlo.

@@ -1022,6 +1022,8 @@ cambia ninguna de las columnas/ramas existentes (`PESO`/`SALUD`/`NACIMIENTO`/`CO
     administración de Lotes (v1.15.0), ninguno de los cuales requirió una migración nueva.
 * ⚠️ **Column order constraint:** `CREATE OR REPLACE VIEW` requires existing columns to keep their name/position; new columns can only be appended at the end (see migration `004_vw_cattle_kpi_add_salida_fields.sql`).
 
+* ⚠️ **Day boundary:** `adg_lifetime_kg` counts the age to the Mexico City day since migration 125, and so do the compliance views below. See "Views with the Mexico City day (migration 125)".
+
 ### `vw_upp_compliance_status` (20 columns)
 *Añadido en v1.9.0.* Server-computed `update_status` (OK/WARNING/EXPIRED/UNKNOWN) from `last_update_at`, with
 per-tenant thresholds via `companys.metadata` (defaults 300/365 days). Also exposes
@@ -1590,7 +1592,7 @@ for the same draft, category, description and date before calling invoice
 registration. Confirmation marks the draft consumed after a `recorded` or `duplicate`
 result; expired, consumed and unpreviewed drafts are refused.
 
-**Migration 120 (palm only; proposed, not applied yet).** The table gets a nullable
+**Migration 120 (palm only; applied in production).** The table gets a nullable
 `previewed_params jsonb` (`category`, `description`, `expense_date`, `plantation`, `lot`;
 text or JSON null, normalised with `fn_agri_chat_txt` like the hash). The 092 guard
 function now also lets `previewed_params` change together with `previewed_hash`,
@@ -1614,6 +1616,26 @@ an unregistered receiver RFC is reported without writing it. On confirmation, an
 `ADMIN` or `OWNER` may register the new RFC in the same transaction as the expense,
 provided the SAT status is `VIGENTE`; an `EDITOR` still receives
 `rfc_not_registered`. An inactive RFC is not reactivated automatically.
+
+## Sale validity and expense dates (migrations 123/124)
+
+Both applied in production on 2026-12-24.
+
+* **123** replaces `sp_procesar_salida_ganado` (4 and 5 parameters) and `sp_procesar_venta_autorizada`, same signatures. The 60 days of
+  TB / brucellosis, the herd-free certificate and the movement date compare with `fn_livestock_chat_today()` (Mexico City day), not
+  `CURRENT_DATE`. No table or data changes.
+* **124** moves 20 `cattle_expenses.expense_date` values one day back and creates `cattle_expense_date_fixes_124`: `expense_id` (PK, FK to
+  `cattle_expenses`), `tenant_id`, `old_date`, `new_date`, `fixed_at`, `rolled_back_at`. It is the record `124_rollback.sql` needs: do not
+  delete it. It is not in `crud_models`.
+
+## Views with the Mexico City day (migration 125)
+
+Applied in production on 2026-12-25 (`database/migrations/125_RUNBOOK.md`).
+
+* `vw_cattle_kpi`, `vw_upp_compliance_status`, `vw_psg_compliance_status` and `vw_livestock_movement_readiness` compare with
+  `fn_livestock_chat_today()` instead of `CURRENT_DATE`. Same columns and limits.
+* `vw_palpation_events` (and `vw_palpation_herd`, which reads it) and `fn_repro_palpations` take the day from
+  `fn_event_ts_cdmx(event_date, created_at)`, as `vw_cattle_event_log` does.
 
 ## Hotel maintenance tickets (migrations 094/095)
 

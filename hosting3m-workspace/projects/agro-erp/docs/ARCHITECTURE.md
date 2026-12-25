@@ -948,8 +948,8 @@ The livestock Angular route file declares `/ganaderia/dashboard`, `/ganaderia/in
   `sp_expense_invoice_register` writes invoice metadata; 092 adds draft creation, preview and
   confirmation procedures; 093 replaces the register function to support conditional RFC
   registration on confirmation. `expense_invoices.expense_id` points to `cattle_expenses`, not
-  `agri_expenses`. Migration 091 explicitly says it has never been executed and must be tested
-  locally. The source flow is in `v6_ai_chat_cattle.json`, `v6_MCP_Server_Cattle.json` and
+  `agri_expenses`. Migrations 091–093 are
+  in production (`README.md`, migration table); the header of the 091 file keeps its original LOCAL note. The source flow is in `v6_ai_chat_cattle.json`, `v6_MCP_Server_Cattle.json` and
   `microservices/cfdi-service`; the Angular route files do not declare a CFDI screen. Do not
   infer end-to-end validation or deployment from the presence of these files.
 
@@ -984,3 +984,26 @@ procedure contracts for migrations 080–093.
 * **Basis of the figures.** Sales are the voucher total (taxes included) by voucher date; expenses are the amount as captured, by the captured date, with no tax breakdown. Neither procedure filters test records, so in a test company both sides include them.
   The block is labelled "Cifra orientativa, no es un resultado contable".
 
+## 🧭 14. Cross-cutting rules set on 2026-12-24 and 2026-12-25
+
+One rule per topic, each implemented in more than one layer. Changing one place without the others brings the original bug back.
+
+| Rule | Places that must agree | Guard |
+|---|---|---|
+| "Today" is the `America/Mexico_City` day | `todayInMexicoCity()` / `daysSinceInMexicoCity()` (app), `fn_livestock_chat_today()` (database), the `HOY ES` line of both agent prompts, `register_ranch_expense` | Specs with a simulated clock at 18:00 and midnight; [`FECHAS_Y_ZONA_HORARIA.md`](./FECHAS_Y_ZONA_HORARIA.md) |
+| The herd excludes `VENDIDO`, `BAJA_MORTANDAD`, `FINALIZADO` and `BAJA_DEPURACION_DATOS` | `INACTIVE_HERD_STATUSES` (`herd-status.util.ts`), `count_livestock`, `list_lots` | `tests/test_herd_count_tools.mjs` in CI |
+| The tool, not the model, decides what is missing in an expense and writes the summary | `register_ranch_expense`; the section D6 of both prompts | `tests/test_ranch_expense_tool.mjs` in CI |
+| The PII key lives only inside the database | `agro_private.pii_keys`, read by `fn_pii_key()` | `122_state_check.sql` |
+
+**Why these choices**
+
+* **Day.** Stored instants stay in UTC and are converted when read (`fn_event_ts_cdmx()`, migration 067). Only "today" and calendar dates use
+  the Mexico City day. Storing local time in the agent tools would shift them twice in the event log.
+* **Herd.** `BAJA_MORTANDAD` is set when the request is approved. While it is pending the animal keeps its status and still counts.
+* **Expenses.** With `confirmed="false"` the tool returns a preview and writes nothing. The Sí/No is enforced by the prompt only: unlike the
+  animal intake tools there is no `preview_hash`, so the server cannot prove that the user confirmed.
+* **PII key.** It was generated inside the database, so nobody has seen it. `n8n_user` is a superuser and can read it; moving it to a KMS is separate work.
+  Backups made before migration 122 still open with the old, published key.
+
+**Deployment.** A merge to `main` publishes the app: a server timer checks every 5 minutes
+([`panel_autodeploy`](../../../../docs/ops/panel_autodeploy/README.md)). The order is always database, n8n, frontend. Steps: [`OPERACION.md`](./OPERACION.md).
