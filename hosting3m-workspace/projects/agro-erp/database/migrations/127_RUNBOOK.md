@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (base de datos, verificada con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación. La Parte 2 (n8n) no aplica: este cambio no toca workflows.
 
-> **Estado: COMPLETO en producción (2026-12-25), salvo la prueba en pantalla.** Resultados al final.
+> **Estado: COMPLETO en producción (2026-12-25).** Resultados al final.
 
 # Runbook 127: la venta directa desde el censo, solo para el administrador
 
@@ -112,7 +112,7 @@ dry run, aplicar, rollback y aplicar otra vez.
 | Aplicar en LOCAL y en producción | `127 COMMITTED` |
 | Estado después, producción | `STATE OK: applied`; 104 modelos y la misma huella que antes |
 | Release #1576 | Publicado; cambió el nombre de `main-*.js` |
-| Botón con `EDITOR` y con `ADMIN`, empresa 3 | **Pendiente** |
+| Botón con `EDITOR` y con `ADMIN`, empresa 3 | Aprobado por el dueño el 2026-12-25 |
 
 ## Fuera de este cambio
 

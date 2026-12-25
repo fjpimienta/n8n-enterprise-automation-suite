@@ -155,7 +155,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
      estatus a cualquier rol que edite. Riesgo: una venta o una muerte sin autorización, sin reglas sanitarias y sin movimiento. Falta decidir
      quién puede hacerlo; bloquearlo de verdad toca el gateway o la base.
   2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
-- **Corregido en producción el 2026-12-25** (base, n8n y release #1576). **Falta la prueba en pantalla en la empresa 3:**
+- **Corregido en producción el 2026-12-25** (base, n8n y release #1576) y probado en pantalla por el dueño en la empresa 3:
   - **Venta directa desde el censo:** solo `ADMIN`, en la pantalla y en el servidor ([`127_RUNBOOK.md`](../database/migrations/127_RUNBOOK.md)).
   - **"Parto Registrado" en Sanidad:** da de alta a la cría ligada a su madre ([`128_RUNBOOK.md`](../database/migrations/128_RUNBOOK.md)). No había partos
     anotados antes en Sanidad, así que no quedan crías por recuperar.

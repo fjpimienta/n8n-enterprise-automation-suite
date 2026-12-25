@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, registrar un parto desde Sanidad falla en producción.
 
-> **Estado: COMPLETO en producción (2026-12-25), salvo la prueba en pantalla.** Resultados en "Pruebas hechas".
+> **Estado: COMPLETO en producción (2026-12-25).** Resultados en "Pruebas hechas".
 
 # Runbook 128: "Parto Registrado" en Sanidad da de alta a la cría
 
@@ -140,7 +140,7 @@ Al revés: pantalla, n8n y base.
 | `v6/CRUD` contra `main`, antes de importar | `No differences.` |
 | `v6/CRUD` descargado después de importar, con `--meta` | `No differences.` El primer intento usó por error el archivo de otro workflow; n8n rechazó publicarlo |
 | Release #1576 | Publicado; cambió el nombre de `main-*.js` |
-| Pesaje y "Parto Registrado" en pantalla, empresa 3 | **Pendiente** |
+| Pesaje y "Parto Registrado" en pantalla, empresa 3 | Aprobado por el dueño el 2026-12-25 |
 
 ## Fuera de este cambio
 
