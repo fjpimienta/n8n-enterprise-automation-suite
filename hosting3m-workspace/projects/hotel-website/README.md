@@ -55,7 +55,7 @@ El proyecto sigue una estructura desacoplada para facilitar el mantenimiento:
 
 * Tabler CSS (`@tabler/core@1.7.5`, jsdelivr) se importa con `@import` en `src/styles.css`. Clases como `avatar` y el encabezado de `ui-chat` dependen de esta hoja. No subir Tabler a 1.8.0 o posterior: agrega `.grid-cols-*` con `!important`, que anula `md:grid-cols-*` y `lg:grid-cols-*` de Tailwind.
 * En `src/index.html`: Google Fonts (Inter) y Google tag (gtag).
-* **Íconos:** vienen de `@lucide/angular`, dentro del bundle; un ícono nuevo se agrega en `src/app/site-icons.ts`. El de WhatsApp es un SVG en la plantilla.
+* **Íconos:** están en `public/images/icons.svg` (trazos de Lucide); un ícono nuevo se agrega ahí como `<symbol>` y se usa con `<svg class="site-icon"><use href="images/icons.svg#nombre" /></svg>`. El de WhatsApp es un SVG en la plantilla. **No importar `@lucide/angular`:** su paquete trae todos los íconos en un solo archivo de 12 MB y sube la memoria del build de 1.7 GB a 5.4 GB; el servidor, que compila el sitio, se quedó sin memoria el 2026-12-24.
 * **Títulos:** se muestran en Georgia. Tabler define `.font-serif` con `!important`, así que Merriweather nunca se veía y ya no se descarga.
 * La versión de Tabler está fija: cambia solo con un commit. Sin hash de integridad (SRI).
 

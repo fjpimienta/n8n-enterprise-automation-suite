@@ -2,9 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AiService, CHAT_CONFIG_TOKEN } from 'ui-chat';
-import { provideLucideIcons } from '@lucide/angular';
 import { App } from './app';
-import { ROOM_ICONS } from './site-icons';
 
 // The chat widget in the template needs its configuration (fictional values).
 const CHAT_PROVIDERS = [
@@ -85,15 +83,15 @@ describe('App room options', () => {
   it('draws the icon of every room type the booking flow uses', () => {
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideLucideIcons(...ROOM_ICONS), ...CHAT_PROVIDERS],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
     });
     const fixture = TestBed.createComponent(App);
     const icons = ['bed', 'user', 'crown', 'users', 'bed-double'];
     fixture.componentInstance.availableRoomTypes.set(icons.map((icon) => ({ id: icon, name: icon, desc: '', price: 1, icon })));
     fixture.componentInstance.bookingStep.set(2);
     fixture.detectChanges();
-    const drawn = [...fixture.nativeElement.querySelectorAll('.overflow-y-auto .group svg')].filter((svg: any) => svg.childElementCount > 0);
-    expect(drawn.length).toBe(icons.length);
+    const uses: Element[] = [...fixture.nativeElement.querySelectorAll('.overflow-y-auto .group svg use')];
+    expect(uses.map((use) => use.getAttribute('href'))).toEqual(icons.map((icon) => `images/icons.svg#${icon}`));
   });
 });
 
