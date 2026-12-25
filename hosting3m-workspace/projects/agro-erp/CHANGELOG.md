@@ -14,7 +14,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * `count_livestock` and `list_lots` (agents, `v6/MCP Server Cattle`) and the web app (`INACTIVE_HERD_STATUSES`) leave `BAJA_MORTANDAD` out of the herd. The agent answered "¿Cuántas vacas hay?" with the dead ones included, and `list_lots` counted every status, sold animals too.
 * The status is only set when the death request is approved; a pending request keeps its previous status and still counts. Asking for the dead or sold animals by status still works.
 * Dashboard: active heads, charts, lot counts and the "Activos" filter drop them; "Solo bajas y ventas" now shows them. Estimated value, biomass and mortality loss do not change.
-* CI checks that the agent and the app exclude the same statuses (`tests/test_herd_count_tools.mjs`). No database change. **Not deployed yet:** n8n first, then the frontend, `workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md`.
+* CI checks that the agent and the app exclude the same statuses (`tests/test_herd_count_tools.mjs`). No database change. **n8n imported in production on 2026-12-24;** the frontend is published with the release that carries this entry: `workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md`.
 
 ### Ranch expenses stored with the next day's date (migration 124)
 
