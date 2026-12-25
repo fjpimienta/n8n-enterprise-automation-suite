@@ -2,8 +2,8 @@
 > Un merge a `main` puede llegar a producción sin más confirmación. La Parte 2 (n8n) no aplica: este cambio no toca workflows.
 > La pantalla de este cambio no depende de la base, pero se conserva el orden: primero la base, al final el frontend.
 
-> **Estado: Parte 1 COMPLETA.** Aplicada y verificada en LOCAL y en producción el 2026-12-25 (`STATE OK: applied`, huellas de datos iguales antes y después).
-> En producción, las únicas palpaciones que cambian de día son 8 de la empresa 3, que es de pruebas. Falta la Parte 3 (frontend).
+> **Estado: COMPLETO (Partes 1 y 3).** Aplicada y verificada en LOCAL y en producción el 2026-12-25 (`STATE OK: applied`, huellas de datos iguales antes y después).
+> En producción, las únicas palpaciones que cambian de día son 8 de la empresa 3, que es de pruebas. La Parte 3 (frontend) se publicó el mismo día (#1559).
 
 # Runbook 125: vistas de cumplimiento, tablero de hato y palpaciones con el día de Ciudad de México
 

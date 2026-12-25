@@ -136,8 +136,8 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
   con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). La consulta no revisa n8n.
 - **Workflows en n8n:** `v6/MCP Server Cattle`, `v6/ai/chat cattle` (incluye la 120) y `v6/WhatsApp Agent Catlte` se compararon con el
-  repositorio el 2026-12-24 y el 25. **Faltan dos:** `v6/palm sale from xml` (117) y el gateway
-  compartido `v6/CRUD` (103 y 107). Cómo compararlos: [`OPERACION.md`](OPERACION.md), sección 4.
+  repositorio el 2026-12-24 y el 25. El 2026-12-25 también `v6/palm sale from xml` (117) y el gateway compartido `v6/CRUD` (103 y 107):
+  no falta importar nada. Cómo compararlos y qué diferencias son normales: [`OPERACION.md`](OPERACION.md), sección 4.
 - **Migración 122** (rotación de la llave de CURP y RFC): aplicada en producción el 2026-12-24 (`122_RUNBOOK.md`).
 - **Fechas después de las 18:00:** los formularios de gastos, alta, sanidad y pesaje ya proponen el día de Ciudad de México, en
   producción desde el 2026-12-24 (#1515 y #1537). La vigencia de 60 días de TB y brucelosis en
@@ -149,9 +149,8 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
   2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
 - **Pendientes sin empezar, en orden sugerido:**
   1. LOCAL no es copia de producción y su restauración diaria está apagada (`CLAUDE.md`, "Deuda técnica").
-  2. Comparar `v6/palm sale from xml` y `v6/CRUD`.
-  3. `vw_animal_effective_birth` y otras funciones del agente todavía usan el día UTC ([`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md), "Pendientes").
-  4. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+  2. `vw_animal_effective_birth` y otras funciones del agente todavía usan el día UTC ([`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md), "Pendientes").
+  3. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.
@@ -168,7 +167,7 @@ Actualiza esta guía si cambia el flujo o la lista de accesos.
 - [ ] Accesos de la sección 3 entregados por gestor de contraseñas y probados.
 - [ ] Corrió la sección 6 en su equipo (build, pruebas y lint en verde).
 - [x] El dueño confirmó que las migraciones 102 a 120 están aplicadas en la base (2026-12-19).
-- [ ] Se confirmó por huella que los workflows de esas migraciones están publicados en n8n (faltan `v6/palm sale from xml` y `v6/CRUD`).
+- [x] Se confirmó por comparación que los workflows de esas migraciones están publicados en n8n (2026-12-25).
 - [ ] Probó el Chat Web y WhatsApp con la empresa de pruebas.
 - [ ] Hizo un PR de prueba y lo liberó acompañado del dueño.
 - [ ] Sabe a quién avisar si algo falla en producción y cómo hacer rollback (sección "Rollback" de cada runbook).

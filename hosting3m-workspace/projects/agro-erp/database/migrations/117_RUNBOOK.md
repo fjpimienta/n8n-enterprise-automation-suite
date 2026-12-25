@@ -2,7 +2,7 @@
 > `main` se despliega automáticamente desde el panel de hosting (modo automático): si el frontend se despliega antes, la pantalla nueva falla en producción.
 
 > ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
-> La parte de n8n (`v6/palm sale from xml`) está **sin confirmar**: compárala por huella (`docs/OPERACION.md`, sección 4).
+> La parte de n8n (`v6/palm sale from xml`) está publicada: se comparó con el repositorio el 2026-12-25 (`docs/OPERACION.md`, sección 4).
 > El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
 
 > **Status when written: tested on throwaway LOCAL databases only. NOT applied to production. NOT imported into n8n.**
