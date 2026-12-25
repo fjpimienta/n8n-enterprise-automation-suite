@@ -2,7 +2,8 @@
 > Un merge a `main` puede llegar a producción sin más confirmación. Este cambio no toca pantallas: no hay Parte 3 de frontend, solo llevar
 > `develop` a `main` al final, para que la siguiente comparación de n8n coincida.
 
-> **Estado: pendiente.** Probada solo en una base desechable. Sin aplicar en LOCAL ni en producción, y sin importar en n8n.
+> **Estado: Partes 1 y 2 COMPLETAS (2026-12-25).** Base aplicada y verificada en LOCAL (copia de producción) y en producción: `STATE OK: applied`, huellas de datos
+> iguales antes y después. En n8n, el workflow descargado de nuevo coincide con el archivo importado (`No differences.`). Falta la prueba de las 18:00 con el agente.
 
 # Runbook 126: edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México
 
@@ -129,6 +130,7 @@ En una base desechable (PostgreSQL 15.5) con tablas mínimas y las funciones de 
 - `126_tests.sql`: T1 a T4 en verde (edad en el cambio de mes, número de fuego, periodos de partos y acceso por empresa).
 - Las mismas pruebas sin la migración (`-v baseline=true`) fallan en T1. Regresar cualquiera de los once reemplazos hace fallar las pruebas.
 - Ciclo completo: antes, dry run, aplicar, repetir, rollback y aplicar otra vez. Con una función alterada a mano, se detiene sin cambiar nada.
+- En LOCAL, con la copia de los datos reales, T1 a T4 también pasaron el 2026-12-25.
 - `workflows/09-MCP-Agent-Cattle/v6/tests/test_event_day_tools.mjs`: el SQL real de las tres herramientas a las 19:30, a mediodía y a medianoche.
 
 ## Fuera de este cambio
