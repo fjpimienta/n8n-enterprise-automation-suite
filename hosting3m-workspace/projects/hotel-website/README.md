@@ -75,13 +75,15 @@ npx ng build hotel-website --configuration production
 
 The site is served through the Plesk Git deploy action.
 
-The action pulls `main`, builds `ui-pdf-export` and `hotel-website` with the production
-configuration, and replaces the published files only if both builds succeed. A failed
-build leaves the previous site in place. Back up the currently published files before
-triggering a deployment.
+A merge to `main` publishes the site without further steps: a server timer checks `main` every
+5 minutes, backs up the published files, runs the Plesk action and restores the backup if the site
+is left incomplete. The action empties the site before building, so it can be offline for about a
+minute. See [`docs/ops/panel_autodeploy/`](../../../docs/ops/panel_autodeploy/README.md) to read the
+log, pause it or roll back.
 
-Automatic deployment is not active. After a release reaches `main`, trigger the action
-manually in Plesk with **Deploy now**.
+The build runs on the server, which has 3.8 GB of RAM shared with n8n and the database. Before adding
+a dependency, compare the peak memory of the production build: on 2026-12-24 a 5.4 GB build exhausted
+the server and took every site down.
 
 #### Tailwind v4 deployment troubleshooting
 

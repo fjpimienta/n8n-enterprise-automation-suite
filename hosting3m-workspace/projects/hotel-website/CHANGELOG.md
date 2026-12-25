@@ -7,6 +7,14 @@
 * The booking form shows success only on an explicit success response from the booking engine; anything else shows the
   error message (#1061).
 * Only approved reviews are shown (#940).
+* The heading "Comodidad y Cultura en un Solo Lugar" is white again: it was rendered almost black on dark green.
+
+### Accessibility
+
+* The mobile menu button has a name and announces whether the menu is open, the page has a main landmark and a skip
+  link, headings follow their order, and the looping animations stop when the visitor asks for reduced motion.
+* Text on the terracotta (`tierra-500`) blocks is dark green (`eco-900`, 6.6:1) instead of white (2.3:1), and the
+  "Tarifa base" labels are darker. Do not put white text on `tierra-500`.
 
 ### Changed
 
