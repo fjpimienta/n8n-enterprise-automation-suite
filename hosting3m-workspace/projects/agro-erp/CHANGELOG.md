@@ -13,14 +13,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 * `cattle-detail-modal`: the legacy create form (birth date), the health event and the weighing propose the `America/Mexico_City` day. They used the UTC day, so from 18:00 they proposed the next one. Records already stored are not changed.
 * New `docs/FECHAS_Y_ZONA_HORARIA.md`: which "today" function to use, known gaps, production check and what to do with a wrongly dated record.
-* Frontend only: no database, n8n or gateway change.
+* Frontend only: no database, n8n or gateway change. **Published to production on 2026-12-24** (#1536, release #1537); checked in the code the site serves.
 
 ### Ranch expenses from the agents: Mexico City date, fewer questions, quantity and role check
 
 * `register_ranch_expense` (Web Chat and WhatsApp) stores the `America/Mexico_City` day. It used the UTC day, so an expense registered after 18:00 was dated the next day. It also accepts the day the user says and rejects future or impossible dates.
 * The agent takes category, amount, description, quantity and unit from the message, asks only for what is missing, and shows one server preview with a single Sí/No (`confirmed="false"` writes nothing). The tool moves from NIVEL 2 to NIVEL 3 in both prompts.
 * Only active ADMIN, EDITOR and OWNER members can register; `CUSTOMER` gets `forbidden`.
-* The web expense form proposes the Mexico City day too. Expenses already stored are not changed.
+* The web expense form proposes the Mexico City day too (published on 2026-12-24, release #1515). Expenses already stored are not changed.
 * The tool returns the full summary text (`message`), so the category the agent chose is always shown. In the first production test the agent left it out.
 * The tool decides what is missing and returns the exact question (only the amount or the concept). A category the agent left out is chosen by the agent, never asked.
 * No migration. The three workflows were imported to production on 2026-12-24: `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md`.
