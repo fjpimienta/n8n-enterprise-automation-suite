@@ -2,7 +2,7 @@
 > `main` se despliega manualmente: el dueño entra a Plesk y despliega con git. Si el frontend se despliega antes, si se mergea antes, la pantalla nueva falla en producción.
 
 > ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
-> La parte de n8n (`v6/CRUD`) no la revisa esa consulta: compárala por huella antes de volver a importar.
+> La parte de n8n (`v6/CRUD`) no la revisa esa consulta: se comparó aparte el 2026-12-25 y es igual al repositorio.
 > El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
 
 > **Status when written: tested on a throwaway LOCAL database (PostgreSQL 15.4) and with an offline gateway test. NOT applied to production, NOT imported into n8n.**

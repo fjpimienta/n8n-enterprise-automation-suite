@@ -70,8 +70,8 @@ Usa los comandos del `NNN_RUNBOOK.md` de esa migración. Todas siguen esta secue
 | 6. Estado después | `state_check` con `expect=applied` | `STATE OK: applied` y las mismas huellas de datos |
 
 - `ABORT` significa que no se cambió nada. Guarda el mensaje y revisa antes de repetir.
-- **LOCAL no es copia de producción** (sin la empresa 3 y con pocos animales). Sirve para ensayar la mecánica; los datos reales se
-  comprueban con el paso 1 y el dry run en producción.
+- **LOCAL es una copia con fecha** (la última, del 2026-12-25). Renuévala antes de ensayar si producción cambió:
+  [`database/local_copy/`](../database/local_copy/README.md). El estado real siempre se comprueba con el paso 1 y el dry run en producción.
 - `NNN_tests.sql` nunca se corre en producción.
 
 **[migraciones]** Para saber qué migraciones están aplicadas, de la 102 en adelante (solo lectura):
@@ -123,8 +123,18 @@ conserva valores propios (credenciales, el subflujo de `Venta Palma XML` y ajust
 
 **Después de importar, lleva `develop` a `main`** aunque la pantalla no cambie. Si no, la siguiente comparación del paso 3 marcará una diferencia.
 
-**Falta comparar con producción:** `v6/palm sale from xml` (migración 117) y el gateway `v6/CRUD` (103 y 107; archivo
-`workflows/06-dynamic-crud-engine/v6/v6-crud.json`). Bastan los pasos 1 a 3. El gateway es compartido: no lo importes desde esta guía.
+**Comparados con producción el 2026-12-25:** el gateway `v6/CRUD` (103 y 107; archivo `workflows/06-dynamic-crud-engine/v6/v6-crud.json`)
+dio `No differences.` El gateway es compartido: no lo importes desde esta guía. `v6/palm sale from xml` (117) tiene la misma lógica,
+credenciales y conexiones; con `--meta` marca el nodo de entrada y los ajustes. Es normal si solo son estos valores:
+
+| Dónde | Producción | Repositorio | Por qué no importa |
+|---|---|---|---|
+| Entrada, `inputSource` | no aparece | `workflowInputs` | Es el valor predeterminado del nodo; n8n lo omite al exportar |
+| Ajustes, `saveExecutionProgress` | no aparece | `false` | El predeterminado de n8n es `false`, salvo que el servidor defina `EXECUTIONS_DATA_SAVE_ON_PROGRESS` |
+| Ajustes, `binaryMode` | `separate` | no aparece | Dónde guarda n8n los archivos binarios; `v6/CRUD` tiene el mismo valor |
+| Ajustes, `timeSavedPerExecution` | no aparece | `3` | Solo alimenta la estadística de tiempo ahorrado |
+
+`saveDataSuccessExecution` y `saveDataErrorExecution` deben seguir en `none` (las facturas no se guardan en el historial). Si alguno difiere, detente.
 
 ## 5. Comprobar en producción
 

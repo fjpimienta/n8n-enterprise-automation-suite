@@ -157,7 +157,7 @@ usar ese valor tal cual, nunca sumar a mano. Verificado en LOCAL y producción:
 12 total, desglose completo correcto.
 
 ### 9. Bug de `event_date` — corregido en las 3 tools que lo tenían
-El bug (`COALESCE(fecha, CURRENT_DATE)` en vez de `CURRENT_TIMESTAMP`, que descuadraba el orden cronológico de `vw_cattle_event_log` frente a otros eventos del mismo día) se corrigió y verificó en LOCAL y PRODUCCIÓN en `log_vaccination_event` el 2026-09-25/26, y en `log_supplement_event`/`log_palpation_event` el 2026-09-27. Las 3 tools que escriben `event_date` en `cattle_health_logs` usan hoy el mismo patrón correcto (`COALESCE(fecha::timestamp, CURRENT_TIMESTAMP)`). Sin pendientes en este punto.
+El bug (`COALESCE(fecha, CURRENT_DATE)` en vez de `CURRENT_TIMESTAMP`, que descuadraba el orden cronológico de `vw_cattle_event_log` frente a otros eventos del mismo día) se corrigió y verificó en LOCAL y PRODUCCIÓN en `log_vaccination_event` el 2026-09-25/26, y en `log_supplement_event`/`log_palpation_event` el 2026-09-27. Las 3 tools que escriben `event_date` en `cattle_health_logs` usan hoy el mismo patrón correcto (`COALESCE(fecha::timestamp, CURRENT_TIMESTAMP)`). Desde el runbook [`126`](../../../hosting3m-workspace/projects/agro-erp/database/migrations/126_RUNBOOK.md) (en producción desde el 2026-12-25), las tools de vacuna, suplemento y pesaje **devuelven** el día de Ciudad de México; guardan lo mismo.
 
 ### 10. Identificación biométrica
 Se prioriza `electronic_rfid` sobre SINIIGA/número de fuego cuando el usuario provee ambos. Recordatorio de `CLAUDE.md` Regla 2: en la práctica el arete SINIIGA es el identificador que realmente cubre al hato (97% sin bolo ruminal).

@@ -34,6 +34,7 @@ jobs:
       - run: node workflows/09-MCP-Agent-Cattle/v6/tests/test_palm_expense_xml.mjs
       - run: node workflows/09-MCP-Agent-Cattle/v6/tests/test_ranch_expense_tool.mjs
       - run: node workflows/09-MCP-Agent-Cattle/v6/tests/test_herd_count_tools.mjs
+      - run: node workflows/09-MCP-Agent-Cattle/v6/tests/test_event_day_tools.mjs
       - run: node workflows/06-dynamic-crud-engine/v6/tests/test_agri_sale_sp.mjs
 
   social-campaign:
