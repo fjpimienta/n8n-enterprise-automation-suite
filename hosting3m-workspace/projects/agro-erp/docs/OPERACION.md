@@ -70,8 +70,8 @@ Usa los comandos del `NNN_RUNBOOK.md` de esa migración. Todas siguen esta secue
 | 6. Estado después | `state_check` con `expect=applied` | `STATE OK: applied` y las mismas huellas de datos |
 
 - `ABORT` significa que no se cambió nada. Guarda el mensaje y revisa antes de repetir.
-- **LOCAL no es copia de producción** (sin la empresa 3 y con pocos animales) hasta que la actualices con [`database/local_copy/`](../database/local_copy/README.md). Sirve para ensayar la mecánica; los datos reales se
-  comprueban con el paso 1 y el dry run en producción.
+- **LOCAL es una copia con fecha** (la última, del 2026-12-25). Renuévala antes de ensayar si producción cambió:
+  [`database/local_copy/`](../database/local_copy/README.md). El estado real siempre se comprueba con el paso 1 y el dry run en producción.
 - `NNN_tests.sql` nunca se corre en producción.
 
 **[migraciones]** Para saber qué migraciones están aplicadas, de la 102 en adelante (solo lectura):
