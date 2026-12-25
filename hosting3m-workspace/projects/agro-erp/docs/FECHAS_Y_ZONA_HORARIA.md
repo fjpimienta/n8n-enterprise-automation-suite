@@ -48,6 +48,13 @@ La Bitácora (`vw_cattle_event_log`) ya aplica esa conversión, así que los reg
 correcto. **No cambies las herramientas del agente para que guarden la hora de Ciudad de México:** la vista restaría seis horas
 otra vez. Toda consulta nueva sobre estas columnas debe usar `fn_event_ts_cdmx()`, no `::date`.
 
+### Monta, castración, desparasitación, parto, destete y muerte (agente)
+
+*Comprobado en el JSON del repositorio.* No tienen la falla: el agente siempre manda la fecha y la calcula con el `HOY ES` de su
+prompt, que ya usa `America/Mexico_City` en Chat Web y WhatsApp. `register_birth_checked`, `births_batch_register` y `log_empadre_entry`, sin fecha, usan el día de Ciudad
+de México. Varias de esas funciones de la base conservan `CURRENT_DATE` como valor por omisión, pero ninguna herramienta la llama sin fecha.
+**Una herramienta o pantalla nueva debe mandar siempre la fecha**, y el prompt debe conservar esa línea.
+
 ### Pruebas
 
 `cattle-detail-modal.component.spec.ts`, bloque `default dates`: a las 18:00 en punto propone el mismo día y a la medianoche de
@@ -71,7 +78,7 @@ ventana de salida cuenta igual con `daysSinceInMexicoCity()`. Si cambias una, ca
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
 - **Registros anteriores:** contados en producción el 2026-12-24. Solo había gastos corridos: los 20 de las empresas 5 y 6 se corrigieron ese día
   con la migración 124 ([`124_RUNBOOK.md`](../database/migrations/124_RUNBOOK.md)). Quedan sin corregir 4 gastos y 2 compras de la empresa 3, que es de pruebas.
-- **Dos pesajes de la empresa 5** tienen una fecha futura por otra causa. Falta que el dueño confirme la fecha real.
+- **Dos pesajes de la empresa 5** (capturados el 2026-05-21 antes de las 18:00) tienen la fecha del 22. No vienen de esta falla.
 
 ## 2. Parte operativa
 
