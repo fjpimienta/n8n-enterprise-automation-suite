@@ -4,12 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AiChatComponent } from 'ui-chat';
 import { environment } from '../environments/environment';
-import { SITE_ICONS } from './site-icons';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AiChatComponent, SITE_ICONS],
+  imports: [CommonModule, FormsModule, AiChatComponent],
   templateUrl: './app.html'
 })
 export class App implements OnInit {

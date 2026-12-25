@@ -23,6 +23,19 @@ body {
     @apply font-sans text-gray-800 bg-eco-50 antialiased selection:bg-eco-500 selection:text-white;
 }
 
+/* Icons: <svg class="site-icon"><use href="images/icons.svg#name" /></svg>. In a layer so utilities win. */
+@layer components {
+    .site-icon {
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
 .glass-effect {
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
