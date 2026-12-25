@@ -208,7 +208,7 @@ Para una palpación, elige **Palpación (Diagnóstico)** y llena el resultado.
 
 ## 7. Partos
 
-**Registra los partos con el asistente.** Así se crea la cría, queda ligada a su madre, y la madre deja de aparecer como preñada.
+**Registra los partos con el asistente o desde Sanidad.** Así se crea la cría, queda ligada a su madre, y la madre deja de aparecer como preñada.
 
 ### Un parto
 
@@ -228,9 +228,11 @@ Mándalos en un solo mensaje, hasta 50:
 
 Te muestra la lista completa y pide un solo **Sí**. Si un renglón está mal, no se guarda ninguno hasta corregirlo.
 
-### No uses la pantalla de Sanidad para esto
+### Desde la pantalla
 
-En **Sanidad** hay una opción **Parto Registrado**, pero solo deja una anotación en la madre: **no crea a la cría**.
+En **Censo Biológico**, busca a la madre y abre **Sanidad**. Elige **Parto Registrado**, la fecha y el sexo de la cría; el peso es opcional. Al guardar se crea la cría, ligada a su madre.
+
+Si avisa que la madre ya tiene un parto cercano, usa **Registrar otra cría** solo si es un gemelo u otro parto.
 
 ## 8. Ventas
 

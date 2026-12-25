@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TenantService } from 'core-auth';
 import { environment } from '@env/environment';
-import { CattleApiService } from './cattle-api.service';
+import { UNCONFIRMED_BIRTH_MESSAGE, CattleApiService } from './cattle-api.service';
 import { LoggerService } from './logger.service';
 import { PANEL_LIVESTOCK_STATUSES } from '@features/livestock/models/panel-livestock.model';
 
@@ -164,6 +164,53 @@ describe('CattleApiService.createLivestock (unchanged)', () => {
     req.flush({ data: [{}] });
     await p.catch(() => {});
     http.verify();
+  });
+});
+
+describe('CattleApiService.registerBirthPanel', () => {
+  let tenant: string | null;
+  let service: CattleApiService;
+  let http: HttpTestingController;
+  const url = `${environment.apiUrl_crud}/register_birth_panel`;
+  const input = { damId: 'dam-1', calfSex: 'HEMBRA', birthDate: '2026-12-25', birthWeightKg: '32,5', notes: ' n ' };
+
+  beforeEach(() => {
+    tenant = '3';
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: TenantService, useValue: { activeTenantId: () => tenant } },
+        { provide: LoggerService, useValue: { warn: () => {}, error: () => {}, log: () => {} } }
+      ]
+    });
+    service = TestBed.inject(CattleApiService);
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+
+  it('calls the procedure with strings and no tenant or actor in the body', async () => {
+    const p = service.registerBirthPanel(input);
+    const req = http.expectOne(url);
+    expect(req.request.body).toEqual({ operation: 'call_sp',
+      fields: { dam_id: 'dam-1', calf_sex: 'HEMBRA', birth_date: '2026-12-25', birth_weight_kg: '32.5', notes: 'n', force: '' } });
+    req.flush({ data: { status: 'recorded', calf_id: 'c1' } });
+    expect((await p).calf_id).toBe('c1');
+  });
+
+  it('throws the gateway error, and a clear warning when the answer is not a known status', async () => {
+    const p = service.registerBirthPanel(input);
+    http.expectOne(url).flush({ error: true, message: 'motivo' });
+    await expect(p).rejects.toThrow('motivo');
+    for (const body of [null, { data: null }, { data: [{}] }, { data: { status: 'x' } }]) {
+      const q = service.registerBirthPanel(input);
+      http.expectOne(url).flush(body);
+      await expect(q).rejects.toThrow(UNCONFIRMED_BIRTH_MESSAGE);
+    }
+  });
+
+  it('makes no request without an active tenant', async () => {
+    tenant = null;
+    await expect(service.registerBirthPanel(input)).rejects.toThrow('No hay un rancho activo');
   });
 });
 

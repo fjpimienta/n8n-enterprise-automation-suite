@@ -17,6 +17,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * n8n (`v6/MCP Server Cattle`): `log_vaccination_event`, `log_supplement_event` and `log_cattle_weight` return the Mexico City day, so the agent no longer confirms an evening event with tomorrow's date. What they store does not change. `find_calf_by_dam` counts its 90 days to the same day.
 * **Database applied and workflow imported in production on 2026-12-25.** No frontend change: `database/migrations/126_RUNBOOK.md`.
 
+### Births from the health form create the calf (migration 128)
+
+* "Parto Registrado" saved a note on the dam and nothing else: no calf, no birth event, and the dam stayed pregnant. It now asks for the sex of the calf (and, optionally, its birth weight) and registers the birth with the same checks as the agents. A close birth of the same dam needs a confirmation (twins).
+* Database: new `sp_register_birth_panel` and gateway model `register_birth_panel`. n8n: one new entry in `Build Query` of the shared gateway `v6/CRUD`.
+* **Not applied yet.** Order: database, n8n, screen: `database/migrations/128_RUNBOOK.md`. Births already noted in the health form are not backfilled.
+
 ### Local copy of production (developer tool)
 
 * `database/local_copy/refresh_local_copy.sh` restores production into a new local database, compares it and swaps the names. Production is only read and no database is dropped. The copy leaves out the CURP / RFC values and their key. It replaces the daily restore, which no longer exists on the developer machine.
