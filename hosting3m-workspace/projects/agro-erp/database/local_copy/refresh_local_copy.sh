@@ -149,7 +149,7 @@ rename() {
   local keep="$1" cand="$2" busy
   ! db_exists "$keep" || die "$keep already exists."
   busy="$(lpsql postgres -v a="$DB" -v b="$cand" <<<"SELECT count(*) FROM pg_stat_activity WHERE datname IN (:'a', :'b')")"
-  [[ "$busy" == 0 ]] || die "$busy open connection(s). Stop $N8N_CONTAINER and close any client, then run it again."
+  [[ "$busy" == 0 ]] || die "$busy open connection(s). Close any client, wait a minute and run it again (README, step 3)."
   lpsql postgres -v db="$DB" -v keep="$keep" -v cand="$cand" <<'SQL'
 BEGIN;
 ALTER DATABASE :"db" RENAME TO :"keep";
