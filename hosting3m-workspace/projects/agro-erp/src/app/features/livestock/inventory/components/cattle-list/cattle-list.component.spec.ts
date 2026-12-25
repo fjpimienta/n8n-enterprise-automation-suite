@@ -11,6 +11,7 @@ describe('CattleListComponent — "Nuevo Registro" entry point', () => {
   let fixture: ComponentFixture<CattleListComponent>;
   const role = signal<string>('ADMIN');
   const tenant = signal<string>('3');
+  const herd = signal<any[]>([]);
 
   function create() {
     fixture = TestBed.createComponent(CattleListComponent);
@@ -22,11 +23,12 @@ describe('CattleListComponent — "Nuevo Registro" entry point', () => {
   beforeEach(() => {
     role.set('ADMIN');
     tenant.set('3');
+    herd.set([]);
     TestBed.configureTestingModule({
       providers: [
         {
           provide: CattleDataService,
-          useValue: { cattleList: signal([]), servedFromCache: signal(false), cacheSavedAt: signal<string | null>(null), isLoading: signal(false), loadCattleData: () => Promise.resolve() }
+          useValue: { cattleList: herd, servedFromCache: signal(false), cacheSavedAt: signal<string | null>(null), isLoading: signal(false), loadCattleData: () => Promise.resolve() }
         },
         { provide: CattleApiService, useValue: { getCattleLotHistory: () => Promise.resolve([]) } },
         { provide: OfflineSessionService, useValue: { state: signal('valid') } },
@@ -56,6 +58,30 @@ describe('CattleListComponent — "Nuevo Registro" entry point', () => {
     expect(button()).not.toBeNull();
     c.openModal('ALTA');
     expect(c.isModalOpen).toBe(true);
+  });
+
+  describe('direct sale (truck button)', () => {
+    const truck = () => fixture.nativeElement.querySelector('[data-testid="direct-sale"]') as HTMLElement | null;
+    const animal = { id: 'a1', rfid_siniiga: '9999999999', electronic_rfid: '482000000000001', category: 'VACA',
+      business_model: 'CRIA', species: 'BOVINO', current_status: 'ACTIVO', current_weight_kg: '400' };
+
+    it('ADMIN of the active company sees it and can open it', () => {
+      herd.set([animal]);
+      const c = create();
+      expect(truck()).not.toBeNull();
+      c.openModal('SALIDA', animal.electronic_rfid, animal.id, animal);
+      expect(c.isModalOpen).toBe(true);
+    });
+
+    it.each(['EDITOR', 'OWNER', 'CUSTOMER', ''])('role "%s" does not see it and cannot open it', r => {
+      role.set(r);
+      herd.set([animal]);
+      const c = create();
+      expect(fixture.nativeElement.textContent).toContain('9999999999');
+      expect(truck()).toBeNull();
+      c.openModal('SALIDA', animal.electronic_rfid, animal.id, animal);
+      expect(c.isModalOpen).toBe(false);
+    });
   });
 
   it('shows the entry point on phones and offers no Excel download', () => {

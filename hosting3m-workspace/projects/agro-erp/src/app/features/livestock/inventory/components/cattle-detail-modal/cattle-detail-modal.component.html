@@ -338,6 +338,34 @@
                             </div>
                         </div>
                         }
+                        @if (saludForm.get('event_type')?.value === 'PARTO') {
+                        <div class="col-6 mb-3">
+                            <label class="form-label required" for="calf-sex">Sexo de la cría</label>
+                            <select class="form-select" id="calf-sex" formControlName="calf_sex">
+                                <option value="" disabled>Elige una opción</option>
+                                <option value="HEMBRA">Hembra</option>
+                                <option value="MACHO">Macho</option>
+                            </select>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label" for="birth-weight">Peso al nacer (kg)</label>
+                            <input type="text" inputmode="decimal" class="form-control" id="birth-weight"
+                                formControlName="birth_weight_kg" placeholder="Opcional">
+                        </div>
+                        <div class="col-12 mb-3 form-text" data-testid="birth-hint">
+                            Se da de alta la cría, ligada a esta madre. Si son gemelos, registra una cría a la vez.
+                        </div>
+                        @if (birthDuplicateNotice(); as notice) {
+                        <div class="col-12 mb-3">
+                            <div class="alert alert-warning mb-0" role="alert" data-testid="birth-duplicate">
+                                <div>{{ notice }}</div>
+                                <div class="my-2">Si es un gemelo o un parto distinto, confírmalo.</div>
+                                <button type="button" class="btn btn-warning btn-sm" data-testid="birth-confirm"
+                                    (click)="submitForm(true)" [disabled]="isSaving()">Registrar otra cría</button>
+                            </div>
+                        </div>
+                        }
+                        }
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Notas / Medicina Aplicada</label>
@@ -561,6 +589,7 @@
                 </div>
                 <div class="alert alert-warning mb-0">
                     Esta acción marca al animal como <strong>VENDIDO</strong> y libera su UPP actual. No se puede deshacer desde este formulario.
+                    No guarda precio ni guía: para registrarlos, pide la venta con el asistente y apruébala en Autorizaciones.
                 </div>
                 }
 

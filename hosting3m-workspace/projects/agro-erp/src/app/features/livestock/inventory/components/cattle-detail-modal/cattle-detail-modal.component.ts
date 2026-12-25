@@ -1,4 +1,5 @@
-import { Component, inject, Input, Output, EventEmitter, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, Input, Output, EventEmitter, signal, computed, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ValidatorFn, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CattleApiService } from '@core/services/cattle-api.service';
@@ -33,7 +34,15 @@ export const PANEL_UNCERTAIN_SAVE_MESSAGE =
 export const DUPLICATE_IDENTIFIER_MESSAGE =
   'Ese identificador ya está registrado. Revisa el número o consulta a un administrador.';
 export const PANEL_SAVED_MESSAGE = 'Animal registrado.';
+/** Direct sale by a role other than ADMIN of the active company. */
+export const DIRECT_SALE_FORBIDDEN_MESSAGE =
+  'Solo un administrador puede vender directo desde el censo. Pide la venta con el asistente para que la autoricen.';
 export const REQUIRED_FIELDS_MESSAGE = 'Completa los campos obligatorios.';
+
+export const CALF_SEX_REQUIRED_MESSAGE = 'Elige el sexo de la cría.';
+export const BIRTH_SAVED_MESSAGE = 'Parto registrado. La cría ya está en el censo, ligada a su madre.';
+export const BIRTH_NOT_SAVED_MESSAGE = 'No se registró el parto.';
+export const BIRTH_DUPLICATE_MESSAGE = 'La madre ya tiene un parto cercano a esa fecha. No se registró nada.';
 
 function assertNever(value: never): never {
   throw new Error(`Estado no manejado del alta de ganado: ${String(value)}`);
@@ -58,6 +67,7 @@ export class CattleDetailModalComponent implements OnInit {
   private tenantService = inject(TenantService);
   private unitService = inject(ProductionUnitLotService);
   private toast = inject(ToastService);
+  private destroyRef = inject(DestroyRef);
 
   @Input() actionType: 'ALTA' | 'SALUD' | 'PESO' | 'EDITAR' | 'COSTOS' | 'SALIDA' = 'ALTA';
   @Input() selectedRfid: string = '';
@@ -135,8 +145,13 @@ export class CattleDetailModalComponent implements OnInit {
     dx_resultado: ['VACIA'], // 'VACIA' o 'PREÑADA'
     dx_dias_gestacion: [0], // Ej. 120 (Si está preñada)
     dx_condicion: ['UNE'], // UNE, UT, etc.
-    dx_ovario: ['N/A'] // OI, OD, N/A
+    dx_ovario: ['N/A'], // OI, OD, N/A
+    // PARTO only: the calf to create.
+    calf_sex: [''],
+    birth_weight_kg: ['']
   });
+  /** Set when the dam already has a close birth: a notice shown until the user confirms or edits. */
+  public birthDuplicateNotice = signal<string | null>(null);
 
   public pesoForm: FormGroup = this.fb.group({
     livestock_id: [''],
@@ -487,6 +502,8 @@ export class CattleDetailModalComponent implements OnInit {
       this.saludForm.patchValue({ rfid_siniiga: this.selectedRfid, livestock_id: this.livestockId });
       this.pesoForm.patchValue({ rfid_siniiga: this.selectedRfid, livestock_id: this.livestockId });
     }
+    // Any edit invalidates the pending confirmation: it was given for the previous data.
+    this.saludForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.birthDuplicateNotice.set(null));
     if (this.actionType === 'COSTOS' && this.livestockId) {
       this.loadAnimalCosts();
     }
@@ -516,7 +533,7 @@ export class CattleDetailModalComponent implements OnInit {
       && !isValidIso15(this.storedElectronicRfid);
   }
 
-  public async submitForm() {
+  public async submitForm(confirmedBirth = false) {
     // The new ALTA flow has its own actions (review / confirm); never fall into the legacy createLivestock.
     if (this.panelFlow && this.actionType === 'ALTA') return;
     const activeForm = ({ ALTA: this.altaForm, SALUD: this.saludForm, PESO: this.pesoForm, EDITAR: this.editForm } as Record<string, FormGroup | undefined>)[this.actionType];
@@ -536,6 +553,10 @@ export class CattleDetailModalComponent implements OnInit {
       }
       else if (this.actionType === 'SALUD') {
         const payload = this.saludForm.getRawValue();
+        if (payload.event_type === 'PARTO') {
+          await this.saveBirth(payload, confirmedBirth);
+          return;
+        }
 
         // Empaquetamos la metadata clínica basándonos en el Excel
         const clinicalMetadata = payload.event_type === 'PALPACION' ? {
@@ -566,6 +587,11 @@ export class CattleDetailModalComponent implements OnInit {
         await this.cattleApi.updateLivestock(this.livestockId, this.sanitizeDates(this.editForm.value));
       }
       else if (this.actionType === 'SALIDA') {
+        // Re-checked on submit: the role of the active company can change while the modal is open.
+        if ((this.tenantService.activeTenant()?.role || '').toUpperCase() !== 'ADMIN') {
+          this.toast.error(DIRECT_SALE_FORBIDDEN_MESSAGE);
+          return;
+        }
         const electronicRfid = this.selectedAnimal?.electronic_rfid;
         if (!electronicRfid) throw new Error('Este animal no tiene RFID electrónico (bolo ruminal) registrado.');
 
@@ -591,6 +617,38 @@ export class CattleDetailModalComponent implements OnInit {
       this.toast.error(`Ocurrió un error al guardar: ${error.message || 'Error de conexión'}`);
     } finally {
       this.isSaving.set(false);
+    }
+  }
+
+  /** A birth creates the calf through its procedure; it is never saved as a plain health event. */
+  private async saveBirth(payload: Record<string, string>, confirmed: boolean): Promise<void> {
+    this.birthDuplicateNotice.set(null);
+    if (!payload['calf_sex']) {
+      this.toast.error(CALF_SEX_REQUIRED_MESSAGE);
+      return;
+    }
+    const res = await this.cattleApi.registerBirthPanel({
+      damId: this.livestockId,
+      calfSex: payload['calf_sex'],
+      birthDate: payload['event_date'],
+      birthWeightKg: payload['birth_weight_kg'],
+      notes: payload['description'],
+      force: confirmed
+    });
+    switch (res.status) {
+      case 'recorded':
+        this.toast.success(BIRTH_SAVED_MESSAGE);
+        this.closeModal(true);
+        return;
+      case 'duplicate_skipped':
+        this.toast.info(res.message || 'Este parto ya estaba registrado.');
+        this.closeModal(true);
+        return;
+      case 'possible_duplicate':
+        this.birthDuplicateNotice.set(BIRTH_DUPLICATE_MESSAGE);
+        return;
+      default:
+        this.toast.error(res.message || BIRTH_NOT_SAVED_MESSAGE);
     }
   }
 

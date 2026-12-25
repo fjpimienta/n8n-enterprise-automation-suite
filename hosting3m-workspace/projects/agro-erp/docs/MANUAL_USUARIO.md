@@ -208,7 +208,7 @@ Para una palpación, elige **Palpación (Diagnóstico)** y llena el resultado.
 
 ## 7. Partos
 
-**Registra los partos con el asistente.** Así se crea la cría, queda ligada a su madre, y la madre deja de aparecer como preñada.
+**Registra los partos con el asistente o desde Sanidad.** Así se crea la cría, queda ligada a su madre, y la madre deja de aparecer como preñada.
 
 ### Un parto
 
@@ -228,9 +228,11 @@ Mándalos en un solo mensaje, hasta 50:
 
 Te muestra la lista completa y pide un solo **Sí**. Si un renglón está mal, no se guarda ninguno hasta corregirlo.
 
-### No uses la pantalla de Sanidad para esto
+### Desde la pantalla
 
-En **Sanidad** hay una opción **Parto Registrado**, pero solo deja una anotación en la madre: **no crea a la cría**.
+En **Censo Biológico**, busca a la madre y abre **Sanidad**. Elige **Parto Registrado**, la fecha y el sexo de la cría; el peso es opcional. Al guardar se crea la cría, ligada a su madre.
+
+Si avisa que la madre ya tiene un parto cercano, usa **Registrar otra cría** solo si es un gemelo u otro parto.
 
 ## 8. Ventas
 
@@ -266,7 +268,7 @@ Solo puedes cancelar las tuyas y mientras estén pendientes.
 
 ### Cuidado con el botón del camión
 
-En **Censo Biológico**, cada animal tiene un botón con un camión. **Ese botón vende en ese momento:** no pasa por el administrador, no guarda precio ni guía, y no se puede deshacer desde ahí. Para una venta normal, usa el asistente.
+En **Censo Biológico**, el administrador ve un botón con un camión en cada animal. **Ese botón vende en ese momento:** no guarda precio ni guía, y no se puede deshacer desde ahí. Para una venta normal, usa el asistente. Si eres operador, no te aparece: pide la venta con el asistente.
 
 Tampoco marques una venta ni una muerte con el botón de editar (el lápiz).
 

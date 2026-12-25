@@ -48,5 +48,20 @@ const old = run({ ...cfg, table_name: 'sp_agri_void_expense', model_name: 'agri_
 ok(old.query === 'SELECT sp_agri_void_expense($1, $2, $3, $4) AS resultado;' && old.values[0] === 7 && old.values[3] === 'jwt-actor@example.test',
   'an existing entry (sp_agri_void_expense) still builds the same query');
 
+// sp_register_birth_panel (migration 128)
+const birthCfg = { ...cfg, table_name: 'sp_register_birth_panel', model_name: 'register_birth_panel' };
+const birthFields = { dam_id: 'dam-uuid', calf_sex: 'HEMBRA', birth_date: '2026-12-25', birth_weight_kg: '32.5', notes: 'n', force: '',
+  actor_email: 'attacker@example.test', tenant_id: '9', id_company: '9', p_tenant_id: '9' };
+const b = run(birthCfg, { operation: 'call_sp', fields: birthFields }, { 'x-tenant-id': '3' });
+ok(b.query === 'SELECT sp_register_birth_panel($1, $2, $3, $4, $5, $6, $7, $8) AS resultado;', 'birth: SQL has 8 bound parameters');
+ok(JSON.stringify(b.values) === JSON.stringify([3, 'dam-uuid', 'HEMBRA', '2026-12-25', '32.5', 'n', '', 'jwt-actor@example.test']),
+  'birth: tenant of the header first, arguments in signature order, actor from the JWT');
+const sql = fs.readFileSync(path.resolve(import.meta.dirname,
+  '../../../../hosting3m-workspace/projects/agro-erp/database/migrations/128_panel_birth.sql'), 'utf8');
+const signature = sql.match(/FUNCTION public\.sp_register_birth_panel\(\s*([^)]*?)\s*\)\s*RETURNS/)[1].split(',').map(x => x.trim().split(' ')[0]);
+ok(signature.join() === ['p_tenant_id', ...code.match(/'sp_register_birth_panel': \{\s*paramOrder: \[([^\]]*)\]/)[1].split(',').map(x => 'p_' + x.trim().replace(/'/g, ''))].join(),
+  'birth: paramOrder matches the signature of migration 128');
+ok(throws(() => run(birthCfg, { fields: birthFields }, {}), /tenant_id requerido/), 'birth: a missing x-tenant-id is refused');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

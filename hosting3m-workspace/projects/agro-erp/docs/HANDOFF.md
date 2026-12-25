@@ -149,9 +149,18 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
   2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
 - **LOCAL:** copia de producción del 2026-12-25. Se renueva a mano: [`database/local_copy/`](../database/local_copy/README.md).
 - **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
-  n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md).
+  n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). **Falta la prueba después de las 18:00**; la de las 03:02 salió bien, pero a esa hora no comprueba el cambio.
 - **Pendientes sin empezar, en orden sugerido:**
-  1. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+  1. **Editar un animal permite marcarlo como vendido, muerto o dado de baja.** El formulario del lápiz en Censo Biológico ofrece esos
+     estatus a cualquier rol que edite. Riesgo: una venta o una muerte sin autorización, sin reglas sanitarias y sin movimiento. Falta decidir
+     quién puede hacerlo; bloquearlo de verdad toca el gateway o la base.
+  2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+- **Fallas con corrección preparada, sin aplicar en producción (2026-12-25):**
+  - **Venta directa desde el censo (migración 127).** El botón del camión vende sin autorización, precio ni guía, y el servidor lo acepta también de un
+    `EDITOR`. La corrección lo deja solo para `ADMIN`, en la pantalla y en el servidor. Mientras tanto, las ventas normales se piden con el asistente.
+  - **"Parto Registrado" en Sanidad (migración 128).** Solo guarda una nota: no crea la cría y la madre sigue como preñada. La corrección toca base,
+    el gateway compartido `v6/CRUD` y la pantalla, en ese orden. Mientras tanto, los partos se registran con el asistente. Los ya anotados en Sanidad no se
+    rellenan solos; el `state_check` de la 128 los cuenta por empresa.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.

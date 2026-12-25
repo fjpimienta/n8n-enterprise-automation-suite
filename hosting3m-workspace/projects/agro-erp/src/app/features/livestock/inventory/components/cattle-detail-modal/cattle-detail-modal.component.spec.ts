@@ -7,6 +7,7 @@ import { ToastService } from '@shared/services/toast.service';
 import { PanelLivestockResponse } from '../../../models/panel-livestock.model';
 import { todayInMexicoCity } from '../../../panel-livestock.util';
 import {
+  DIRECT_SALE_FORBIDDEN_MESSAGE,
   CattleDetailModalComponent,
   DUPLICATE_IDENTIFIER_MESSAGE,
   PANEL_FORBIDDEN_MESSAGE,
@@ -14,6 +15,7 @@ import {
   PANEL_UNCERTAIN_SAVE_MESSAGE,
   REQUIRED_FIELDS_MESSAGE
 } from './cattle-detail-modal.component';
+import { BIRTH_SAVED_MESSAGE, CALF_SEX_REQUIRED_MESSAGE } from './cattle-detail-modal.component';
 
 const PREVIEW: PanelLivestockResponse = {
   status: 'preview',
@@ -338,6 +340,39 @@ describe('CattleDetailModalComponent — ALTA', () => {
     });
   });
 
+  describe('SALIDA — direct sale is ADMIN-only', () => {
+    const sale = vi.fn();
+    async function submitSale(r: string | undefined) {
+      role = r;
+      sale.mockReset().mockResolvedValue({ success: true });
+      Object.assign(api, { procesarSalidaGanado: sale });
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'SALIDA';
+      component.selectedAnimal = { id: 'a1', electronic_rfid: '482000000000001', current_status: 'ACTIVO' };
+      fixture.detectChanges();
+      await component.submitForm();
+    }
+
+    it.each(['EDITOR', 'OWNER', 'CUSTOMER', undefined])('%s gets the message and no request is made', async r => {
+      await submitSale(r);
+      expect(sale).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(DIRECT_SALE_FORBIDDEN_MESSAGE);
+      expect(component.isSaving()).toBe(false);
+    });
+
+    it('ADMIN sells through the procedure', async () => {
+      await submitSale('ADMIN');
+      expect(sale).toHaveBeenCalledWith('482000000000001');
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('warns that price and guide are not stored', async () => {
+      await submitSale('ADMIN');
+      expect(el().textContent).toContain('No guarda precio ni guía');
+    });
+  });
+
   describe('EDITAR — electronic_rfid is validated only when modified', () => {
     function edit(storedChip: string | null) {
       fixture = TestBed.createComponent(CattleDetailModalComponent);
@@ -400,6 +435,80 @@ describe('CattleDetailModalComponent — ALTA', () => {
       expect(tid('legacy-rfid-warning')).toBeNull();
       edit(null);
       expect(tid('legacy-rfid-warning')).toBeNull();
+    });
+  });
+
+  describe('SALUD — PARTO creates the calf', () => {
+    const birth = vi.fn();
+    const health = vi.fn();
+    function open() {
+      Object.assign(api, { registerBirthPanel: birth.mockReset(), createHealthLog: health.mockReset().mockResolvedValue(undefined) });
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      component.actionType = 'SALUD';
+      component.selectedRfid = '9999999999';
+      component.livestockId = 'dam-1';
+      fixture.detectChanges();
+      component.saludForm.patchValue({ event_type: 'PARTO', event_date: '2026-12-25' });
+      fixture.detectChanges();
+      return vi.spyOn(component.close, 'emit');
+    }
+
+    it('asks for the sex of the calf and sends nothing without it', async () => {
+      open();
+      expect(tid('birth-hint')).not.toBeNull();
+      await component.submitForm();
+      expect(birth).not.toHaveBeenCalled();
+      expect(health).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(CALF_SEX_REQUIRED_MESSAGE);
+      expect(component.isSaving()).toBe(false);
+    });
+
+    it('registers the birth, never a plain health event, and reloads the herd', async () => {
+      const closed = open();
+      birth.mockResolvedValue({ status: 'recorded', calf_id: 'c1' });
+      component.saludForm.patchValue({ calf_sex: 'HEMBRA', birth_weight_kg: '32,5', description: 'n' });
+      await component.submitForm();
+      expect(birth).toHaveBeenCalledWith({ damId: 'dam-1', calfSex: 'HEMBRA', birthDate: '2026-12-25', birthWeightKg: '32,5', notes: 'n', force: false });
+      expect(health).not.toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith(BIRTH_SAVED_MESSAGE);
+      expect(closed).toHaveBeenCalledWith(true);
+    });
+
+    it('a possible duplicate needs an explicit confirmation, and editing withdraws it', async () => {
+      const closed = open();
+      birth.mockResolvedValueOnce({ status: 'possible_duplicate' }).mockResolvedValueOnce({ status: 'recorded' });
+      component.saludForm.patchValue({ calf_sex: 'MACHO' });
+      await component.submitForm();
+      fixture.detectChanges();
+      expect(closed).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(tid('birth-duplicate')).not.toBeNull();
+      component.saludForm.patchValue({ calf_sex: 'HEMBRA' });
+      fixture.detectChanges();
+      expect(tid('birth-duplicate')).toBeNull();
+      component.birthDuplicateNotice.set('x');
+      fixture.detectChanges();
+      tid('birth-confirm')!.click();
+      await fixture.whenStable();
+      expect(birth.mock.calls[1][0].force).toBe(true);
+    });
+
+    it.each(['invalid', 'not_found', 'forbidden', 'disabled'])('%s shows the message and keeps the form open', async status => {
+      const closed = open();
+      birth.mockResolvedValue({ status, message: 'motivo' });
+      component.saludForm.patchValue({ calf_sex: 'MACHO' });
+      await component.submitForm();
+      expect(toast.error).toHaveBeenCalledWith('motivo');
+      expect(closed).not.toHaveBeenCalled();
+    });
+
+    it('any other event is still a health event', async () => {
+      open();
+      component.saludForm.patchValue({ event_type: 'MONTA' });
+      await component.submitForm();
+      expect(health).toHaveBeenCalledTimes(1);
+      expect(birth).not.toHaveBeenCalled();
     });
   });
 

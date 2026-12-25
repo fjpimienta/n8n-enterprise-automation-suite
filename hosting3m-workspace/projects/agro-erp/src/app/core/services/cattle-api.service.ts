@@ -9,10 +9,15 @@ import { CattleEventLogRow } from '@features/livestock/models/cattle-event-log.m
 import {
     PANEL_LIVESTOCK_STATUSES, PanelLivestockInput, PanelLivestockOptions, PanelLivestockResponse
 } from '@features/livestock/models/panel-livestock.model';
+import { PANEL_BIRTH_STATUSES, PanelBirthInput, PanelBirthResponse } from '@features/livestock/models/panel-birth.model';
 
 /** The gateway answered without a body, so the expense may or may not have been stored. */
 export const UNCONFIRMED_EXPENSE_MESSAGE =
     'No se pudo confirmar si el gasto se guardó. Revisa el Historial de Gastos antes de repetirlo.';
+
+/** The gateway did not answer clearly, so the calf may or may not have been created. */
+export const UNCONFIRMED_BIRTH_MESSAGE =
+    'No se pudo confirmar si el parto se guardó. Revisa si la cría aparece en el censo antes de repetirlo.';
 
 @Injectable({ providedIn: 'root' })
 export class CattleApiService {
@@ -99,6 +104,28 @@ export class CattleApiService {
             })
         );
         if (res && res.error) throw new Error(res.message);
+    }
+
+    /**
+     * Birth of an animal of the active company through sp_register_birth_panel (gateway model `register_birth_panel`): creates the
+     * calf linked to its dam. The tenant travels in the x-tenant-id header and the actor comes from the JWT. Never retried.
+     */
+    public async registerBirthPanel(input: PanelBirthInput): Promise<PanelBirthResponse> {
+        if (!this.tenantService.activeTenantId()) throw new Error('Sesión inválida: No hay un rancho activo.');
+        const fields = {
+            dam_id: input.damId,
+            calf_sex: input.calfSex,
+            birth_date: input.birthDate,
+            birth_weight_kg: CattleApiService.normalizePanelWeight(input.birthWeightKg),
+            notes: (input.notes ?? '').trim(),
+            force: input.force === true ? 'true' : ''
+        };
+        const res: any = await lastValueFrom(
+            this.http.post(`${this.apiUrl_crud}/register_birth_panel`, { operation: 'call_sp', fields })
+        );
+        if (res?.error) throw new Error(res.message || UNCONFIRMED_BIRTH_MESSAGE);
+        if (!PANEL_BIRTH_STATUSES.includes(res?.data?.status)) throw new Error(UNCONFIRMED_BIRTH_MESSAGE);
+        return res.data as PanelBirthResponse;
     }
 
     // 3. Crear Registro de Peso

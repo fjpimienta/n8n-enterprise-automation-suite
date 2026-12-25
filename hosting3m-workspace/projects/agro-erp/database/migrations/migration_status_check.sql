@@ -1,4 +1,4 @@
--- migration_status_check.sql: READ ONLY (BEGIN READ ONLY ... ROLLBACK). Shows, for migrations 102-126, whether a signature object of each
+-- migration_status_check.sql: READ ONLY (BEGIN READ ONLY ... ROLLBACK). Shows, for migrations 102-127, whether a signature object of each
 -- one exists in the database. No table content is read. Run by the owner from the laptop:
 --   ssh vps 'docker exec -i n8n-enterprise-db psql -X -v ON_ERROR_STOP=1 -U n8n_user -d hosting3m_db' < migration_status_check.sql
 -- It does not check n8n: workflows changed by a migration are verified by fingerprint (root CLAUDE.md, "Despliegue").
@@ -27,8 +27,10 @@ FROM (VALUES
  ('122', to_regclass('agro_private.pii_keys') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'fn_pii_key' AND prosrc LIKE '%agro_private.pii_keys%'), 'clave de CURP y RFC rotada'),
  ('123', EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'sp_procesar_venta_autorizada' AND prosrc LIKE '%fn_livestock_chat_today()%'), 'ventas con el dia de Ciudad de Mexico'),
  ('124', to_regclass('public.cattle_expense_date_fixes_124') IS NOT NULL, 'tabla cattle_expense_date_fixes_124'),
+ ('128', EXISTS (SELECT 1 FROM crud_models WHERE model_name = 'register_birth_panel' AND 'INSERT' = ANY (allowed_ops)), 'modelo register_birth_panel'),
  ('125', EXISTS (SELECT 1 FROM pg_views WHERE schemaname = 'public' AND viewname = 'vw_cattle_kpi' AND definition LIKE '%fn_livestock_chat_today()%'), 'vw_cattle_kpi con el dia de Ciudad de Mexico'),
- ('126', EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'sp_repro_list_births' AND prosrc LIKE '%fn_livestock_chat_today()%'), 'partos y edades con el dia de Ciudad de Mexico')
+ ('126', EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'sp_repro_list_births' AND prosrc LIKE '%fn_livestock_chat_today()%'), 'partos y edades con el dia de Ciudad de Mexico'),
+ ('127', EXISTS (SELECT 1 FROM crud_models WHERE model_name = 'salida_ganado' AND allowed_roles_insert = 'ADMIN'), 'venta directa solo para ADMIN')
 ) AS v(migracion, ok, que_revisa)
 ORDER BY v.migracion;
 ROLLBACK;

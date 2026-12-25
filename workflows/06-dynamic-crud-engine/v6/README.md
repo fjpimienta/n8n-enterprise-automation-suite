@@ -164,6 +164,7 @@ filter `call_sp` arguments.
 | `sp_agri_void_sale` | `actor_email`, `sale_id`, `reason` | 0 | `actor_email` |
 | `sp_agri_sales_balance` | `date_from`, `date_to`, `grain`, `plantation_id`, `lot_id`, `actor_email` | 0 | `actor_email` |
 | `sp_register_livestock_panel` | `upp`, `lot`, `species`, `category`, `business_model`, `ear_tag`, `fire_number`, `electronic_rfid`, `weight_kg`, `birth_date`, `origin_upp`, `tb_test_date`, `br_test_date`, `notes`, `confirmed`, `preview_hash`, `force_duplicate`, `actor_email` | 0 | `actor_email` |
+| `sp_register_birth_panel` | `dam_id`, `calf_sex`, `birth_date`, `birth_weight_kg`, `notes`, `force`, `actor_email` | 0 | `actor_email` |
 
 Notes:
 
@@ -219,7 +220,7 @@ node workflows/06-dynamic-crud-engine/v6/tests/test_v6_parent_scope.mjs
 
 | Test | Covers |
 | :--- | :--- |
-| [`test_v6_panel_sp.mjs`](./tests/test_v6_panel_sp.mjs) | `sp_register_livestock_panel` (migration 102): 19 values, tenant first as a number, token actor overwrites a client value, missing header or email throws, an older entry still builds. |
+| [`test_v6_panel_sp.mjs`](./tests/test_v6_panel_sp.mjs) | `sp_register_livestock_panel` (migration 102): 19 values, tenant first as a number, token actor overwrites a client value, missing header or email throws, an older entry still builds. Also `sp_register_birth_panel` (migration 128): argument order against the signature in the migration. |
 | [`test_agri_sale_sp.mjs`](./tests/test_agri_sale_sp.mjs) | `sp_agri_void_sale` and `sp_agri_sales_balance` (migration 107): argument order against the signatures parsed from migration 104, tenant and actor handling, hostile values stay bound parameters, unknown models throw, the two model rows of migration 107 match, and the export is compared with a base git ref. |
 
 | [`test_v6_parent_scope.mjs`](./tests/test_v6_parent_scope.mjs) | The five child models scoped through their parent: one `EXISTS` per parent with a bound tenant, missing or invalid header throws, two-parent model, hostile values stay out of the SQL, unmapped models unchanged, weight insert with role `IOT`, no move to a parent of another tenant on `update` or upsert. When the PGlite of `v5/tests` is installed (`npm ci` there), it also runs the generated SQL on a real Postgres with two synthetic tenants; otherwise that part prints `SKIP`. |
