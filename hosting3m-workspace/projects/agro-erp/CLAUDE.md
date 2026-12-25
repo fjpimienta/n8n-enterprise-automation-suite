@@ -525,10 +525,10 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   empresas 10 y 3). Queda el agente de palma (etapa 2), que reemplaza ese desvío por un `Switch` por dominio.
 - ⚠️ **Captura del agente de ganadería:** los gastos (fecha en UTC, preguntas de más, cantidad perdida y registro por
   `CUSTOMER`) están corregidos e importados en n8n de producción el 2026-12-24: `workflows/09-MCP-Agent-Cattle/v6/RANCH_EXPENSE_RUNBOOK.md`.
-  Los gastos ya guardados con la fecha corrida no se corrigieron. Sigue pendiente que pide filtros dos veces antes de
+  Los 20 gastos de las empresas 5 y 6 guardados con la fecha corrida se corrigieron con la migración 124 (producción, 2026-12-24). Sigue pendiente que pide filtros dos veces antes de
   contar (2026-10-24).
 - ⚠️ **`cattle-detail-modal`:** alta, evento de salud y pesaje ya proponen el día de Ciudad de México (`todayInMexicoCity()`;
-  antes usaban UTC y desde las 18:00 proponían el siguiente). Los registros ya guardados con la fecha corrida no se corrigieron.
+  antes usaban UTC y desde las 18:00 proponían el siguiente). En producción no había registros de alta, salud ni pesaje con esta falla (conteo del 2026-12-24).
   Los agentes guardan el instante UTC a propósito y la Bitácora lo convierte (067): no cambiarlo. La vigencia TB/BR de 60 días en ventas usa el día de Ciudad de México desde la migración 123 (aplicada en producción el 2026-12-24, `123_RUNBOOK.md`). Detalle: `docs/FECHAS_Y_ZONA_HORARIA.md`.
 - ⚠️ **Rotación de `INTERNAL_SECRET` no confirmada** tras la exposición del 2026-08-13 (ver regla 8). Verificar en ambos servicios (`n8n-jwt-service`, `upload-file`) y ambos ambientes (espejo local, VPS) antes de tratar el subsistema de archivos como seguro.
 - ✅ **Fuga de aislamiento multi-tenant en `production_unit_lots` — RESUELTA Y VERIFICADA, 2026-09-21.** (Antes 🔴 urgente, confirmada con evidencia en vivo el 2026-09-20 18:47 UTC.) Causa raíz: el parche "Zero-Trust" del `Build Query` (`v6/crud`) solo inyectaba el tenant del header cuando la columna se llamaba literalmente `tenant_id` (`modelHasTenantId = allowed_fields.includes('tenant_id')`); `production_unit_lots` usa `id_company`, así que nunca se filtraba — mismo patrón de bug ya corregido antes para `users` (Regla 9, `HOTFIX ARQUITECTÓNICO 2`), pero sin ese hotfix aquí.

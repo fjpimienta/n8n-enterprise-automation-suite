@@ -69,8 +69,9 @@ ventana de salida cuenta igual con `daysSinceInMexicoCity()`. Si cambias una, ca
 - **Reporte de palpaciones, deducido:** sin una fecha dicha, `sp_log_palpation_event` guarda el instante UTC (`CLAUDE.md`, 2026-09-27) y
   `vw_palpation_events` toma el día sin convertir. Una palpación registrada después de las 18:00 saldría con el día siguiente.
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
-- **Registros anteriores:** contados en producción el 2026-12-24. Solo hay gastos corridos (20 en las empresas 5 y 6) y datos de prueba de la
-  empresa 3. La migración 124 corrige esos 20; **todavía no aplicada** ([`124_RUNBOOK.md`](../database/migrations/124_RUNBOOK.md)).
+- **Registros anteriores:** contados en producción el 2026-12-24. Solo había gastos corridos: los 20 de las empresas 5 y 6 se corrigieron ese día
+  con la migración 124 ([`124_RUNBOOK.md`](../database/migrations/124_RUNBOOK.md)). Quedan sin corregir 4 gastos y 2 compras de la empresa 3, que es de pruebas.
+- **Dos pesajes de la empresa 5** tienen una fecha futura por otra causa. Falta que el dueño confirme la fecha real.
 
 ## 2. Parte operativa
 
