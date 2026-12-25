@@ -104,6 +104,7 @@ Hazlo **después de las 18:00** de Ciudad de México; antes de esa hora la versi
 - **Fecha de nacimiento:** se corrige en el inventario, con **Editar ficha del animal**.
 - **Evento de sanidad o pesaje:** la app no permite editarlos ni borrarlos. No los vuelvas a capturar, porque quedarían
   duplicados. Anota el animal, la fecha guardada y la correcta, y pasa el caso al dueño del sistema.
+- Para contarlos, usa [`shifted_dates_count.sql`](../database/discovery/shifted_dates_count.sql): solo lee y muestra conteos por empresa.
 - Corregir varios registros exige primero una consulta de solo lectura, por empresa, y después una migración numerada con
   respaldo, dry run y runbook. Nunca SQL suelto.
 
