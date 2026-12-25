@@ -28,6 +28,18 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * Expense form: the list of health events shows the Mexico City day of the events the agent logged in the evening (`healthEventDay()`).
 * **Database applied and verified in production on 2026-12-25.** The expense form was published the same day (release #1559). No n8n change: `database/migrations/125_RUNBOOK.md`.
 
+### Expense errors on screen, and "Nuevo Registro" on phones
+
+* Expense form: a failed save now shows the reason inside the form and keeps the captured data; before, it only reached the browser console. An empty answer from the gateway is no longer taken as saved. When the result is unknown, the message asks to check the expense history before repeating.
+* Expense form: only the fields scroll, so the message and the save button stay on screen on phones.
+* "Nuevo Registro" (Censo Biológico) is visible on phones. "Descargar Excel", which did nothing, is removed.
+* Frontend only.
+
+### Documentation: ranch user manual
+
+* New `docs/MANUAL_USUARIO.md` (Spanish): registering animals, weights, vaccines, births, sales and expenses, and using the web chat and WhatsApp agents. Livestock only; palm is not covered.
+* Documentation only.
+
 ### Documentation: operations guide and current status
 
 * New `docs/OPERACION.md`: numbered steps to publish, apply a migration, import a workflow, check, go back and handle common incidents, with the folder where each command runs.

@@ -10,6 +10,10 @@ import {
     PANEL_LIVESTOCK_STATUSES, PanelLivestockInput, PanelLivestockOptions, PanelLivestockResponse
 } from '@features/livestock/models/panel-livestock.model';
 
+/** The gateway answered without a body, so the expense may or may not have been stored. */
+export const UNCONFIRMED_EXPENSE_MESSAGE =
+    'No se pudo confirmar si el gasto se guardó. Revisa el Historial de Gastos antes de repetirlo.';
+
 @Injectable({ providedIn: 'root' })
 export class CattleApiService {
     private http = inject(HttpClient);
@@ -127,7 +131,9 @@ export class CattleApiService {
             })
         );
 
-        if (res && res.error) throw new Error(res.message);
+        // A failed n8n execution answers HTTP 200 with an empty body: never report it as saved.
+        if (!res) throw new Error(UNCONFIRMED_EXPENSE_MESSAGE);
+        if (res.error) throw new Error(res.message);
     }
 
     /**
