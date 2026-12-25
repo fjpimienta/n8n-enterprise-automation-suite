@@ -13,7 +13,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 * `count_livestock` accepts `species` (BOVINO, BUFALO, BORREGO, EQUIDO, with common synonyms). Its description offered it, but the query never received it, so a question by species could be answered with another number.
 * "¿Cuántas vacas activas tengo?" counts the whole herd, pregnant and open cows included, like "Cabezas Totales Activas". The breakdown names the plain `ACTIVO` status "ACTIVO (sin estado reproductivo)".
-* One n8n node, no database or frontend change. **Not deployed yet:** `workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md`, Part 4.
+* One n8n node, no database or frontend change. **Imported and checked in production on 2026-12-25:** `workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md`, Part 4.
 
 ### Herd counts without dead animals
 

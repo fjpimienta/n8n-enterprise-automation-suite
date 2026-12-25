@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, el tablero y el agente dan totales distintos.
 
-> **Estado (2026-12-24): Partes 1 y 2 completas en PRODUCCIÓN** (salida del dueño). El workflow descargado de nuevo coincide con el archivo importado (#1549) y el Chat Web da el total sin las muertas. La Parte 3 se publicó el 2026-12-25 (#1551), comprobado en el código que sirve el sitio. **La Parte 4 está pendiente de importar.**
+> **Estado: COMPLETA.** Partes 1 y 2 en producción desde el 2026-12-24 (salida del dueño). El workflow descargado de nuevo coincide con el archivo importado (#1549) y el Chat Web da el total sin las muertas. La Parte 3 se publicó el 2026-12-25 (#1551), comprobado en el código que sirve el sitio. La Parte 4 se importó el 2026-12-25 (#1552): el workflow descargado coincide con el archivo y el Chat Web contestó bien "vacas activas", borregos y total.
 
 # Runbook: el conteo del hato no incluye animales muertos
 
