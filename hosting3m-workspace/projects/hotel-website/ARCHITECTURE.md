@@ -9,7 +9,7 @@ Describe el código de `hotel-website` revisado el 2026-12-25 (hora UTC). Lo que
 graph LR
     V["Visitante"] --> S["hotel-website<br/>HTML estático + Angular"]
     V -->|"enlace"| W["WhatsApp / teléfono"]
-    S -.->|"chat: hoy no llega a enviar"| AI["n8n: webhook de IA<br/>apiUrl_ai"]
+    S -.->|"oculto"| AI["n8n: webhook de IA<br/>apiUrl_ai"]
     S -.->|"deshabilitado"| B["n8n: Public Booking Engine<br/>apiUrl_public"]
     S -.->|"deshabilitado"| R["n8n: v5/CRUD<br/>apiUrl_crud"]
     B --> DB[("PostgreSQL")]
@@ -30,7 +30,7 @@ nunca se conecta directo a la base de datos.
 | Archivo | Qué contiene |
 |---|---|
 | `src/index.html` | Título, descripción, Open Graph, datos estructurados (`Hotel`), Google Fonts y Google Analytics |
-| `src/app/app.ts` | Único componente: interruptores, menú, reserva y reseñas |
+| `src/app/app.ts` | Único componente: interruptores (`chatEnabled`, `bookingEnabled`, `reviewsEnabled`), menú, reserva y reseñas |
 | `src/app/app.html` | Toda la página |
 | `src/app/app.config.ts` | `HttpClient` sin interceptores, hidratación y configuración del chat |
 | `src/app/app.config.server.ts`, `app.routes.server.ts`, `src/main.server.ts` | Prerender al compilar |
@@ -46,7 +46,7 @@ No hay rutas (`app.routes.ts` exporta `[]`); la navegación usa anclas. `app.scs
   `dist/hotel-website/browser/index.html`, y el navegador la hidrata. El título se ve sin esperar a JavaScript.
 - El código que corre al iniciar también se ejecuta **durante el build**: no debe usar `window` ni `localStorage`, ni llamar a
   las APIs. Usa `isPlatformBrowser`, como hace `ngOnInit()`.
-- `lib-ai-chat` se carga con `@defer (on idle)`: aparece después del contenido y nunca se genera en el build, porque `ui-chat`
+- `lib-ai-chat` está oculto con `chatEnabled = false`. Cuando se muestra, se carga con `@defer (on idle)`: aparece después del contenido y nunca se genera en el build, porque `ui-chat`
   necesita un navegador.
 - **Presupuestos** (`angular.json`): paquete inicial con aviso a 500 kB y error a 1 MB; estilos por componente con aviso a 4 kB y
   error a 8 kB. El 2026-12-25 el paquete inicial medía 422 kB (111 kB comprimidos, estimado por Angular).
@@ -60,12 +60,13 @@ El sitio no envía token ni `id_company` propio en ninguna petición.
 **Regla general:** una ejecución fallida de n8n puede responder HTTP 200 vacío, y un error de base de datos llega como HTTP 200
 con `error: true`. Solo cuenta como éxito una respuesta que lo diga de forma explícita; todo lo demás se muestra como error.
 
-### 4.1 Chat (`apiUrl_ai`)
+### 4.1 Chat (`apiUrl_ai`), oculto
 
 `AiService` enviaría `{ chatInput, sessionId, tenant_id }` y espera `{ output }`. Sin archivos adjuntos.
 
-⚠️ **Hoy no envía nada.** Sin una empresa activa en `TenantService`, `AiService` rechaza el mensaje antes de la petición. Este
-sitio nunca define una. Está descrito en los [pendientes del README](README.md#pendientes).
+Está oculto con `chatEnabled = false` porque es obsoleto y se va a sustituir. Tampoco funcionaría: sin una empresa activa en
+`TenantService`, `AiService` rechaza el mensaje antes de la petición, y este sitio nunca define una. ⛔ No lo reactives enviando la
+empresa desde el navegador ([pendientes del README](README.md#pendientes)).
 
 TODO(verify): qué workflow atiende `apiUrl_ai` en producción y cómo usa `tenant_id`.
 

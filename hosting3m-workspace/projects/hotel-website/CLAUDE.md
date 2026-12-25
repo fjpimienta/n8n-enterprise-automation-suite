@@ -28,7 +28,7 @@ Documents and on-screen texts are in Mexican Spanish. A change of behavior updat
 - **Visual Pattern:** Immersive layouts utilizing fluid responsive scaling, "Fat-Finger Design" rules for forms, and Glassmorphism layers via backdrop filters (`backdrop-filter`).
 - **State Management:** Strict lifecycle management tracking explicit asynchronous UI states (`isSubmitting`, `success`, `error`) for interactive user feedback.
   - **Explicit success (#1061):** `submitForm()` in `src/app/app.ts` sets `formStatus` to `success` only when the response carries `status: 'success'` and a `booking_id`. A failed n8n execution can return HTTP 200 with an empty body, so any other 2xx response must be shown as an error. Do not relax this check.
-- **Shared Modules Integration:** `ui-chat` (AI Concierge): Configured via `CHAT_CONFIG_TOKEN`. It is shared with other apps: check which ones a change affects. Known issue: it refuses to send messages on this site because no company is active (see the open items in `README.md`).
+- **Shared Modules Integration:** `ui-chat` (AI Concierge): Configured via `CHAT_CONFIG_TOKEN`. It is shared with other apps: check which ones a change affects. Hidden on this site (`chatEnabled = false`): it is obsolete and will be replaced. Do not enable it, and never fix it by sending a company from the browser.
   - `ui-pdf-export`: Not used by this app.
 
 ## 🔧 Build & Workspace Commands

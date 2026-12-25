@@ -91,7 +91,7 @@ curl -s "https://sanjose.hosting3m.com/?v=$(date +%s)" | grep -c "Consultar por 
 - [ ] El menú abre, cierra y lleva a cada sección.
 - [ ] «Consultar por WhatsApp» y el botón flotante abren el chat del hotel con el mensaje escrito.
 - [ ] El enlace del teléfono marca al hotel.
-- [ ] El chat abre. ⚠️ Hoy no envía mensajes ([pendiente 1](../README.md#pendientes)).
+- [ ] El chat no aparece: está oculto hasta que se sustituya ([pendiente 1](../README.md#pendientes)).
 
 **Calidad**, después de cambios de diseño, fotos o dependencias, en
 [PageSpeed Insights](https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fsanjose.hosting3m.com&form_factor=mobile):
@@ -139,7 +139,7 @@ Todo el contenido está en el código: cada cambio requiere PR y release. Las ru
 | Total de 17 habitaciones | `src/app/app.html` (`#amenidades`) y `src/index.html` (dos descripciones) |
 | Teléfono y WhatsApp | `src/app/app.html` (tres enlaces `wa.me`, uno `tel:` y dos textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
 | Mensaje inicial de WhatsApp | Los tres enlaces `wa.me` de `src/app/app.html` |
-| Nombre, logo y color del chat | `src/app/app.config.ts` |
+| Nombre, logo y color del chat (oculto) | `src/app/app.config.ts` |
 | Cargo por persona extra ($100) y capacidad por tipo | `src/app/app.ts` (reserva, inactiva) |
 | Fotos | `public/images/`; tamaños en [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#fotos) |
 
@@ -170,7 +170,6 @@ Si el contenido cambia de forma importante, actualiza `lastmod` en `public/sitem
 | `No commits between main and develop` | El release ya estaba integrado | Nada: no queda nada por publicar |
 | Error de Tailwind o PostCSS en el build | Cambio en `.postcssrc.json` o `src/styles.css` | Compáralos con [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#tailwind-y-tabler) |
 | Las tarjetas salen en una sola columna en escritorio | Tabler 1.8.0 o posterior | Regresa a `@tabler/core@1.7.5` en `src/styles.css` |
-| El chat pide seleccionar una empresa | Falla conocida, no es del servidor | [Pendiente 1 del README](../README.md#pendientes) |
 
 ### Leer el registro **[servidor]**
 

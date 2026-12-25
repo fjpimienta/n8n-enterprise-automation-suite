@@ -25,12 +25,12 @@ Revisado en el código el 2026-12-25 (hora UTC).
 |---|---|---|
 | Página informativa | Activa | Secciones `#esencia`, `#amenidades`, `#habitaciones` y `#contacto` |
 | Contacto por WhatsApp y teléfono | Activo | Botón «Consultar por WhatsApp», enlace para llamar y botón flotante |
-| Chat de atención (`ui-chat`) | ⚠️ **Visible, pero no envía mensajes** | Ver [Pendientes](#pendientes), punto 1 |
+| Chat de atención (`ui-chat`) | Oculto | `chatEnabled = false`. Es obsoleto y se va a sustituir; ver [Pendientes](#pendientes), punto 1 |
 | Reserva en línea | Deshabilitada | `bookingEnabled = false` y bloqueo en `searchAvailability()` |
 | Reseñas | Deshabilitadas | `reviewsEnabled = false` |
 | Pagos en línea y otros idiomas | No existen | Solo son ideas a futuro |
 
-No actives la reserva ni las reseñas sin la aprobación del dueño y sin probar el flujo completo. Los requisitos están en
+No actives el chat, la reserva ni las reseñas sin la aprobación del dueño y sin probar el flujo completo. Los requisitos están en
 [ARCHITECTURE.md, sección 5](ARCHITECTURE.md#5-funciones-deshabilitadas).
 
 ## Instalación local
@@ -65,7 +65,7 @@ done
 
 | Clave | La usa | Para qué |
 |---|---|---|
-| `apiUrl_ai` | `app.config.ts` | Webhook del chat |
+| `apiUrl_ai` | `app.config.ts` | Webhook del chat (oculto) |
 | `apiUrl_public` | `app.ts` | Disponibilidad y pre-reserva (código inactivo) |
 | `apiUrl_crud` | `app.ts` | Reseñas (código inactivo) |
 
@@ -85,7 +85,7 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 
 - **Build:** termina bien, con un aviso porque el CSS del chat pasa de 4 kB (4.16 kB, en `ui-chat`). El resultado queda en
   `dist/hotel-website/browser`.
-- **Pruebas:** 11 de 12 pasan. Falla `should render title`, que busca el texto de ejemplo `Hello, hotel-website`. Es una
+- **Pruebas:** 12 de 13 pasan. Falla `should render title`, que busca el texto de ejemplo `Hello, hotel-website`. Es una
   prueba desactualizada; no la desactives, corrígela (pendiente 2). El CI compila este sitio, pero **no corre sus pruebas**.
 
 ## Cómo se trabaja un cambio
@@ -98,13 +98,13 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 
 ## Pendientes
 
-1. **El chat no envía mensajes.** Al escribir, responde «Selecciona una empresa activa para enviar tu mensaje» y no llama a
-   n8n. `AiService` de `ui-chat` exige una empresa activa (`TenantService` de `core-auth`) y este sitio, que no tiene inicio
-   de sesión, nunca la define. Comprobado el 2026-12-25 con el build de producción en local; `main` tiene el mismo código.
-   La solución define qué empresa se envía y puede tocar `ui-chat`, que usan otras apps: **requiere decisión del dueño**.
+1. **Sustituir el chat.** El actual es obsoleto y está oculto. No podía enviar mensajes, porque `AiService` de `ui-chat` exige
+   una empresa activa y este sitio, que no tiene inicio de sesión, nunca la define. El nuevo debe fijar la empresa en n8n, no en
+   el navegador, y atender a visitantes anónimos sin acceso a datos de huéspedes.
 2. **Prueba desactualizada:** `should render title` falla siempre y puede ocultar una falla real.
 3. **Saltos de diseño (CLS):** 0.113 en PageSpeed móvil; lo recomendado es 0.1 o menos.
-4. **Contraste del título del chat:** 3.6:1; el mínimo es 4.5:1. El estilo es de `ui-chat`: revisar antes a qué apps afecta.
+4. **Contraste del título del chat:** 3.6:1; el mínimo es 4.5:1. Ya no se ve en este sitio; sigue en `ui-chat`, que usan otras
+   apps.
 5. **Límite de memoria para la publicación automática:** un build pesado todavía puede dejar sin memoria al servidor. Toca el
    servidor y las otras apps, fuera de este proyecto.
 6. **Fotos originales publicadas:** los tres `IMG2026*.jpg` (5.8 MB) están en `public/images`, así que se publican aunque la

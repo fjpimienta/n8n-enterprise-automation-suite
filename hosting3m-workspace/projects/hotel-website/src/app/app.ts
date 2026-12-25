@@ -17,6 +17,8 @@ export class App implements OnInit {
   // Online booking is disabled: the page offers WhatsApp instead of the date form.
   // Enabling it also requires removing the kill switch in searchAvailability().
   readonly bookingEnabled = false;
+  // The current chat is obsolete and will be replaced: it cannot send messages from this site.
+  readonly chatEnabled = false;
 
   private http = inject(HttpClient);
   private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));

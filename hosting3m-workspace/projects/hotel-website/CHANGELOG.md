@@ -33,6 +33,9 @@
 * A WhatsApp button and a phone link replace the date form, which only led to the maintenance notice. The form is behind
   `bookingEnabled` in `app.ts`, currently `false`; the kill switch in `searchAvailability()` stays in place.
 
+* The chat is hidden behind `chatEnabled` in `app.ts`, currently `false`: it could not send messages from this site and it
+  will be replaced. WhatsApp and the phone link stay.
+
 ### Performance
 
 * The page is prerendered at build time, the hero and mural photos are served as resized WebP files, icons come from
@@ -45,8 +48,6 @@
 * `README.md` and `ARCHITECTURE.md` are rewritten in Spanish to match the code, and `docs/OPERACION.md` is a new
   operations guide: publishing, verification, rollback, content changes and common failures.
 * `docs/changes/2026-12-24_mejoras-del-sitio.md` records the improvements and the incident of that day.
-* Known issue documented: the chat opens but does not send messages, because `ui-chat` requires an active company and this
-  site never sets one.
 
 ### Security
 
