@@ -148,8 +148,8 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Conteo del hato:** el agente y el tablero ya no cuentan animales muertos, y el agente cuenta por especie. En producción desde el
   2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
 - **LOCAL:** copia de producción del 2026-12-25. Se renueva a mano: [`database/local_copy/`](../database/local_copy/README.md).
-- **Migración 126, sin aplicar:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Lleva
-  base y n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md).
+- **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
+  n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md).
 - **Pendientes sin empezar, en orden sugerido:**
   1. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.

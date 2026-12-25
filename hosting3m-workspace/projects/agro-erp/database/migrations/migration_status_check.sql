@@ -2,7 +2,7 @@
 -- one exists in the database. No table content is read. Run by the owner from the laptop:
 --   ssh vps 'docker exec -i n8n-enterprise-db psql -X -v ON_ERROR_STOP=1 -U n8n_user -d hosting3m_db' < migration_status_check.sql
 -- It does not check n8n: workflows changed by a migration are verified by fingerprint (root CLAUDE.md, "Despliegue").
--- Add a row for every new migration. Result on production, 2026-12-19: the 18 rows 102-120 APLICADA; 122-125 were verified with their own state checks (2026-12-24 and 2026-12-25).
+-- Add a row for every new migration. Result on production, 2026-12-19: the 18 rows 102-120 APLICADA; 122-126 were verified with their own state checks (2026-12-24 and 2026-12-25).
 BEGIN READ ONLY;
 SELECT v.migracion, CASE WHEN v.ok THEN 'APLICADA' ELSE 'no' END AS estado, v.que_revisa
 FROM (VALUES

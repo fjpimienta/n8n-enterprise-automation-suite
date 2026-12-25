@@ -7,7 +7,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > Versions 1.16.0 to 1.20.0 have their own headings below (1.16.x dates added on 2026-12-21 from the release PRs). Dates come from `CLAUDE.md` of this app and from the text of each entry (split on 2026-12-21, approved by the owner).
 
-> **Migrations 102 to 120 (there is no 113) are applied in production**, checked by the owner on 2026-12-19 with `database/migrations/migration_status_check.sql`; 122, 123 and 124 since 2026-12-24, and 125 since 2026-12-25. Entries below that say "not applied" keep the text of the day they were written. That check does not cover n8n: `v6/palm sale from xml` (117) and `v6/CRUD` (103, 107) were compared with production on 2026-12-25 and need no import (`docs/OPERACION.md`, section 4).
+> **Migrations 102 to 120 (there is no 113) are applied in production**, checked by the owner on 2026-12-19 with `database/migrations/migration_status_check.sql`; 122, 123 and 124 since 2026-12-24, and 125 and 126 since 2026-12-25. Entries below that say "not applied" keep the text of the day they were written. That check does not cover n8n: `v6/palm sale from xml` (117) and `v6/CRUD` (103, 107) were compared with production on 2026-12-25 and need no import (`docs/OPERACION.md`, section 4).
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
@@ -15,7 +15,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 * On the last evening of a month, from 18:00, every animal was one month older for the agent, also when it picks heifers for breeding. Birth reports without dates ended tomorrow. `vw_animal_effective_birth`, `fn_estimate_birth_from_fire_number`, `sp_repro_list_births` and `sp_repro_births_summary` now use `fn_livestock_chat_today()`.
 * n8n (`v6/MCP Server Cattle`): `log_vaccination_event`, `log_supplement_event` and `log_cattle_weight` return the Mexico City day, so the agent no longer confirms an evening event with tomorrow's date. What they store does not change. `find_calf_by_dam` counts its 90 days to the same day.
-* **Not applied and not imported yet.** No frontend change: `database/migrations/126_RUNBOOK.md`.
+* **Database applied and workflow imported in production on 2026-12-25.** No frontend change: `database/migrations/126_RUNBOOK.md`.
 
 ### Local copy of production (developer tool)
 

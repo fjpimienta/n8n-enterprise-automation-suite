@@ -77,7 +77,7 @@ regla de `fn_event_ts_cdmx()`. `production_units.last_update_at` no se convierte
 
 ### Edad de los animales, reportes de partos y confirmaciones del agente
 
-La migración 126 ([`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md), **sin aplicar**) pasa al día de Ciudad de México
+La migración 126 ([`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md), en producción desde el 2026-12-25) pasa al día de Ciudad de México
 `vw_animal_effective_birth`, `fn_estimate_birth_from_fire_number`, `sp_repro_list_births` y `sp_repro_births_summary`. Su parte de n8n hace que
 `log_vaccination_event`, `log_supplement_event` y `log_cattle_weight` **devuelvan** el día con `fn_event_ts_cdmx()`; lo que guardan no cambia.
 
