@@ -147,10 +147,10 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
   la lista de eventos sanitarios del formulario de gastos. Pasos: [`125_RUNBOOK.md`](../database/migrations/125_RUNBOOK.md).
 - **Conteo del hato:** el agente y el tablero ya no cuentan animales muertos, y el agente cuenta por especie. En producción desde el
   2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
+- **LOCAL:** copia de producción del 2026-12-25. Se renueva a mano: [`database/local_copy/`](../database/local_copy/README.md).
 - **Pendientes sin empezar, en orden sugerido:**
-  1. LOCAL no es copia de producción. Cómo actualizarla: [`database/local_copy/`](../database/local_copy/README.md).
-  2. `vw_animal_effective_birth` y otras funciones del agente todavía usan el día UTC ([`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md), "Pendientes").
-  3. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+  1. `vw_animal_effective_birth` y otras funciones del agente todavía usan el día UTC ([`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md), "Pendientes").
+  2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.
