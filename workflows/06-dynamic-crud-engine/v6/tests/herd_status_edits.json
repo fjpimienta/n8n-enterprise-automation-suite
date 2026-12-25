@@ -1,0 +1,22 @@
+{
+  "Security Validation": [
+    {
+      "before": "// TODO OK: Retornar configuración con bandera de éxito\n",
+      "after": "// 🛡️ SECURITY: a sale, a death or a removal of livestock goes through its own procedure (approval, sanitary rules and\n// movement record), never through a plain insert/update of the animal. `fields` is resolved exactly as in Build Query.\n// No `status`: it is answered as HTTP 200 with error:true, so the app shows the message.\nif (modelConfig.table_name === 'cattle_livestock' && ['insert', 'update'].includes(opToValidate)) {\n  const herdExitStatuses = ['VENDIDO', 'BAJA_MORTANDAD', 'FINALIZADO', 'BAJA_DEPURACION_DATOS', 'MUERTO', 'BAJA'];\n  const sentFields = body.filter || body.filters || body.fields || body;\n  if (herdExitStatuses.includes(String(sentFields.current_status ?? '').trim().toUpperCase())) {\n    return [{\n      json: {\n        error: true,\n        message: \"Una venta o una muerte no se registra editando el animal. Pídela con el asistente para que la autoricen.\",\n        code: \"HERD_STATUS_FLOW_ONLY\"\n      }\n    }];\n  }\n}\n\n// TODO OK: Retornar configuración con bandera de éxito\n"
+    }
+  ],
+  "Build Query": [
+    {
+      "before": "const joins = config.joins || [];\n",
+      "after": "// 🛡️ SECURITY: the status of an animal that already left the herd (sold, dead, removed) is not rewritten by a plain\n// insert/update; such a row matches nothing. Security Validation already refuses those statuses as the new value.\nconst herdStatusGuard = table === 'cattle_livestock' && Object.keys(fields).includes('current_status')\n    ? `COALESCE(upper(btrim(cattle_livestock.current_status::text)), '') NOT IN ('VENDIDO', 'BAJA_MORTANDAD', 'FINALIZADO', 'BAJA_DEPURACION_DATOS', 'MUERTO', 'BAJA')`\n    : null;\nconst joins = config.joins || [];\n"
+    },
+    {
+      "before": "        // 🛡️ SECURITY (073, F2): `users` is global. A company may only update",
+      "after": "        if (herdStatusGuard) whereParts.push(herdStatusGuard);\n\n        // 🛡️ SECURITY (073, F2): `users` is global. A company may only update"
+    },
+    {
+      "before": "WHERE ${table}.${tenantCol} = EXCLUDED.${tenantCol} RETURNING *;`;",
+      "after": "WHERE ${table}.${tenantCol} = EXCLUDED.${tenantCol}${herdStatusGuard ? ` AND ${herdStatusGuard}` : ''} RETURNING *;`;"
+    }
+  ]
+}

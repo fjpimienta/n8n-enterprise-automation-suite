@@ -36,6 +36,7 @@ jobs:
       - run: node workflows/09-MCP-Agent-Cattle/v6/tests/test_herd_count_tools.mjs
       - run: node workflows/09-MCP-Agent-Cattle/v6/tests/test_event_day_tools.mjs
       - run: node workflows/06-dynamic-crud-engine/v6/tests/test_agri_sale_sp.mjs
+      - run: node workflows/06-dynamic-crud-engine/v6/tests/test_v6_herd_status.mjs
 
   social-campaign:
     name: Social campaign tests

@@ -154,10 +154,20 @@ console.log('change control: only the two new entries, the parent-scope block an
     ok(ifCondition(wf).length === 1 && ifCondition(wf)[0].leftValue === NEW_IF_OPERATION, 'If: the operation condition uses the same effective operation as Security Validation (action first, then operation; getall, list and select count as getall)');
     ok(ifCondition(base).length === 1 && [OLD_IF_OPERATION, NEW_IF_OPERATION].includes(ifCondition(base)[0].leftValue), `If: the base operation condition is the previous expression or the current one (${baseRef})`);
     ok(ifCondition(wf)[0].rightValue === 'getall', 'If: the operation condition still compares with getall');
+    // The herd-status guard (Security Validation and Build Query) is pinned in herd_status_edits.json: each insertion must be
+    // present exactly once here, and removing it must give back the base code.
+    const herdEdits = JSON.parse(fs.readFileSync(path.join(here, 'herd_status_edits.json'), 'utf8'));
+    const hasHerd = (node, src) => herdEdits[node].every((e) => src.split(e.after).length === 2);
+    const undoHerd = (node, src) => (hasHerd(node, src) ? herdEdits[node].reduce((c, e) => c.split(e.after).join(e.before), src) : src);
+    for (const node of Object.keys(herdEdits)) {
+      ok(hasHerd(node, wf.nodes.find((n) => n.name === node).parameters.jsCode), `${node}: the herd-status guard is present exactly as pinned in herd_status_edits.json`);
+    }
     const strip = (w) => {
       const copy = JSON.parse(JSON.stringify({ ...w, nodes: w.nodes.filter((n) => n.name !== 'Build Query') }));
       const cond = copy.nodes.find((n) => n.name === 'If').parameters.conditions.conditions.find((c) => c.id === IF_OPERATION_CONDITION_ID);
       if (cond) cond.leftValue = '<IF_OPERATION>';
+      const security = copy.nodes.find((n) => n.name === 'Security Validation');
+      security.parameters.jsCode = undoHerd('Security Validation', security.parameters.jsCode);
       return copy;
     };
     ok(JSON.stringify(strip(base)) === JSON.stringify(strip(wf)), `every other node, the connections and the workflow settings are identical to ${baseRef}`);
@@ -186,7 +196,7 @@ console.log('change control: only the two new entries, the parent-scope block an
             }`;
     ok(cj.split(BIRTH_ENTRY).length === 2, 'Build Query: the sp_register_birth_panel entry is present exactly as pinned');
     const undoBirth = (src) => src.split(BIRTH_ENTRY).join('');
-    const cjBase = undoBirth(undoScope(cj)); const bjBase = undoBirth(undoScope(bj));
+    const cjBase = undoBirth(undoScope(undoHerd('Build Query', cj))); const bjBase = undoBirth(undoScope(undoHerd('Build Query', bj)));
     const stripped = cjBase.replace(/ {12}\/\/ Palm sales \(migration 107\)[\s\S]*?(?= {12}\/\/ Panel livestock intake)/, '');
     ok(cjBase === bjBase || stripped === bjBase, 'Build Query: removing the accepted entries and the parent-scope block gives back the base code byte for byte');
   }
