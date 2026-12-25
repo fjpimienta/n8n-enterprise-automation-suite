@@ -139,7 +139,7 @@ ng test hotel-website
 
 ### 5. Rendimiento
 
-* **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). Medición local del 2026-12-25 (Lighthouse, móvil, 4G lento y CPU 4x con `--throttling-method=devtools`, mediana de 3, sin Google Analytics): LCP de 4.3 s antes y 0.9 s después de los cambios de esa fecha. TODO(verify): medir el sitio publicado (p. ej. Lighthouse o CrUX).
+* **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). Medición local del 2026-12-25 (Lighthouse, móvil, 4G lento y CPU 4x con `--throttling-method=devtools`, mediana de 3, sin Google Analytics): LCP de 4.3 s antes y 0.9 s después de los cambios de esa fecha. Sitio publicado, PageSpeed Insights móvil del 2026-12-24: LCP 0.8 s, rendimiento 96 y CLS 0.113 (lo recomendado es 0.1 o menos). Todavía no hay datos de usuarios reales (CrUX).
 * **Presupuesto de build (`angular.json`):** bundle inicial con aviso a 500 kB y error a 1 MB; estilos de componente con aviso a 4 kB y error a 8 kB. Son límites de tamaño, no de tiempo.
 * **Tailwind:** solo genera utilidades de los `@source` declarados (`src/` y `ui-chat/src`).
 * **HTML prerenderizado:** el build escribe la página completa en `index.html` (`outputMode: static`), así el título se ve sin esperar a JavaScript. No hay servidor Node en producción. El código que corre al iniciar no debe usar `window` ni llamar a las APIs durante el build.
