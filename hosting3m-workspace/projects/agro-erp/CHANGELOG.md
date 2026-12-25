@@ -15,14 +15,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 * `v6/CRUD` (shared gateway): a direct `insert` or `update` of `cattle_livestock` that sets a sold, dead or removed status is answered with `error: true`, for every role. A status sent for an animal that already left the herd changes nothing.
 * Other tables and operations build the same SQL as before. Direct sales, authorizations and the agents use procedures and are not affected.
-* No migration. **Not imported in production yet**, and it goes after the edit dialog below: `workflows/06-dynamic-crud-engine/v6/HERD_STATUS_RUNBOOK.md`.
+* No migration. **In production since 2026-12-25**, after the edit dialog below: `workflows/06-dynamic-crud-engine/v6/HERD_STATUS_RUNBOOK.md`.
 
 ### Edit dialog: a sale or a death is no longer an edit
 
 * The pencil of "Censo Biológico" let any role that edits animals set "Vendido", "Muerto" or "Baja", with no approval, sanitary rules or movement. No role can do it now, ADMIN included: a sale or a death goes through its own flow. "Muerto" and "Baja" are not statuses of the schema.
 * A living animal keeps its status or goes to "Activo", as before. The real status is shown (it was blank for "Preñada", "Vacía" and others). The status of an animal that already left the herd is read-only, so the pencil no longer brings a sold animal back without a record.
 * The status is sent only when the user changes it. Before, saving any other field re-sent the status of the loaded list and could undo a sale or a death approved in the meantime.
-* Frontend only; `updateLivestock` also rejects those statuses. The gateway side is the entry above.
+* Frontend only; `updateLivestock` also rejects those statuses. The gateway side is the entry above. **In production since 2026-12-25** (release #1581).
 
 ### Direct sale from the herd list: ADMIN only (migration 127)
 

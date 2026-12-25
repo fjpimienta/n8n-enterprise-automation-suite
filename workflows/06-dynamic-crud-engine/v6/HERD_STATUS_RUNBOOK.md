@@ -2,7 +2,8 @@
 > Un merge a `main` puede llegar a producción sin más confirmación. **Tampoco integres este PR a `develop` hasta que la pantalla (#1578) esté
 > publicada:** este cambio va después de ella, no antes.
 
-> **Estado: PENDIENTE.** No se ha importado en producción.
+> **Estado: Partes 0, 1 y 2 COMPLETAS en producción (2026-12-25).** La Parte 3 se cumple con el release que lleva este registro a `main`. Resultados en
+> "Pruebas hechas".
 
 # Runbook: el gateway no acepta ventas ni muertes como edición del animal
 
@@ -71,5 +72,16 @@ En n8n vacía el lienzo, importa el respaldo de la Parte 2, **Save** y **Publish
 
 ## Pruebas hechas
 
-`test_v6_herd_status.mjs` ejecuta el código real de los dos nodos y su SQL en un Postgres desechable (PGlite), con datos ficticios. No se probó en un
-n8n real.
+`test_v6_herd_status.mjs` ejecuta el código real de los dos nodos y su SQL en un Postgres desechable (PGlite), con datos ficticios.
+
+**Resultados del 2026-12-25:**
+
+| Paso | Resultado |
+|---|---|
+| Pantalla (#1578, release #1581) | Publicada; cambió el nombre de `main-*.js` |
+| `v6/CRUD` contra `main`, antes de importar | `No differences.` |
+| Respaldo contra el archivo a importar, con `--meta` | Solo `Build Query` y `Security Validation` |
+| `v6/CRUD` descargado después de importar, con `--meta` | `No differences.` |
+| Pruebas en pantalla de la Parte 2, empresa 3 | Aprobadas por el dueño |
+
+El rechazo del servidor no se probó con una petición directa a producción: lo cubren las pruebas automáticas y la comparación.

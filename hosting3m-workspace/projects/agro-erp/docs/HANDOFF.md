@@ -136,7 +136,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
   con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). La consulta no revisa n8n.
 - **Workflows en n8n:** `v6/MCP Server Cattle`, `v6/ai/chat cattle` (incluye la 120) y `v6/WhatsApp Agent Catlte` se compararon con el
-  repositorio el 2026-12-24 y el 25. El 2026-12-25 también `v6/palm sale from xml` (117) y el gateway compartido `v6/CRUD` (103, 107 y 128):
+  repositorio el 2026-12-24 y el 25. El 2026-12-25 también `v6/palm sale from xml` (117) y el gateway compartido `v6/CRUD` (103, 107, 128 y el bloqueo de estatus):
   no falta importar nada. Cómo compararlos y qué diferencias son normales: [`OPERACION.md`](OPERACION.md), sección 4.
 - **Migración 122** (rotación de la llave de CURP y RFC): aplicada en producción el 2026-12-24 (`122_RUNBOOK.md`).
 - **Fechas después de las 18:00:** los formularios de gastos, alta, sanidad y pesaje ya proponen el día de Ciudad de México, en
@@ -151,14 +151,14 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
   n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). **Falta la prueba después de las 18:00**; la de las 03:02 salió bien, pero a esa hora no comprueba el cambio.
 - **Pendientes sin empezar, en orden sugerido:**
-  1. **Bloqueo en el servidor de ventas y muertes hechas como edición: listo, falta importarlo.** El lápiz de Censo Biológico ya no lo
-     permite (#1578), pero `v6/CRUD` todavía lo acepta de una sesión válida fuera de la pantalla. Va **después** de publicar #1578:
-     [`HERD_STATUS_RUNBOOK.md`](../../../../workflows/06-dynamic-crud-engine/v6/HERD_STATUS_RUNBOOK.md).
-  2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+  1. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - **Corregido en producción el 2026-12-25** (base, n8n y release #1576) y probado en pantalla por el dueño en la empresa 3:
   - **Venta directa desde el censo:** solo `ADMIN`, en la pantalla y en el servidor ([`127_RUNBOOK.md`](../database/migrations/127_RUNBOOK.md)).
   - **"Parto Registrado" en Sanidad:** da de alta a la cría ligada a su madre ([`128_RUNBOOK.md`](../database/migrations/128_RUNBOOK.md)). No había partos
     anotados antes en Sanidad, así que no quedan crías por recuperar.
+  - **Vender o dar por muerto un animal al editarlo:** bloqueado en la pantalla (#1578, release #1581) y en el servidor, para cualquier rol
+    ([`HERD_STATUS_RUNBOOK.md`](../../../../workflows/06-dynamic-crud-engine/v6/HERD_STATUS_RUNBOOK.md)). El lápiz tampoco regresa al hato un animal que
+    ya salió: una venta por error se revierte por otra vía, y hoy no hay pantalla para eso.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.

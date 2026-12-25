@@ -125,7 +125,7 @@ conserva valores propios (credenciales, el subflujo de `Venta Palma XML` y ajust
 
 **Después de importar, lleva `develop` a `main`** aunque la pantalla no cambie. Si no, la siguiente comparación del paso 3 marcará una diferencia.
 
-**Comparados con producción el 2026-12-25:** el gateway `v6/CRUD` (103, 107 y 128; archivo `workflows/06-dynamic-crud-engine/v6/v6-crud.json`)
+**Comparados con producción el 2026-12-25:** el gateway `v6/CRUD` (103, 107, 128 y el bloqueo de estatus; archivo `workflows/06-dynamic-crud-engine/v6/v6-crud.json`)
 dio `No differences.` El gateway es compartido: solo se importa con un runbook propio, como el de la 128. `v6/palm sale from xml` (117) tiene la misma lógica,
 credenciales y conexiones; con `--meta` marca el nodo de entrada y los ajustes. Es normal si solo son estos valores:
 
