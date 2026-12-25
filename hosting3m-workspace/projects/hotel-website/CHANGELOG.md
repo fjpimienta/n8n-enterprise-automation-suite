@@ -16,6 +16,13 @@
 * Text on the terracotta (`tierra-500`) blocks is dark green (`eco-900`, 6.6:1) instead of white (2.3:1), and the
   "Tarifa base" labels are darker. Do not put white text on `tierra-500`.
 
+### SEO
+
+* The page has a meta description and a canonical URL. The description states the base rate ($500 MXN) and the number of
+  rooms (17): update it in `src/index.html` when either changes.
+* The share image points to `images/og-fachada-1200x630.jpg`, a 184 KB crop of the façade photo; the previous URL named a
+  file that is not in the repository. The page itself does not download it.
+
 ### Changed
 
 * Guest reviews are behind a switch, `reviewsEnabled` in `app.ts`, currently `false`: the site neither loads nor sends
