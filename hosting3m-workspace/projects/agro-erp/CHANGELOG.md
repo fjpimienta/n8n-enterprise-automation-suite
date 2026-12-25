@@ -9,6 +9,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Ranch expenses stored with the next day's date (migration 124, not applied yet)
+
+* Moves back one day the 20 expenses of companies 5 and 6 captured after 18:00 and stored with the next day's date. No amount, monthly total or other table changes.
+* `database/discovery/shifted_dates_count.sql`: read-only count of records dated after their capture day. On production (2026-12-24) only expenses and two test purchases had this error.
+* Database only: `database/migrations/124_RUNBOOK.md`.
+
 ### TB / Brucellosis validity of sales: Mexico City day (migration 123)
 
 * `sp_procesar_salida_ganado` (4 and 5 parameters) and `sp_procesar_venta_autorizada` compare with the Mexico City day instead of the UTC day. From 18:00, a test on its day 60 and a herd-free certificate on its last day were refused, and tomorrow was accepted as movement date. The limit is still 60 days.

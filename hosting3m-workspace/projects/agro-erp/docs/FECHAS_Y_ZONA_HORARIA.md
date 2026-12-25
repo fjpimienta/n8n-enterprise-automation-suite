@@ -69,7 +69,8 @@ ventana de salida cuenta igual con `daysSinceInMexicoCity()`. Si cambias una, ca
 - **Reporte de palpaciones, deducido:** sin una fecha dicha, `sp_log_palpation_event` guarda el instante UTC (`CLAUDE.md`, 2026-09-27) y
   `vw_palpation_events` toma el día sin convertir. Una palpación registrada después de las 18:00 saldría con el día siguiente.
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
-- **Registros anteriores:** no se corrigieron ni se han contado (ver la parte operativa).
+- **Registros anteriores:** contados en producción el 2026-12-24. Solo hay gastos corridos (20 en las empresas 5 y 6) y datos de prueba de la
+  empresa 3. La migración 124 corrige esos 20; **todavía no aplicada** ([`124_RUNBOOK.md`](../database/migrations/124_RUNBOOK.md)).
 
 ## 2. Parte operativa
 
@@ -104,6 +105,7 @@ Hazlo **después de las 18:00** de Ciudad de México; antes de esa hora la versi
 - **Fecha de nacimiento:** se corrige en el inventario, con **Editar ficha del animal**.
 - **Evento de sanidad o pesaje:** la app no permite editarlos ni borrarlos. No los vuelvas a capturar, porque quedarían
   duplicados. Anota el animal, la fecha guardada y la correcta, y pasa el caso al dueño del sistema.
+- Para contarlos, usa [`shifted_dates_count.sql`](../database/discovery/shifted_dates_count.sql): solo lee y muestra conteos por empresa.
 - Corregir varios registros exige primero una consulta de solo lectura, por empresa, y después una migración numerada con
   respaldo, dry run y runbook. Nunca SQL suelto.
 
