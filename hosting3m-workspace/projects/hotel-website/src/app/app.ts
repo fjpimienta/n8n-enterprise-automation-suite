@@ -1,14 +1,15 @@
-import { Component, OnInit, inject, signal, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, signal, HostListener, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AiChatComponent } from 'ui-chat';
 import { environment } from '../environments/environment';
+import { SITE_ICONS } from './site-icons';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AiChatComponent],
+  imports: [CommonModule, FormsModule, AiChatComponent, SITE_ICONS],
   templateUrl: './app.html'
 })
 export class App implements OnInit {
@@ -16,6 +17,7 @@ export class App implements OnInit {
   readonly reviewsEnabled = false;
 
   private http = inject(HttpClient);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private apiUrl_public = environment.apiUrl_public;
   private apiUrl_crud = environment.apiUrl_crud; // Agregado para el MetaCRUD
 
@@ -46,10 +48,6 @@ export class App implements OnInit {
     if (!this.reviewsEnabled) return;
 
     this.showReviewModal.set(true);
-    setTimeout(() => {
-      // @ts-ignore
-      if (window.lucide) window.lucide.createIcons();
-    }, 50);
   }
 
   closeReviewModal() {
@@ -75,11 +73,6 @@ export class App implements OnInit {
         if (Array.isArray(data)) {
           const validReviews = data.filter((r: any) => r.is_approved === true && r.guest_name && r.review_text && r.review_text.trim() !== '');
           this.dbReviews.set(validReviews.slice(0, 3));
-
-          setTimeout(() => {
-            // @ts-ignore
-            if (window.lucide) window.lucide.createIcons();
-          }, 50);
         }
       },
       error: (err) => {
@@ -144,12 +137,8 @@ export class App implements OnInit {
   }
 
   ngOnInit() {
-    setTimeout(() => {
-      // @ts-ignore
-      if (window.lucide) window.lucide.createIcons();
-    }, 100);
-
-    if (this.reviewsEnabled) {
+    // The page is prerendered at build time: never call the API from the build.
+    if (this.reviewsEnabled && this.isBrowser) {
       this.loadDbReviews();
     }
   }

@@ -36,7 +36,13 @@ graph LR
 1. **Shared monorepo:** The public website and dashboard are separate Angular applications; only dependencies actually imported by this app are listed as integrations.
 2. **Backend mediation:** The browser sends HTTP requests to n8n; it does not connect directly to PostgreSQL.
 3. **Booking safety:** The availability handler is currently disabled in code and does not issue its normal request to the public booking endpoint.
-4. **Public UI:** Tailwind CSS provides the website presentation. `src/styles.css` also imports the Tabler CSS, Font Awesome and Tabler Icons stylesheets from CDNs (Tabler and Tabler Icons from `@latest`); dashboard routing and theming are outside this application's architecture.
+4. **Public UI:** Tailwind CSS provides the website presentation. `src/styles.css` also imports the Tabler CSS from a CDN (pinned to 1.7.5); icons are bundled from `@lucide/angular`; dashboard routing and theming are outside this application's architecture.
+
+### Prerendering
+
+The build prerenders the single page into `index.html` (`outputMode: static`, `src/main.server.ts`), and the
+browser hydrates it. Production still serves static files only. Startup code must not touch `window` or call an
+API during the build. `lib-ai-chat` loads with `@defer (on idle)`, so it is never rendered at build time.
 
 ### Tailwind build and deployment
 

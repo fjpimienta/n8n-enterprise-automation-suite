@@ -375,7 +375,9 @@
             ],
             "styles": [
               "projects/hotel-website/src/styles.css"
-            ]
+            ],
+            "server": "projects/hotel-website/src/main.server.ts",
+            "outputMode": "static"
           },
           "configurations": {
             "production": {
