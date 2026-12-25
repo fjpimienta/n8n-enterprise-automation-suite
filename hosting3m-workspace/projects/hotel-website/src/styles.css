@@ -36,6 +36,13 @@ body {
     }
 }
 
+/* The in-page anchors scroll smoothly only for visitors who have not asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+    html.scroll-smooth {
+        scroll-behavior: auto;
+    }
+}
+
 .glass-effect {
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
