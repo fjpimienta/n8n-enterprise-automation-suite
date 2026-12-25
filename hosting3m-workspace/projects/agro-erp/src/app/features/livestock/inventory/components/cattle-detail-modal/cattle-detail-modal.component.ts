@@ -69,7 +69,7 @@ export class CattleDetailModalComponent implements OnInit {
 
   /** Decided once, when the modal opens, from the ACTIVE tenant's allow-list. Not listed / no tenant = legacy flow. */
   public panelFlow: boolean = isPanelAltaEnabledForTenant(this.tenantService.activeTenantId());
-  private today = new Date().toISOString().split('T')[0];
+  private readonly today = todayInMexicoCity();
 
   // Estado del sub-módulo COSTOS
   public animalExpenses = signal<any[]>([]);
@@ -208,7 +208,7 @@ export class CattleDetailModalComponent implements OnInit {
     fire_number: [''],
     electronic_rfid: ['', [rfidIso15Validator]],
     weight_kg: [''],
-    birth_date: [todayInMexicoCity()],
+    birth_date: [this.today],
     origin_upp: [''],
     tb_test_date: [''],
     br_test_date: [''],

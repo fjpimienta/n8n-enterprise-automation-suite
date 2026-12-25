@@ -9,6 +9,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Animal create, health and weight forms: Mexico City date
+
+* `cattle-detail-modal`: the legacy create form (birth date), the health event and the weighing propose the `America/Mexico_City` day. They used the UTC day, so from 18:00 they proposed the next one. Records already stored are not changed.
+* Frontend only: no database, n8n or gateway change.
+
 ### Ranch expenses from the agents: Mexico City date, fewer questions, quantity and role check
 
 * `register_ranch_expense` (Web Chat and WhatsApp) stores the `America/Mexico_City` day. It used the UTC day, so an expense registered after 18:00 was dated the next day. It also accepts the day the user says and rejects future or impossible dates.

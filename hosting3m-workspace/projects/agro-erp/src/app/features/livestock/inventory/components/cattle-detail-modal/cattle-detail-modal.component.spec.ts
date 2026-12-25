@@ -100,6 +100,27 @@ describe('CattleDetailModalComponent — ALTA', () => {
     });
   });
 
+  describe('default dates', () => {
+    const defaults = (now: string) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
+      create();
+      return [
+        component.altaForm.value.birth_date,
+        component.saludForm.value.event_date,
+        component.pesoForm.value.log_date,
+        component.panelForm.value.birth_date
+      ];
+    };
+
+    it('proposes the Mexico City day after 18:00, when the UTC date is already the next one', () => {
+      expect(defaults('2026-12-25T00:00:00Z')).toEqual(Array(4).fill('2026-12-24')); // 18:00 of the 24th
+    });
+
+    it('moves to the next day at midnight in Mexico City', () => {
+      expect(defaults('2026-12-25T06:00:00Z')).toEqual(Array(4).fill('2026-12-25'));
+    });
+  });
+
   describe('tenant 3 — step 1', () => {
     it('starts empty-tag, with today in CDMX, and loads only active UPPs', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
