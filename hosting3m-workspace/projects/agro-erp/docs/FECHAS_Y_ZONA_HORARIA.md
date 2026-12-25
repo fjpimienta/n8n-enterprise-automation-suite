@@ -71,14 +71,16 @@ ventana de salida cuenta igual con `daysSinceInMexicoCity()`. Si cambias una, ca
 ### Vistas de cumplimiento, tablero de hato, palpaciones y formulario de gastos
 
 La migración 125 ([`125_RUNBOOK.md`](../database/migrations/125_RUNBOOK.md)) pasa al día de Ciudad de México `vw_cattle_kpi`, las vistas de
-cumplimiento y la fecha de las palpaciones (`vw_palpation_events` y `fn_repro_palpations`, que usa el agente). **Sin aplicar todavía:** el
-estado está al inicio de su runbook. En el mismo cambio, la lista de eventos sanitarios del formulario de gastos usa `healthEventDay()`, con la
+cumplimiento y la fecha de las palpaciones (`vw_palpation_events` y `fn_repro_palpations`, que usa el agente). Aplicada en producción
+el 2026-12-25. En el mismo cambio, la lista de eventos sanitarios del formulario de gastos usa `healthEventDay()`, con la
 regla de `fn_event_ts_cdmx()`. `production_units.last_update_at` no se convierte: guarda la hora local impresa en la constancia.
 
 ### Pendientes
 
 - **Confirmación del agente, deducido:** al registrar una vacuna o un suplemento después de las 18:00, el agente puede decir el día siguiente,
   porque la herramienta le devuelve `event_date` sin convertir. El dato guardado es correcto. Corregirlo exige importar un workflow.
+- **Edad en meses para el agente:** `vw_animal_effective_birth` y `fn_estimate_birth_from_fire_number` (084) usan `CURRENT_DATE`. La edad sale con
+  un mes de más solo la última noche de cada mes, desde las 18:00. `sp_repro_list_births` y `sp_repro_births_summary` también lo usan como fecha final por omisión.
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
 - **Registros anteriores:** contados en producción el 2026-12-24. Solo había gastos corridos: los 20 de las empresas 5 y 6 se corrigieron ese día
   con la migración 124 ([`124_RUNBOOK.md`](../database/migrations/124_RUNBOOK.md)). Quedan sin corregir 4 gastos y 2 compras de la empresa 3, que es de pruebas.
