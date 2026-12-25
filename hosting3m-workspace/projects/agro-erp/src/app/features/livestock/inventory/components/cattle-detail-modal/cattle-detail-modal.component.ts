@@ -33,6 +33,9 @@ export const PANEL_UNCERTAIN_SAVE_MESSAGE =
 export const DUPLICATE_IDENTIFIER_MESSAGE =
   'Ese identificador ya está registrado. Revisa el número o consulta a un administrador.';
 export const PANEL_SAVED_MESSAGE = 'Animal registrado.';
+/** Direct sale by a role other than ADMIN of the active company. */
+export const DIRECT_SALE_FORBIDDEN_MESSAGE =
+  'Solo un administrador puede vender directo desde el censo. Pide la venta con el asistente para que la autoricen.';
 export const REQUIRED_FIELDS_MESSAGE = 'Completa los campos obligatorios.';
 
 function assertNever(value: never): never {
@@ -566,6 +569,11 @@ export class CattleDetailModalComponent implements OnInit {
         await this.cattleApi.updateLivestock(this.livestockId, this.sanitizeDates(this.editForm.value));
       }
       else if (this.actionType === 'SALIDA') {
+        // Re-checked on submit: the role of the active company can change while the modal is open.
+        if ((this.tenantService.activeTenant()?.role || '').toUpperCase() !== 'ADMIN') {
+          this.toast.error(DIRECT_SALE_FORBIDDEN_MESSAGE);
+          return;
+        }
         const electronicRfid = this.selectedAnimal?.electronic_rfid;
         if (!electronicRfid) throw new Error('Este animal no tiene RFID electrónico (bolo ruminal) registrado.');
 

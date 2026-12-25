@@ -217,6 +217,7 @@ adicionales. Los huecos se conservan explícitamente.
 | `124` | Corrige la fecha de 20 gastos guardados con el día siguiente (empresas 5 y 6) y crea `cattle_expense_date_fixes_124` como registro. Aplicada en producción el 2026-12-24: [`124_RUNBOOK.md`](database/migrations/124_RUNBOOK.md) |
 | `125` | Vistas de cumplimiento, `vw_cattle_kpi` y fecha de las palpaciones con el día de Ciudad de México. Aplicada en producción el 2026-12-25: [`125_RUNBOOK.md`](database/migrations/125_RUNBOOK.md) |
 | `126` | Edad de los animales y reportes de partos con el día de Ciudad de México. Aplicada en producción el 2026-12-25, junto con cuatro herramientas de n8n: [`126_RUNBOOK.md`](database/migrations/126_RUNBOOK.md) |
+| `127` | La venta directa desde el censo solo la acepta el servidor de un `ADMIN`. **Sin aplicar:** [`127_RUNBOOK.md`](database/migrations/127_RUNBOOK.md) |
 
 > **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. No existen `113` ni `121` en `develop` (la `121` está en un PR abierto de otro proyecto). Esa consulta no revisa n8n: los workflows se compararon aparte y coinciden con el repositorio (2026-12-25; [`docs/OPERACION.md`](docs/OPERACION.md), sección 4).
 >

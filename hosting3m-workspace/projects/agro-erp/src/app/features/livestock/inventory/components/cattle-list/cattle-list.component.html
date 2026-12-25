@@ -248,12 +248,14 @@
                             <i class="ti ti-cash"></i>
                         </button>
                         }
-                        <button class="btn btn-sm btn-ghost-purple"
+                        @if (isAdminForActiveTenant()) {
+                        <button class="btn btn-sm btn-ghost-purple" data-testid="direct-sale"
                             (click)="openModal('SALIDA', animal.electronic_rfid, animal.id, animal)"
                             [disabled]="!animal.electronic_rfid || animal.current_status === 'VENDIDO'"
                             [title]="!animal.electronic_rfid ? 'Requiere bolo RFID (electronic_rfid) registrado' : 'Procesar salida (venta) del animal'">
                             <i class="ti ti-truck-delivery"></i>
                         </button>
+                        }
                     </td>
                 </tr>
                 }

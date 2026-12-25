@@ -266,7 +266,7 @@ Solo puedes cancelar las tuyas y mientras estén pendientes.
 
 ### Cuidado con el botón del camión
 
-En **Censo Biológico**, cada animal tiene un botón con un camión. **Ese botón vende en ese momento:** no pasa por el administrador, no guarda precio ni guía, y no se puede deshacer desde ahí. Para una venta normal, usa el asistente.
+En **Censo Biológico**, el administrador ve un botón con un camión en cada animal. **Ese botón vende en ese momento:** no guarda precio ni guía, y no se puede deshacer desde ahí. Para una venta normal, usa el asistente. Si eres operador, no te aparece: pide la venta con el asistente.
 
 Tampoco marques una venta ni una muerte con el botón de editar (el lápiz).
 
