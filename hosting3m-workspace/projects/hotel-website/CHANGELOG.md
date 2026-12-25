@@ -40,6 +40,14 @@
   longer downloaded. The chat widget loads after the main content.
 * `@lucide/angular` is not used: compiling it raised the build to 5.4 GB of memory and exhausted the server on 2026-12-24.
 
+### Documentation
+
+* `README.md` and `ARCHITECTURE.md` are rewritten in Spanish to match the code, and `docs/OPERACION.md` is a new
+  operations guide: publishing, verification, rollback, content changes and common failures.
+* `docs/changes/2026-12-24_mejoras-del-sitio.md` records the improvements and the incident of that day.
+* Known issue documented: the chat opens but does not send messages, because `ui-chat` requires an active company and this
+  site never sets one.
+
 ### Security
 
 * The booking success screen no longer shows bank account details. It tells the guest that the payment

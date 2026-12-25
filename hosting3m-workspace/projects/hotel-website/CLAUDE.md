@@ -10,20 +10,33 @@
 - **Performance Budget (Core Web Vitals):** Every new component, heavy image asset, or library inclusion must respect the strict load budget of < 1.2 seconds. Enforce Angular AOT (Ahead-of-Time) compilation and Tailwind tree-shaking.
 - **CORS & Payload Sanitization:** Ensure HTTP requests directed to n8n webhooks strictly comply with structured payloads and include required safety headers to avoid CORS blocking or 500 errors during lead injection.
 
+- **Build memory:** The production build runs on the server (3.8 GB of RAM shared with n8n and the database) and peaks at about 1.7 GB. Measure it before adding a dependency, as described in `docs/OPERACION.md`. Never import `@lucide/angular`: on 2026-12-24 it raised the build to 5.4 GB and took every site down.
+- **Disabled features:** Do not enable online booking (`bookingEnabled`, plus the kill switch in `searchAvailability()`) or reviews (`reviewsEnabled`) without the owner's approval and an end-to-end test outside production. Requirements: `ARCHITECTURE.md`, section 5.
+- **Tenant:** The site has no login and never sets an active company. If a change affects data or the company used by the chat, bookings or reviews, stop and ask the owner.
+- **Tabler:** Keep `@tabler/core` in `src/styles.css` below 1.8.0; later versions break the Tailwind grids.
+
+## 📚 Documentation
+Documents and on-screen texts are in Mexican Spanish. A change of behavior updates its document in the same PR:
+- `README.md`: status of each feature, local setup, commands and open items.
+- `ARCHITECTURE.md`: structure, build, n8n contracts, styles and accessibility rules.
+- `docs/OPERACION.md`: publishing, verification, rollback, where each content item is edited, and common failures.
+- `docs/changes/`: dated records, not rewritten afterwards.
+
 ## 💻 Tech Stack & Architectural Constraints
 - **Core Framework:** Angular 21 Single Page Application (SPA) inside the monorepo workspace.
 - **Design System:** Biophilic "Eco-Boutique" styling powered natively by Tailwind CSS v4 using custom design tokens (`eco`, `tierra`).
 - **Visual Pattern:** Immersive layouts utilizing fluid responsive scaling, "Fat-Finger Design" rules for forms, and Glassmorphism layers via backdrop filters (`backdrop-filter`).
 - **State Management:** Strict lifecycle management tracking explicit asynchronous UI states (`isSubmitting`, `success`, `error`) for interactive user feedback.
   - **Explicit success (#1061):** `submitForm()` in `src/app/app.ts` sets `formStatus` to `success` only when the response carries `status: 'success'` and a `booking_id`. A failed n8n execution can return HTTP 200 with an empty body, so any other 2xx response must be shown as an error. Do not relax this check.
-- **Shared Modules Integration:** - `@hosting3m/ui-chat` (AI Concierge): Injected cleanly via `CHAT_CONFIG_TOKEN`.
-  - `@hosting3m/ui-pdf-export` (Optional): Pre-allocated for public quotation previews.
+- **Shared Modules Integration:** `ui-chat` (AI Concierge): Configured via `CHAT_CONFIG_TOKEN`. It is shared with other apps: check which ones a change affects. Known issue: it refuses to send messages on this site because no company is active (see the open items in `README.md`).
+  - `ui-pdf-export`: Not used by this app.
 
 ## 🔧 Build & Workspace Commands
 Always execute these scripts from the workspace root:
-- **Prerequisite Dependency Build:** `ng build ui-chat`
-- **Run Local Development Server:** `ng serve hotel-website`
-- **Production Build Artifact:** `ng build hotel-website --configuration=production`
+- **Local development server:** `npx ng serve hotel-website`
+- **Production build (required before every PR):** `npx ng build hotel-website --configuration production`
+- **Tests:** `npx ng test hotel-website --watch=false`. One outdated test (`should render title`) is expected to fail: report it, do not disable it.
+- `ui-chat` does not need a previous build. Both environment files are required; see `README.md`.
 
 ## 📝 Code Style & UI Optimization Checklist
 - **AI Chat Provisioning:** Never instantiate `<lib-ai-chat>` without checking its `CHAT_CONFIG_TOKEN` token definition providing `apiUrl_ai`, `title: 'Asistente Hotel San José'`, `logoUrl`, and `primaryColor: '#6c9a40'` (values as defined in `src/app/app.config.ts`).
