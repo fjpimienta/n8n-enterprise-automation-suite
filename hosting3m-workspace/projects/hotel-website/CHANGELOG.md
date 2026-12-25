@@ -30,6 +30,8 @@
 
 * Guest reviews are behind a switch, `reviewsEnabled` in `app.ts`, currently `false`: the site neither loads nor sends
   reviews and hides the section and the modal (#941).
+* A WhatsApp button and a phone link replace the date form, which only led to the maintenance notice. The form is behind
+  `bookingEnabled` in `app.ts`, currently `false`; the kill switch in `searchAvailability()` stays in place.
 
 ### Performance
 

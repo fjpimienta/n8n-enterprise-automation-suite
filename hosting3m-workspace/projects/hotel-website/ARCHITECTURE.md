@@ -118,6 +118,9 @@ webhook URL and hotel branding. This host does not enable file attachments.
 returns before the public availability HTTP request. The remaining booking flow in the
 component is dormant code and is not an available public booking capability.
 
+The date form that calls it is hidden by `bookingEnabled = false` in `app.ts`; visitors get a WhatsApp button and a
+phone link instead.
+
 ## 5. 🗄️ Backend and data scope
 
 The app's current HTTP paths include the public n8n API (`apiUrl_public`: `/availability` and `/lead`, both only reachable from the dormant booking flow) and hotel Meta-CRUD
