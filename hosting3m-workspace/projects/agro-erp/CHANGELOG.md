@@ -9,12 +9,18 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Agent herd counts by species, and "activas" as in the dashboard
+
+* `count_livestock` accepts `species` (BOVINO, BUFALO, BORREGO, EQUIDO, with common synonyms). Its description offered it, but the query never received it, so a question by species could be answered with another number.
+* "¿Cuántas vacas activas tengo?" counts the whole herd, pregnant and open cows included, like "Cabezas Totales Activas". The breakdown names the plain `ACTIVO` status "ACTIVO (sin estado reproductivo)".
+* One n8n node, no database or frontend change. **Not deployed yet:** `workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md`, Part 4.
+
 ### Herd counts without dead animals
 
 * `count_livestock` and `list_lots` (agents, `v6/MCP Server Cattle`) and the web app (`INACTIVE_HERD_STATUSES`) leave `BAJA_MORTANDAD` out of the herd. The agent answered "¿Cuántas vacas hay?" with the dead ones included, and `list_lots` counted every status, sold animals too.
 * The status is only set when the death request is approved; a pending request keeps its previous status and still counts. Asking for the dead or sold animals by status still works.
 * Dashboard: active heads, charts, lot counts and the "Activos" filter drop them; "Solo bajas y ventas" now shows them. Estimated value, biomass and mortality loss do not change.
-* CI checks that the agent and the app exclude the same statuses (`tests/test_herd_count_tools.mjs`). No database change. **n8n imported in production on 2026-12-24;** the frontend is published with the release that carries this entry: `workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md`.
+* CI checks that the agent and the app exclude the same statuses (`tests/test_herd_count_tools.mjs`). No database change. **n8n imported in production on 2026-12-24;** the frontend was published on 2026-12-25 (#1551): `workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md`.
 
 ### Ranch expenses stored with the next day's date (migration 124)
 
