@@ -570,6 +570,11 @@ producción y qué hacer con un registro mal fechado: [`docs/FECHAS_Y_ZONA_HORAR
 Publicar, aplicar una migración, importar un workflow, comprobar, regresar una versión y atender incidentes, paso a paso:
 [`docs/OPERACION.md`](docs/OPERACION.md).
 
+### Manual para la gente del rancho
+
+Altas, pesos, vacunas, partos, ventas, gastos y uso del asistente, sin tecnicismos:
+[`docs/MANUAL_USUARIO.md`](docs/MANUAL_USUARIO.md). Actualízalo cuando cambie una pantalla o una regla del agente.
+
 ### Limitaciones y TODO(verify)
 
 * `TODO(verify)`: tratamiento de `Fiscal`/impuestos. La app no contiene lógica de IVA ni ISH (búsqueda vacía en `src/app`); los importes de venta (`agri_sales`, `sp_agri_sales_balance`) llegan del servidor. Ubicar el cálculo real en `cfdi-service` o en la base antes de documentarlo. No recalcular nada desde el cliente.
