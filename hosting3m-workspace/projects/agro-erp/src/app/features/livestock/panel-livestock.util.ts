@@ -16,6 +16,16 @@ export function todayInMexicoCity(now: Date = new Date()): string {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+/**
+ * Calendar days from a gateway date (`YYYY-MM-DD`, with or without a time) to today in America/Mexico_City; null without a
+ * valid date. Same count as the 60-day TB / Brucellosis check of the sale procedures (migration 123).
+ */
+export function daysSinceInMexicoCity(value: string | null | undefined, now: Date = new Date()): number | null {
+  const from = Date.parse(`${(value ?? '').slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(from)) return null;
+  return Math.round((Date.parse(`${todayInMexicoCity(now)}T00:00:00Z`) - from) / 86400000);
+}
+
 /** Roles that may use the NEW panel ALTA flow. OWNER is deliberately excluded (no DB permission change). */
 const PANEL_ALTA_ROLES: readonly string[] = ['ADMIN', 'EDITOR'];
 

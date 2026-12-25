@@ -13,6 +13,7 @@ Estados usados aquí: *comprobado* = leído en el código o probado; *deducido* 
 | Función | Dónde | Zona | Uso |
 |---|---|---|---|
 | `todayInMexicoCity()` | `src/app/features/livestock/panel-livestock.util.ts` | Ciudad de México | Fecha propuesta en los formularios de ganadería |
+| `daysSinceInMexicoCity()` | `src/app/features/livestock/panel-livestock.util.ts` | Ciudad de México | Días transcurridos desde una fecha |
 | `todayCdmx()` | `src/app/features/agriculture/utils/agri.util.ts` | Ciudad de México | Lo mismo en palma |
 | `todayLocal()` | `src/app/features/livestock/palpations/utils/palpation-dates.ts` | La del navegador | Solo el reporte de palpaciones; no usarla para guardar |
 | `fn_livestock_chat_today()` | Base de datos | Ciudad de México | "Hoy" del alta por panel y del chat |
@@ -55,17 +56,15 @@ Ciudad de México cambia al siguiente. Toda pantalla nueva que proponga "hoy" de
 
 ### Pendientes
 
-- **Vigencia de 60 días de TB y brucelosis en ventas, comprobado en el código:** las funciones de venta (migración 096) comparan
-  contra `CURRENT_DATE`, que en la base es el día UTC. Desde las 18:00 una prueba cuenta un día más: en su día 60 se acepta por
-  la mañana y se rechaza por la tarde. Por lo mismo, desde esa hora se acepta mañana como fecha del movimiento. Corregirlo es una
-  migración y toca el cumplimiento sanitario.
-- **Días mostrados en la ventana de salida:** `diasDesde()` también cuenta desde la medianoche UTC, así que hoy coincide con la
-  base. No corregirlo solo: la pantalla diría 60 días y la base rechazaría la venta.
+- **Vigencia de 60 días de TB y brucelosis en ventas:** las funciones de venta (migración 096) comparan contra `CURRENT_DATE`, el día
+  UTC, y desde las 18:00 cuentan un día más. Lo corrige la migración 123, **todavía no aplicada**
+  ([`123_RUNBOOK.md`](../database/migrations/123_RUNBOOK.md)). La ventana de salida usa `daysSinceInMexicoCity()`, que cuenta igual.
+- **Vistas de cumplimiento y `vw_cattle_kpi`:** siguen usando el día UTC.
 - **Evento sanitario en el formulario de gastos, deducido:** la lista muestra `event_date` sin convertir; un evento que el agente
   registró después de las 18:00 aparece con el día siguiente. Lo mismo puede decir el agente al confirmar, porque recibe la
   fecha sin convertir. El dato guardado es correcto.
-- **Palpaciones, sin comprobar:** `vw_palpation_events` toma el día de `event_date` sin convertir. Es correcto si
-  `sp_log_palpation_event` guarda solo la fecha; su definición no está en el repo.
+- **Reporte de palpaciones, deducido:** sin una fecha dicha, `sp_log_palpation_event` guarda el instante UTC (`CLAUDE.md`, 2026-09-27) y
+  `vw_palpation_events` toma el día sin convertir. Una palpación registrada después de las 18:00 saldría con el día siguiente.
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
 - **Registros anteriores:** no se corrigieron ni se han contado (ver la parte operativa).
 
