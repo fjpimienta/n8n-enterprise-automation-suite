@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, el tablero y el agente dan totales distintos.
 
-> **Estado (2026-12-24): Partes 1 y 2 completas en PRODUCCIÓN** (salida del dueño). El workflow descargado de nuevo coincide con el archivo importado (#1549) y el Chat Web da el total sin las muertas. Falta la Parte 3, que se publica con el release a `main`.
+> **Estado (2026-12-24): Partes 1 y 2 completas en PRODUCCIÓN** (salida del dueño). El workflow descargado de nuevo coincide con el archivo importado (#1549) y el Chat Web da el total sin las muertas. La Parte 3 se publicó el 2026-12-25 (#1551), comprobado en el código que sirve el sitio. **La Parte 4 está pendiente de importar.**
 
 # Runbook: el conteo del hato no incluye animales muertos
 
@@ -61,6 +61,21 @@ Se publica con el release a `main`. Los animales muertos salen de "Cabezas Total
 
 - No cambian el valor estimado, la biomasa ni la pérdida por mortandad: ya trataban aparte a los muertos.
 - En la vista "Activos", el gasto por cabeza se divide entre menos animales, y los gastos ligados a un animal muerto pasan de su UPP a "Gastos generales" (igual que ya pasa con los vendidos). El gasto total no cambia; con el filtro "Todos" se ven como antes.
+
+## Parte 4: conteo por especie y "activas" (n8n; no depende de la base ni del frontend)
+
+Cambia solo `count_livestock` en `v6/MCP Server Cattle`:
+
+- Recibe `species`. Antes la descripción lo ofrecía, pero la consulta no lo usaba.
+- "Activas" es todo el hato, como "Cabezas Totales Activas" del tablero. En el desglose, el estatus `ACTIVO` sale como "ACTIVO (sin estado reproductivo)".
+
+Repite los pasos 1 a 5 de la Parte 2 con `--nodes count_livestock`. En el paso 2, `main` ya incluye las partes anteriores. Prueba en la empresa 3, solo lecturas:
+
+| Mensaje | Esperado |
+|---|---|
+| "¿Cuántas vacas activas tengo?" | El mismo total que "¿Cuántas vacas hay?". |
+| "¿Cuántos borregos hay?" | Machos y hembras de la especie borrego, no todo el hato. |
+| "¿Cuántos caballos hay?" | Solo équidos; 0 si no hay. |
 
 ## Rollback
 
