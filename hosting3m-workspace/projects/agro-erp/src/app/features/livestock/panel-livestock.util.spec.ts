@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUsePanelAlta, daysSinceInMexicoCity, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from './panel-livestock.util';
+import { canUsePanelAlta, daysSinceInMexicoCity, healthEventDay, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from './panel-livestock.util';
 import { PANEL_LIVESTOCK_ALTA_TENANTS, isPanelAltaEnabledForTenant } from './panel-livestock.switch';
 
 describe('daysSinceInMexicoCity', () => {
@@ -17,6 +17,28 @@ describe('daysSinceInMexicoCity', () => {
     expect(daysSinceInMexicoCity(null)).toBeNull();
     expect(daysSinceInMexicoCity('')).toBeNull();
     expect(daysSinceInMexicoCity('sin fecha')).toBeNull();
+  });
+});
+
+describe('healthEventDay', () => {
+  // The gateway sends the stored wall clock plus six hours: stored 2026-11-13 01:30 (UTC) arrives as 07:30Z.
+  it('shows the Mexico City day of an event the agent stored in the evening', () => {
+    expect(healthEventDay('2026-11-13T07:30:00.000Z')).toBe('12/11/2026'); // 19:30 of the 12th
+    expect(healthEventDay('2026-11-13T11:59:59.000Z')).toBe('12/11/2026'); // 23:59:59 of the 12th
+    expect(healthEventDay('2026-11-13T12:00:00.000Z')).toBe('13/11/2026'); // 00:00 of the 13th
+    expect(healthEventDay('2026-11-12T21:00:00.000Z')).toBe('12/11/2026'); // 09:00 of the 12th
+  });
+
+  it('keeps the day of an event captured with a date', () => {
+    expect(healthEventDay('2026-11-12T06:00:00.000Z')).toBe('12/11/2026');
+    expect(healthEventDay('2026-11-12')).toBe('12/11/2026');
+    expect(healthEventDay('2026-11-12 00:00:00')).toBe('12/11/2026');
+  });
+
+  it('returns null without a valid date', () => {
+    expect(healthEventDay(null)).toBeNull();
+    expect(healthEventDay('')).toBeNull();
+    expect(healthEventDay('sin fecha')).toBeNull();
   });
 });
 

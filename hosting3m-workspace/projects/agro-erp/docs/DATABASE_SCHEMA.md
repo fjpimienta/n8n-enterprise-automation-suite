@@ -1022,8 +1022,8 @@ cambia ninguna de las columnas/ramas existentes (`PESO`/`SALUD`/`NACIMIENTO`/`CO
     administración de Lotes (v1.15.0), ninguno de los cuales requirió una migración nueva.
 * ⚠️ **Column order constraint:** `CREATE OR REPLACE VIEW` requires existing columns to keep their name/position; new columns can only be appended at the end (see migration `004_vw_cattle_kpi_add_salida_fields.sql`).
 
-* ⚠️ **Day boundary:** `adg_lifetime_kg` uses `CURRENT_DATE`, which is the UTC day: from 18:00 Mexico City time the age counts one more day.
-  The compliance views below have the same gap. See `docs/FECHAS_Y_ZONA_HORARIA.md`, "Pendientes".
+* ⚠️ **Day boundary:** `adg_lifetime_kg` uses `CURRENT_DATE` until migration 125 is applied: from 18:00 Mexico City time the age counts one more day.
+  The same applies to the compliance views below. See "Views with the Mexico City day (migration 125)".
 
 ### `vw_upp_compliance_status` (20 columns)
 *Añadido en v1.9.0.* Server-computed `update_status` (OK/WARNING/EXPIRED/UNKNOWN) from `last_update_at`, with
@@ -1628,6 +1628,15 @@ Both applied in production on 2026-12-24.
 * **124** moves 20 `cattle_expenses.expense_date` values one day back and creates `cattle_expense_date_fixes_124`: `expense_id` (PK, FK to
   `cattle_expenses`), `tenant_id`, `old_date`, `new_date`, `fixed_at`, `rolled_back_at`. It is the record `124_rollback.sql` needs: do not
   delete it. It is not in `crud_models`.
+
+## Views with the Mexico City day (migration 125)
+
+Not applied yet: see the status at the top of `database/migrations/125_RUNBOOK.md`.
+
+* `vw_cattle_kpi`, `vw_upp_compliance_status`, `vw_psg_compliance_status` and `vw_livestock_movement_readiness` compare with
+  `fn_livestock_chat_today()` instead of `CURRENT_DATE`. Same columns and limits.
+* `vw_palpation_events` (and `vw_palpation_herd`, which reads it) and `fn_repro_palpations` take the day from
+  `fn_event_ts_cdmx(event_date, created_at)`, as `vw_cattle_event_log` does.
 
 ## Hotel maintenance tickets (migrations 094/095)
 
