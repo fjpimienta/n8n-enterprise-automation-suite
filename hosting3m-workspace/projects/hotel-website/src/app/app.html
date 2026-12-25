@@ -19,7 +19,7 @@
       </div>
       <div class="md:hidden flex items-center">
         <button (click)="toggleMenu()" class="text-gray-600 hover:text-eco-500 focus:outline-none">
-          <i data-lucide="menu" class="w-6 h-6"></i>
+          <svg lucideMenu class="w-6 h-6"></svg>
         </button>
       </div>
     </div>
@@ -46,7 +46,7 @@
   <div class="text-center px-4 max-w-4xl mx-auto mt-16 relative z-10">
     <span
       class="bg-tierra-500/90 text-white px-4 py-1.5 rounded-full font-semibold tracking-wider uppercase text-xs mb-6 inline-flex justify-center items-center gap-2 shadow-sm">
-      <i data-lucide="map-pin" class="w-4 h-4"></i> A unos pasos de la Laguna de Catazajá
+      <svg lucideMapPin class="w-4 h-4"></svg> A unos pasos de la Laguna de Catazajá
     </span>
     <h1 class="text-4xl md:text-6xl font-serif text-white font-bold mb-6 leading-tight drop-shadow-lg">
       Tu Descanso Seguro y Confortable en Chiapas
@@ -63,18 +63,20 @@
     </div>
   </div>
   <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
-    <i data-lucide="chevron-down" class="text-white w-8 h-8 opacity-70"></i>
+    <svg lucideChevronDown class="text-white w-8 h-8 opacity-70"></svg>
   </div>
 </header>
 
 <section id="esencia" class="py-20 bg-eco-900 text-white relative">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
     <div class="order-2 lg:order-1 relative">
-      <img src="images/IMG20260226143327.jpg" alt="Mural del Hotel San José"
-        class="rounded-2xl shadow-2xl border-4 border-eco-700/50 object-cover w-full">
+      <img src="images/mural-1280.webp" srcset="images/mural-720.webp 720w, images/mural-1280.webp 1280w"
+        sizes="(min-width: 1024px) 600px, 100vw" width="1280" height="576" loading="lazy" decoding="async"
+        alt="Mural del Hotel San José"
+        class="rounded-2xl shadow-2xl border-4 border-eco-700/50 object-cover w-full h-auto">
       <a href="#galeria"
         class="absolute -bottom-5 -right-5 bg-tierra-500 text-white p-4 rounded-xl shadow-lg hidden sm:block hover:bg-tierra-600 hover:scale-105 transition-all cursor-pointer">
-        <i data-lucide="camera" class="w-6 h-6 mb-1 mx-auto"></i>
+        <svg lucideCamera class="w-6 h-6 mb-1 mx-auto"></svg>
         <span class="text-xs font-bold uppercase block text-center">Arte Local</span>
       </a>
     </div>
@@ -88,12 +90,12 @@
       <div class="md:w-5/12 bg-tierra-500 p-8 text-white flex flex-col justify-between mb-8 rounded-lg">
         <h3 class="text-2xl font-serif font-bold mb-2">Contacto Directo</h3>
         <div class="space-y-4 mt-4">
-          <div class="flex items-center gap-3"><i data-lucide="map-pin"
-              class="w-5 h-5 text-tierra-100 flex-shrink-0"></i><span class="text-base">Playas de Catazajá,
+          <div class="flex items-center gap-3"><svg lucideMapPin
+              class="w-5 h-5 text-tierra-100 flex-shrink-0"></svg><span class="text-base">Playas de Catazajá,
               Chiapas</span></div>
           <div class="flex items-center gap-3">
             <!-- Icono oficial de WhatsApp usando Tabler Icons -->
-            <i class="ti ti-brand-whatsapp fs-2 text-tierra-100 flex-shrink-0 animate-pulse"></i>
+            <svg class="fs-2 text-tierra-100 flex-shrink-0 animate-pulse" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" /><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" /></svg>
             <a href="https://wa.me/529931092457?text=Hola,%20me%20gustaría%20consultar%20la%20disponibilidad%20de%20una%20habitación%20en%20el%20Hotel%20San%20José."
               target="_blank"
               class="text-base text-white hover:text-tierra-100 transition-colors font-semibold tracking-wide">
@@ -104,7 +106,7 @@
       </div>
       <a href="#amenidades"
         class="inline-flex items-center gap-2 text-tierra-500 hover:text-white transition-colors font-medium">Conoce
-        nuestras instalaciones <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+        nuestras instalaciones <svg lucideArrowRight class="w-4 h-4"></svg></a>
     </div>
   </div>
 </section>
@@ -118,28 +120,28 @@
     </div>
     <div class="grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-12 max-w-5xl mx-auto">
       <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><i data-lucide="concierge-bell" class="w-8 h-8"></i>
+        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg lucideConciergeBell class="w-8 h-8"></svg>
         </div>
         <h4 class="font-bold text-gray-900 mb-1">Recepción</h4>
       </div>
       <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><i data-lucide="snowflake" class="w-8 h-8"></i></div>
+        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg lucideSnowflake class="w-8 h-8"></svg></div>
         <h4 class="font-bold text-gray-900 mb-1">Climatización</h4>
       </div>
       <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><i data-lucide="droplets" class="w-8 h-8"></i></div>
+        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg lucideDroplets class="w-8 h-8"></svg></div>
         <h4 class="font-bold text-gray-900 mb-1">Agua a tu Medida</h4>
       </div>
       <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><i data-lucide="sparkles" class="w-8 h-8"></i></div>
+        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg lucideSparkles class="w-8 h-8"></svg></div>
         <h4 class="font-bold text-gray-900 mb-1">Limpieza Diaria</h4>
       </div>
       <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><i data-lucide="waves" class="w-8 h-8"></i></div>
+        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg lucideWaves class="w-8 h-8"></svg></div>
         <h4 class="font-bold text-gray-900 mb-1">Laguna de Catazajá</h4>
       </div>
       <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><i data-lucide="door-open" class="w-8 h-8"></i></div>
+        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg lucideDoorOpen class="w-8 h-8"></svg></div>
         <h4 class="font-bold text-gray-900 mb-1">17 Habitaciones</h4>
       </div>
     </div>
@@ -154,7 +156,7 @@
       <h2 class="text-2xl font-serif font-bold text-gray-900 mb-1">Lo que dicen nuestros huéspedes</h2>
       <div class="flex items-center justify-center gap-4 mt-2">
         <span class="flex items-center gap-1 text-xs text-gray-500 font-medium uppercase tracking-wider">
-          <i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i> Reseñas verificadas
+          <svg lucideCircleCheckBig class="w-4 h-4 text-green-600"></svg> Reseñas verificadas
         </span>
         <button (click)="openReviewModal()"
           class="text-xs font-bold text-tierra-500 hover:text-tierra-700 underline transition-colors">
@@ -171,8 +173,8 @@
 
         <div class="flex gap-1 mb-3">
           @for (star of [1,2,3,4,5]; track star) {
-          <i class="fa-star text-sm"
-            [ngClass]="star <= review.rating ? 'fa-solid text-yellow-500' : 'fa-regular text-gray-200'"></i>
+          <svg lucideStar class="text-sm" size="1em"
+            [ngClass]="star <= review.rating ? 'fill-current text-yellow-500' : 'text-gray-200'"></svg>
           }
         </div>
 
@@ -186,7 +188,7 @@
     } @else {
     <div class="text-center p-8 bg-white rounded-2xl border border-gray-200 border-dashed shadow-sm">
       <div class="bg-gray-50 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
-        <i data-lucide="message-square" class="w-6 h-6 text-gray-400"></i>
+        <svg lucideMessageSquare class="w-6 h-6 text-gray-400"></svg>
       </div>
       <p class="text-gray-500 mb-3">Aún no hay reseñas publicadas para mostrar.</p>
       <button (click)="openReviewModal()" class="text-eco-600 font-medium hover:text-eco-800 transition-colors">
@@ -213,7 +215,7 @@
           <div
             class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
             6 Disp.</div>
-          <i data-lucide="user" class="w-12 h-12 text-tierra-500 mx-auto mb-2"></i>
+          <svg lucideUser class="w-12 h-12 text-tierra-500 mx-auto mb-2"></svg>
           <h3 class="text-xl font-bold text-white font-serif">Sencilla</h3>
         </div>
         <div class="p-6 flex flex-col flex-grow">
@@ -240,7 +242,7 @@
           <div
             class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
             4 Disp.</div>
-          <i data-lucide="crown" class="w-12 h-12 text-tierra-500 mx-auto mb-2"></i>
+          <svg lucideCrown class="w-12 h-12 text-tierra-500 mx-auto mb-2"></svg>
           <h3 class="text-xl font-bold text-white font-serif">King Size</h3>
         </div>
         <div class="p-6 flex flex-col flex-grow">
@@ -264,7 +266,7 @@
           <div
             class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
             6 Disp.</div>
-          <i data-lucide="users" class="w-12 h-12 text-tierra-500 mx-auto mb-2"></i>
+          <svg lucideUsers class="w-12 h-12 text-tierra-500 mx-auto mb-2"></svg>
           <h3 class="text-xl font-bold text-white font-serif">Doble</h3>
         </div>
         <div class="p-6 flex flex-col flex-grow">
@@ -288,7 +290,7 @@
           <div
             class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
             1 Exclusiva</div>
-          <i data-lucide="bed-double" class="w-12 h-12 text-tierra-500 mx-auto mb-2"></i>
+          <svg lucideBedDouble class="w-12 h-12 text-tierra-500 mx-auto mb-2"></svg>
           <h3 class="text-xl font-bold text-white font-serif">Triple</h3>
         </div>
         <div class="p-6 flex flex-col flex-grow">
@@ -311,10 +313,10 @@
 
 <section id="contacto" class="py-20 bg-eco-900 relative overflow-hidden">
   <div class="absolute top-0 right-0 -mr-20 -mt-20 opacity-10 pointer-events-none">
-    <i data-lucide="leaf" class="w-96 h-96 text-white"></i>
+    <svg lucideLeaf class="w-96 h-96 text-white"></svg>
   </div>
   <div class="absolute bottom-0 left-0 -ml-20 -mb-20 opacity-5 pointer-events-none transform rotate-180">
-    <i data-lucide="leaf" class="w-96 h-96 text-white"></i>
+    <svg lucideLeaf class="w-96 h-96 text-white"></svg>
   </div>
 
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -322,7 +324,7 @@
     <div class="text-center mb-12">
       <span
         class="text-tierra-500 font-semibold tracking-wider uppercase text-sm mb-3 flex justify-center items-center gap-2">
-        <i data-lucide="calendar-check" class="w-5 h-5"></i> Disponibilidad en Tiempo Real
+        <svg lucideCalendarCheck class="w-5 h-5"></svg> Disponibilidad en Tiempo Real
       </span>
       <h2 class="text-4xl md:text-5xl font-serif font-bold text-white mb-4">
         Asegura tu Descanso
@@ -352,17 +354,17 @@
           <div class="flex flex-col items-center gap-2 mt-4">
             <div class="flex items-center gap-2 text-sm transition-opacity duration-300"
               [class.opacity-50]="bookingStep() !== 1">
-              <i data-lucide="calendar" class="w-4 h-4"></i> 1. Fechas
+              <svg lucideCalendar class="w-4 h-4"></svg> 1. Fechas
             </div>
             <div class="w-px h-4 bg-tierra-100/50"></div>
             <div class="flex items-center gap-2 text-sm transition-opacity duration-300"
               [class.opacity-50]="bookingStep() !== 2">
-              <i data-lucide="bed" class="w-4 h-4"></i> 2. Habitación
+              <svg lucideBed class="w-4 h-4"></svg> 2. Habitación
             </div>
             <div class="w-px h-4 bg-tierra-100/50"></div>
             <div class="flex items-center gap-2 text-sm transition-opacity duration-300"
               [class.opacity-50]="bookingStep() !== 3">
-              <i data-lucide="user" class="w-4 h-4"></i> 3. Tus Datos
+              <svg lucideUser class="w-4 h-4"></svg> 3. Tus Datos
             </div>
           </div>
         </div>
@@ -396,7 +398,7 @@
               <span>Buscando...</span>
               } @else {
               <span>Buscar Disponibilidad</span>
-              <i data-lucide="search" class="w-4 h-4"></i>
+              <svg lucideSearch class="w-4 h-4"></svg>
               }
             </button>
           </form>
@@ -407,7 +409,7 @@
         <div class="animate-fade-in">
           <button (click)="goBack(1)"
             class="text-eco-700 bg-eco-50 hover:bg-eco-100 border border-eco-200 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-2 mb-5 transition-all w-fit shadow-sm">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver a fechas
+            <svg lucideArrowLeft class="w-4 h-4"></svg> Volver a fechas
           </button>
 
           <h3 class="text-xl font-bold text-eco-900 mb-1">Opciones Disponibles</h3>
@@ -423,7 +425,7 @@
               <div class="flex items-center gap-4">
                 <div
                   class="bg-eco-50 p-3 rounded-lg text-eco-500 group-hover:bg-tierra-50 group-hover:text-tierra-500 transition-colors">
-                  <i [attr.data-lucide]="room.icon" class="w-6 h-6"></i>
+                  <svg [lucideIcon]="room.icon" class="w-6 h-6"></svg>
                 </div>
                 <div>
                   <h4 class="font-bold text-gray-900">{{ room.name }}</h4>
@@ -444,7 +446,7 @@
         <div class="animate-fade-in">
           <button (click)="goBack(2)"
             class="text-eco-700 bg-eco-50 hover:bg-eco-100 border border-eco-200 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-2 mb-5 transition-all w-fit shadow-sm">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver a habitaciones
+            <svg lucideArrowLeft class="w-4 h-4"></svg> Volver a habitaciones
           </button>
 
           <div class="bg-eco-50 p-4 rounded-xl border border-eco-100 mb-5">
@@ -486,7 +488,7 @@
 
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
-                <i data-lucide="user" class="w-4 h-4 text-eco-500"></i> Nombre Completo
+                <svg lucideUser class="w-4 h-4 text-eco-500"></svg> Nombre Completo
               </label>
               <input type="text" name="nombre" [(ngModel)]="guest.name" required placeholder="Ej. Juan Pérez"
                 class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none transition-all">
@@ -495,7 +497,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
-                  <i data-lucide="phone" class="w-4 h-4 text-eco-500"></i> WhatsApp
+                  <svg lucidePhone class="w-4 h-4 text-eco-500"></svg> WhatsApp
                 </label>
                 <input type="tel" name="telefono" [(ngModel)]="guest.phone" required placeholder="10 dígitos con Lada"
                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none transition-all">
@@ -503,7 +505,7 @@
 
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
-                  <i data-lucide="mail" class="w-4 h-4 text-eco-500"></i> Correo Electrónico
+                  <svg lucideMail class="w-4 h-4 text-eco-500"></svg> Correo Electrónico
                 </label>
                 <input type="email" name="email" [(ngModel)]="guest.email" required placeholder="ejemplo@correo.com"
                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none transition-all">
@@ -512,7 +514,7 @@
 
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
-                <i data-lucide="users" class="w-4 h-4 text-eco-500"></i> Número de Huéspedes
+                <svg lucideUsers class="w-4 h-4 text-eco-500"></svg> Número de Huéspedes
               </label>
               <select name="guests" [(ngModel)]="guest.guests" required
                 class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none bg-white transition-all">
@@ -535,7 +537,7 @@
             <div
               class="text-center p-5 rounded-xl mt-4 bg-green-50 text-green-900 border border-green-200 shadow-inner animate-fade-in">
               <div class="bg-green-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="check" class="w-6 h-6 text-green-600"></i>
+                <svg lucideCheck class="w-6 h-6 text-green-600"></svg>
               </div>
               <h4 class="font-serif font-bold text-xl mb-2">¡Pre-reserva Exitosa!</h4>
               <p class="text-sm mb-4 text-green-800">
@@ -543,7 +545,7 @@
               </p>
 
               <div class="bg-green-100/50 p-3 rounded text-xs text-green-900 font-medium border border-green-200/50">
-                <i data-lucide="mail" class="w-4 h-4 inline align-text-bottom mr-1 text-green-600"></i>
+                <svg lucideMail class="w-4 h-4 inline align-text-bottom mr-1 text-green-600"></svg>
                 Te hemos enviado estas instrucciones a <strong>{{ guest.email }}</strong>. Responde a ese correo con tu
                 comprobante adjunto.
               </div>
@@ -553,7 +555,7 @@
             @if (formStatus() === 'invalid_email') {
             <div
               class="text-center p-3 rounded-lg text-sm font-medium mt-3 bg-yellow-50 text-yellow-800 border border-yellow-200 animate-shake">
-              <i data-lucide="alert-triangle" class="w-4 h-4 inline align-text-bottom mr-1"></i>
+              <svg lucideTriangleAlert class="w-4 h-4 inline align-text-bottom mr-1"></svg>
               El formato del correo parece ser incorrecto. Revísalo e intenta de nuevo.
             </div>
             }
@@ -561,7 +563,7 @@
             @if (formStatus() === 'sold_out') {
             <div
               class="text-center p-3 rounded-lg text-sm font-medium mt-3 bg-red-50 text-red-800 border border-red-200">
-              <i data-lucide="x-circle" class="w-4 h-4 inline align-text-bottom mr-1"></i>
+              <svg lucideCircleX class="w-4 h-4 inline align-text-bottom mr-1"></svg>
               Lo sentimos, alguien acaba de reservar la última habitación de este tipo en tus fechas. Por favor
               selecciona otra opción.
             </div>
@@ -570,7 +572,7 @@
             @if (formStatus() === 'email_bounce') {
             <div
               class="text-center p-3 rounded-lg text-sm font-medium mt-3 bg-red-50 text-red-800 border border-red-200 animate-shake">
-              <i data-lucide="mail-warning" class="w-4 h-4 inline align-text-bottom mr-1"></i>
+              <svg lucideMailWarning class="w-4 h-4 inline align-text-bottom mr-1"></svg>
               No pudimos entregar el mensaje a <strong>{{ guest.email }}</strong>. El correo parece no existir o está
               inactivo. Por favor, proporciona un correo válido para continuar.
             </div>
@@ -579,7 +581,7 @@
             @if (formStatus() === 'error') {
             <div
               class="text-center p-3 rounded-lg text-sm font-medium mt-3 bg-red-50 text-red-700 border border-red-200">
-              <i data-lucide="wifi-off" class="w-4 h-4 inline align-text-bottom mr-1"></i> Error de conexión con el
+              <svg lucideWifiOff class="w-4 h-4 inline align-text-bottom mr-1"></svg> Error de conexión con el
               servidor. Intenta nuevamente.
             </div>
             }
@@ -609,7 +611,7 @@
     <div class="bg-eco-900 p-4 flex justify-between items-center text-white">
       <h3 class="font-serif font-bold text-lg">Califica tu estancia</h3>
       <button type="button" (click)="closeReviewModal()" class="text-white/70 hover:text-white transition-colors">
-        <i data-lucide="x" class="w-6 h-6"></i>
+        <svg lucideX class="w-6 h-6"></svg>
       </button>
     </div>
 
@@ -620,10 +622,9 @@
 
         <div class="flex justify-center gap-2 cursor-pointer">
           @for (star of [1,2,3,4,5]; track star) {
-          <i class="fa-star text-4xl transition-transform hover:scale-110"
-            [ngClass]="star <= reviewForm.rating ? 'fa-solid text-yellow-500' : 'fa-regular text-gray-300'"
-            (click)="setRating(star)">
-          </i>
+          <svg lucideStar class="text-4xl transition-transform hover:scale-110" size="1em"
+            [ngClass]="star <= reviewForm.rating ? 'fill-current text-yellow-500' : 'text-gray-300'"
+            (click)="setRating(star)"></svg>
           }
         </div>
       </div>
@@ -667,10 +668,13 @@
     class="w-14 h-14 md:w-16 md:h-16 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-2xl hover:bg-[#20ba56] hover:scale-110 transition-all duration-300 group"
     title="Chat de Ventas WhatsApp">
 
-    <i class="ti ti-brand-whatsapp text-3xl md:text-4xl group-hover:rotate-12 transition-transform"></i>
+    <svg class="text-3xl md:text-4xl group-hover:rotate-12 transition-transform" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" /><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" /></svg>
 
     <span class="absolute inset-0 rounded-full bg-[#25D366] opacity-40 animate-ping pointer-events-none"></span>
   </a>
 </div>
 
+<!-- Loaded after the main content, and never during the build: ui-chat needs a browser. -->
+@defer (on idle) {
 <lib-ai-chat></lib-ai-chat>
+}

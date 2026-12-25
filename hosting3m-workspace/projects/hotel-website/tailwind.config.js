@@ -12,7 +12,7 @@ module.exports = {
             },
             fontFamily: {
                 sans: ['Inter', 'sans-serif'],
-                serif: ['Merriweather', 'serif'],
+                serif: ['Georgia', '"Times New Roman"', 'times', 'serif'],
             }
         }
     },

@@ -45,7 +45,7 @@ El proyecto sigue una estructura desacoplada para facilitar el mantenimiento:
 ### Formularios y endpoints
 
 * **Búsqueda de disponibilidad (paso 1):** `App.searchAvailability()` muestra el aviso de mantenimiento y sale; la petición `POST {apiUrl_public}/availability` está en código inactivo.
-* **Pre-reserva (paso 3):** `App.submitForm()` envía `name`, `phone`, `email`, `checkin`, `checkout`, `room_type`, `guests`, `total_price_per_night` y `origen` a `POST {apiUrl_public}/lead`. Una respuesta 2xx se trata como éxito (el cuerpo no se valida); 400 muestra correo inválido, 409 habitación agotada, 422 correo rebotado y cualquier otro error, error de conexión. Este paso no es alcanzable desde la UI.
+* **Pre-reserva (paso 3):** `App.submitForm()` envía `name`, `phone`, `email`, `checkin`, `checkout`, `room_type`, `guests`, `total_price_per_night` y `origen` a `POST {apiUrl_public}/lead`. Solo se muestra éxito si la respuesta trae `status: 'success'` y `booking_id`; cualquier otra respuesta 2xx (por ejemplo, un HTTP 200 vacío o con `error: true`) se muestra como error (#1061). 400 muestra correo inválido, 409 habitación agotada, 422 correo rebotado y cualquier otro error, error de conexión. Este paso no es alcanzable desde la UI.
 * **Reseñas:** `App.loadDbReviews()` y `App.submitReview()` usan `POST {apiUrl_crud}/hotel_reviews` con `getall` o `insert` (`is_approved: false`). Las peticiones no llevan token: `app.config.ts` no registra interceptores. Deshabilitadas por `reviewsEnabled`.
 * **Chat de atención:** `AiChatComponent` (`lib-ai-chat`) con `AiService` de `ui-chat`, que envía a `apiUrl_ai`. Sin adjuntos: `attachments` no se configura y `ui-chat` lo deja desactivado por defecto.
 * **Bases de URL:** `apiUrl_public`, `apiUrl_crud` y `apiUrl_ai` vienen de los archivos de entorno, que no están versionados. TODO(verify): valores por entorno y su origen.
@@ -53,9 +53,11 @@ El proyecto sigue una estructura desacoplada para facilitar el mantenimiento:
 
 ### Recursos externos
 
-* Tabler CSS (`@tabler/core@1.7.5`, jsdelivr) se importa con `@import` en `src/styles.css`, junto con Font Awesome 6.0.0 (cdnjs) y el webfont de Tabler Icons (`3.31.0`). Clases como `avatar` dependen de estas hojas. No subir Tabler a 1.8.0 o posterior: agrega `.grid-cols-*` con `!important`, que anula `md:grid-cols-*` y `lg:grid-cols-*` de Tailwind.
-* En `src/index.html`: Google Fonts (Inter, Merriweather), Lucide (`unpkg.com/lucide@1.96.0`) y Google tag (gtag).
-* Las versiones de Tabler, Font Awesome y Lucide están fijas: cambian solo con un commit. Sin hashes de integridad (SRI).
+* Tabler CSS (`@tabler/core@1.7.5`, jsdelivr) se importa con `@import` en `src/styles.css`. Clases como `avatar` y el encabezado de `ui-chat` dependen de esta hoja. No subir Tabler a 1.8.0 o posterior: agrega `.grid-cols-*` con `!important`, que anula `md:grid-cols-*` y `lg:grid-cols-*` de Tailwind.
+* En `src/index.html`: Google Fonts (Inter) y Google tag (gtag).
+* **Íconos:** vienen de `@lucide/angular`, dentro del bundle; un ícono nuevo se agrega en `src/app/site-icons.ts`. El de WhatsApp es un SVG en la plantilla.
+* **Títulos:** se muestran en Georgia. Tabler define `.font-serif` con `!important`, así que Merriweather nunca se veía y ya no se descarga.
+* La versión de Tabler está fija: cambia solo con un commit. Sin hash de integridad (SRI).
 
 ### Current Tailwind build setup
 
@@ -135,10 +137,12 @@ ng test hotel-website
 
 ### 5. Rendimiento
 
-* **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). El repositorio no contiene medición de LCP ni prueba de rendimiento. TODO(verify): medir el sitio publicado (p. ej. Lighthouse o CrUX).
+* **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). Medición local del 2026-12-25 (Lighthouse, móvil, 4G lento y CPU 4x con `--throttling-method=devtools`, mediana de 3, sin Google Analytics): LCP de 4.3 s antes y 0.9 s después de los cambios de esa fecha. TODO(verify): medir el sitio publicado (p. ej. Lighthouse o CrUX).
 * **Presupuesto de build (`angular.json`):** bundle inicial con aviso a 500 kB y error a 1 MB; estilos de componente con aviso a 4 kB y error a 8 kB. Son límites de tamaño, no de tiempo.
 * **Tailwind:** solo genera utilidades de los `@source` declarados (`src/` y `ui-chat/src`).
-* **Carga bloqueante:** `src/styles.css` importa tres hojas CDN con `@import`, y `src/index.html` carga el script de Lucide en `<head>` sin `defer`. TODO(verify): impacto real en LCP.
+* **HTML prerenderizado:** el build escribe la página completa en `index.html` (`outputMode: static`), así el título se ve sin esperar a JavaScript. No hay servidor Node en producción. El código que corre al iniciar no debe usar `window` ni llamar a las APIs durante el build.
+* **Chat:** `lib-ai-chat` se carga con `@defer (on idle)`, después del contenido.
+* **Fotos:** la portada y el mural usan versiones WebP reducidas (`public/images/hero-*.webp`, `mural-*.webp`); los JPG originales se conservan como fuente. Si cambia una foto, hay que regenerar sus versiones.
 * **AOT:** `angular.json` no fuerza AOT de forma explícita. TODO(verify): confirmar en el build de producción.
 
 ---
