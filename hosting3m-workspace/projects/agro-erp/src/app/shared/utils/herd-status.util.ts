@@ -1,25 +1,22 @@
 /**
  * Criterio único de "hato activo" para el módulo de ganadería.
  *
- * Alineado 2026-09-27 con el criterio de la tool `count_livestock` del Agente IA
- * (MCP Server Cattle, v6): un animal deja de contar como hato vivo solo al llegar
- * a un estado terminal — vendido, finalizado o dado de baja por depuración de
- * datos. Cualquier otro `current_status` (ACTIVO, PREÑADA, VACÍA, DESARROLLO,
- * RIESGO, CUARENTENA, EN_TRANSITO, BAJA_MORTANDAD, …) sigue siendo hato activo a
- * efectos de conteo y de la vista por defecto de inventario.
+ * Es el mismo criterio de las tools `count_livestock` y `list_lots` del Agente IA (MCP Server
+ * Cattle, v6): si cambia aquí, cambia allá. Un animal deja de contar como hato vivo al llegar a un
+ * estado terminal: vendido, muerto, finalizado o dado de baja por depuración de datos. Cualquier
+ * otro `current_status` (ACTIVO, PREÑADA, VACÍA, DESARROLLO, RIESGO, CUARENTENA, EN_TRANSITO, …)
+ * sigue siendo hato activo.
  *
  * Sobre BAJA_MORTANDAD: ese estado se asigna al APROBAR la baja (`sp_procesar_baja_mortandad`);
- * las solicitudes pendientes se llevan aparte, en `pending_authorizations`. Por eso un animal en
- * BAJA_MORTANDAD es una pérdida confirmada. Los conteos lo siguen incluyendo por ahora, a propósito
- * (alineado con `count_livestock` del Agente IA), hasta que esa regla se revise. El valor estimado
- * y la biomasa del hato SÍ lo excluyen: ver `isValuedHead`.
+ * mientras la solicitud está pendiente (`pending_authorizations`) el animal conserva su estado
+ * anterior y sigue contando.
  *
  * El historial de venta/baja no se oculta de forma permanente: las pantallas
  * exponen un selector (`HERD_STATUS_FILTER_OPTIONS`) para auditarlo cuando haga falta.
  */
 
 /** Estados que sacan al animal del hato vivo. Comparación normalizada a MAYÚSCULAS. */
-export const INACTIVE_HERD_STATUSES: readonly string[] = ['VENDIDO', 'FINALIZADO', 'BAJA_DEPURACION_DATOS'];
+export const INACTIVE_HERD_STATUSES: readonly string[] = ['VENDIDO', 'BAJA_MORTANDAD', 'FINALIZADO', 'BAJA_DEPURACION_DATOS'];
 
 /** Opciones del selector "Estado" visible en las tablas de inventario. */
 export type HerdStatusFilter = 'ACTIVOS' | 'TODOS' | 'BAJAS';
@@ -36,16 +33,11 @@ export function isActiveHead(animal: { current_status?: string | null } | null |
   return status === '' || !INACTIVE_HERD_STATUSES.includes(status);
 }
 
-/** `true` si el animal suma al valor estimado y a la biomasa del hato: hato activo y sin baja por mortandad. */
-export function isValuedHead(animal: { current_status?: string | null } | null | undefined): boolean {
-  return isActiveHead(animal) && (animal?.current_status ?? '').trim().toUpperCase() !== 'BAJA_MORTANDAD';
-}
-
-/** Biomasa (kg) del hato valorable: suma el peso de los animales con `isValuedHead`; sin peso válido suma 0. */
+/** Biomasa (kg) del hato: suma el peso de los animales con `isActiveHead`; sin peso válido suma 0. */
 export function valuedBiomassKg(list: ReadonlyArray<{ current_status?: string | null; current_weight_kg?: number | string | null }>): number {
   return list.reduce((sum, a) => {
     const w = Number(a.current_weight_kg ?? 0);
-    return isValuedHead(a) && Number.isFinite(w) && w > 0 ? sum + w : sum;
+    return isActiveHead(a) && Number.isFinite(w) && w > 0 ? sum + w : sum;
   }, 0);
 }
 
@@ -58,7 +50,7 @@ export function uppCodeOf(a: { production_unit_id?: string | null; upp_code?: st
 }
 
 /**
- * Counts valued animals (`isValuedHead`) that add $0 to the herd value because their weight is missing, null, NaN or
+ * Counts active animals (`isActiveHead`) that add $0 to the herd value because their weight is missing, null, NaN or
  * <= 0 (same parsing as `valuedBiomassKg`). `withoutWeightAndUpp` is the subset without UPP (`uppCodeOf` is empty).
  */
 export function unweightedHeads(
@@ -70,7 +62,7 @@ export function unweightedHeads(
   let withoutWeight = 0;
   let withoutWeightAndUpp = 0;
   for (const a of list) {
-    if (!isValuedHead(a)) continue;
+    if (!isActiveHead(a)) continue;
     const w = Number(a.current_weight_kg ?? 0);
     if (Number.isFinite(w) && w > 0) continue;
     withoutWeight += 1;

@@ -226,14 +226,13 @@ function isApplicable(row: PalpationHerdRow): boolean {
 
 /**
  * "Por palpar" universe: active VACA and NOVILLONA animals that have no palpation in the campaign (not "vigente").
- * "Activa" is the single definition of herd-status.util.ts (`isActiveHead`); a mortality is excluded from it on purpose (see the report).
+ * "Activa" is the single definition of herd-status.util.ts (`isActiveHead`).
  */
 export function porPalpar(herd: readonly PalpationHerdRow[], campaign: string | null): { readonly eligible: number; readonly porPalpar: number } {
   let eligible = 0;
   let pending = 0;
   for (const row of herd) {
-    const status = (row.current_status ?? '').trim().toUpperCase();
-    if (!isActiveHead(row) || status === 'BAJA_MORTANDAD' || !isApplicable(row)) continue;
+    if (!isActiveHead(row) || !isApplicable(row)) continue;
     eligible += 1;
     if (herdBucket(row, campaign) !== 'vigente') pending += 1;
   }
