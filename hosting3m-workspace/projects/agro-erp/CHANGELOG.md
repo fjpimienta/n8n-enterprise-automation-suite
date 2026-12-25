@@ -7,7 +7,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > Versions 1.16.0 to 1.20.0 have their own headings below (1.16.x dates added on 2026-12-21 from the release PRs). Dates come from `CLAUDE.md` of this app and from the text of each entry (split on 2026-12-21, approved by the owner).
 
+> **Migrations 102 to 120 (there is no 113) are applied in production**, checked by the owner on 2026-12-19 with `database/migrations/migration_status_check.sql`; 122, 123 and 124 since 2026-12-24. Entries below that say "not applied" keep the text of the day they were written. That check does not cover n8n: `v6/palm sale from xml` (117) and `v6/CRUD` (103, 107) are still to be compared with production.
+
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
+
+### Documentation: operations guide and current status
+
+* New `docs/OPERACION.md`: numbered steps to publish, apply a migration, import a workflow, check, go back and handle common incidents, with the folder where each command runs.
+* The runbooks of migrations 102 to 120 no longer read as pending. `README.md` lists the missing migrations; `docs/ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md` and the agents README cover the changes of 2026-12-24 and 2026-12-25 and all 54 MCP tools (the README listed 15).
+* Documentation only.
 
 ### Agent herd counts by species, and "activas" as in the dashboard
 

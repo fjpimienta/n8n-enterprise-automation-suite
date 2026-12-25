@@ -1,9 +1,12 @@
 > ⛔ **DO NOT MERGE TO `main` UNTIL PARTS 1 AND 2 ARE COMPLETE** (database and gateway verification, with their state checks).
 > `main` is deployed automatically from the hosting panel (automatic mode). This change has no frontend and no n8n workflow change; the frontend does not depend on it.
 
+> ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
+> El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
+
 # Runbook 119: the `users` gateway model becomes read-only
 
-Status: **proposed, not applied anywhere.** Files: `119_users_model_read_only.sql`, `119_rollback.sql`, `119_state_check.sql`.
+Status when written: **proposed, not applied anywhere.** Files: `119_users_model_read_only.sql`, `119_rollback.sql`, `119_state_check.sql`.
 
 ## 1. Scope
 
