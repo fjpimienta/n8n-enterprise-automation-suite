@@ -148,7 +148,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Conteo del hato:** el agente y el tablero ya no cuentan animales muertos, y el agente cuenta por especie. En producción desde el
   2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
 - **Pendientes sin empezar, en orden sugerido:**
-  1. LOCAL no es copia de producción y su restauración diaria está apagada (`CLAUDE.md`, "Deuda técnica").
+  1. LOCAL no es copia de producción. Cómo actualizarla: [`database/local_copy/`](../database/local_copy/README.md).
   2. `vw_animal_effective_birth` y otras funciones del agente todavía usan el día UTC ([`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md), "Pendientes").
   3. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.

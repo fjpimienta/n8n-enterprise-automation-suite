@@ -11,6 +11,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Local copy of production (developer tool)
+
+* `database/local_copy/refresh_local_copy.sh` restores production into a new local database, compares it and swaps the names. Production is only read and no database is dropped. The copy leaves out the CURP / RFC values and their key. It replaces the daily restore, which no longer exists on the developer machine.
+
 ### Compliance views, herd KPI, palpations and expense form: Mexico City day (migration 125)
 
 * From 18:00 the compliance views and `vw_cattle_kpi` used the next day: a PSG licence was shown as expired on its last day, a UPP counted one more day without an update, and a TB / Brucellosis test on its day 60 was not valid in `vw_livestock_movement_readiness`. They now use `fn_livestock_chat_today()`. The limits do not change.
