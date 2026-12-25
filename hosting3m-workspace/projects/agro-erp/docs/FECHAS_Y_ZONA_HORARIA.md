@@ -34,6 +34,19 @@ Los cuatro formularios del animal están en `cattle-detail-modal.component.ts`. 
 si queda abierta después de la medianoche conserva la del día en que se abrió. El usuario puede cambiarla. En el alta clásica,
 Sanidad y Pesar, el formulario **no** impide elegir una fecha futura.
 
+### Cómo se guardan los pesajes y eventos
+
+`log_date` y `event_date` admiten dos formas, y la migración 067 las distingue por la hora:
+
+| Origen | Se guarda | Cómo se lee |
+|---|---|---|
+| Formularios web, o una fecha dicha al agente | El día a las 00:00 | Es el día calendario; no se convierte |
+| Agente sin fecha (`CURRENT_TIMESTAMP`) | El instante en UTC, con hora | `fn_event_ts_cdmx()` lo pasa a Ciudad de México |
+
+La Bitácora (`vw_cattle_event_log`) ya aplica esa conversión, así que los registros nocturnos del agente salen con el día
+correcto. **No cambies las herramientas del agente para que guarden la hora de Ciudad de México:** la vista restaría seis horas
+otra vez. Toda consulta nueva sobre estas columnas debe usar `fn_event_ts_cdmx()`, no `::date`.
+
 ### Pruebas
 
 `cattle-detail-modal.component.spec.ts`, bloque `default dates`: a las 18:00 en punto propone el mismo día y a la medianoche de
@@ -42,12 +55,17 @@ Ciudad de México cambia al siguiente. Toda pantalla nueva que proponga "hoy" de
 
 ### Pendientes
 
-- **Agentes (Chat Web y WhatsApp), deducido:** `log_cattle_weight`, `log_health_event`, `log_supplement_event` (sin fecha) y
-  `log_vaccination_event` (aplicada hoy) guardan `CURRENT_TIMESTAMP` en columnas sin zona. Si la base trabaja en UTC, como indica el
-  `CLAUDE.md` raíz, un registro posterior a las 18:00 queda con el día siguiente. No se ha confirmado con datos. Corregirlo es
-  un cambio de n8n con su runbook, no de esta app.
-- **Días desde la prueba de TB o brucelosis, comprobado en el código:** `diasDesde()` cuenta desde la medianoche UTC y suma un
-  día desde las 18:00. Solo afecta el color y el número en la ventana de salida; la vigencia la valida la base.
+- **Vigencia de 60 días de TB y brucelosis en ventas, comprobado en el código:** las funciones de venta (migración 096) comparan
+  contra `CURRENT_DATE`, que en la base es el día UTC. Desde las 18:00 una prueba cuenta un día más: en su día 60 se acepta por
+  la mañana y se rechaza por la tarde. Por lo mismo, desde esa hora se acepta mañana como fecha del movimiento. Corregirlo es una
+  migración y toca el cumplimiento sanitario.
+- **Días mostrados en la ventana de salida:** `diasDesde()` también cuenta desde la medianoche UTC, así que hoy coincide con la
+  base. No corregirlo solo: la pantalla diría 60 días y la base rechazaría la venta.
+- **Evento sanitario en el formulario de gastos, deducido:** la lista muestra `event_date` sin convertir; un evento que el agente
+  registró después de las 18:00 aparece con el día siguiente. Lo mismo puede decir el agente al confirmar, porque recibe la
+  fecha sin convertir. El dato guardado es correcto.
+- **Palpaciones, sin comprobar:** `vw_palpation_events` toma el día de `event_date` sin convertir. Es correcto si
+  `sp_log_palpation_event` guarda solo la fecha; su definición no está en el repo.
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
 - **Registros anteriores:** no se corrigieron ni se han contado (ver la parte operativa).
 
