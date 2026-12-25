@@ -104,6 +104,17 @@ describe('App page content', () => {
     expect(contact.querySelector('a[href^="https://wa.me/529931092457"]')?.textContent).toContain('Consultar por WhatsApp');
   });
 
+  it('does not render the chat while it is disabled', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('lib-ai-chat')).toBeNull();
+  });
+
   it('does not promise online availability while the search is disabled', () => {
     expect(render().textContent).not.toMatch(/tiempo real|\d+ Disp\./i);
   });
