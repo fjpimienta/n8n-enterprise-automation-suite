@@ -8,7 +8,7 @@ import { CattleDataService } from '@core/services/cattle-data.service';
 import { CategoryChipsComponent } from '@shared/expenses-ui/category-chips.component';
 import { formatMoney } from '@shared/expenses-ui/expenses-ui.util';
 import { EXPENSE_CATEGORY_LABELS } from '../../livestock-expense.util';
-import { todayInMexicoCity } from '../../../panel-livestock.util';
+import { healthEventDay, todayInMexicoCity } from '../../../panel-livestock.util';
 
 @Component({
   selector: 'app-expense-modal',
@@ -27,6 +27,8 @@ export class ExpenseModalComponent implements OnChanges {
 
   public onClose = output<void>();
   public onSaveSuccess = output<void>();
+
+  protected readonly eventDay = healthEventDay;
 
   public isSubmitting = signal(false);
   public loadingHealthLogs = signal(false);

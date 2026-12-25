@@ -1,3 +1,5 @@
+import { parseGatewayTimestamp } from '@shared/utils/authorization-deadline.util';
+
 /** Time zone of every date the panel registration treats as "today" (matches fn_livestock_chat_today). */
 export const PANEL_TIME_ZONE = 'America/Mexico_City';
 
@@ -24,6 +26,19 @@ export function daysSinceInMexicoCity(value: string | null | undefined, now: Dat
   const from = Date.parse(`${(value ?? '').slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(from)) return null;
   return Math.round((Date.parse(`${todayInMexicoCity(now)}T00:00:00Z`) - from) / 86400000);
+}
+
+/**
+ * Calendar day (dd/MM/yyyy) of a health event read from `cattle_health_logs.event_date`; null without a valid date.
+ * Same rule as `fn_event_ts_cdmx` (migration 067): a value at 00:00 is the day someone stated and is kept; any other hour is the
+ * UTC instant stored by the agent and is converted to America/Mexico_City.
+ */
+export function healthEventDay(value: string | null | undefined): string | null {
+  const stored = parseGatewayTimestamp(value ?? '');
+  if (Number.isNaN(stored.getTime())) return null;
+  const isStatedDay = stored.getTime() % 86400000 === 0;
+  const day = isStatedDay ? stored.toISOString().slice(0, 10) : todayInMexicoCity(stored);
+  return day.split('-').reverse().join('/');
 }
 
 /** Roles that may use the NEW panel ALTA flow. OWNER is deliberately excluded (no DB permission change). */

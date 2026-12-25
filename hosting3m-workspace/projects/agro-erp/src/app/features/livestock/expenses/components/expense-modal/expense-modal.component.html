@@ -161,7 +161,7 @@
                                     <option value="">Sin evento sanitario</option>
                                     @for (log of healthLogs(); track log.id) {
                                     <option [value]="log.id">
-                                        {{ log.event_type }} — {{ log.event_date | date:'dd/MM/yyyy' }}
+                                        {{ log.event_type }} — {{ eventDay(log.event_date) ?? 'sin fecha' }}
                                         @if (log.description) { · {{ log.description | slice:0:30 }}... }
                                     </option>
                                     }
