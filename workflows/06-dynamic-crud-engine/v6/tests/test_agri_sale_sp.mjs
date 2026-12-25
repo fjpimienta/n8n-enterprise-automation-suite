@@ -167,7 +167,8 @@ console.log('change control: only the two new entries, the parent-scope block an
     const added = entries(cj).filter((e) => !entries(bj).includes(e)).sort();
     const removed = entries(bj).filter((e) => !entries(cj).includes(e));
     ok(removed.length === 0, 'no existing spConfigByModel entry was removed', removed.join());
-    ok(added.length === 0 || added.join() === 'sp_agri_sales_balance,sp_agri_void_sale', 'the only entries added are sp_agri_void_sale and sp_agri_sales_balance', added.join());
+    const addedOther = added.filter((e) => e !== 'sp_register_birth_panel'); // migration 128, pinned below
+    ok(addedOther.length === 0 || addedOther.join() === 'sp_agri_sales_balance,sp_agri_void_sale', 'the only entries added are sp_agri_void_sale, sp_agri_sales_balance and sp_register_birth_panel', added.join());
     // The parent-scope block (child models scoped through their parent tenant) is the only other accepted change of
     // Build Query. parent_scope_edits.json pins its exact insertions: every one must be present exactly once in this
     // export (the base may or may not contain them already), and removing them must give back the base code.
@@ -175,9 +176,19 @@ console.log('change control: only the two new entries, the parent-scope block an
     const hasScope = (s) => scopeEdits.every((e) => s.split(e.after).length === 2);
     const undoScope = (s) => (hasScope(s) ? scopeEdits.reduce((c, e) => c.split(e.after).join(e.before), s) : s);
     ok(hasScope(cj), 'Build Query: the parent-scope block is present exactly as pinned in parent_scope_edits.json');
-    const cjBase = undoScope(cj); const bjBase = undoScope(bj);
+    // Migration 128 adds one entry at the end of the map. Its exact text is pinned: removing it must give back the previous map ending.
+    const BIRTH_ENTRY = `,
+            // Panel birth (migration 128): role, dam, date and duplicate rules are enforced inside the SP. Parameters after the tenant, in signature order.
+            'sp_register_birth_panel': {
+                paramOrder: ['dam_id', 'calf_sex', 'birth_date', 'birth_weight_kg', 'notes', 'force', 'actor_email'],
+                tenantPosition: 0,  // p_tenant_id(0), integer
+                actorEmailField: 'actor_email'
+            }`;
+    ok(cj.split(BIRTH_ENTRY).length === 2, 'Build Query: the sp_register_birth_panel entry is present exactly as pinned');
+    const undoBirth = (src) => src.split(BIRTH_ENTRY).join('');
+    const cjBase = undoBirth(undoScope(cj)); const bjBase = undoBirth(undoScope(bj));
     const stripped = cjBase.replace(/ {12}\/\/ Palm sales \(migration 107\)[\s\S]*?(?= {12}\/\/ Panel livestock intake)/, '');
-    ok(cjBase === bjBase || stripped === bjBase, 'Build Query: removing the two new entries and the parent-scope block gives back the base code byte for byte');
+    ok(cjBase === bjBase || stripped === bjBase, 'Build Query: removing the accepted entries and the parent-scope block gives back the base code byte for byte');
   }
 }
 
