@@ -6,7 +6,7 @@
 
 **hotel-website** es la interfaz pública del Hotel San José dentro del ecosistema Hosting3M. A diferencia del dashboard administrativo, esta aplicación presenta el hotel, capta reseñas (flujo deshabilitado por ahora) y ofrece una experiencia de consulta con diseño "Eco-Boutique".
 
-Desarrollada como una **Angular SPA** dentro del monorepo, integra `ui-chat` y se comunica con webhooks de **n8n** y el gateway Meta-CRUD. La interfaz de disponibilidad y pre-reserva sigue en el código, pero su búsqueda está deshabilitada actualmente por un control preventivo (*kill switch*); el visitante recibe un aviso para contactar al hotel.
+Desarrollada como una **Angular SPA** dentro del monorepo, integra `ui-chat` y se comunica con webhooks de **n8n** y el gateway Meta-CRUD. La interfaz de disponibilidad y pre-reserva sigue en el código, pero su búsqueda está deshabilitada actualmente por un control preventivo (*kill switch*); el visitante ve un botón para consultar por WhatsApp.
 
 ---
 
@@ -25,7 +25,7 @@ Desarrollada como una **Angular SPA** dentro del monorepo, integra `ui-chat` y s
 ### 3. 📝 Reseñas y flujos HTTP
 
 * El código de reseñas (`App.loadDbReviews()` y `App.submitReview()`) consulta y envía reseñas al endpoint Meta-CRUD `hotel_reviews`, pero está **deshabilitado**: `reviewsEnabled = false` en `app.ts` impide la carga inicial y la plantilla oculta la sección y el modal (`@if (reviewsEnabled)`). Mientras la bandera sea `false`, el sitio no envía peticiones de reseñas.
-* La UI conserva el formulario de disponibilidad, selección de tipo de habitación y captura de datos de huésped. Sin embargo, `searchAvailability()` muestra el aviso de mantenimiento y retorna antes de hacer la solicitud al webhook. Por tanto, **la reserva online no está habilitada actualmente desde el sitio**.
+* El código conserva el formulario de disponibilidad, la selección de tipo de habitación y la captura de datos de huésped, pero `bookingEnabled = false` en `app.ts` oculta el formulario y muestra en su lugar un botón de WhatsApp y el teléfono. Además, `searchAvailability()` muestra el aviso de mantenimiento y retorna antes de hacer la solicitud al webhook. Por tanto, **la reserva online no está habilitada actualmente desde el sitio**.
 * El código de envío del formulario de pre-reserva permanece detrás del paso de disponibilidad; su presencia no significa que el recorrido público completo esté disponible.
 
 ---
@@ -139,7 +139,7 @@ ng test hotel-website
 
 ### 5. Rendimiento
 
-* **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). Medición local del 2026-12-25 (Lighthouse, móvil, 4G lento y CPU 4x con `--throttling-method=devtools`, mediana de 3, sin Google Analytics): LCP de 4.3 s antes y 0.9 s después de los cambios de esa fecha. TODO(verify): medir el sitio publicado (p. ej. Lighthouse o CrUX).
+* **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). Medición local del 2026-12-25 (Lighthouse, móvil, 4G lento y CPU 4x con `--throttling-method=devtools`, mediana de 3, sin Google Analytics): LCP de 4.3 s antes y 0.9 s después de los cambios de esa fecha. Sitio publicado, PageSpeed Insights móvil del 2026-12-24: LCP 0.8 s, rendimiento 96 y CLS 0.113 (lo recomendado es 0.1 o menos). Todavía no hay datos de usuarios reales (CrUX).
 * **Presupuesto de build (`angular.json`):** bundle inicial con aviso a 500 kB y error a 1 MB; estilos de componente con aviso a 4 kB y error a 8 kB. Son límites de tamaño, no de tiempo.
 * **Tailwind:** solo genera utilidades de los `@source` declarados (`src/` y `ui-chat/src`).
 * **HTML prerenderizado:** el build escribe la página completa en `index.html` (`outputMode: static`), así el título se ve sin esperar a JavaScript. No hay servidor Node en producción. El código que corre al iniciar no debe usar `window` ni llamar a las APIs durante el build.
@@ -152,7 +152,7 @@ ng test hotel-website
 ## 📋 Roadmap del Proyecto
 
 * [ ] **A/B Testing:** Implementación de diferentes variantes del Hero-Section para medir conversión.
-* [ ] **Reactivate Online Booking:** Retirar el kill switch solo después de validar disponibilidad, creación de pre-reservas y manejo de errores de punta a punta.
+* [ ] **Reactivate Online Booking:** Retirar el kill switch y cambiar `bookingEnabled` a `true` solo después de validar disponibilidad, creación de pre-reservas y manejo de errores de punta a punta.
 * [ ] **Direct Payment Integration:** Conexión con pasarelas de pago vía n8n.
 * [ ] **Multi-language Support:** Soporte para i18n (Inglés/Español).
 

@@ -97,7 +97,13 @@ describe('App page content', () => {
     expect(targets.filter((target) => !el.querySelector(target))).toEqual([]);
   });
 
-  // Remove this test when online booking is enabled again.
+  // Remove these two tests when online booking is enabled again.
+  it('offers WhatsApp instead of the date form while online booking is disabled', () => {
+    const contact = render().querySelector('#contacto')!;
+    expect(contact.querySelector('form')).toBeNull();
+    expect(contact.querySelector('a[href^="https://wa.me/529931092457"]')?.textContent).toContain('Consultar por WhatsApp');
+  });
+
   it('does not promise online availability while the search is disabled', () => {
     expect(render().textContent).not.toMatch(/tiempo real|\d+ Disp\./i);
   });
