@@ -11,7 +11,7 @@ import { RfidInputDirective, isValidIso15, rfidIso15Validator } from 'ui-rfid-sc
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
 import { ToastService } from '@shared/services/toast.service';
 import { isPanelAltaEnabledForTenant } from '../../../panel-livestock.switch';
-import { canUsePanelAlta, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from '../../../panel-livestock.util';
+import { canUsePanelAlta, daysSinceInMexicoCity, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from '../../../panel-livestock.util';
 import {
   PanelLivestockInput,
   PanelLivestockIssue,
@@ -98,8 +98,7 @@ export class CattleDetailModalComponent implements OnInit {
 
   // Referencia visual (no autoritativa) de vigencia normativa TB/BR. La validación real la hace el SP.
   public diasDesde(fecha?: string): number | null {
-    if (!fecha) return null;
-    return Math.floor((Date.now() - new Date(fecha).getTime()) / 86400000);
+    return daysSinceInMexicoCity(fecha);
   }
 
   // Postgres rechaza '' en columnas date ("invalid input syntax for type date").
