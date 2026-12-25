@@ -25,8 +25,8 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
   `id_company`), token vía `core-auth`, archivos por `upload-file` y CFDI por `microservices/cfdi-service`.
   Los errores de la base llegan como HTTP 200 con `error: true`, las listas vacías como `data: [{}]` y los números
   como texto.
-- **La lógica de negocio vive en la base** (procedimientos `sp_*`, vistas `vw_*`, 120 migraciones numeradas en
-  `database/migrations/`). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
+- **La lógica de negocio vive en la base** (procedimientos `sp_*`, vistas `vw_*`, migraciones numeradas en
+  `database/migrations/`, la última es la 124). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
 - **PWA con lectura sin conexión** del inventario y PIN de desbloqueo; las escrituras sin conexión **no** existen
   todavía (no hay cola).
 
@@ -39,7 +39,9 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
 3. [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) y [`docs/DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md): estructura y esquema.
    El esquema versionado se ha desactualizado frente a producción más de una vez (regla 7 del `CLAUDE.md`).
 4. [`CHANGELOG.md`](../CHANGELOG.md), sección `[Unreleased]`: qué está en código y qué falta aplicar.
-5. Un runbook completo como ejemplo del formato: [`database/migrations/120_RUNBOOK.md`](../database/migrations/120_RUNBOOK.md).
+5. [`docs/OPERACION.md`](OPERACION.md): cómo publicar, aplicar una migración, importar un workflow y regresar. Ejemplos completos:
+   [`123_RUNBOOK.md`](../database/migrations/123_RUNBOOK.md) (base y frontend) y
+   [`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md) (n8n).
 6. [`workflows/09-MCP-Agent-Cattle/v6/README.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/README.md) y
    [`workflows/06-dynamic-crud-engine/v6/README.md`](../../../../workflows/06-dynamic-crud-engine/v6/README.md): agentes y gateway.
 7. Por tema, cuando haga falta: `docs/FECHAS_Y_ZONA_HORARIA.md`, `docs/FACTURAS_CFDI.md`, `docs/PALM_2B_STAGE2_DESIGN.md`, `docs/REPRO_PRODUCTION_RUNBOOK.md`,
@@ -129,17 +131,26 @@ datos reales, y en ese caso solo con la empresa de pruebas.
 
 Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de texto) para recorrer el ciclo completo con el dueño.
 
-## 7. Estado y pendientes al momento del traspaso (2026-12-19)
+## 7. Estado y pendientes (2026-12-25)
 
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
-  con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). Los encabezados "NOT applied" de varios runbooks son
-  anteriores y quedaron desactualizados. La consulta no revisa n8n: falta confirmar que los workflows de las
-  migraciones que los cambian (por ejemplo 112, 117 y 120) estén importados y publicados, comparando por huella.
+  con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). La consulta no revisa n8n.
+- **Workflows en n8n:** `v6/MCP Server Cattle`, `v6/ai/chat cattle` (incluye la 120) y `v6/WhatsApp Agent Catlte` se compararon con el
+  repositorio el 2026-12-24 y el 25. **Faltan dos:** `v6/palm sale from xml` (117) y el gateway
+  compartido `v6/CRUD` (103 y 107). Cómo compararlos: [`OPERACION.md`](OPERACION.md), sección 4.
 - **Migración 122** (rotación de la llave de CURP y RFC): aplicada en producción el 2026-12-24 (`122_RUNBOOK.md`).
 - **Fechas después de las 18:00:** los formularios de gastos, alta, sanidad y pesaje ya proponen el día de Ciudad de México, en
   producción desde el 2026-12-24 (#1515 y #1537). La vigencia de 60 días de TB y brucelosis en
   ventas también usa ese día: migración 123, aplicada en producción el 2026-12-24 (`123_RUNBOOK.md`). Los 20 gastos
   anteriores con la fecha corrida se corrigieron con la migración 124, aplicada en producción el 2026-12-24 (`124_RUNBOOK.md`). Detalle: [`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md).
+- **Conteo del hato:** el agente y el tablero ya no cuentan animales muertos, y el agente cuenta por especie. En producción desde el
+  2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
+- **Pendientes sin empezar, en orden sugerido:**
+  1. Vistas de cumplimiento y tablero de hato (`vw_cattle_kpi`): desde las 18:00 usan el día siguiente.
+  2. Formulario de gastos: los eventos sanitarios nocturnos se muestran con el día siguiente. Va junto con el 1.
+  3. LOCAL no es copia de producción y su restauración diaria está apagada (`CLAUDE.md`, "Deuda técnica").
+  4. Comparar `v6/palm sale from xml` y `v6/CRUD`.
+  5. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.
@@ -156,7 +167,7 @@ Actualiza esta guía si cambia el flujo o la lista de accesos.
 - [ ] Accesos de la sección 3 entregados por gestor de contraseñas y probados.
 - [ ] Corrió la sección 6 en su equipo (build, pruebas y lint en verde).
 - [x] El dueño confirmó que las migraciones 102 a 120 están aplicadas en la base (2026-12-19).
-- [ ] Se confirmó por huella que los workflows de esas migraciones están publicados en n8n.
+- [ ] Se confirmó por huella que los workflows de esas migraciones están publicados en n8n (faltan `v6/palm sale from xml` y `v6/CRUD`).
 - [ ] Probó el Chat Web y WhatsApp con la empresa de pruebas.
 - [ ] Hizo un PR de prueba y lo liberó acompañado del dueño.
 - [ ] Sabe a quién avisar si algo falla en producción y cómo hacer rollback (sección "Rollback" de cada runbook).

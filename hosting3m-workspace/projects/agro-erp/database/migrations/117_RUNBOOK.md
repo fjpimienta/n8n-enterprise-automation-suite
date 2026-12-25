@@ -1,7 +1,11 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > `main` se despliega automáticamente desde el panel de hosting (modo automático): si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Status: tested on throwaway LOCAL databases only. NOT applied to production. NOT imported into n8n.**
+> ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
+> La parte de n8n (`v6/palm sale from xml`) está **sin confirmar**: compárala por huella (`docs/OPERACION.md`, sección 4).
+> El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
+
+> **Status when written: tested on throwaway LOCAL databases only. NOT applied to production. NOT imported into n8n.**
 > Part 1 (database) is blocked until it is applied and verified in production. Part 2 (the n8n sub-workflow `v6/palm sale from xml`) is imported only after Part 1.
 > Part 3 (frontend): none. This pull request changes no screen; the sales list already shows the stored method as text. Both parts must be done before any release to `main`.
 > Requires 080, 081, 104, 105 and 112 applied in production. 106-111 and 113-116 are independent of this migration (113 was never used).

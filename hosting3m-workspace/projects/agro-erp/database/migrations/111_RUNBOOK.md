@@ -1,7 +1,10 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > `main` se despliega manualmente por Plesk con git: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Status: tested on a throwaway LOCAL database only. NOT applied to production.**
+> ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
+> El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
+
+> **Status when written: tested on a throwaway LOCAL database only. NOT applied to production.**
 > Part 1 (database) is the only part that exists in this pull request. Part 2 (n8n) does not apply: this migration touches no workflow, so Part 2 is "nothing to import" (the palm router and the two agent tools are later pull requests). There is no frontend part.
 > Requires 080, 081, 083, 092, 104 and 109 applied in production (they are).
 

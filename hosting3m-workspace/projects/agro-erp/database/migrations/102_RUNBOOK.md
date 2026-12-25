@@ -2,12 +2,15 @@
 > `main` se despliega manualmente: el dueño entra a Plesk y despliega con git. Si el frontend se despliega antes, el estado del repositorio y el de producción
 > divergen.
 
+> ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
+> El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
+
 > **Nota de alcance.** Este PR **no** cambia workflows de n8n, el gateway (`v6-crud.json`), `crud_models` ni el frontend: solo
 > agrega la migración 102 (una función nueva sin consumidores). **No cambia ningún comportamiento visible** hasta los PR 2-4
 > (modelo del gateway, servicio y pantalla del panel). No hay Parte 2 de n8n; el merge a `main` (Parte 3) es lo último, solo si
 > la Parte 1 está OK. Requiere la 099 aplicada (la 100 no es necesaria).
 
-> ⚠️ **ESTADO: probado en una base local descartable (scratch_100, PostgreSQL 15.4, datos de prueba); NO aplicado en producción.**
+> ⚠️ **ESTADO AL ESCRIBIRSE: probado en una base local descartable (scratch_100, PostgreSQL 15.4, datos de prueba); NO aplicado en producción.**
 > Las pruebas, el ciclo completo (estado antes → dry run → aplicación → estado después → rollback → estado antes) y la
 > nulabilidad de las columnas en producción (solo lectura) están en «Resultados de la ejecución». **Producción no se ha tocado:**
 > antes de aplicar, ejecuta el state check «before» en producción, saca el respaldo y haz el dry run (Parte 1).

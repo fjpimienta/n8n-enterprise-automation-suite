@@ -1,7 +1,10 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > `main` se despliega manualmente: el dueño entra a Plesk y despliega con git. Si el frontend se despliega antes, si se mergea antes, la pantalla nueva falla en producción.
 
-> **Status: tested on a throwaway LOCAL database only (PostgreSQL 15.4). NOT applied to production.** This pull request changes the
+> ✅ **Estado actual: aplicada en la base de producción.** Lo comprobó el dueño el 2026-12-19 con [`migration_status_check.sql`](migration_status_check.sql). No la repitas.
+> El recuadro de arriba y el estado de abajo son de cuando se escribió. Hoy `main` se publica solo, cada 5 minutos ([cómo](../../../../../docs/ops/panel_autodeploy/README.md)).
+
+> **Status when written: tested on a throwaway LOCAL database only (PostgreSQL 15.4). NOT applied to production.** This pull request changes the
 > database layer only: nothing in n8n, the gateway (`crud_models`), the parser or the frontend uses these objects yet. Part 2 (n8n)
 > does not apply to this pull request; it is stated explicitly so the checklist above stays honest.
 

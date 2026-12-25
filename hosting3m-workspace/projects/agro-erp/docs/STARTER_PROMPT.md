@@ -13,7 +13,7 @@ El sistema está en producción con datos reales de clientes (padrón, CURP, RFC
 
 Antes de cambiar cualquier cosa:
 1. Lee, en este orden: hosting3m-workspace/projects/agro-erp/docs/HANDOFF.md, el README.md y el CLAUDE.md de esa
-   carpeta, docs/ARCHITECTURE.md, la sección [Unreleased] del CHANGELOG.md, database/migrations/120_RUNBOOK.md,
+   carpeta, docs/ARCHITECTURE.md, docs/OPERACION.md, la sección [Unreleased] del CHANGELOG.md, database/migrations/123_RUNBOOK.md,
    workflows/09-MCP-Agent-Cattle/v6/README.md, workflows/06-dynamic-crud-engine/v6/README.md, CONTRIBUTING.md y las
    secciones "Despliegue" y "Deuda técnica" del CLAUDE.md raíz.
 2. Dame un resumen corto: qué hace el sistema en ganadería y en palma, cómo habla con el backend, qué hacen los
