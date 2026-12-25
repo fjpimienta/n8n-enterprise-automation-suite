@@ -114,8 +114,12 @@ ahí las mismas huellas que la 096 registró de producción, así que las huella
 Para repetirlas, **solo en LOCAL o en una base desechable** (todo se revierte):
 
 ```sh
-psql -X -v ON_ERROR_STOP=1 -v tenant=<empresa_de_pruebas> -d <base> -f 123_tests.sql
+docker cp 123_sale_validity_cdmx_day.sql n8n-enterprise-db:/tmp/
+docker cp 123_tests.sql n8n-enterprise-db:/tmp/
+docker exec n8n-enterprise-db psql -X -v ON_ERROR_STOP=1 -v tenant=<empresa> -U n8n_user -d hosting3m_db -f /tmp/123_tests.sql
 ```
+
+`<empresa>` debe existir en esa base y tener una UPP. Los animales son ficticios (arete `99123…`).
 
 ## Fuera de este cambio
 

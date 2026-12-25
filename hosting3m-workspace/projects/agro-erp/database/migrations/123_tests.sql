@@ -1,7 +1,8 @@
 -- 123_tests.sql: LOCAL / throwaway database only. Everything is rolled back.
 -- psql -X -v ON_ERROR_STOP=1 -v tenant=COMPANY -f 123_tests.sql               (tests the migration)
 -- psql -X -v ON_ERROR_STOP=1 -v tenant=COMPANY -v baseline=true -f 123_tests.sql   (same tests WITHOUT the migration: they must FAIL)
--- 'tenant' needs one production unit (T5 is skipped without it). Animals use the fake ear tag prefix T123-.
+-- 'tenant' needs one production unit (T5 is skipped without it). Animals get a well-formed but fake ear tag, 99123 + 5 digits:
+-- 99 is not a state code, and the sale functions refuse a bovine whose tag is not 10 digits (027), which would hide what is tested here.
 -- The clock is simulated: inside this transaction fn_livestock_chat_today() returns the day before CURRENT_DATE, which is what happens every day
 -- from 18:00 to 24:00 in Mexico City. The function comes back with the ROLLBACK.
 \set ON_ERROR_STOP on
@@ -21,9 +22,11 @@ SELECT set_config('t123.tenant', :'tenant', true) AS tenant;
 
 CREATE OR REPLACE FUNCTION public.fn_livestock_chat_today() RETURNS date LANGUAGE sql STABLE AS $$ SELECT CURRENT_DATE - 1 $$;
 
-CREATE FUNCTION pg_temp.animal(p_tag text, p_tb date, p_br date, p_unit uuid DEFAULT NULL) RETURNS uuid LANGUAGE sql AS $$
-    INSERT INTO public.cattle_livestock (tenant_id, rfid_siniiga, business_model, category, current_status, species, tb_test_date, br_test_date, production_unit_id)
-    VALUES (current_setting('t123.tenant')::integer, 'T123-' || p_tag, 'CRIA', 'VACA', 'ACTIVO', 'BOVINO', p_tb, p_br, p_unit) RETURNING id;
+CREATE TEMP SEQUENCE t123_tag;
+
+CREATE FUNCTION pg_temp.animal(p_label text, p_tb date, p_br date, p_unit uuid DEFAULT NULL) RETURNS uuid LANGUAGE sql AS $$
+    INSERT INTO public.cattle_livestock (tenant_id, rfid_siniiga, business_model, category, current_status, species, tb_test_date, br_test_date, production_unit_id, numero_fuego)
+    VALUES (current_setting('t123.tenant')::integer, '99123' || lpad(nextval('pg_temp.t123_tag')::text, 5, '0'), 'CRIA', 'VACA', 'ACTIVO', 'BOVINO', p_tb, p_br, p_unit, 'T123-' || p_label) RETURNING id;
 $$;
 
 CREATE FUNCTION pg_temp.sell(p_path text, p_id uuid, p_event date DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql AS $$
@@ -75,7 +78,8 @@ BEGIN
 
         v_id := pg_temp.animal(v_path || '-NUL', NULL, NULL);
         r := pg_temp.sell(v_path, v_id);
-        IF (r ->> 'success')::boolean IS NOT FALSE THEN RAISE EXCEPTION 'FAIL T4 % without tests must be refused: %', v_path, r; END IF;
+        IF (r ->> 'success')::boolean IS NOT FALSE OR r ->> 'motivo' NOT LIKE '%TB%' OR r ->> 'motivo' NOT LIKE '%Brucelosis%' THEN
+            RAISE EXCEPTION 'FAIL T4 % without tests must be refused: %', v_path, r; END IF;
         RAISE NOTICE 'OK T1-T4 %', v_path;
     END LOOP;
 
@@ -94,7 +98,8 @@ BEGIN
         UPDATE public.herd_free_certificates SET valid_until = d - 1 WHERE production_unit_id = v_unit AND folio = 'T123';
         FOREACH v_path IN ARRAY ARRAY['sal4', 'sal5', 'venta'] LOOP
             r := pg_temp.sell(v_path, pg_temp.animal(v_path || '-CEXP', NULL, NULL, v_unit));
-            IF (r ->> 'success')::boolean IS NOT FALSE THEN RAISE EXCEPTION 'FAIL T5 % expired certificate was accepted: %', v_path, r; END IF;
+            IF (r ->> 'success')::boolean IS NOT FALSE OR r ->> 'motivo' NOT LIKE '%TB%' OR r ->> 'motivo' NOT LIKE '%Brucelosis%' THEN
+                RAISE EXCEPTION 'FAIL T5 % expired certificate was accepted: %', v_path, r; END IF;
         END LOOP;
         RAISE NOTICE 'OK T5 herd-free certificate';
     END IF;
