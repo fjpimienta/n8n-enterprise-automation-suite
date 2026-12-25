@@ -12,6 +12,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 ### Animal create, health and weight forms: Mexico City date
 
 * `cattle-detail-modal`: the legacy create form (birth date), the health event and the weighing propose the `America/Mexico_City` day. They used the UTC day, so from 18:00 they proposed the next one. Records already stored are not changed.
+* New `docs/FECHAS_Y_ZONA_HORARIA.md`: which "today" function to use, known gaps, production check and what to do with a wrongly dated record.
 * Frontend only: no database, n8n or gateway change.
 
 ### Ranch expenses from the agents: Mexico City date, fewer questions, quantity and role check
