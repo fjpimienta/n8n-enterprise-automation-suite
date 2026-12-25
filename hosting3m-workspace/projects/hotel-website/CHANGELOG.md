@@ -13,6 +13,12 @@
 * Guest reviews are behind a switch, `reviewsEnabled` in `app.ts`, currently `false`: the site neither loads nor sends
   reviews and hides the section and the modal (#941).
 
+### Performance
+
+* The page is prerendered at build time, the hero and mural photos are served as resized WebP files, icons are bundled
+  from `@lucide/angular`, and Font Awesome, Tabler Icons, Merriweather (never visible) and the Lucide CDN script are no
+  longer downloaded. The chat widget loads after the main content.
+
 ### Security
 
 * The booking success screen no longer shows bank account details. It tells the guest that the payment

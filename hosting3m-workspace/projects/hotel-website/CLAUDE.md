@@ -27,7 +27,7 @@ Always execute these scripts from the workspace root:
 
 ## 📝 Code Style & UI Optimization Checklist
 - **AI Chat Provisioning:** Never instantiate `<lib-ai-chat>` without checking its `CHAT_CONFIG_TOKEN` token definition providing `apiUrl_ai`, `title: 'Asistente Hotel San José'`, `logoUrl`, and `primaryColor: '#6c9a40'` (values as defined in `src/app/app.config.ts`).
-- **SEO & Semantics:** All content structures must maintain high HTML5 semantic readability, layout hierarchy (Inter font for body / Merriweather for headings), and dynamic metadata binding.
+- **SEO & Semantics:** All content structures must maintain high HTML5 semantic readability, layout hierarchy (Inter font for body / Georgia for headings), and dynamic metadata binding.
 - **Lead Capture Pattern:** Form handlers must interact via Angular's `HttpClient` forwarding reactive data models straight to the n8n orchestrator webhooks.
 
 ## 🗺️ Roadmap Awareness & Future Readiness

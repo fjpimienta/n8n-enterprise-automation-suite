@@ -53,9 +53,11 @@ El proyecto sigue una estructura desacoplada para facilitar el mantenimiento:
 
 ### Recursos externos
 
-* Tabler CSS (`@tabler/core@1.7.5`, jsdelivr) se importa con `@import` en `src/styles.css`, junto con Font Awesome 6.0.0 (cdnjs) y el webfont de Tabler Icons (`3.31.0`). Clases como `avatar` dependen de estas hojas. No subir Tabler a 1.8.0 o posterior: agrega `.grid-cols-*` con `!important`, que anula `md:grid-cols-*` y `lg:grid-cols-*` de Tailwind.
-* En `src/index.html`: Google Fonts (Inter, Merriweather), Lucide (`unpkg.com/lucide@1.96.0`) y Google tag (gtag).
-* Las versiones de Tabler, Font Awesome y Lucide están fijas: cambian solo con un commit. Sin hashes de integridad (SRI).
+* Tabler CSS (`@tabler/core@1.7.5`, jsdelivr) se importa con `@import` en `src/styles.css`. Clases como `avatar` y el encabezado de `ui-chat` dependen de esta hoja. No subir Tabler a 1.8.0 o posterior: agrega `.grid-cols-*` con `!important`, que anula `md:grid-cols-*` y `lg:grid-cols-*` de Tailwind.
+* En `src/index.html`: Google Fonts (Inter) y Google tag (gtag).
+* **Íconos:** vienen de `@lucide/angular`, dentro del bundle; un ícono nuevo se agrega en `src/app/site-icons.ts`. El de WhatsApp es un SVG en la plantilla.
+* **Títulos:** se muestran en Georgia. Tabler define `.font-serif` con `!important`, así que Merriweather nunca se veía y ya no se descarga.
+* La versión de Tabler está fija: cambia solo con un commit. Sin hash de integridad (SRI).
 
 ### Current Tailwind build setup
 
@@ -135,10 +137,12 @@ ng test hotel-website
 
 ### 5. Rendimiento
 
-* **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). El repositorio no contiene medición de LCP ni prueba de rendimiento. TODO(verify): medir el sitio publicado (p. ej. Lighthouse o CrUX).
+* **Objetivo:** el `CLAUDE.md` del proyecto fija un presupuesto de carga de menos de 1.2 s (Core Web Vitals). Medición local del 2026-12-25 (Lighthouse, móvil, 4G lento y CPU 4x con `--throttling-method=devtools`, mediana de 3, sin Google Analytics): LCP de 4.3 s antes y 0.9 s después de los cambios de esa fecha. TODO(verify): medir el sitio publicado (p. ej. Lighthouse o CrUX).
 * **Presupuesto de build (`angular.json`):** bundle inicial con aviso a 500 kB y error a 1 MB; estilos de componente con aviso a 4 kB y error a 8 kB. Son límites de tamaño, no de tiempo.
 * **Tailwind:** solo genera utilidades de los `@source` declarados (`src/` y `ui-chat/src`).
-* **Carga bloqueante:** `src/styles.css` importa tres hojas CDN con `@import`, y `src/index.html` carga el script de Lucide en `<head>` sin `defer`. TODO(verify): impacto real en LCP.
+* **HTML prerenderizado:** el build escribe la página completa en `index.html` (`outputMode: static`), así el título se ve sin esperar a JavaScript. No hay servidor Node en producción. El código que corre al iniciar no debe usar `window` ni llamar a las APIs durante el build.
+* **Chat:** `lib-ai-chat` se carga con `@defer (on idle)`, después del contenido.
+* **Fotos:** la portada y el mural usan versiones WebP reducidas (`public/images/hero-*.webp`, `mural-*.webp`); los JPG originales se conservan como fuente. Si cambia una foto, hay que regenerar sus versiones.
 * **AOT:** `angular.json` no fuerza AOT de forma explícita. TODO(verify): confirmar en el build de producción.
 
 ---
