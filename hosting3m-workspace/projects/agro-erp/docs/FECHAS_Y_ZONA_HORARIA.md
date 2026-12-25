@@ -13,6 +13,7 @@ Estados usados aquí: *comprobado* = leído en el código o probado; *deducido* 
 | Función | Dónde | Zona | Uso |
 |---|---|---|---|
 | `todayInMexicoCity()` | `src/app/features/livestock/panel-livestock.util.ts` | Ciudad de México | Fecha propuesta en los formularios de ganadería |
+| `daysSinceInMexicoCity()` | `src/app/features/livestock/panel-livestock.util.ts` | Ciudad de México | Días transcurridos desde una fecha |
 | `todayCdmx()` | `src/app/features/agriculture/utils/agri.util.ts` | Ciudad de México | Lo mismo en palma |
 | `todayLocal()` | `src/app/features/livestock/palpations/utils/palpation-dates.ts` | La del navegador | Solo el reporte de palpaciones; no usarla para guardar |
 | `fn_livestock_chat_today()` | Base de datos | Ciudad de México | "Hoy" del alta por panel y del chat |
@@ -34,20 +35,39 @@ Los cuatro formularios del animal están en `cattle-detail-modal.component.ts`. 
 si queda abierta después de la medianoche conserva la del día en que se abrió. El usuario puede cambiarla. En el alta clásica,
 Sanidad y Pesar, el formulario **no** impide elegir una fecha futura.
 
+### Cómo se guardan los pesajes y eventos
+
+`log_date` y `event_date` admiten dos formas, y la migración 067 las distingue por la hora:
+
+| Origen | Se guarda | Cómo se lee |
+|---|---|---|
+| Formularios web, o una fecha dicha al agente | El día a las 00:00 | Es el día calendario; no se convierte |
+| Agente sin fecha (`CURRENT_TIMESTAMP`) | El instante en UTC, con hora | `fn_event_ts_cdmx()` lo pasa a Ciudad de México |
+
+La Bitácora (`vw_cattle_event_log`) ya aplica esa conversión, así que los registros nocturnos del agente salen con el día
+correcto. **No cambies las herramientas del agente para que guarden la hora de Ciudad de México:** la vista restaría seis horas
+otra vez. Toda consulta nueva sobre estas columnas debe usar `fn_event_ts_cdmx()`, no `::date`.
+
 ### Pruebas
 
 `cattle-detail-modal.component.spec.ts`, bloque `default dates`: a las 18:00 en punto propone el mismo día y a la medianoche de
 Ciudad de México cambia al siguiente. Toda pantalla nueva que proponga "hoy" debe probar esas dos horas con el reloj simulado
 (`vi.useFakeTimers({ toFake: ['Date'], now: ... })`); una prueba con la hora real pasa casi todo el día aunque el código falle.
 
+### Vigencia de 60 días de TB y brucelosis en ventas
+
+Las funciones de venta comparaban contra `CURRENT_DATE`, el día UTC, y desde las 18:00 contaban un día más. Desde la migración 123
+([`123_RUNBOOK.md`](../database/migrations/123_RUNBOOK.md), aplicada en producción el 2026-12-24) usan `fn_livestock_chat_today()`. La
+ventana de salida cuenta igual con `daysSinceInMexicoCity()`. Si cambias una, cambia la otra.
+
 ### Pendientes
 
-- **Agentes (Chat Web y WhatsApp), deducido:** `log_cattle_weight`, `log_health_event`, `log_supplement_event` (sin fecha) y
-  `log_vaccination_event` (aplicada hoy) guardan `CURRENT_TIMESTAMP` en columnas sin zona. Si la base trabaja en UTC, como indica el
-  `CLAUDE.md` raíz, un registro posterior a las 18:00 queda con el día siguiente. No se ha confirmado con datos. Corregirlo es
-  un cambio de n8n con su runbook, no de esta app.
-- **Días desde la prueba de TB o brucelosis, comprobado en el código:** `diasDesde()` cuenta desde la medianoche UTC y suma un
-  día desde las 18:00. Solo afecta el color y el número en la ventana de salida; la vigencia la valida la base.
+- **Vistas de cumplimiento y `vw_cattle_kpi`:** siguen usando el día UTC.
+- **Evento sanitario en el formulario de gastos, deducido:** la lista muestra `event_date` sin convertir; un evento que el agente
+  registró después de las 18:00 aparece con el día siguiente. Lo mismo puede decir el agente al confirmar, porque recibe la
+  fecha sin convertir. El dato guardado es correcto.
+- **Reporte de palpaciones, deducido:** sin una fecha dicha, `sp_log_palpation_event` guarda el instante UTC (`CLAUDE.md`, 2026-09-27) y
+  `vw_palpation_events` toma el día sin convertir. Una palpación registrada después de las 18:00 saldría con el día siguiente.
 - **Nombre del CSV de la bitácora de eventos:** `cattle-event-log` usa el día UTC en el nombre del archivo, no en los datos.
 - **Registros anteriores:** no se corrigieron ni se han contado (ver la parte operativa).
 

@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { canUsePanelAlta, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from './panel-livestock.util';
+import { canUsePanelAlta, daysSinceInMexicoCity, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from './panel-livestock.util';
 import { PANEL_LIVESTOCK_ALTA_TENANTS, isPanelAltaEnabledForTenant } from './panel-livestock.switch';
+
+describe('daysSinceInMexicoCity', () => {
+  const test = '2026-10-25T06:00:00.000Z'; // date column as the gateway sends it
+
+  it('keeps day 60 until midnight in Mexico City, not until 18:00', () => {
+    expect(daysSinceInMexicoCity(test, new Date('2026-12-24T15:00:00Z'))).toBe(60); // 09:00
+    expect(daysSinceInMexicoCity(test, new Date('2026-12-25T00:00:00Z'))).toBe(60); // 18:00
+    expect(daysSinceInMexicoCity(test, new Date('2026-12-25T05:59:59Z'))).toBe(60); // 23:59
+    expect(daysSinceInMexicoCity(test, new Date('2026-12-25T06:00:00Z'))).toBe(61); // 00:00
+  });
+
+  it('accepts a plain date and returns null without a valid one', () => {
+    expect(daysSinceInMexicoCity('2026-12-24', new Date('2026-12-25T03:00:00Z'))).toBe(0);
+    expect(daysSinceInMexicoCity(null)).toBeNull();
+    expect(daysSinceInMexicoCity('')).toBeNull();
+    expect(daysSinceInMexicoCity('sin fecha')).toBeNull();
+  });
+});
 
 describe('todayInMexicoCity', () => {
   it('returns the CDMX date in the evening, when UTC is already the next day', () => {
