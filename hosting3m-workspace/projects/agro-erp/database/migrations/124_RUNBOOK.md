@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (base de datos, verificada con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación. Las partes de n8n y frontend no aplican: este cambio solo corrige datos.
 
-> **Estado: NO aplicada.** Escrita y probada en una base desechable el 2026-12-24.
+> **Estado: COMPLETA.** Aplicada y verificada en producción el 2026-12-24 (`STATE OK: applied`, las cinco huellas iguales antes y después).
 
 # Runbook 124: gastos guardados con la fecha del día siguiente
 

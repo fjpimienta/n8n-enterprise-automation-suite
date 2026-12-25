@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (base de datos, verificada con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la ventana de salida dirá 60 días y la base rechazará la venta. La Parte 2 (n8n) no aplica: este cambio no toca workflows.
 
-> **Estado: Parte 1 COMPLETA.** Aplicada y verificada en LOCAL y en producción el 2026-12-24 (`STATE OK: applied`, huellas de datos iguales antes y después). Falta la Parte 3 hasta que el release llegue a `main`.
+> **Estado: Parte 1 COMPLETA.** Aplicada y verificada en LOCAL y en producción el 2026-12-24 (`STATE OK: applied`, huellas de datos iguales antes y después). Parte 3 publicada el mismo día (release #1545), comprobada en el código que sirve el sitio.
 
 # Runbook 123: vigencia de TB y brucelosis con el día de Ciudad de México
 

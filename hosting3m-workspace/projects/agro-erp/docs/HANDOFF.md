@@ -138,8 +138,8 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migración 122** (rotación de la llave de CURP y RFC): aplicada en producción el 2026-12-24 (`122_RUNBOOK.md`).
 - **Fechas después de las 18:00:** los formularios de gastos, alta, sanidad y pesaje ya proponen el día de Ciudad de México, en
   producción desde el 2026-12-24 (#1515 y #1537). La vigencia de 60 días de TB y brucelosis en
-  ventas también usa ese día: migración 123, aplicada en producción el 2026-12-24 (`123_RUNBOOK.md`). Pendiente: aplicar la
-  migración 124, que corrige 20 gastos anteriores con la fecha corrida (`124_RUNBOOK.md`). Detalle: [`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md).
+  ventas también usa ese día: migración 123, aplicada en producción el 2026-12-24 (`123_RUNBOOK.md`). Los 20 gastos
+  anteriores con la fecha corrida se corrigieron con la migración 124, aplicada en producción el 2026-12-24 (`124_RUNBOOK.md`). Detalle: [`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md).
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.
