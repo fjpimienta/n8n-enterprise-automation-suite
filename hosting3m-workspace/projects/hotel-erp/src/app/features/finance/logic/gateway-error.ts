@@ -44,6 +44,12 @@ export function throwIfGatewayError(res: any, fallback: string): void {
   throw new GatewayError(message, code, closedThrough);
 }
 
+/** For writes: also treats an empty answer as a failure, because a failed gateway run answers HTTP 200 with no body. */
+export function assertWritten(res: any, fallback: string): void {
+  if (res === null || res === undefined || res === '') throw new GatewayError(fallback);
+  throwIfGatewayError(res, fallback);
+}
+
 /** Text for an alert: the safe gateway message when there is one, else the given fallback. */
 export function friendlyError(error: unknown, fallback: string): string {
   return error instanceof GatewayError ? error.message : fallback;

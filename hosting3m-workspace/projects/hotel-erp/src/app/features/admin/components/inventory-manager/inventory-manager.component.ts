@@ -1,3 +1,4 @@
+import { friendlyError } from '@features/finance/logic/gateway-error';
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -100,7 +101,7 @@ export class InventoryManagerComponent implements OnInit {
       alert('✅ Inventario actualizado');
     } catch (e) {
       console.error(e);
-      alert('Error al guardar');
+      alert('❌ ' + friendlyError(e, 'Error al guardar'));
     }
   }
 }

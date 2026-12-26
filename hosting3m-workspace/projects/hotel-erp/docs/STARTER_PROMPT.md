@@ -30,7 +30,7 @@ Reglas para todo el trabajo:
 - Toda mutación revisa error: true en la respuesta del gateway y muestra el error al usuario.
 - No escribas en el repositorio nombres de huéspedes o clientes, correos, saldos, montos reales, rutas o usuarios
   del servidor ni secretos.
-- Antes de cada PR corre npx ng test hotel-erp --watch=false y la compilación production-next (CI no las corre).
+- Antes de cada PR corre npx ng test hotel-erp --watch=false y la compilación production-next (CI también las corre).
 - Código, commits y descripciones de PR en inglés; documentación, textos de pantalla y tus respuestas en español
   de México.
 ```

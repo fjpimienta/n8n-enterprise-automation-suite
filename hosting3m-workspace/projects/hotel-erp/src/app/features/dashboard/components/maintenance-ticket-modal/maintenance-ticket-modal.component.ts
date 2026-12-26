@@ -1,3 +1,4 @@
+import { friendlyError } from '@features/finance/logic/gateway-error';
 import { Component, EventEmitter, Output, inject, input, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, AbstractControl, ValidationErrors } from '@angular/forms';
@@ -135,8 +136,14 @@ export class MaintenanceTicketModalComponent implements OnDestroy {
         alert('✅ Ticket creado.\n\nComo la habitación está ocupada, pasará a Mantenimiento automáticamente en cuanto el huésped haga Check-out.');
       } else {
         // Si está disponible o sucia (vacía), la bloqueamos de inmediato
-        await this.hotelService.updateRoomMaintenance(this.room().id);
-        alert('✅ Ticket creado y habitación puesta en Mantenimiento.');
+        // The ticket is already saved: a failure here must not invite a retry, which would create it twice.
+        try {
+          await this.hotelService.updateRoomMaintenance(this.room().id);
+          alert('✅ Ticket creado y habitación puesta en Mantenimiento.');
+        } catch (error) {
+          console.error('Error al poner la habitación en mantenimiento:', error);
+          alert('⚠️ El ticket se creó, pero la habitación no pasó a Mantenimiento. No lo registre otra vez; cambie el estado de la habitación.');
+        }
       }
 
       this.onSave.emit(newTicket);
@@ -145,7 +152,7 @@ export class MaintenanceTicketModalComponent implements OnDestroy {
 
     } catch (error) {
       console.error('Error al crear ticket:', error);
-      alert('Error al procesar la solicitud. Por favor, intente nuevamente.');
+      alert(friendlyError(error, 'Error al procesar la solicitud. Por favor, intente nuevamente.'));
     } finally {
       this.isLoading = false;
       this.cdr.markForCheck();

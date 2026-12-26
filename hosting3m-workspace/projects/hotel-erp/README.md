@@ -91,8 +91,8 @@ npx ng build hotel-erp --configuration=production-next
 
 Revisado contra el código el 2026-12-18.
 
-1. **CI no corre las pruebas del hotel.** `.github/workflows/ci.yml` compila `hotel-erp` (configuración por defecto),
-   pero no ejecuta `ng test hotel-erp` ni compila `production-next`.
+1. **CI del hotel (resuelto, 2026-12).** `.github/workflows/ci.yml` corre las pruebas de `hotel-erp` y compila `production-next`,
+   la configuración de producción.
 2. **Usuarios sin servicio:** `/dashboard/personal` no carga datos hasta migrar el hotel a `v6/CRUD`.
 3. **Aislamiento por empresa en la aplicación, no en PostgreSQL:** el gateway `v5` toma la empresa del token y
    rechaza con `403 NO_TENANT`; no hay RLS y `n8n_user` es superusuario. Detalle en

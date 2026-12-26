@@ -7,9 +7,10 @@ import { PdfExportConfig, PdfExportService } from 'ui-pdf-export';
 import { BRAND } from '../../../../brand/brand';
 import { PaymentLedgerService, TransferType } from '@features/finance/services/payment-ledger.service';
 import {
-  ACCOUNTING_START, buildMovements, buildPeriodReport, CashSummary, LedgerEntry, ledgerEntryText, LedgerSource, Movement, PaymentDrift,
-  paymentDrift, PeriodFilter, periodRange, quarterOf, summarize, todayInMexico
+  ACCOUNTING_START, bookingDay, buildMovements, buildPeriodReport, CashSummary, LedgerEntry, ledgerEntryText, LedgerSource, Movement, PaymentDrift,
+  paymentDrift, PeriodFilter, periodRange, plainDay, quarterOf, summarize, todayInMexico
 } from '../../logic/cash-ledger';
+import { formatDay } from '../../logic/gateway-error';
 
 @Component({
   selector: 'app-daily-report-modal',
@@ -412,6 +413,9 @@ export class DailyReportModalComponent implements OnInit {
     return t.text ? t : null;
   }
 
+  /** An expense is saved as a plain day: converting its midnight to local time would show the previous day. */
+  readonly expenseDay = plainDay;
+
   printReport() {
     const stats = this.reportData();
     const period = this.getPeriodLabel();
@@ -423,7 +427,7 @@ export class DailyReportModalComponent implements OnInit {
         if (t.status === 'cancelled') state = 'CANCELADO';
         reportItems.push({
           concept: `[INGRESO] Hab. ${this.getRoomNumber(t.room_id)}`,
-          description: `Ingreso: ${new Date(t.check_in).toLocaleDateString()} | Estado: ${state}`,
+          description: `Ingreso: ${formatDay(bookingDay(t.check_in))} | Estado: ${state}`,
           quantity: 1, unitPrice: Number(t.total_amount) || 0, total: Number(t.total_amount) || 0
         });
       });
@@ -435,7 +439,7 @@ export class DailyReportModalComponent implements OnInit {
           if (t.status === 'cancelled') state = 'CANCELADO';
           reportItems.push({
             concept: `   ↳ Hab. ${this.getRoomNumber(t.room_id)}`,
-            description: `Ingreso: ${new Date(t.check_in).toLocaleDateString()} | Estado: ${state}`,
+            description: `Ingreso: ${formatDay(bookingDay(t.check_in))} | Estado: ${state}`,
             quantity: 1, unitPrice: Number(t.total_amount) || 0, total: Number(t.total_amount) || 0
           });
         });

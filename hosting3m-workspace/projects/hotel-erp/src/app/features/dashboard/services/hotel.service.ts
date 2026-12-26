@@ -2,9 +2,10 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Company, Guest, Room, User } from '@core/models/hotel.types';
 import { environment } from '@env/environment';
-import { lastValueFrom, map, Observable, shareReplay } from 'rxjs';
+import { lastValueFrom, map, Observable, shareReplay, tap } from 'rxjs';
 import { BookingService } from '@features/booking/services/booking.service';
 import { AdminService } from '@features/admin/services/admin.service';
+import { assertWritten } from '@features/finance/logic/gateway-error';
 import { TenantService } from 'core-auth';
 import { toLocalDateString } from '@shared/services/data-utils.service';
 
@@ -32,7 +33,7 @@ export class HotelService {
     };
     return this.http.post(`${this.apiUrl_crud}/${payloadRoom.table_name}`, payloadRoom, {
       headers: this.adminService.getAuthHeaders()
-    });
+    }).pipe(tap(res => assertWritten(res, 'No se pudo actualizar la limpieza de la habitación.')));
   }
 
   /** Selecciona una habitación para ver su detalle */
@@ -65,7 +66,7 @@ export class HotelService {
           status: 'maintenance',
           cleaning_status: 'dirty'
         }
-      }, { headers: this.adminService.getAuthHeaders() })
+      }, { headers: this.adminService.getAuthHeaders() }).pipe(tap(res => assertWritten(res, 'No se pudo cambiar el estado de la habitación.')))
     );
   }
 
@@ -79,7 +80,7 @@ export class HotelService {
           status: 'available',
           cleaning_status: 'clean'
         }
-      }, { headers: this.adminService.getAuthHeaders() })
+      }, { headers: this.adminService.getAuthHeaders() }).pipe(tap(res => assertWritten(res, 'No se pudo cambiar el estado de la habitación.')))
     );
   }
 
@@ -145,7 +146,9 @@ export class HotelService {
       }
     };
 
-    return this.http.post(`${this.apiUrl_crud}/hotel_room_inspections`, payload);
+    return this.http.post(`${this.apiUrl_crud}/hotel_room_inspections`, payload).pipe(
+      tap(res => assertWritten(res, 'No se pudo guardar la inspección.'))
+    );
   }
 
   /**
@@ -165,7 +168,9 @@ export class HotelService {
       }
     };
 
-    return this.http.post(`${this.apiUrl_crud}/hotel_room_inspections`, payload);
+    return this.http.post(`${this.apiUrl_crud}/hotel_room_inspections`, payload).pipe(
+      tap(res => assertWritten(res, 'No se pudo guardar la inspección.'))
+    );
   }
 
 }

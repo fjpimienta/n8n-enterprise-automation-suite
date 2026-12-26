@@ -73,10 +73,10 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
 - 🔴 **Usuarios (`/dashboard/personal`):** sin servicio hasta migrar a `v6/CRUD` (`users` bloqueado en `v5`). La
   vista `user_mgmt` de `DashboardComponent` no tiene acceso desde la interfaz. Al migrar, el control de rol y empresa
   de `users` debe ir en el servidor.
-- 🔴 **Escrituras que no revisan `error: true`:** `MaintenanceService.createTicket`/`updateTicket`,
-  `HotelService.updateRoomMaintenance`/`finishMaintenance`/`saveChecklist` y `AssetService.saveAsset` devuelven
-  `res.data` sin mirar el error; un rechazo de la base se toma como éxito. Usar `throwIfGatewayError`.
-- **CI no corre `ng test hotel-erp` ni compila `production-next`.** Corre las pruebas a mano antes de cada PR.
+- **Escrituras:** toda escritura nueva pasa por `assertWritten` (`finance/logic/gateway-error.ts`): rechaza `error: true` y también la
+  respuesta vacía, que es como contesta una ejecución fallida de n8n. Las lecturas de mantenimiento, inspecciones e inventario
+  todavía no revisan el error y muestran la lista vacía.
+- CI corre `ng test hotel-erp` y compila `production-next` desde 2026-12.
 - **Comentario desactualizado** en `ui-variant/ui-variant.ts`: dice que solo `demo` reemplaza el archivo; también lo
   hace `production-next`.
 - **Insert como upsert en `v5`:** un EDITOR puede sobrescribir un gasto existente insertando con su `id` (decisión del
