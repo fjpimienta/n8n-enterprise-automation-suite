@@ -86,7 +86,7 @@
         64
       ],
       "parameters": {
-        "query": "SELECT type, COUNT(id) AS available_count, MAX(price_night) AS price FROM hotel_rooms WHERE id_company = $3::int AND id NOT IN (SELECT room_id FROM hotel_bookings WHERE id_company = $3::int AND status IN ('confirmed', 'checked_in') AND check_in::date < $2::date AND check_out::date > $1::date) AND status != 'maintenance' GROUP BY type;",
+        "query": "SELECT type, COUNT(id) AS available_count, MAX(price_night) AS price\nFROM hotel_rooms\nWHERE id_company = $3::int AND status != 'maintenance' AND id NOT IN (\n  SELECT room_id FROM (\n    SELECT room_id, status,\n      (CASE WHEN (check_in AT TIME ZONE 'UTC')::time = TIME '00:00' THEN check_in AT TIME ZONE 'UTC' ELSE check_in AT TIME ZONE 'America/Mexico_City' END)::date AS in_day,\n      (CASE WHEN (check_out AT TIME ZONE 'UTC')::time = TIME '00:00' THEN check_out AT TIME ZONE 'UTC' ELSE check_out AT TIME ZONE 'America/Mexico_City' END)::date AS out_day\n    FROM hotel_bookings\n    WHERE id_company = $3::int AND status IN ('confirmed', 'checked_in') AND room_id IS NOT NULL\n  ) b\n  WHERE in_day < $2::date\n    AND (out_day > $1::date OR (status = 'checked_in' AND out_day < (now() AT TIME ZONE 'America/Mexico_City')::date AND $1::date <= (now() AT TIME ZONE 'America/Mexico_City')::date))\n)\nGROUP BY type;",
         "options": {
           "queryReplacement": "={{ [ $json.body.checkin, $json.body.checkout, $('Site Config').item.json.id_company ].map(v => v === null || v === undefined ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v))) }}"
         },
@@ -98,7 +98,8 @@
           "name": "Postgres account"
         }
       },
-      "typeVersion": 2.6
+      "typeVersion": 2.6,
+      "alwaysOutputData": true
     },
     {
       "id": "520c1ef9-deb4-479d-bbd0-02916bbc106e",
@@ -113,7 +114,7 @@
           "responseCode": 200
         },
         "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"success\",\n  \"data\": {{ JSON.stringify($input.all().map(item => item.json)) }}\n}"
+        "responseBody": "={{ JSON.stringify({ status: \"success\", data: $input.all().map(item => item.json).filter(room => room.type) }) }}"
       },
       "typeVersion": 1.4
     },
@@ -208,7 +209,7 @@
         480
       ],
       "parameters": {
-        "query": "SELECT id FROM hotel_rooms WHERE id_company = $4::int AND type = $3::text AND id NOT IN (SELECT room_id FROM hotel_bookings WHERE id_company = $4::int AND status IN ('confirmed', 'checked_in') AND check_in::date < $2::date AND check_out::date > $1::date) AND status != 'maintenance' LIMIT 1;",
+        "query": "SELECT id\nFROM hotel_rooms\nWHERE id_company = $4::int AND type = $3::text AND status != 'maintenance' AND id NOT IN (\n  SELECT room_id FROM (\n    SELECT room_id, status,\n      (CASE WHEN (check_in AT TIME ZONE 'UTC')::time = TIME '00:00' THEN check_in AT TIME ZONE 'UTC' ELSE check_in AT TIME ZONE 'America/Mexico_City' END)::date AS in_day,\n      (CASE WHEN (check_out AT TIME ZONE 'UTC')::time = TIME '00:00' THEN check_out AT TIME ZONE 'UTC' ELSE check_out AT TIME ZONE 'America/Mexico_City' END)::date AS out_day\n    FROM hotel_bookings\n    WHERE id_company = $4::int AND status IN ('confirmed', 'checked_in') AND room_id IS NOT NULL\n  ) b\n  WHERE in_day < $2::date\n    AND (out_day > $1::date OR (status = 'checked_in' AND out_day < (now() AT TIME ZONE 'America/Mexico_City')::date AND $1::date <= (now() AT TIME ZONE 'America/Mexico_City')::date))\n)\nLIMIT 1;",
         "options": {
           "queryReplacement": "={{ [ $json.body.checkin, $json.body.checkout, $json.body.room_type, $('Site Config').item.json.id_company ].map(v => v === null || v === undefined ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v))) }}"
         },
@@ -343,7 +344,8 @@
             {
               "id": "check-error",
               "operator": {
-                "type": "exists",
+                "type": "string",
+                "operation": "exists",
                 "singleValue": true
               },
               "leftValue": "={{ $json.error }}",
@@ -367,7 +369,7 @@
           "responseCode": 422
         },
         "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"El servidor de correo rechazó la dirección. Es probable que no exista.\"\n}"
+        "responseBody": "={{ JSON.stringify({ status: \"error\", code: \"EMAIL_NOT_SENT\", message: \"Guardamos tu solicitud, pero no pudimos enviarte el correo con las instrucciones de pago.\", booking_id: $('Upsert Guest & Book').first().json.id }) }}"
       },
       "typeVersion": 1.4
     },

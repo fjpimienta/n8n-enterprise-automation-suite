@@ -1,4 +1,5 @@
 import { inTenant } from './tenant-rows';
+import { bookingDay } from '../../finance/logic/cash-ledger';
 
 /** Row of the gateway with a real id (the gateway answers `[{}]` for an empty collection). */
 function real(rows: unknown): Record<string, unknown>[] {
@@ -7,7 +8,6 @@ function real(rows: unknown): Record<string, unknown>[] {
 }
 
 const statusOf = (r: Record<string, unknown>) => String(r['status'] ?? '').toLowerCase().trim();
-const dayOf = (v: unknown) => String(v ?? '').split(/[ T]/)[0];
 
 /**
  * The current stay of a room: its `checked_in` booking of the active company, or null. There is NO fallback to
@@ -26,7 +26,7 @@ export function pickActiveStay<T>(rows: readonly T[] | null | undefined, activeT
  */
 export function pickReleasableStay<T>(rows: readonly T[] | null | undefined, activeTenant: unknown, today: string): T | null {
   const list = real(rows)
-    .filter(r => statusOf(r) === 'checked_out' && dayOf(r['check_out']) === today && inTenant(r, activeTenant))
+    .filter(r => statusOf(r) === 'checked_out' && bookingDay(r['check_out']) === today && inTenant(r, activeTenant))
     .sort((a, b) => Number(b['id']) - Number(a['id']));
   return (list[0] as T | undefined) ?? null;
 }

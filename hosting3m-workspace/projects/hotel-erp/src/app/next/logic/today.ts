@@ -1,5 +1,5 @@
-import { datePart } from './es-mx';
 import { RACK_FILTERS, RoomView } from './room-view';
+import { bookingDay } from '@features/finance/logic/cash-ledger';
 
 export interface TodayItem { roomId: number; roomNumber: string; guest: string }
 
@@ -27,7 +27,7 @@ function status(res: ReservationLike): string {
 /** Arrivals: the same rooms the "Llegan hoy" filter shows, decorated with the guest of today's pending/confirmed booking. */
 export function arrivalsToday(rooms: readonly RoomView[], reservations: readonly ReservationLike[], today: string): TodayItem[] {
   return rooms.filter(r => r.hasIncomingToday && r.status === 'available').map(r => {
-    const res = reservations.find(x => Number(x.room_id) === r.id && ['confirmed', 'pending'].includes(status(x)) && datePart(x.check_in) === today);
+    const res = reservations.find(x => Number(x.room_id) === r.id && ['confirmed', 'pending'].includes(status(x)) && bookingDay(x.check_in) === today);
     return { roomId: r.id, roomNumber: r.room_number, guest: guestName(res) };
   });
 }
@@ -79,7 +79,7 @@ export function departuresTomorrow(reservations: readonly ReservationLike[], tod
   if (tomorrow === null) return 0;
   const rooms = new Set<number>();
   for (const r of reservations) {
-    if (status(r) === 'checked_in' && datePart(r.check_out) === tomorrow && Number(r.room_id) > 0) rooms.add(Number(r.room_id));
+    if (status(r) === 'checked_in' && bookingDay(r.check_out) === tomorrow && Number(r.room_id) > 0) rooms.add(Number(r.room_id));
   }
   return rooms.size;
 }
@@ -96,8 +96,8 @@ export function roomGuests(rooms: readonly RoomView[], reservations: readonly Re
       res = reservations.find(x => Number(x.room_id) === r.id && status(x) === 'checked_in');
     } else {
       res = reservations
-        .filter(x => Number(x.room_id) === r.id && ['confirmed', 'pending'].includes(status(x)) && (datePart(x.check_in) ?? '') >= today)
-        .sort((a, b) => (datePart(a.check_in) ?? '').localeCompare(datePart(b.check_in) ?? ''))[0];
+        .filter(x => Number(x.room_id) === r.id && ['confirmed', 'pending'].includes(status(x)) && bookingDay(x.check_in) >= today)
+        .sort((a, b) => bookingDay(a.check_in).localeCompare(bookingDay(b.check_in)))[0];
     }
     const name = guestName(res);
     if (name !== '—') out.set(r.id, name);

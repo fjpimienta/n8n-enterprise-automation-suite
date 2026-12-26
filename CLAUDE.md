@@ -382,29 +382,19 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   - Un tercero puede crear reservas `pending` a nombre de un correo ajeno. Desde v1.18.3 el huésped existente
     ya no se modifica, pero la reserva queda ligada a él; y como `hotel_guests.email` es UNIQUE **global**, ese
     huésped puede pertenecer a otra empresa.
-  - **Validación de campos antes del `INSERT`** (nombre, fechas, tipo de habitación, huéspedes → 400 con `code`): lista en el repo;
-    se aplica en producción con [`RUNBOOK_lead-validation.md`](workflows/08-public-booking-engine/v4/RUNBOOK_lead-validation.md). Sin
+  - **Validación de campos antes del `INSERT`** (nombre, fechas, tipo de habitación, huéspedes → 400 con `code`): en
+    producción desde el 2026-12-26 ([`RUNBOOK_lead-validation.md`](workflows/08-public-booking-engine/v4/RUNBOOK_lead-validation.md)). Sin
     ella, una petición sin `name` falla en `Upsert Guest & Book` (`n8n_error_logs` 1779, 2026-10-19).
-  - 🔴 **Prioritaria — `hotel-website` esconde reservas perdidas.** Trata cualquier 2xx como éxito, y una
-    ejecución fallida de n8n responde HTTP 200 **vacío**: si el workflow falla, el visitante ve "reserva
-    recibida" y no se guarda nada (pasaba con nombres con coma o teléfono vacío hasta v1.18.3; **confirmado en
-    producción el 2026-10-19** con el intento sin `name`: HTTP 200 vacío, error 1779). Propuesta (PR
-    aparte, solo frontend): en `submitForm()` dar éxito solo si `res?.status === 'success' && res?.booking_id`
-    y, si no, `formStatus = 'error'` (el mensaje de error ya existe); en disponibilidad, un `!res` debe avisar
-    error en vez de solo apagar el indicador. Opcional del lado de n8n: salida de error en los nodos SQL hacia
-    un `Respond` 500.
-- ⚠️ **Fechas de reserva a medianoche UTC (no es regresión de v1.18.3).** El Public Booking Engine guarda
-  `check_in`/`check_out` como `$n::date` en una base con `TimeZone = UTC` → 00:00 UTC = **18:00 del día anterior
-  en CDMX**. Igual que antes de v1.18.3 (las 2 reservas web previas) y que 317 reservas `direct` (LOCAL
-  2026-10-19); las del `hotel-erp` guardan la hora real. Efecto mixto:
-  - Bien (día correcto): pantallas que toman la parte de fecha del texto (`split(/[ T]/)[0]`) o usan
-    `date:…:'UTC'` (`reservation-manager`), y `report.service` (pasa 00:00 UTC a 15:00Z a propósito).
-  - Mal (día anterior): el filtro del gateway `v5` (`(check_in - INTERVAL '6 hours')::date`; una llegada del día
-    10 aparece el 9), `toLocaleDateString()` / `date:'dd/MM HH:mm'` sin zona (`daily-report-modal`, confirmación
-    de `reservation-manager`) y `new Date(check_in).setHours(0,0,0,0)` en `booking.service` (traslapes).
-  - Propuesta (PR aparte): una sola convención, p. ej. guardar la llegada a las 15:00 y la salida a las 12:00
-    hora de CDMX (`($n::date + time '15:00') AT TIME ZONE 'America/Mexico_City'`) en el booking engine y el
-    `hotel-erp`, con migración de las filas a 00:00 UTC; revisar luego el `- INTERVAL '6 hours'` del gateway.
+  - **Respuestas del formulario de `hotel-website`:** el sitio solo confirma con `status: 'success'` y `booking_id`, muestra el
+    `message` del 400 y trata un HTTP 200 vacío como error, también en disponibilidad. En n8n, el correo que no sale (422 con
+    `booking_id`) y las fechas sin habitaciones (`data: []`) se aplican con
+    [`RUNBOOK_email-and-availability.md`](workflows/08-public-booking-engine/v4/RUNBOOK_email-and-availability.md).
+- **Fechas de reserva: una fecha sin hora se guarda a las 00:00 UTC y conserva su día.** Así guardan sus reservas el `hotel-erp` y el
+  Public Booking Engine; no son un error ni hay que migrarlas. Llegadas, salidas y rentas por hora registradas en recepción guardan la
+  hora real, y su día es el de la Ciudad de México. Para obtener el día usa `bookingDay()` en el `hotel-erp`, nunca cortar el texto; el
+  Public Booking Engine aplica la misma regla en SQL
+  ([runbook](workflows/08-public-booking-engine/v4/RUNBOOK_email-and-availability.md)). El filtro `check_in` del gateway `v5` resta 6
+  horas a todo, así que una fecha sin hora le queda un día antes: quien lo use debe pedir un día extra y recortar (como el calendario).
 - ⚠️ **Reseñas de `hotel-website` rotas en `v5` (preexistente, no por la contención).** `hotel-website` llama
   `hotel_reviews` (`getall` al cargar, `insert` al enviar) **sin token**; `Security Validation` rechaza y, como en
   `v5` va directo a `Build Query` sin `If Error`, la ejecución termina en `Normalize Data` con

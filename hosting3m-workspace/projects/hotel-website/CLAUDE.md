@@ -11,7 +11,7 @@
 - **CORS & Payload Sanitization:** Ensure HTTP requests directed to n8n webhooks strictly comply with structured payloads and include required safety headers to avoid CORS blocking or 500 errors during lead injection.
 
 - **Build memory:** The production build runs on the server (3.8 GB of RAM shared with n8n and the database) and peaks at about 1.7 GB. Measure it before adding a dependency, as described in `docs/OPERACION.md`. Never import `@lucide/angular`: on 2026-12-24 it raised the build to 5.4 GB and took every site down.
-- **Disabled features:** Do not enable online booking (`bookingEnabled`, plus the kill switch in `searchAvailability()`) or reviews (`reviewsEnabled`) without the owner's approval and an end-to-end test outside production. Requirements: `ARCHITECTURE.md`, section 5.
+- **Disabled features:** Do not enable online booking (`bookingEnabled` and `availabilityPaused`) or reviews (`reviewsEnabled`) without the owner's approval and an end-to-end test outside production. Requirements: `ARCHITECTURE.md`, section 5.
 - **Tenant:** The site has no login and never sets an active company. If a change affects data or the company used by the chat, bookings or reviews, stop and ask the owner.
 - **Tabler:** Keep `@tabler/core` in `src/styles.css` below 1.8.0; later versions break the Tailwind grids.
 

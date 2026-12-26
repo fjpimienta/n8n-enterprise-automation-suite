@@ -118,6 +118,11 @@ Consulta el inventario agrupado por tipo de habitación sin exponer IDs internos
 
 ```
 
+Una habitación está ocupada por sus reservas `confirmed` o `checked_in`, por noches y con el día de la Ciudad de México (una fecha
+sin hora se guarda a las 00:00 UTC y conserva su día). Un huésped que sigue hospedado después de su salida también la ocupa hoy.
+
+Sin habitaciones libres responde `"data": []`. Un cuerpo vacío es una ejecución fallida, no falta de habitaciones.
+
 ### 2. Endpoint: Captura de Lead (Pre-Reserva)
 
 Procesa la intención de reserva, valida el correo electrónico, asegura la disponibilidad final, inserta/actualiza al huésped, crea la reserva en estado `pending` y envía instrucciones de pago.
@@ -174,18 +179,16 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
 ```
 
 
-* **❌ 422 Unprocessable Entity (SMTP Bounce):** La BD guardó el lead, pero el servidor de correo remoto rechazó la entrega (dominio inexistente o inactivo).
+* **❌ 422 Unprocessable Entity (SMTP Bounce):** la reserva **sí se guardó**, pero el correo no salió. No hay que reenviar el lead: crearía otra reserva. Un rebote posterior al envío no se detecta. Aplicación: [`RUNBOOK_email-and-availability.md`](RUNBOOK_email-and-availability.md).
 ```json
 {
   "status": "error",
-  "message": "El servidor de correo rechazó la dirección. Es probable que no exista."
+  "code": "EMAIL_NOT_SENT",
+  "message": "Guardamos tu solicitud, pero no pudimos enviarte el correo con las instrucciones de pago.",
+  "booking_id": 30
 }
 
 ```
-
-**Pendientes conocidos:** `hotel-website` tiene apagada la búsqueda en línea; al volver a encenderla debe mostrar el `message` del 400,
-porque hoy lo presenta siempre como correo inválido. La condición de `Did Email Fail?` está mal formada (n8n registra `Unknown filter
-parameter operator "exists:undefined"`), así que un correo que falla se responde como éxito y el 422 no ocurre.
 
 ## 🔒 Parámetros y tenant (v1.18.3)
 

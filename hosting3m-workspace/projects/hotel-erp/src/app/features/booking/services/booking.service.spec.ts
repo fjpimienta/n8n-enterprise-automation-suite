@@ -355,6 +355,17 @@ describe('BookingService', () => {
     expect(err).toBeNull();
   });
 
+  it('updateReservation extends a guest who arrived in the evening without moving the arrival', async () => {
+    const arrival = '2026-12-21T02:00:00.000Z'; // 2026-12-20 20:00 in Mexico City
+    const current = booking({ status: 'checked_in', check_in: arrival, check_out: '2026-12-22T00:00:00.000Z' });
+    const p = service.updateReservation(edit());
+    await respond('/hotel_bookings', 'getone', { data: [current] });
+    await respond('/hotel_bookings', 'getall', { data: [current] });
+    const sent = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    await p;
+    expect(sent.fields).toMatchObject({ check_in: arrival, check_out: '2026-12-23' });
+  });
+
   it('updateReservation rejects an overlap with another reservation and writes nothing', async () => {
     const err: any = await runUpdate(edit(), booking(), [booking(), booking({ id: 71, check_in: '2026-12-22', check_out: '2026-12-25' }), booking({ id: 72, check_in: '2026-12-22', check_out: '2026-12-24' })], false);
     // 12-22 -> 12-25 only touches the extended night 12-22..12-23: it clashes
