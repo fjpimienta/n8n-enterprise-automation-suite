@@ -203,10 +203,39 @@ const usablePhone = (v: string): string => {
   return d.length === 10 && !/^(\d)\1+$/.test(d) ? d : '';
 };
 
+/** One letter missing, extra or changed, in words long enough for it to look like a typing mistake. */
+function almostEqual(a: string, b: string): boolean {
+  if (a === b || Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  // Mario/María or Daniel/Daniela are different people, not typing mistakes.
+  const gender = (x: string, y: string) => x === `${y}a` || (x.slice(0, -1) === y.slice(0, -1) && x.endsWith('a') && y.endsWith('o'));
+  if (gender(a, b) || gender(b, a)) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
+}
+
+/** Pairs of full names that differ by one letter in one word ("Aguilar" / "Aguilae"). */
+export function almostEqualNames(names: readonly string[]): [string, string][] {
+  const buckets = new Map<string, { name: string; word: string }[]>();
+  const pairs: [string, string][] = [];
+  for (const name of new Set(names)) {
+    const words = name.split(' ');
+    if (words.length < 2) continue;
+    words.forEach((word, at) => {
+      const key = `${at}:${words.map((w, i) => (i === at ? '*' : w)).join(' ')}`;
+      const bucket = buckets.get(key) ?? [];
+      for (const other of bucket) if (almostEqual(other.word, word)) pairs.push([other.name, name]);
+      bucket.push({ name, word });
+      buckets.set(key, bucket);
+    });
+  }
+  return pairs;
+}
+
 export interface DuplicateGroup { key: string; reason: string; cards: GuestCard[] }
 
 /**
- * Records that may be the same person: same full name (two words or more), phone, e-mail or document. It is only a
+ * Records that may be the same person: same or almost the same full name (two words or more), phone, e-mail or document. It is only a
  * suggestion: homonyms and relatives who share a phone exist, so a person always decides. The record with more stays
  * (then the oldest) comes first, as the one to keep.
  */
@@ -230,14 +259,48 @@ export function findDuplicates(cards: readonly GuestCard[]): DuplicateGroup[] {
       shared.push({ i, reason });
     }
   });
+  const near = new Set<number>();
+  for (const [a, b] of almostEqualNames(people.filter(c => c.name !== 'Sin nombre').map(c => fold(c.name)))) {
+    const i = firstByKey.get(`nombre:${a}`)!, j = firstByKey.get(`nombre:${b}`)!;
+    parent[find(j)] = find(i);
+    near.add(i);
+  }
+  const nearRoots = new Set([...near].map(find));
   const groups = new Map<number, GuestCard[]>();
   people.forEach((c, i) => { const root = find(i); groups.set(root, [...(groups.get(root) ?? []), c]); });
   const reasons = new Map<number, Set<string>>();
   for (const { i, reason } of shared) { const root = find(i); reasons.set(root, (reasons.get(root) ?? new Set()).add(reason)); }
   return [...groups.entries()].filter(([, list]) => list.length > 1).map(([root, list]) => {
     const sorted = [...list].sort((a, b) => Number(hasMergeNote(a.guest)) - Number(hasMergeNote(b.guest)) || b.stays - a.stays || a.id - b.id);
-    return { key: sorted.map(c => c.id).join('-'), reason: `Mismo ${[...(reasons.get(root) ?? [])].join(' y ')}`, cards: sorted };
+    return { key: sorted.map(c => c.id).join('-'), reason: reasonOf([...(reasons.get(root) ?? [])], nearRoots.has(root)), cards: sorted };
   }).sort((a, b) => byName(a.cards[0], b.cards[0]));
+}
+
+const reasonOf = (same: string[], near: boolean): string =>
+  [same.length ? `Mismo ${same.join(' y ')}` : '', near ? 'Nombre casi igual' : ''].filter(Boolean).join(' · ');
+
+/**
+ * Records of a group that are safe to mark beforehand for merging into `keepId`: exactly the same name, and either three words
+ * or more (name and two surnames) or a shared phone, e-mail or document. A record whose contact data contradicts the kept one,
+ * or another one already marked, is left for a person to decide. So is any name that is only similar.
+ */
+export function safeToMerge(cards: readonly GuestCard[], keepId: number): Set<number> {
+  const keep = cards.find(c => c.id === keepId);
+  const safe = new Set<number>();
+  if (!keep) return safe;
+  const contact = (c: GuestCard) => [usablePhone(c.phone) || digits(c.phone), fold(c.email), fold(c.doc)];
+  const known = contact(keep);
+  const name = fold(keep.name);
+  const fullName = name.split(' ').length >= 3;
+  for (const c of cards) {
+    if (c.id === keepId || fold(c.name) !== name) continue;
+    const own = contact(c);
+    if (own.some((v, i) => v && known[i] && v !== known[i])) continue;
+    if (!fullName && !own.some((v, i) => v && v === known[i])) continue;
+    own.forEach((v, i) => { known[i] ||= v; });
+    safe.add(c.id);
+  }
+  return safe;
 }
 
 /** Contact data (and the VIP mark) typed in a form that the registered guest does not have yet. Existing data is never replaced. */

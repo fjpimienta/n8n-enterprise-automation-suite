@@ -170,28 +170,46 @@
     <div class="modal-content" data-test="review">
       <div class="modal-header">
         <h5 class="modal-title" id="dup-title">Posibles repetidos</h5>
-        <button type="button" class="btn-close" aria-label="Cerrar" (click)="reviewing.set(false)" [disabled]="merging()"></button>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="reviewing.set(false)" [disabled]="!!progress()"></button>
       </div>
       <div class="modal-body">
-        <p class="text-muted small">Marca el registro que se queda y une los demás solo si son la misma persona. Las fechas y los pagos no cambian.</p>
+        <p class="text-muted small">El círculo indica el registro que se queda. Ya están marcados los que tienen el mismo nombre completo y ningún dato distinto; revisa y
+          marca los demás solo si son la misma persona. Las fechas y los pagos no cambian.</p>
         @if (mergeError()) { <div class="alert alert-danger" role="alert">{{ mergeError() }}</div> }
-        @for (g of duplicates(); track g.key) {
-        <fieldset class="border rounded p-2 mb-3" [disabled]="merging()">
-          <legend class="fs-5 text-muted mb-1">{{ g.reason }}</legend>
+        @for (g of review(); track g.key) {
+        <fieldset class="border rounded p-2 mb-3" data-test="group" [disabled]="!!progress()">
+          <legend class="fs-5 text-muted mb-1">{{ g.reason }} · {{ g.cards.length }} registros</legend>
+          <div class="d-flex flex-wrap gap-2 mb-1">
+            <button type="button" class="btn btn-sm btn-outline-warning" data-test="merge-group" [disabled]="!g.marked.length" (click)="mergeMarked([g])">Unir {{ g.marked.length }} con #{{ g.keep.id }}</button>
+            <button type="button" class="btn btn-sm" data-test="mark-all" (click)="markAll(g)">{{ g.marked.length < g.cards.length - 1 ? 'Marcar todos' : 'Quitar marcas' }}</button>
+          </div>
           @for (c of g.cards; track c.id) {
           <div class="d-flex align-items-center gap-2 py-2">
             <label class="form-check flex-fill mb-0 overflow-hidden">
-              <input class="form-check-input" type="radio" [name]="'keep-' + g.key" [checked]="keepId(g) === c.id" (change)="setKeep(g, c.id)">
+              <input class="form-check-input" type="radio" [name]="'keep-' + g.key" [checked]="g.keep.id === c.id" (change)="setKeep(g, c.id)">
               <span class="form-check-label d-block">
                 <span class="d-block text-truncate">{{ c.name }}</span>
                 <span class="d-block text-muted small">#{{ c.id }} · {{ c.phone || 'Sin tel.' }} · {{ c.stays }} {{ c.stays === 1 ? 'estancia' : 'estancias' }}{{ c.lastDay ? ' · ' + day(c.lastDay) : '' }}</span>
               </span>
             </label>
-            @if (keepId(g) === c.id) { <span class="badge bg-green-lt">Se queda</span> }
-            @else { <button type="button" class="btn btn-sm btn-outline-warning" (click)="merge(g, c)">Unir</button> }
+            @if (g.keep.id === c.id) { <span class="badge bg-green-lt flex-shrink-0">Se queda</span> }
+            @else {
+            <label class="form-check mb-0 flex-shrink-0 py-2">
+              <input class="form-check-input" type="checkbox" data-test="mark" [checked]="g.marked.includes(c)" (change)="mark([c.id], $any($event.target).checked)">
+              <span class="form-check-label">Unir</span>
+            </label>
+            }
           </div>
           }
         </fieldset>
+        }
+      </div>
+      <div class="modal-footer">
+        @if (progress(); as p) {
+        <span class="me-auto" role="status">Uniendo {{ p.done }} de {{ p.total }}… No cierres esta pantalla.</span>
+        <button type="button" class="btn" data-test="stop" [disabled]="stopping()" (click)="stopping.set(true)">{{ stopping() ? 'Deteniendo…' : 'Detener' }}</button>
+        } @else {
+        <button type="button" class="btn btn-warning w-100" data-test="merge-all" [disabled]="!markedTotal()" (click)="mergeMarked(review())">Unir todos los marcados ({{ markedTotal() }})</button>
         }
       </div>
     </div>
