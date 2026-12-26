@@ -27,6 +27,8 @@ aplica el gateway y la base de datos.
 | `/dashboard/mantenimiento` | Mantenimiento | Todos | En next: fallas abiertas por prioridad y antigüedad; "Resolver falla" solo ADMIN. En clásica: monitor de tickets. |
 | `/dashboard/reservas` | Reservas | Todos | Alta y edición de reservas, abono grupal y PDF de cotización o comprobante. |
 | `/dashboard/calendario` | Calendario | Todos | Línea de tiempo por habitación; mover reservas pendientes o confirmadas. |
+| `/dashboard/disponibilidad` | Disponibilidad | Todos | Habitaciones libres entre dos fechas, por tipo y con el total; «Reservar» abre el formulario lleno. Solo interfaz next. |
+| `/dashboard/resumen` | Resumen del día | ADMIN | Ocupación, cobros, gastos, llegadas, salidas y saldos de hoy o ayer, con el texto listo para WhatsApp. Solo lectura, solo interfaz next. |
 | `/dashboard/captura-atrasada` | Captura atrasada | ADMIN | Registra estancias, salidas y cobros de días sin captura, con la fecha real. |
 | `/dashboard/huespedes` | Huéspedes | Todos | Búsqueda, filtros, grupos, historial por huésped y «Nueva reserva». ADMIN: unificar registros repetidos. |
 | `/dashboard/personal` | Personal | ADMIN | Alta de empleados, rol, contraseña y acceso. Usa `crud/v6` (`company_members` y `access_*`). |

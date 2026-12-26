@@ -497,3 +497,27 @@ body.theme-hotel .h-mt__info { display: flex; flex-wrap: wrap; align-items: cent
 body.theme-hotel .h-mt__number { font: 700 var(--h-fs-lg)/1 var(--h-font-head); min-width: 3ch; }
 body.theme-hotel .h-mt__desc { margin: 0; overflow-wrap: anywhere; }
 body.theme-hotel .h-mt__meta { margin: 0; color: var(--h-muted); font-size: var(--h-fs-sm); }
+
+/* ---------- Disponibilidad and Resumen del día ---------- */
+body.theme-hotel .h-narrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--h-space-3); max-width: 720px; }
+body.theme-hotel .h-narrow p { margin: 0; }
+body.theme-hotel .h-stay-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--h-space-3); }
+body.theme-hotel .h-stay-dates .form-control { min-height: 44px; }
+body.theme-hotel .h-narrow .h-stay-dates__note { margin-top: var(--h-space-2); color: var(--h-muted); font-size: var(--h-fs-sm); }
+body.theme-hotel .h-availability__total { font: 700 var(--h-fs-lg) var(--h-font-head); }
+body.theme-hotel .h-availability__type { display: flex; align-items: baseline; margin: 0; font-size: var(--h-fs-md); }
+body.theme-hotel .h-availability__rooms { list-style: none; margin: var(--h-space-2) 0 0; padding: 0; }
+body.theme-hotel .h-availability__rooms li { display: flex; align-items: center; gap: var(--h-space-3); padding: var(--h-space-2) 0; border-top: 1px solid var(--h-border); }
+body.theme-hotel .h-availability__rooms li:last-child { padding-bottom: 0; }
+body.theme-hotel .h-availability__room { flex: 1; min-width: 0; display: grid; }
+body.theme-hotel .h-availability__price { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
+body.theme-hotel .h-availability__room span, body.theme-hotel .h-availability__price span { color: var(--h-muted); font-size: var(--h-fs-xs); }
+body.theme-hotel .h-day-switch, body.theme-hotel .h-summary__actions { display: flex; flex-wrap: wrap; gap: var(--h-space-2); }
+body.theme-hotel .h-summary__actions .h-btn { flex: 1 1 160px; justify-content: center; }
+body.theme-hotel .h-summary__date, body.theme-hotel .h-summary__hint { color: var(--h-muted); font-size: var(--h-fs-sm); }
+body.theme-hotel .h-summary { margin: var(--h-space-2) 0 0; }
+body.theme-hotel .h-summary > div { display: flex; justify-content: space-between; gap: var(--h-space-3); padding: var(--h-space-2) 0; border-top: 1px solid var(--h-border); }
+body.theme-hotel .h-summary > div:last-child { padding-bottom: 0; }
+body.theme-hotel .h-summary dt { font-weight: 500; }
+body.theme-hotel .h-summary dd { margin: 0; display: grid; text-align: right; font-variant-numeric: tabular-nums; }
+body.theme-hotel .h-summary dd span { color: var(--h-muted); font-size: var(--h-fs-sm); }

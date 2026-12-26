@@ -1,0 +1,60 @@
+<div class="h-narrow">
+  <section class="h-card" aria-label="Fechas de la estancia">
+    <div class="h-stay-dates">
+      <div>
+        <label class="form-label" for="av-start">Entrada</label>
+        <input id="av-start" type="date" class="form-control" [min]="today" [ngModel]="start()" (ngModelChange)="setStart($event)">
+      </div>
+      <div>
+        <label class="form-label" for="av-end">Salida</label>
+        <input id="av-end" type="date" class="form-control" [min]="start() || today" [ngModel]="end()" (ngModelChange)="end.set($event)">
+      </div>
+    </div>
+    @if (dateError()) {
+    <p class="h-stay-dates__note text-danger" role="alert">{{ dateError() }}</p>
+    } @else {
+    <p class="h-stay-dates__note">{{ nights() }} {{ nights() === 1 ? 'noche' : 'noches' }} · {{ checkoutHint }}</p>
+    }
+  </section>
+
+  @if (noRooms()) {
+  <div class="h-card h-empty" role="alert">
+    No se pudieron leer las habitaciones.
+    <div class="mt-2"><button type="button" class="h-btn" (click)="reloadRooms()">Reintentar</button></div>
+  </div>
+  } @else if (failed()) {
+  <div class="h-card h-empty" role="alert">
+    No se pudo consultar la disponibilidad. Revisa la conexión e intenta de nuevo.
+    <div class="mt-2"><button type="button" class="h-btn" (click)="search()">Reintentar</button></div>
+  </div>
+  } @else if (dateError()) {
+  } @else if (result(); as r) {
+  <p class="h-availability__total" role="status" data-test="total">{{ r.free === 0 ? 'No hay habitaciones libres en esas fechas' : count(r.free, r.total) }}</p>
+  @for (g of r.groups; track g.key) {
+  <section class="h-card" [attr.aria-label]="g.label">
+    <h2 class="h-availability__type">{{ g.label }} <span class="h-group__free" [class.h-group__free--none]="g.free.length === 0">{{ count(g.free.length, g.total) }}</span></h2>
+    @if (g.free.length > 0) {
+    <ul class="h-availability__rooms">
+      @for (room of g.free; track room.id) {
+      <li data-test="free-room">
+        <div class="h-availability__room">
+          <strong>Hab. {{ room.number }}</strong>
+          @if (room.note) { <span>{{ room.note }}</span> }
+        </div>
+        <div class="h-availability__price">
+          @if (room.total === null) { <span>Sin precio</span> } @else {
+          <strong>{{ money(room.total) }}</strong>
+          @if (r.nights > 1) { <span>{{ money(room.price!) }} por noche</span> }
+          }
+        </div>
+        <button type="button" class="h-btn" (click)="reserve(room.id)" [attr.aria-label]="'Reservar la habitación ' + room.number">Reservar</button>
+      </li>
+      }
+    </ul>
+    }
+  </section>
+  }
+  } @else {
+  <div class="h-card h-empty" role="status">Buscando habitaciones libres…</div>
+  }
+</div>

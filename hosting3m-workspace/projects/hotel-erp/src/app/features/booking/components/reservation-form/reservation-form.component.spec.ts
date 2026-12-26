@@ -5,6 +5,7 @@ import { signal } from '@angular/core';
 import { AdminService } from '@features/admin/services/admin.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { DateUtilsService } from '@shared/services/data-utils.service';
+import { StayDraftService } from '../../services/stay-draft.service';
 
 const guestToBook = signal<any>(null);
 
@@ -151,5 +152,23 @@ describe('ReservationFormComponent with a registered guest', () => {
     vi.spyOn(window, 'alert').mockImplementation(() => {});
     await c.confirmReservation('pending');
     expect(create.mock.calls.map((x: any) => [x[0].guest_id, x[0].guest_patch])).toEqual([[5, { phone: '9931234567' }], [5, null]]);
+  });
+});
+
+describe('ReservationFormComponent opened from "Disponibilidad"', () => {
+  it('takes the dates once, searches them and keeps the chosen room with its total', async () => {
+    setup('ADMIN').destroy();
+    const room = { id: 7, room_number: '107', type: 'DOBLE', price_night: 850 };
+    (TestBed.inject(BookingService).checkAvailability as any).mockResolvedValue([room]);
+    TestBed.inject(StayDraftService).dates.set({ start: '2999-12-14', end: '2999-12-16' });
+    const f = TestBed.createComponent(ReservationFormComponent);
+    f.componentRef.setInput('reservations', []);
+    f.componentRef.setInput('room', room);
+    f.detectChanges();
+    await f.whenStable();
+    expect(f.componentInstance.dates).toEqual({ start: '2999-12-14', end: '2999-12-16' });
+    expect(f.componentInstance.selectedRoomForRes?.id).toBe(7);
+    expect(f.componentInstance.customTotal).toBe(1700);
+    expect(TestBed.inject(StayDraftService).dates()).toBeNull();
   });
 });
