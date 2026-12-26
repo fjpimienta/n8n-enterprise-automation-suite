@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
-import { assertWritten } from '@features/finance/logic/gateway-error';
+import { assertWritten, readRows } from '@features/finance/logic/gateway-error';
 import { lastValueFrom } from 'rxjs';
 
 @Injectable({
@@ -57,8 +57,7 @@ export class MaintenanceService {
       action: 'list',
       filters: filters
     };
-    const result = await this.request(payload);
-    return Array.isArray(result) ? result : [];
+    return this.request(payload);
   }
 
   async createTicket(ticket: any): Promise<any> {
@@ -95,7 +94,8 @@ export class MaintenanceService {
           headers: this.adminService.getAuthHeaders()
         })
       );
-      if (body.operation !== 'getall') assertWritten(res, 'No se pudo guardar el ticket de mantenimiento.');
+      if (body.operation === 'getall') return readRows(res, 'No se pudieron cargar los tickets de mantenimiento.');
+      assertWritten(res, 'No se pudo guardar el ticket de mantenimiento.');
       return res?.data ?? [];
     } catch (error) {
       console.error('Maintenance API Error:', error);

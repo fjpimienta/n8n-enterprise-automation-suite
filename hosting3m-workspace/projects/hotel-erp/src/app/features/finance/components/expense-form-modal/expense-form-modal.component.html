@@ -100,7 +100,9 @@
               </option>
               }
             </select>
-            @if (roomTickets().length === 0) {
+            @if (ticketsError()) {
+            <div class="form-hint text-danger" role="alert">No se pudieron cargar los tickets. Puedes guardar el gasto sin asociarlo.</div>
+            } @else if (roomTickets().length === 0) {
             <div class="form-hint">Esta habitación no tiene tickets de mantenimiento.</div>
             }
             }

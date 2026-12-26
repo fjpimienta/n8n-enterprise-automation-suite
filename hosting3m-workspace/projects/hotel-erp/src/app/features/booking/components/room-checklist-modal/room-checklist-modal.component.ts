@@ -1,5 +1,5 @@
 import { friendlyError } from '@features/finance/logic/gateway-error';
-import { Component, EventEmitter, Output, inject, input, DestroyRef, OnInit } from '@angular/core';
+import { Component, EventEmitter, Output, inject, input, signal, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HotelService } from '@features/dashboard/services/hotel.service';
@@ -20,6 +20,8 @@ export class RoomChecklistModalComponent implements OnInit {
   @Output() onSave = new EventEmitter<any>();
 
   isLoading = true;
+  /** Set when today's round could not be read. Saving is blocked: it could create a second round for the same day. */
+  readonly loadError = signal('');
   existingInspectionId: number | null = null;
 
   checklist = {
@@ -59,7 +61,12 @@ export class RoomChecklistModalComponent implements OnInit {
   };
 
   ngOnInit() {
+    this.load();
+  }
+
+  load() {
     this.isLoading = true;
+    this.loadError.set('');
     this.hotelService.getTodayChecklist(this.room().id).pipe(
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
@@ -81,12 +88,14 @@ export class RoomChecklistModalComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error al cargar:', err);
+        this.loadError.set(friendlyError(err, 'No se pudo cargar el rondín de hoy.'));
         this.isLoading = false;
       }
     });
   }
 
   saveChecklist() {
+    if (this.loadError()) return;
     this.isLoading = true;
     const obs = this.existingInspectionId
       ? this.hotelService.updateChecklist(

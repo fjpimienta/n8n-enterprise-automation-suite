@@ -27,6 +27,7 @@ export class ExpenseFormModalComponent implements OnChanges {
 
   isSaving = signal(false);
   roomTickets = signal<any[]>([]);
+  ticketsError = signal(false);
   loadingTickets = signal(false);
 
   // Modelo del formulario
@@ -70,11 +71,13 @@ export class ExpenseFormModalComponent implements OnChanges {
 
   private async loadTicketsForRoom(roomId: number) {
     this.loadingTickets.set(true);
+    this.ticketsError.set(false);
     try {
       const tickets = await this.maintenanceService.getTickets({ room_id: roomId });
       this.roomTickets.set(tickets);
     } catch (error) {
       this.roomTickets.set([]);
+      this.ticketsError.set(true);
     } finally {
       this.loadingTickets.set(false);
     }

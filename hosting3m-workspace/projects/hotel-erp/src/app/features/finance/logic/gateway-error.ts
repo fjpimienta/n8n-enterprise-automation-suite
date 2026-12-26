@@ -50,6 +50,17 @@ export function assertWritten(res: any, fallback: string): void {
   throwIfGatewayError(res, fallback);
 }
 
+/**
+ * Rows of a list read. An empty body, `error: true` or an answer without a list is a failure, never "there are no records":
+ * an empty table comes as `[{}]`, whose marker row (no id) is dropped here.
+ */
+export function readRows<T = any>(res: any, fallback: string): T[] {
+  assertWritten(res, fallback);
+  const rows = Array.isArray(res) ? res : res.data;
+  if (!Array.isArray(rows)) throw new GatewayError(fallback);
+  return rows.filter(row => Number(row?.id) > 0);
+}
+
 /** Text for an alert: the safe gateway message when there is one, else the given fallback. */
 export function friendlyError(error: unknown, fallback: string): string {
   return error instanceof GatewayError ? error.message : fallback;
