@@ -135,6 +135,19 @@ panel, la acción rápida se llama **Marcar limpia**).
 - 🔒 **Registrar depósito / retiro**: cuando llevas efectivo al banco o retiras del banco a la caja chica.
 - Cambiar el método de pago de un gasto ya guardado exige un motivo (queda registrado).
 
+### Corte de caja (al terminar el turno)
+
+1. Antes de contar, registra los cobros y gastos en efectivo que falten.
+2. Cuenta todo el efectivo de la caja, con el fondo, y abre **Corte de caja**. Escribe lo que contaste y, si aplica, lo que se retira.
+3. Toca **Comparar**. El sistema muestra lo que debe haber: lo que quedó en el corte anterior, más los cobros en efectivo, menos los gastos en
+   efectivo registrados desde entonces. Con diferencia, escribe una nota.
+4. Toca **Guardar corte**. No se puede editar ni borrar.
+
+- El primer corte solo registra con cuánto empieza la caja.
+- Cancelar una reserva que se cobró en efectivo cuenta como dinero devuelto. Si no lo devolviste, el corte marcará que sobra: explícalo en la nota.
+- Lo que se captura con fecha de días anteriores al último corte no se suma; el sistema lo avisa.
+- 🔒 El corte no mueve dinero al banco: si lo retirado se deposita, el administrador lo registra en **Registrar depósito / retiro**.
+
 ## 10. Fin de mes 🔒
 
 1. Revisa **Conciliación**: compara los saldos de banco y efectivo del sistema con tu estado de cuenta y tu caja. El

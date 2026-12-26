@@ -41,7 +41,8 @@ export class SidebarComponent {
         { label: 'Dashboard', route: '/dashboard', icon: 'layout-dashboard' },
         { label: 'Mantenimiento', route: '/dashboard/mantenimiento', icon: 'tool' },
         { label: 'Reservas', route: '/dashboard/reservas', icon: 'calendar' },
-        { label: 'Calendario', route: '/dashboard/calendario', icon: 'calendar' }
+        { label: 'Calendario', route: '/dashboard/calendario', icon: 'calendar' },
+        { label: 'Corte de caja', route: '/dashboard/corte', icon: 'wallet' }
       ]
     },
     {
