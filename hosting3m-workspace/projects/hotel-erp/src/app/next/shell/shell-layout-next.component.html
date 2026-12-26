@@ -2,7 +2,7 @@
   @if (isSidebarOpen()) { <div class="h-backdrop" (click)="closeDrawer()" aria-hidden="true"></div> }
 
   <aside class="h-sidebar" [class.is-open]="isSidebarOpen()" aria-label="Barra lateral">
-    <app-next-sidebar [groups]="groups()" [dark]="theme.currentTheme() === 'dark'" (navigated)="closeDrawer()"
+    <app-next-sidebar [groups]="groups()" [url]="url()" [dark]="theme.currentTheme() === 'dark'" (navigated)="closeDrawer()"
       (toggleTheme)="theme.toggleTheme()" (logout)="logout()" />
   </aside>
 

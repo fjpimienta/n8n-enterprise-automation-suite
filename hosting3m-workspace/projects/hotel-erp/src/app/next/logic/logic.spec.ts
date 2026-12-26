@@ -3,7 +3,7 @@ import { datePart, formatDayMonth, formatLongDate, paymentLabel } from './es-mx'
 import { RACK_FILTERS, chipKind, filterCounts, groupRooms, matchesQuery, toRoomViews } from './room-view';
 import { computeKpis, kpiText, occupancyHint, occupancyPercent, occupancyText } from './kpis';
 import { arrivalsToday, departuresToday, validReservations } from './today';
-import { buildNav, pageTitle } from './nav';
+import { buildNav, defaultOpenGroups, isCollapsible, pageTitle, toggleGroup } from './nav';
 
 const room = (o: Record<string, unknown>) => ({ id: 1, room_number: '101', type: 'doble', status: 'available', cleaning_status: 'clean', hasPendingTicket: false, ...o });
 
@@ -150,6 +150,16 @@ describe('nav', () => {
     expect(groups[3].links.map(l => l.label)).toEqual(['Cierre de periodos', 'Bitácora']);
     expect(groups[3].links.map(l => l.route)).toEqual(['/dashboard/cierres', '/dashboard/bitacora']);
     expect(buildNav(false).flatMap(g => g.links.map(l => l.label))).not.toContain('Bitácora');
+  });
+  it('opens the first group and the current page group, and only one more at a time', () => {
+    const groups = buildNav(true);
+    expect(defaultOpenGroups(groups, '/dashboard')).toEqual(['Operaciones']);
+    expect(defaultOpenGroups(groups, '/dashboard/finanzas?x=1')).toEqual(['Operaciones', 'Finanzas']);
+    expect(toggleGroup(groups, ['Operaciones', 'Finanzas'], 'Control')).toEqual(['Operaciones', 'Control']);
+    expect(toggleGroup(groups, ['Operaciones', 'Finanzas'], 'Finanzas')).toEqual(['Operaciones']);
+    expect(toggleGroup(groups, ['Finanzas'], 'Operaciones')).toEqual(['Finanzas', 'Operaciones']);
+    expect(isCollapsible(groups)).toBe(true);
+    expect(isCollapsible(buildNav(false))).toBe(false);
   });
   it('titles pages', () => {
     expect(pageTitle('/dashboard')).toBe('Panel de operación');

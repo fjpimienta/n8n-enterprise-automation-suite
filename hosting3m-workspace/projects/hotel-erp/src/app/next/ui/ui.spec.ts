@@ -188,6 +188,27 @@ describe('navigation components', () => {
     expect(text).toContain('Cerrar sesión');
     expect(f.nativeElement.querySelector('nav')?.getAttribute('aria-label')).toBe('Menú principal');
   });
+  it('sidebar folds the ADMIN groups, keeping operation and the current page open and the logout outside the scroll', () => {
+    const f = render(NextSidebarComponent, { groups: buildNav(true), url: '/dashboard/personal' }, [provideRouter([])]);
+    const el: HTMLElement = f.nativeElement;
+    const toggles = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.h-sidebar__group--toggle'));
+    const expanded = () => toggles().map(b => b.getAttribute('aria-expanded'));
+    expect(expanded()).toEqual(['true', 'true', 'false', 'false']);
+    expect(el.querySelector<HTMLElement>('#nav-group-2')?.hidden).toBe(true);
+    toggles()[2].click(); f.detectChanges();
+    expect(expanded()).toEqual(['true', 'false', 'true', 'false']);
+    expect(el.querySelector<HTMLElement>('#nav-group-2')?.hidden).toBe(false);
+    f.componentRef.setInput('url', '/dashboard/bitacora'); f.detectChanges();
+    expect(expanded()).toEqual(['true', 'false', 'false', 'true']);
+    expect(el.querySelector('nav')?.textContent).not.toContain('Cerrar sesión');
+    expect(el.querySelector('.h-sidebar__footer')?.textContent).toContain('Cerrar sesión');
+  });
+  it('sidebar stays fully open for reception', () => {
+    const f = render(NextSidebarComponent, { groups: buildNav(false), url: '/dashboard' }, [provideRouter([])]);
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelector('.h-sidebar__group--toggle')).toBeNull();
+    expect(el.querySelector('nav [hidden]')).toBeNull();
+  });
   it('bottom nav has a labelled "+" for expenses and emits', () => {
     const f = render(BottomNavComponent, {}, [provideRouter([])]);
     let fired = 0; f.componentInstance.expense.subscribe(() => fired++);
