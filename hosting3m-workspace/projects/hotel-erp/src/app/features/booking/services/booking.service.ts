@@ -843,7 +843,7 @@ export class BookingService {
             check_out: formData.check_out,
             total_amount: newTotal,
             payment_status: newPaymentStatus, // 🛠️ INYECTAMOS EL NUEVO ESTADO FINANCIERO
-            status: statusForPayment(current.status, newTotal, currentPaid),
+            status: statusForPayment(current.status, currentPaid),
             notes: formData.notes,
             is_invoiced: formData.is_invoiced || false
           }
@@ -957,7 +957,7 @@ export class BookingService {
   }
 
   /** Registrar pago parcial o total de una reserva */
-  /** A `pending` booking becomes `confirmed` only when this payment completes its total. */
+  /** A `pending` booking is stored as `confirmed` with its first payment, which holds the room; the screens show it as a pre-reservation until paid in full. */
   public async registerPayment(booking: any, amountToAdd: number, method?: string, paidAt?: string): Promise<void> {
     this.isProcessing.set(true);
     try {
@@ -974,7 +974,7 @@ export class BookingService {
         newPaymentStatus = 'partial';
       }
 
-      const newBookingStatus = booking.status === 'pending' ? statusForPayment(booking.status, totalAmount, newPaid) : booking.status;
+      const newBookingStatus = statusForPayment(booking.status, newPaid);
 
       // Cash ledger: the payment row is written FIRST; if the update below fails, the drift
       // warning (vw_booking_payment_drift) shows the difference instead of losing the money.

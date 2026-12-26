@@ -22,11 +22,12 @@ describe('reservation stage', () => {
     expect(reservationStage(row('cancelled', '1000', '100'))).toBe('other');
   });
 
-  it('stores confirmed on full payment, pending otherwise, and leaves other statuses alone', () => {
-    expect(statusForPayment('pending', '0.30', 0.1 + 0.2)).toBe('confirmed');
-    expect(statusForPayment('pending', 1000, 999.99)).toBe('pending');
-    expect(statusForPayment('confirmed', 1500, 1000)).toBe('pending');
-    expect(statusForPayment('confirmed', 0, 0)).toBe('confirmed');
-    expect(statusForPayment('checked_in', 1000, 0)).toBe('checked_in');
+  it('stores confirmed with any payment, never downgrades, and leaves other statuses alone', () => {
+    // `confirmed` is what blocks the room in the public booking engine; the stage still says pre-reservation.
+    expect(statusForPayment('pending', '100')).toBe('confirmed');
+    expect(reservationStage(row(statusForPayment('pending', '100'), '1000', '100'))).toBe('prereservation');
+    expect(statusForPayment('pending', 0)).toBe('pending');
+    expect(statusForPayment('confirmed', 0)).toBe('confirmed');
+    expect(statusForPayment('checked_in', 0)).toBe('checked_in');
   });
 });
