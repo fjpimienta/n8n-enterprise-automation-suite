@@ -36,6 +36,12 @@
               "name": "id_company",
               "type": "number",
               "value": 1
+            },
+            {
+              "id": "6c0f4d0e-3f0b-4b57-9a51-0d2b6f8f7a10",
+              "name": "notify_email",
+              "type": "string",
+              "value": "REPLACE_ME@example.invalid"
             }
           ]
         },
@@ -389,6 +395,35 @@
         "responseBody": "={\n  \"status\": \"success\",\n  \"message\": \"Lead capturado y correo enviado exitosamente.\",\n  \"booking_id\": {{ $('Upsert Guest & Book').first().json.id }}\n}"
       },
       "typeVersion": 1.4
+    },
+    {
+      "parameters": {
+        "html": "=<div style=\"font-family: sans-serif; color: #333;\">\n  <h2>Nueva solicitud de reserva desde el sitio web</h2>\n  <ul>\n    <li><strong>Folio:</strong> {{ $('Upsert Guest & Book').first().json.id }}</li>\n    <li><strong>Huésped:</strong> {{ String($('Webhook Capture Lead').first().json.body.name ?? '').slice(0, 150).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}</li>\n    <li><strong>Teléfono:</strong> {{ String($('Webhook Capture Lead').first().json.body.phone ?? '').trim().slice(0, 40).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No lo dejó' }}</li>\n    <li><strong>Correo:</strong> {{ String($('Webhook Capture Lead').first().json.body.email ?? '').slice(0, 150).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}</li>\n    <li><strong>Entrada:</strong> {{ $('Webhook Capture Lead').first().json.body.checkin.split('-').reverse().join('/') }}</li>\n    <li><strong>Salida:</strong> {{ $('Webhook Capture Lead').first().json.body.checkout.split('-').reverse().join('/') }}</li>\n    <li><strong>Noches:</strong> {{ Math.round((Date.parse($('Webhook Capture Lead').first().json.body.checkout) - Date.parse($('Webhook Capture Lead').first().json.body.checkin)) / 86400000) }}</li>\n    <li><strong>Habitación:</strong> {{ String($('Webhook Capture Lead').first().json.body.room_type ?? '').slice(0, 150).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}</li>\n    <li><strong>Personas:</strong> {{ String($('Webhook Capture Lead').first().json.body.guests || 'No lo indicó').slice(0, 150).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}</li>\n    <li><strong>Total:</strong> ${{ Number($('Upsert Guest & Book').first().json.total_amount).toFixed(2) }} MXN</li>\n  </ul>\n  <p>{{ $('Send Email').first().json.error ? '⚠️ El correo con los datos de pago NO se pudo enviar al huésped. Contáctalo para enviárselos.' : 'El huésped ya tiene en camino el correo con los datos de pago.' }}</p>\n  <p>Está <strong>pendiente</strong> y todavía no aparta la habitación. Se aparta cuando registres el pago.</p>\n  <p><a href=\"https://hotelerp.hosting3m.com/dashboard/reservas\">Abrir Reservas en Hotel ERP</a></p>\n  <p>Si respondes a este correo, le escribes al huésped.</p>\n</div>",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $('Webhook Capture Lead').first().json.body.email }}"
+        },
+        "subject": "=🔔 Reserva web #{{ $('Upsert Guest & Book').first().json.id }}: {{ $('Webhook Capture Lead').first().json.body.checkin.split('-').reverse().join('/') }}, {{ $('Webhook Capture Lead').first().json.body.room_type }}",
+        "toEmail": "={{ $('Site Config').first().json.notify_email }}",
+        "fromEmail": "REPLACE_ME@example.invalid"
+      },
+      "id": "b2f7c6a4-52a5-4d0e-8f0a-3c1d9e7a4b61",
+      "name": "Notify Hotel",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        4832,
+        384
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_ME",
+          "name": "SMTP account"
+        }
+      }
     }
   ],
   "settings": {
@@ -555,6 +590,28 @@
         [
           {
             "node": "Respond Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond Success": {
+      "main": [
+        [
+          {
+            "node": "Notify Hotel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond Email Bounce": {
+      "main": [
+        [
+          {
+            "node": "Notify Hotel",
             "type": "main",
             "index": 0
           }
