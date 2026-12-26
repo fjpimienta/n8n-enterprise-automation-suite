@@ -92,6 +92,7 @@ describe('RoomFilterBarComponent', () => {
     input.value = '30'; input.dispatchEvent(new Event('input'));
     expect(seen).toEqual(['grid', 'q:30']);
     expect(f.nativeElement.querySelector('label[for="h-room-search"]')).not.toBeNull();
+    expect(f.nativeElement.textContent).not.toContain('Actualizar');
   });
 });
 

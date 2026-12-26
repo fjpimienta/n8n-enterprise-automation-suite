@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FILTER, filterStorageKey, loadFilter, saveFilter, StorageLike } from './filter-memory';
+import { DEFAULT_FILTER, filterStorageKey, loadFilter, loadFolded, saveFilter, saveFolded, StorageLike } from './filter-memory';
 import { quickAction } from './room-actions';
 import { computeKpis, occupiedCardHint } from './kpis';
 import { RACK_FILTERS, filterPredicate, toRoomViews } from './room-view';
@@ -43,6 +43,28 @@ describe('remembered filter (per user and company, fail-closed)', () => {
     expect(loadFilter(broken, 7, 1)).toBe('available');
     expect(saveFilter(broken, 7, 1, 'cleaning')).toBe(false);
     expect(loadFilter(null, 7, 1)).toBe('available');
+  });
+});
+
+describe('remembered folded room types', () => {
+  it('are kept per user and company, and never without both', () => {
+    const store = memory();
+    expect(saveFolded(store, 7, 1, new Set(['DOBLE', 'KING']))).toBe(true);
+    expect([...loadFolded(store, 7, 1)]).toEqual(['DOBLE', 'KING']);
+    expect(loadFolded(store, 7, 2).size).toBe(0);
+    expect(loadFolded(store, 8, 1).size).toBe(0);
+    expect(saveFolded(store, null, 1, new Set(['DOBLE']))).toBe(false);
+    expect(store.data.size).toBe(1);
+  });
+  it('ignore garbage or failing storage', () => {
+    const store = memory();
+    for (const bad of ['{', '"DOBLE"', 'null']) {
+      store.data.set('hotel-erp:rack-folded:1:7', bad);
+      expect(loadFolded(store, 7, 1).size).toBe(0);
+    }
+    const broken: StorageLike = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('full'); } };
+    expect(loadFolded(broken, 7, 1).size).toBe(0);
+    expect(saveFolded(broken, 7, 1, new Set())).toBe(false);
   });
 });
 

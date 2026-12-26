@@ -23,6 +23,8 @@ export class AdminService {
   public loadingReservations = signal<boolean>(false);
   /** True when the last `loadReservations()` failed: `reservations()` may be out of date. */
   public reservationsError = signal<boolean>(false);
+  /** When `reservations()` was last read successfully; a failed reload keeps the previous rows and this time. */
+  public reservationsLoadedAt = signal<Date | null>(null);
 
   guests = signal<Guest[]>([]);
   /** True when the last `loadGuests()` failed: `guests()` may be out of date. */
@@ -85,6 +87,7 @@ export class AdminService {
     const tenant = this.tenantService.activeTenantId();
     if (!hasActiveTenant(tenant)) {
       this.reservations.set([]);
+      this.reservationsLoadedAt.set(null);
       this.reservationsError.set(false);
       this.loadingReservations.set(false);
       return;
@@ -124,6 +127,7 @@ export class AdminService {
       }
       this.reservations.set(result.rows);
       this.reservationsError.set(false);
+      this.reservationsLoadedAt.set(new Date());
     } catch (err) {
       this.reservationsError.set(true);
       console.error('❌ Error cargando reservas (agotó los reintentos):', err);
