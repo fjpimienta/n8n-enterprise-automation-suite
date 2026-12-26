@@ -41,6 +41,11 @@ describe('ReservationFormComponent validation', () => {
     expect(f.nativeElement.querySelector('[role=alert]')?.textContent).toContain('No se pudo consultar la disponibilidad');
   });
 
+  it('editing a guest who arrived in the evening shows the Mexico City day', () => {
+    const f = setup('ADMIN', { id: 1, check_in: '2999-12-15T02:00:00.000Z', check_out: '2999-12-16T00:00:00.000Z' });
+    expect(f.componentInstance.dates).toEqual({ start: '2999-12-14', end: '2999-12-16' });
+  });
+
   it('moving the entry past the check-out moves the check-out too', () => {
     const f = setup('ADMIN');
     f.componentInstance.dates = { start: '2026-12-14', end: '2026-12-16' };

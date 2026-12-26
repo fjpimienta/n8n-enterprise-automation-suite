@@ -86,7 +86,7 @@
         64
       ],
       "parameters": {
-        "query": "SELECT type, COUNT(id) AS available_count, MAX(price_night) AS price FROM hotel_rooms WHERE id_company = $3::int AND id NOT IN (SELECT room_id FROM hotel_bookings WHERE id_company = $3::int AND status IN ('confirmed', 'checked_in') AND check_in::date < $2::date AND check_out::date > $1::date) AND status != 'maintenance' GROUP BY type;",
+        "query": "SELECT type, COUNT(id) AS available_count, MAX(price_night) AS price\nFROM hotel_rooms\nWHERE id_company = $3::int AND status != 'maintenance' AND id NOT IN (\n  SELECT room_id FROM (\n    SELECT room_id, status,\n      (CASE WHEN (check_in AT TIME ZONE 'UTC')::time = TIME '00:00' THEN check_in AT TIME ZONE 'UTC' ELSE check_in AT TIME ZONE 'America/Mexico_City' END)::date AS in_day,\n      (CASE WHEN (check_out AT TIME ZONE 'UTC')::time = TIME '00:00' THEN check_out AT TIME ZONE 'UTC' ELSE check_out AT TIME ZONE 'America/Mexico_City' END)::date AS out_day\n    FROM hotel_bookings\n    WHERE id_company = $3::int AND status IN ('confirmed', 'checked_in') AND room_id IS NOT NULL\n  ) b\n  WHERE in_day < $2::date\n    AND (out_day > $1::date OR (status = 'checked_in' AND out_day < (now() AT TIME ZONE 'America/Mexico_City')::date AND $1::date <= (now() AT TIME ZONE 'America/Mexico_City')::date))\n)\nGROUP BY type;",
         "options": {
           "queryReplacement": "={{ [ $json.body.checkin, $json.body.checkout, $('Site Config').item.json.id_company ].map(v => v === null || v === undefined ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v))) }}"
         },
@@ -209,7 +209,7 @@
         480
       ],
       "parameters": {
-        "query": "SELECT id FROM hotel_rooms WHERE id_company = $4::int AND type = $3::text AND id NOT IN (SELECT room_id FROM hotel_bookings WHERE id_company = $4::int AND status IN ('confirmed', 'checked_in') AND check_in::date < $2::date AND check_out::date > $1::date) AND status != 'maintenance' LIMIT 1;",
+        "query": "SELECT id\nFROM hotel_rooms\nWHERE id_company = $4::int AND type = $3::text AND status != 'maintenance' AND id NOT IN (\n  SELECT room_id FROM (\n    SELECT room_id, status,\n      (CASE WHEN (check_in AT TIME ZONE 'UTC')::time = TIME '00:00' THEN check_in AT TIME ZONE 'UTC' ELSE check_in AT TIME ZONE 'America/Mexico_City' END)::date AS in_day,\n      (CASE WHEN (check_out AT TIME ZONE 'UTC')::time = TIME '00:00' THEN check_out AT TIME ZONE 'UTC' ELSE check_out AT TIME ZONE 'America/Mexico_City' END)::date AS out_day\n    FROM hotel_bookings\n    WHERE id_company = $4::int AND status IN ('confirmed', 'checked_in') AND room_id IS NOT NULL\n  ) b\n  WHERE in_day < $2::date\n    AND (out_day > $1::date OR (status = 'checked_in' AND out_day < (now() AT TIME ZONE 'America/Mexico_City')::date AND $1::date <= (now() AT TIME ZONE 'America/Mexico_City')::date))\n)\nLIMIT 1;",
         "options": {
           "queryReplacement": "={{ [ $json.body.checkin, $json.body.checkout, $json.body.room_type, $('Site Config').item.json.id_company ].map(v => v === null || v === undefined ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v))) }}"
         },

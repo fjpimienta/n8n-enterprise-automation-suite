@@ -42,8 +42,8 @@
                         </div>
                         <div class="text-muted small">
                             {{ room().status === 'occupied' ? 'Check-out' : 'Entrada' }}:
-                            {{ (room().status === 'occupied' ? activeBooking().check_out : activeBooking().check_in) |
-                            date:'dd/MM/yyyy':'UTC' }}
+                            {{ day(room().status === 'occupied' ? activeBooking().check_out : activeBooking().check_in) |
+                            date:'dd/MM/yyyy' }}
                         </div>
                         <div class="mt-2">
                             <span class="badge" [class.bg-success]="activeBooking().payment_status === 'paid'"

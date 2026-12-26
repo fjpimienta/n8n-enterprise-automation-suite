@@ -112,7 +112,7 @@ Tiene **dos** seguros: `bookingEnabled = false` muestra el botón de WhatsApp en
 Para reactivarla, con aprobación del dueño:
 
 1. Resolver en n8n lo que lista el [`CLAUDE.md` de la raíz](../../../CLAUDE.md) sobre el Public Booking Engine: huéspedes ligados
-   por correo y fechas guardadas a medianoche UTC.
+   por correo.
 2. Confirmar que producción ya tiene los cambios de
    [`RUNBOOK_email-and-availability.md`](../../../workflows/08-public-booking-engine/v4/RUNBOOK_email-and-availability.md).
 3. Probar de punta a punta en un ambiente que **no** sea producción: disponibilidad, pre-reserva, correo y cada error.
