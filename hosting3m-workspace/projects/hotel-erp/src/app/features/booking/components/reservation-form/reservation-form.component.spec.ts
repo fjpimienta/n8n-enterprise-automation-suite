@@ -30,6 +30,17 @@ describe('ReservationFormComponent validation', () => {
     expect(f.componentInstance.dateError).toBe('');
   });
 
+  it('a failed availability search shows an error in the form and stops searching', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const f = setup('ADMIN');
+    (TestBed.inject(BookingService).checkAvailability as any).mockRejectedValueOnce(new Error('down'));
+    f.componentInstance.setStart('2999-12-14');
+    await f.componentInstance.searchRooms();
+    f.detectChanges();
+    expect(f.componentInstance.isSearching()).toBe(false);
+    expect(f.nativeElement.querySelector('[role=alert]')?.textContent).toContain('No se pudo consultar la disponibilidad');
+  });
+
   it('moving the entry past the check-out moves the check-out too', () => {
     const f = setup('ADMIN');
     f.componentInstance.dates = { start: '2026-12-14', end: '2026-12-16' };

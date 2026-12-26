@@ -100,6 +100,15 @@ describe('AdminService', () => {
       expect(service.reservationsError()).toBe(false);
     });
 
+    it('an empty body (failed n8n run) is an error, not an empty list', async () => {
+      service.reservations.set([{ id: 99, id_company: 1 }]);
+      const done = service.loadReservations();
+      await answer(null);
+      await done;
+      expect(service.reservationsError()).toBe(true);
+      expect(service.reservations()).toHaveLength(1);
+    });
+
     it('without an active company nothing is requested and the list is emptied (fail-closed)', async () => {
       tenant = null;
       service.reservations.set([{ id: 1, id_company: 1 }]);
