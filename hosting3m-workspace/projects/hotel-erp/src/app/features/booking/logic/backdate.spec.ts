@@ -86,13 +86,19 @@ describe('describeDays', () => {
 });
 
 describe('departureLooksForgotten', () => {
-  it('flags a stay that started before today', () => {
-    expect(departureLooksForgotten('2026-12-19T21:00:00.000Z', today)).toBe(true);
-    expect(departureLooksForgotten('2026-12-23T18:00:00-06:00', today)).toBe(true);
+  const stay = (check_out: unknown, check_in: unknown = '2026-12-19T21:00:00.000Z') => ({ check_in, check_out });
+
+  it('flags a stay whose booked departure day already passed', () => {
+    expect(departureLooksForgotten(stay('2026-12-23T00:00:00.000Z'), today)).toBe(true);
+    expect(departureLooksForgotten(stay('2026-12-23T20:00:00-06:00'), today)).toBe(true);
   });
-  it('does not flag a stay that started today or has no valid arrival', () => {
-    expect(departureLooksForgotten('2026-12-24T09:00:00-06:00', today)).toBe(false);
-    expect(departureLooksForgotten('', today)).toBe(false);
-    expect(departureLooksForgotten('junk', today)).toBe(false);
+  it('does not flag a departure on the booked day or earlier, however long the stay', () => {
+    expect(departureLooksForgotten(stay('2026-12-24T00:00:00.000Z'), today)).toBe(false);
+    expect(departureLooksForgotten(stay('2026-12-26T00:00:00.000Z'), today)).toBe(false);
+  });
+  it('uses the arrival day when the booked departure is missing or invalid', () => {
+    expect(departureLooksForgotten(stay(null), today)).toBe(true);
+    expect(departureLooksForgotten(stay('junk', '2026-12-24T09:00:00-06:00'), today)).toBe(false);
+    expect(departureLooksForgotten(stay('', ''), today)).toBe(false);
   });
 });

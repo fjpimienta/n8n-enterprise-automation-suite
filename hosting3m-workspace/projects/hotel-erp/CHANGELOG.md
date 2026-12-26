@@ -19,7 +19,7 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   salida o cobro anterior a hoy lo rechaza el servicio si el rol no es ADMIN; el cierre de periodo (H014) sigue rechazando
   cobros de un mes cerrado.
 * Aviso en el inicio (ADMIN) con los últimos 7 días sin check-in, check-out ni cobros, con enlace a la captura atrasada.
-* El check-out de un ADMIN ahora pregunta «¿Cuándo salió el huésped?» con «Salida ahora» o «Salida en otra fecha», y avisa antes de guardar "ahora" en una estancia que empezó días atrás. Antes, un campo de fecha a medio llenar se tomaba como vacío y la salida quedaba con la fecha de captura.
+* El check-out de un ADMIN ahora pregunta «¿Cuándo salió el huésped?» con «Salida ahora» o «Salida en otra fecha», y avisa antes de guardar "ahora" si ya pasó la fecha de salida reservada (antes avisaba en toda estancia de más de un día). Antes, un campo de fecha a medio llenar se tomaba como vacío y la salida quedaba con la fecha de captura.
 * Nueva acción `backdateCapture` en `next/logic/permissions.ts` (solo ADMIN). Sin cambios de base de datos ni de n8n.
 
 * **Reservas:** botón «Confirmar» para las pendientes (web o cotización), que revisa antes que sigan pendientes y que la
