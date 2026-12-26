@@ -22,6 +22,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   habitación esté libre; buscador por huésped, teléfono, habitación o número; filtros por estado y fecha de entrada. En celular
   ya se puede cancelar, y los estados se muestran en español.
 
+* **Corrección de Personal:** la lista no cargaba porque la dirección de `crud/v6` conservaba el id del webhook de `v5`. Los errores
+  de conexión y de sesión ahora se distinguen.
+
 * **Personal vuelve a funcionar (solo ADMIN):** alta de empleados con contraseña inicial, cambio de rol y contraseña, y quitar o
   devolver el acceso. Usa `crud/v6` y los procedimientos `sp_access_*` que ya usa Agro ERP; sin cambios de base de datos ni de n8n.
   Se retira la vista de usuarios sin acceso del panel.
