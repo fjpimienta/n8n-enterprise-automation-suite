@@ -59,7 +59,10 @@ Menú **Reservas**.
    entre ellas. Si el pago falla a la mitad, la ventana indica qué habitaciones quedaron cobradas y cuánto falta; al
    reintentar solo se cobra lo pendiente.
 5. La lista se puede buscar por huésped, teléfono, habitación o número de reserva, y filtrar por estado y fecha de entrada.
-6. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
+6. **Corregir el nombre o teléfono del huésped**: pulsa el lápiz de la reserva, cambia el dato en **Huésped** y pulsa
+   **Guardar corrección**. No hace falta eliminar la reserva; fechas y pagos no cambian. Si el huésped tiene más reservas, el
+   sistema avisa, porque el cambio se ve en todas.
+7. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
 
 **Calendario**: muestra las reservas por habitación en una línea de tiempo. Con **Mover…** cambias habitación o fecha
 de una reserva **pendiente o confirmada**. No se puede mover una reserva que toca un mes cerrado.
