@@ -156,7 +156,7 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
 
 
 * **❌ 400 Bad Request:** los datos no pasaron la validación; no se consulta ni se escribe la base. `code` es uno de `INVALID_EMAIL`,
-  `INVALID_NAME` (2 a 150 caracteres), `INVALID_DATES`, `CHECKIN_IN_THE_PAST` (hoy en la Ciudad de México sí se acepta),
+  `INVALID_NAME` (2 a 150 caracteres, sin `<`, `>` ni enlaces, porque el nombre va en un correo HTML), `INVALID_DATES`, `CHECKIN_IN_THE_PAST` (hoy en la Ciudad de México sí se acepta),
   `CHECKOUT_NOT_AFTER_CHECKIN`, `INVALID_ROOM_TYPE` o `INVALID_GUESTS` (opcional; 1 a 20). El teléfono es opcional. Aplicación:
   [`RUNBOOK_lead-validation.md`](RUNBOOK_lead-validation.md).
 ```json
@@ -211,7 +211,14 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
 * **`room_type` por igualdad exacta** (`type = $3::text`). Antes era `ILIKE $3 || '%'`: `%`, `_`, un prefijo
   (`QA`) o mayúsculas distintas reservaban cualquier tipo. `hotel-website` devuelve tal cual el `type` que recibió
   de disponibilidad (`id: room.type`), así que no necesita coincidencias parciales.
-* **Notas de la reserva:** `Web Lead: <huéspedes>`, el formato que ya tienen las reservas web en producción.
+* **Notas de la reserva:** `Web Lead: <huéspedes>`. Si el correo ya era de un huésped con otro nombre o teléfono, se agregan los que
+  escribió el visitante: ` | Nombre en la web: …` y ` | Teléfono en la web: …`.
+* **Total de la reserva:** `Upsert Guest & Book` guarda `total_amount` = noches × (`price_night` + $100 por cada persona arriba de la base
+  del tipo: sencilla 2, king 3, doble 4, triple 6). Ignora el importe que mande el navegador. La misma regla está en `app.ts` de
+  `hotel-website`: cámbiala en los dos. El correo lleva folio, habitación, noches y total.
+  Aplicación: [`RUNBOOK_web-booking-total.md`](RUNBOOK_web-booking-total.md).
+* **Vencimiento:** la reserva web no define `source` y [`v5/Clean Prereservas`](../v5/README.md) solo cancela las que no son `direct`. TODO(verify)
+  en producción: que el valor por omisión de la columna sea `direct`; con otro valor se cancelarían a las 2 horas.
 * **Sin cambios:** las reservas web nacen `pending` y la disponibilidad solo cuenta `confirmed`/`checked_in`
   (*soft block*): dos leads pueden pedir la misma habitación y fechas; el personal confirma una.
 

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+* Online booking is on (`bookingEnabled`), approved by the owner on 2026-12-26: dates, free rooms, total of the whole stay and a request
+  number. WhatsApp and the phone stay next to the form. `availabilityPaused` is gone: `bookingEnabled` is the only switch.
+  Needs `RUNBOOK_web-booking-total.md` applied in n8n first.
+* Rooms are real buttons, all visible without an inner scroll, and every field has its label.
+
 ### Fixed
 
 * Booking form (still disabled): a rejected request shows the reason the server gives instead of always blaming the e-mail,

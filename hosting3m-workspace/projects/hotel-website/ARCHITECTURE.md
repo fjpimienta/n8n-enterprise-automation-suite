@@ -70,7 +70,7 @@ empresa desde el navegador ([pendientes del README](README.md#pendientes)).
 
 TODO(verify): qué workflow atiende `apiUrl_ai` en producción y cómo usa `tenant_id`.
 
-### 4.2 Disponibilidad y pre-reserva (`apiUrl_public`), inactivas
+### 4.2 Disponibilidad y pre-reserva (`apiUrl_public`)
 
 Contrato completo:
 [README del Public Booking Engine v4](../../../workflows/08-public-booking-engine/v4/README.md).
@@ -102,23 +102,20 @@ reseñas con `is_approved === true`.
 `hotel_reviews` es la única tabla **sin aislamiento por empresa**: no tiene esa columna y su código la marca como decisión
 pendiente. Además, el gateway exige un token que el sitio no envía. TODO(verify): que lo publicado en n8n coincida con el export.
 
-## 5. Funciones deshabilitadas
+## 5. Reserva en línea y funciones deshabilitadas
 
-### Reserva en línea
+### Reserva en línea (activa)
 
-Tiene **dos** seguros: `bookingEnabled = false` muestra el botón de WhatsApp en lugar del formulario, y
-`availabilityPaused = true` hace que `searchAvailability()` muestre un aviso de mantenimiento y termine antes de llamar a n8n. El motivo que indica el código es evitar sobreventa.
+Encendida con aprobación del dueño del 2026-12-26. Su apagador es `bookingEnabled` en `app.ts`: con `false`, la página muestra solo el
+botón de WhatsApp y nunca llama a n8n.
 
-Para reactivarla, con aprobación del dueño:
-
-1. Resolver en n8n lo que lista el [`CLAUDE.md` de la raíz](../../../CLAUDE.md) sobre el Public Booking Engine: huéspedes ligados
-   por correo.
-2. Confirmar que producción ya tiene los cambios de
-   [`RUNBOOK_email-and-availability.md`](../../../workflows/08-public-booking-engine/v4/RUNBOOK_email-and-availability.md).
-3. Probar de punta a punta en un ambiente que **no** sea producción: disponibilidad, pre-reserva, correo y cada error.
-4. Poner `availabilityPaused = false` y `bookingEnabled = true`.
-5. Actualizar los textos («La reserva en línea no está disponible por ahora», la descripción de `index.html`) y retirar las dos
-   pruebas marcadas para ello en `app.spec.ts`.
+- **Requisito en n8n:** los cambios de
+  [`RUNBOOK_web-booking-total.md`](../../../workflows/08-public-booking-engine/v4/RUNBOOK_web-booking-total.md). Sin ellos, la solicitud
+  se guarda sin importe y Hotel ERP permite confirmarla sin pago.
+- **Total:** noches × (tarifa + $100 por persona extra). El sitio lo muestra (`stayTotal`) y n8n lo calcula por su cuenta con la tarifa de
+  Hotel ERP; nunca usa el importe que manda el navegador. La regla está en los dos lados: cámbiala en ambos.
+- **No aparta la habitación:** la solicitud nace `pending` y varias pueden pedir la misma. Se aparta cuando el hotel registra un pago.
+- **Un correo ya registrado** no modifica al huésped: si el nombre o el teléfono son otros, quedan en las notas de la reserva.
 
 ### Reseñas
 
@@ -190,7 +187,6 @@ menciona la tarifa base y el número de habitaciones, así que cambia junto con 
 
 ## 8. Pruebas
 
-`app.spec.ts` cubre los estados de `submitForm()` y de `searchAvailability()`, que las anclas existan, que WhatsApp reemplace al formulario, que no se prometa
-disponibilidad en línea, los íconos por tipo de habitación y que la confirmación no muestre datos bancarios.
+`app.spec.ts` cubre los estados de `submitForm()` y de `searchAvailability()`, el total de la estancia, que las anclas existan, el formulario y su apagador, los íconos por tipo de habitación y que la confirmación no muestre datos bancarios.
 
 No cubre el chat, las reseñas ni la vista móvil: revísalos a mano. `should render title` está desactualizada.

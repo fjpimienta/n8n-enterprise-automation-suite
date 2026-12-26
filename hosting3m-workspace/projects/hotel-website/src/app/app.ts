@@ -16,10 +16,8 @@ const SEARCH_FAILED = 'No pudimos consultar la disponibilidad. Intenta de nuevo 
 export class App implements OnInit {
   // The public reviews endpoint is not available for anonymous visitors yet.
   readonly reviewsEnabled = false;
-  // Online booking is disabled: the page offers WhatsApp instead of the date form.
-  readonly bookingEnabled = false;
-  // Second lock: while true, searchAvailability() shows a maintenance notice and never calls n8n.
-  readonly availabilityPaused = true;
+  // Off switch of online booking: when false the page offers only WhatsApp and never calls n8n.
+  readonly bookingEnabled: boolean = true;
   // The current chat is obsolete and will be replaced: it cannot send messages from this site.
   readonly chatEnabled = false;
 
@@ -156,6 +154,21 @@ export class App implements OnInit {
     return room.price + (this.extraGuestsCount * 100);
   }
 
+  get nights(): number {
+    const ms = Date.parse(`${this.dates.checkout}T00:00:00Z`) - Date.parse(`${this.dates.checkin}T00:00:00Z`);
+    return Number.isFinite(ms) && ms > 0 ? Math.round(ms / 86400000) : 0;
+  }
+
+  // Same rule as "Upsert Guest & Book" in n8n, which stores the total and writes it in the e-mail.
+  get stayTotal(): number {
+    return this.nights * this.currentTotalPerNight;
+  }
+
+  /** `2027-01-31` as `31/01/2027`. */
+  showDay(day: string): string {
+    return day.split('-').reverse().join('/');
+  }
+
   ngOnInit() {
     // The page is prerendered at build time: never call the API from the build.
     if (this.reviewsEnabled && this.isBrowser) {
@@ -173,10 +186,7 @@ export class App implements OnInit {
   }
 
   searchAvailability() {
-    if (this.availabilityPaused) {
-      alert('Nuestro sistema de reservas online se encuentra en mantenimiento programado para mejorar nuestro servicio.\n\nPor favor, contáctanos por WhatsApp o teléfono para verificar disponibilidad y atenderte personalmente.');
-      return;
-    }
+    if (!this.bookingEnabled) return;
 
     this.searchError.set('');
     if (!this.dates.checkin || !this.dates.checkout) return;
@@ -294,7 +304,6 @@ export class App implements OnInit {
         if (res?.status === 'success' && res?.booking_id) {
           this.bookingId.set(res.booking_id);
           this.formStatus.set('success');
-          setTimeout(() => this.resetWizard(), 20000);
         } else {
           this.formStatus.set('error');
           console.error('Unexpected response from the booking endpoint:', res);
