@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > Version note: `package.json` says `0.10.0`, while this file names the first release `1.0.0`. Which one is right is pending.
 
 ### ✨ Added
+- Optional `amountPaid`: prints the amount received and the remaining balance (TOTAL NETO minus `amountPaid`) under the total.
 - The closing line printed at the bottom of every page moved to `pdf-closing-message.ts`, so the hotel-erp `demo` build can
   replace it with neutral text through `fileReplacements`. Other builds keep the same text (#1229).
 

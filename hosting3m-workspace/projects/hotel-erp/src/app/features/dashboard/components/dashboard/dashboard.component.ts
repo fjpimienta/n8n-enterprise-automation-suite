@@ -328,7 +328,7 @@ export class DashboardComponent {
     this.paymentSubmitting.set(true);
     this.paymentError.set('');
     try {
-      await this.bookingService.registerPayment(booking, check.value.amount, false, check.value.method, v.paidAt);
+      await this.bookingService.registerPayment(booking, check.value.amount, check.value.method, v.paidAt);
 
       const newPaid = (Number(booking.amount_paid) || 0) + check.value.amount;
       const totalAmount = Number(booking.total_amount) || 0;

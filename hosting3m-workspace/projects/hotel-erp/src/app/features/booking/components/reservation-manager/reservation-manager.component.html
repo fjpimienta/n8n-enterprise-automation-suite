@@ -143,16 +143,22 @@
                   <td>{{ day(res.check_in) | date:'dd MMM':'':'es-MX' }}</td>
                   <td>{{ day(res.check_out) | date:'dd MMM':'':'es-MX' }}</td>
                   <td>
-                    <span class="badge" [class.bg-success-lt]="res.status === 'confirmed'"
-                      [class.bg-warning-lt]="res.status === 'pending'"
+                    <span class="badge" [class.bg-success-lt]="stage(res) === 'confirmed'"
+                      [class.bg-warning-lt]="stage(res) === 'pending'" [class.bg-purple-lt]="stage(res) === 'prereservation'"
                       [class.bg-primary-lt]="res.status === 'checked_in' && !isOverstay(res)"
                       [class.bg-danger]="isOverstay(res)">
                       @if (isOverstay(res)) { <i class="ti ti-alert-triangle me-1 text-white"></i> }
                       {{ statusLabel(res) }}
                     </span>
+                    @if (balance(res) > 0) { <div class="small text-muted mt-1" data-test="owed">Faltan {{ balance(res) | currency }}</div> }
                   </td>
                   <td class="text-end text-nowrap">
-                    @if (res.status === 'pending') {
+                    @if (res.status !== 'checked_in' && balance(res) > 0) {
+                    <button type="button" class="btn btn-sm btn-success me-1" data-test="pay" (click)="openPayment([res])"
+                      title="Registrar un abono">
+                      <i class="ti ti-cash me-1"></i> Abonar
+                    </button>
+                    } @else if (res.status === 'pending') {
                     <button type="button" class="btn btn-sm btn-success me-1" data-test="confirm" (click)="confirmReservation(res)"
                       [disabled]="!canModify(res)" title="Confirmar reserva pendiente">
                       <i class="ti ti-check me-1"></i> Confirmar
@@ -209,8 +215,8 @@
                   <span class="badge bg-blue-lt fs-5 px-2 py-1">Hab. {{ getRoomNumber(res.room_id) }}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                  <span class="badge fs-6" [class.bg-success-lt]="res.status === 'confirmed'"
-                    [class.bg-warning-lt]="res.status === 'pending'"
+                  <span class="badge fs-6" [class.bg-success-lt]="stage(res) === 'confirmed'"
+                    [class.bg-warning-lt]="stage(res) === 'pending'" [class.bg-purple-lt]="stage(res) === 'prereservation'"
                     [class.bg-primary-lt]="res.status === 'checked_in' && !isOverstay(res)"
                     [class.bg-danger]="isOverstay(res)">
                     {{ statusLabel(res) }}
@@ -238,7 +244,12 @@
                   <i class="ti ti-phone me-2"></i> {{ res.hotel_guests_data?.phone || res.guest_phone }}
                 </div>
                 }
-                @if (res.status === 'pending') {
+                @if (balance(res) > 0) { <div class="text-muted fs-5">Faltan {{ balance(res) | currency }}</div> }
+                @if (res.status !== 'checked_in' && balance(res) > 0) {
+                <button type="button" class="btn btn-success w-100 mt-2" (click)="openPayment([res])">
+                  <i class="ti ti-cash me-2"></i> Abonar
+                </button>
+                } @else if (res.status === 'pending') {
                 <button type="button" class="btn btn-success w-100 mt-2" (click)="confirmReservation(res)" [disabled]="!canModify(res)">
                   <i class="ti ti-check me-2"></i> Confirmar reserva
                 </button>
@@ -285,7 +296,7 @@
   </div>
 </div>
 
-<app-payment-modal [open]="!!groupPay()" title="Abono grupal" [subject]="groupPay() ? groupPay()!.name + ' · ' + 'Hab. ' + groupPay()!.rooms : ''"
+<app-payment-modal [open]="!!groupPay()" [title]="(groupPay()?.ids?.length || 0) > 1 ? 'Abono grupal' : 'Registrar abono'" [subject]="groupPay() ? groupPay()!.name + ' · ' + 'Hab. ' + groupPay()!.rooms : ''"
   [total]="groupPay()?.total || 0" [paid]="groupPay()?.paid || 0" [balance]="groupPay()?.balance || 0" [suggested]="groupPay()?.suggested ?? null"
   [tenantId]="tenantService.activeTenantId()" [submitting]="groupPaySubmitting()" [errorMessage]="groupPayError()"
   [successMessage]="groupPaySuccess()" (submitted)="submitGroupPayment($event)" (closed)="closeGroupPayment()"></app-payment-modal>

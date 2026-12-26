@@ -22,7 +22,17 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   habitación esté libre; buscador por huésped, teléfono, habitación o número; filtros por estado y fecha de entrada. En celular
   ya se puede cancelar, y los estados se muestran en español.
 
+### Cambiado
+
+* **Una reserva se confirma solo con el pago total.** Con un abono parcial queda como «Prerreserva»; antes, cualquier abono la
+  confirmaba. La lista, los filtros y el calendario distinguen Pendiente, Prerreserva y Confirmada, y muestran cuánto falta. Las
+  reservas guardadas antes con saldo también se ven así, sin modificar sus datos. El abono grupal ya no confirma habitaciones sin pagar.
+* El PDF de una prerreserva lleva ese título, lo abonado y lo que falta por pagar. La leyenda «Cotización válida por 15 días» solo
+  aparece en presupuestos.
+
 ### Corregido
+
+* Los encabezados de las tablas no se leían en modo oscuro.
 
 * **Abono grupal sin cobro doble.** Si el pago fallaba a la mitad, reintentar volvía a cobrar las primeras habitaciones. Ahora
   cada intento parte del saldo guardado en el servidor, avisa qué quedó cobrado y ofrece solo lo que falta. Si el saldo cambió

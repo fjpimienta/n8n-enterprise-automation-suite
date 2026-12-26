@@ -2,6 +2,7 @@
  * Pure model of the room timeline ("Calendario"): rooms as rows, days as columns, one bar per reservation.
  * No Angular, no HTTP. A bar covers the NIGHTS of the stay, `[inDay, outDay)`, clipped to the visible window.
  */
+import { ReservationStage, STAGE_LABEL, reservationStage } from '../../booking/logic/reservation-stage';
 import { todayInMexico } from '../../finance/logic/cash-ledger';
 import { addDaysTo, diffDays } from '../../booking/logic/move-rules';
 import { StayRow, blocksRoom, normalise } from '../../booking/logic/overlap';
@@ -30,6 +31,8 @@ export interface Bar {
   lane: number;
   clippedStart: boolean;
   clippedEnd: boolean;
+  /** What is shown: a booking with a balance is not a confirmed reservation yet. */
+  stage: ReservationStage;
   hasBalance: boolean;
   balance: number;
   inDay: string;
@@ -108,7 +111,7 @@ export function buildRows(
       const to = s.outDay > end ? end : s.outDay;
       const acc = stayAccount(b);
       return {
-        id: Number(b.id), roomId: Number(room.id), guest: displayName(b), status: String(b.status).toLowerCase().trim(),
+        id: Number(b.id), roomId: Number(room.id), guest: displayName(b), status: String(b.status).toLowerCase().trim(), stage: reservationStage(b),
         col: diffDays(start, from) + 1, span: Math.max(1, diffDays(from, to)), lane,
         clippedStart: s.inDay < start, clippedEnd: s.outDay > end,
         hasBalance: acc.balance > 0, balance: acc.balance,
@@ -120,4 +123,4 @@ export function buildRows(
   });
 }
 
-export const STATUS_LABEL: Record<string, string> = { pending: 'Pendiente', confirmed: 'Confirmada', checked_in: 'En casa' };
+export const STAGE_TEXT: Record<string, string> = { ...STAGE_LABEL, checked_in: 'En casa' };

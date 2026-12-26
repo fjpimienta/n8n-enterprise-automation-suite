@@ -115,6 +115,7 @@ Defines the entire document structure.
 | `footerText` | `string[]` | - | Optional lines below the totals, one per row. |
 | `showTaxes` | `boolean` | `true` | When `false`, the IVA and ISH lines are hidden. TOTAL NETO still includes both taxes (see Limitations). |
 | `showTotals` | `boolean` | `true` | When `false`, the IVA and ISH lines are hidden (same as `showTaxes`). TOTAL NETO is not affected. |
+| `amountPaid` | `number` | not set | When set, prints "Abonado" and "FALTA POR PAGAR" (TOTAL NETO minus this amount, never negative). |
 | `showValidity` | `boolean` | `true` | When `false`, hides "Cotización válida por 15 días". |
 
 ## 🏗 Architecture

@@ -46,10 +46,14 @@ Menú **Reservas**.
 
 1. **Crear Reserva**: elige habitación, fechas de entrada y salida y los datos del huésped. La salida debe ser
    posterior a la entrada.
-2. Una reserva sin pago queda **pendiente** (cotización): aparta la habitación pero no hay dinero. Al registrar un
-   abono pasa a **confirmada**. Las reservas de la página web también llegan pendientes: el botón **Confirmar** de la
-   lista las confirma sin registrar cobro, si la habitación sigue libre. Suelen llegar sin precio; edítalas para capturarlo.
-3. **Imprimir PDF** genera el presupuesto o comprobante. Si la reserva requiere factura, el PDF desglosa IVA (16 %) e
+2. Los tres estados antes de la llegada dependen de lo pagado, y los tres apartan la habitación:
+   - **Pendiente** (cotización): no hay ningún pago.
+   - **Prerreserva**: hay un abono, pero falta saldo. La lista muestra cuánto falta y el botón **Abonar**.
+   - **Confirmada**: está pagada por completo. Cambia sola con el abono que cubre el total.
+
+   Si editas una reserva pagada y el total sube, vuelve a prerreserva. Las reservas de la página web suelen llegar sin
+   precio; edítalas para capturarlo. El botón **Confirmar** solo aparece cuando no hay saldo (por ejemplo, una cortesía).
+3. **Imprimir PDF** genera el presupuesto (sin pago), la prerreserva (con lo abonado y lo que falta) o el comprobante (pagada). Si la reserva requiere factura, el PDF desglosa IVA (16 %) e
    ISH (2 %); si no, muestra el total sin desglose.
 4. **Abono Grupal**: selecciona varias habitaciones de un mismo cliente y registra un solo pago; el sistema lo reparte
    entre ellas. Si el pago falla a la mitad, la ventana indica qué habitaciones quedaron cobradas y cuánto falta; al

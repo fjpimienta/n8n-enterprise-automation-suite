@@ -92,7 +92,7 @@ describe('BookingService', () => {
     const ledger = TestBed.inject(PaymentLedgerService) as any;
     const order: string[] = [];
     ledger.recordPayment.mockImplementation(async () => { order.push('payment'); return 'recorded'; });
-    const p = service.registerPayment({ id: 7, amount_paid: 0, total_amount: 10, status: 'confirmed', payment_method: 'cash' }, 5, false, 'transfer');
+    const p = service.registerPayment({ id: 7, amount_paid: 0, total_amount: 10, status: 'confirmed', payment_method: 'cash' }, 5, 'transfer');
     await Promise.resolve(); await Promise.resolve();
     expect(order).toEqual(['payment']);
     expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 7, amount: 5, method: 'transfer', paidAt: today });
@@ -280,14 +280,14 @@ describe('BookingService', () => {
   it('registerPayment with a past day (ADMIN) dates the ledger row on that day; a non-ADMIN is refused', async () => {
     const ledger = TestBed.inject(PaymentLedgerService) as any;
     ledger.recordPayment.mockClear();
-    const p = service.registerPayment({ id: 3, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5, false, 'cash', '2026-12-20');
+    const p = service.registerPayment({ id: 3, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5, 'cash', '2026-12-20');
     await respond('/hotel_bookings', 'update', { data: [{ id: 3 }] });
     await p;
     expect(ledger.recordPayment).toHaveBeenCalledWith({ bookingId: 3, amount: 5, method: 'cash', paidAt: '2026-12-20' });
 
     role = 'EDITOR';
     ledger.recordPayment.mockClear();
-    await expect(service.registerPayment({ id: 3, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5, false, 'cash', '2026-12-20')).rejects.toThrow(/administrador/);
+    await expect(service.registerPayment({ id: 3, amount_paid: 0, total_amount: 10, status: 'confirmed' }, 5, 'cash', '2026-12-20')).rejects.toThrow(/administrador/);
     expect(ledger.recordPayment).not.toHaveBeenCalled();
   });
 
@@ -432,8 +432,19 @@ describe('BookingService', () => {
     await assertion;
   });
 
+  it('registerPayment: a partial payment keeps the booking pending; the one that completes it confirms it', async () => {
+    let p = service.registerPayment(booking({ status: 'pending' }), 100, 'cash');
+    let sent = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    await p;
+    expect(sent.fields).toEqual({ status: 'pending', payment_status: 'partial', amount_paid: 100 });
+    p = service.registerPayment(booking({ status: 'pending', amount_paid: '100' }), 900, 'cash');
+    sent = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    await p;
+    expect(sent.fields).toEqual({ status: 'confirmed', payment_status: 'paid', amount_paid: 1000 });
+  });
+
   describe('confirmPendingReservation', () => {
-    const lead = (o: Record<string, unknown> = {}) => booking({ status: 'pending', check_in: '2999-12-20', check_out: '2999-12-22', ...o });
+    const lead = (o: Record<string, unknown> = {}) => booking({ status: 'pending', payment_status: 'paid', check_in: '2999-12-20', check_out: '2999-12-22', ...o });
 
     it('confirms a pending reservation; another pending one on the same nights does not block it', async () => {
       const p = service.confirmPendingReservation(70);
@@ -450,6 +461,13 @@ describe('BookingService', () => {
       await respond('/hotel_bookings', 'getall', { data: [lead(), lead({ id: 71, status: 'confirmed' })] });
       await assertion;
       http.expectNone(r => (r.body as any)?.operation === 'update');
+    });
+
+    it('refuses while something is still owed', async () => {
+      const assertion = expect(service.confirmPendingReservation(70)).rejects.toThrow(/Faltan \$700.00/);
+      await respond('/hotel_bookings', 'getone', { data: [lead({ payment_status: 'partial', amount_paid: '300' })] });
+      await assertion;
+      http.expectNone(() => true);
     });
 
     it('does not revive a reservation cancelled meanwhile', async () => {
