@@ -15,6 +15,8 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   solo registro.
 * **Captura atrasada** también sugiere a los huéspedes registrados: la estancia queda en su historial y ya no crea otro registro. Si
   falla al guardar, el reintento tampoco duplica al huésped.
+* **Captura atrasada con fecha de ayer:** la salida sugerida quedaba en el futuro (antes de las 12:00) o antes de la llegada, y no dejaba
+  guardar. Ahora se sugiere una salida válida o se deja vacía para que la captures, y el aviso explica qué hacer si el huésped sigue hospedado.
 * **Unificar repetidos (solo ADMIN):** une dos registros de la misma persona. Mueve las reservas y completa los datos que falten; no borra nada
   (el registro repetido conserva una nota con las reservas movidas) y no toca fechas ni pagos. Sin cambios de base de datos ni de n8n.
 * **Unir muchos repetidos a la vez:** ya vienen marcados los que tienen el mismo nombre completo y ningún dato distinto, y un botón une los marcados

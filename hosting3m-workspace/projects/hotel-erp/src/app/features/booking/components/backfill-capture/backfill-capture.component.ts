@@ -11,7 +11,7 @@ import { addDays, bookingDay, todayInMexico } from '../../../finance/logic/cash-
 import { can } from '../../../../next/logic/permissions';
 import { formatMoney } from '../../../../next/logic/balance-due';
 import { atHour, isValidDay } from '../../logic/backdate';
-import { BACKFILL_DEFAULT_ARRIVAL_HOUR, BACKFILL_DEFAULT_DEPARTURE_HOUR, defaultTimes, pendingBookings, validateCompletedStay } from '../../logic/backfill';
+import { BACKFILL_DEFAULT_ARRIVAL_HOUR, arrivalOf, defaultDeparture, defaultTimes, pendingBookings, validateCompletedStay } from '../../logic/backfill';
 import { PAYMENT_METHOD_OPTIONS, DEFAULT_PAYMENT_METHOD, pendingBalance } from '../../logic/payment-form';
 import { localToMs, nowInMexico, toStoredTimestamp } from '../../logic/stay-capture';
 import { CollectionMethod } from '../../../finance/services/payment-ledger.service';
@@ -206,7 +206,7 @@ export class BackfillCaptureComponent implements OnInit {
 
   // ---- 1. finished stays ----
   addRow(): void {
-    const t = defaultTimes(this.day());
+    const t = defaultTimes(this.day(), nowInMexico());
     this.rows.update(list => [...list, {
       key: this.nextKey++, roomId: '', guestName: '', arrival: t.arrival, departure: t.departure,
       total: '', paid: '', method: DEFAULT_PAYMENT_METHOD, state: 'draft', message: '',
@@ -262,9 +262,12 @@ export class BackfillCaptureComponent implements OnInit {
 
   private defaultState(b: any): BookingRow {
     const bookedDay = bookingDay(b.check_in) || this.day();
+    const arrival = atHour(bookedDay, BACKFILL_DEFAULT_ARRIVAL_HOUR);
+    // An open stay already has its real arrival; a missed reservation is suggested the usual one.
+    const from = String(b.status ?? '').toLowerCase().trim() === 'checked_in' ? arrivalOf(b.check_in) || arrival : arrival;
     return {
-      arrival: atHour(bookedDay, BACKFILL_DEFAULT_ARRIVAL_HOUR),
-      departure: atHour(this.day(), BACKFILL_DEFAULT_DEPARTURE_HOUR),
+      arrival,
+      departure: defaultDeparture(from, this.day(), this.nowLocal),
       collect: true, method: DEFAULT_PAYMENT_METHOD, state: 'draft', message: ''
     };
   }
@@ -284,6 +287,7 @@ export class BackfillCaptureComponent implements OnInit {
   dayOf(v: unknown): string { return bookingDay(v) || '—'; }
 
   private departureError(b: any, st: BookingRow, arrivalMs: number): string {
+    if (!st.departure) return 'Indique cuándo salió. Si sigue hospedado, no registre la salida todavía.';
     const departureMs = localToMs(st.departure);
     if (Number.isNaN(departureMs)) return 'La fecha y hora de salida no son válidas.';
     if (departureMs > localToMs(nowInMexico())) return 'La salida no puede estar en el futuro.';

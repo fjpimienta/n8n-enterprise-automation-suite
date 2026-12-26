@@ -3,7 +3,8 @@
  * No Angular, no HTTP, no `toISOString()`. Dates are CDMX wall-clock strings `YYYY-MM-DDTHH:mm`.
  */
 import { isKnownMethod, hasTenant, parseAmount } from './payment-form';
-import { localToMs, toStoredTimestamp } from './stay-capture';
+import { formatLocal, localToMs, toStoredTimestamp } from './stay-capture';
+import { isDateOnlyCheckIn } from '../../finance/logic/hotel-kpis';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
 import { addDays, bookingDay } from '../../finance/logic/cash-ledger';
 import { atHour } from './backdate';
@@ -11,6 +12,9 @@ import { onlyTenant } from './tenant-rows';
 
 export const BACKFILL_DEFAULT_ARRIVAL_HOUR = '15:00';
 export const BACKFILL_DEFAULT_DEPARTURE_HOUR = '12:00';
+
+/** What to do with a guest who has not left: this screen only records stays that ended. */
+export const STILL_IN_HOUSE_TEXT = 'Si el huésped sigue hospedado, haga el check-in desde la habitación con su fecha real de llegada.';
 
 export interface CompletedStayInput {
   roomId: unknown;
@@ -60,9 +64,10 @@ export function validateCompletedStay(i: CompletedStayInput): CompletedStayResul
   const departureMs = localToMs(i.departure);
   const nowMs = localToMs(i.now);
   if (Number.isNaN(arrivalMs)) return { ok: false, error: 'La fecha y hora de llegada no son válidas.' };
+  if (String(i.departure ?? '').trim() === '') return { ok: false, error: `Indique cuándo salió. ${STILL_IN_HOUSE_TEXT}` };
   if (Number.isNaN(departureMs)) return { ok: false, error: 'La fecha y hora de salida no son válidas.' };
   if (departureMs <= arrivalMs) return { ok: false, error: 'La salida debe ser posterior a la llegada.' };
-  if (!Number.isNaN(nowMs) && departureMs > nowMs) return { ok: false, error: 'La salida no puede estar en el futuro: use el check-out normal.' };
+  if (!Number.isNaN(nowMs) && departureMs > nowMs) return { ok: false, error: `La salida no puede estar en el futuro. ${STILL_IN_HOUSE_TEXT}` };
   const total = parseAmount(i.total);
   if (!Number.isFinite(total) || total < 0) return { ok: false, error: 'Indique el total de la estancia (puede ser 0).' };
   const paid = String(i.paid ?? '').trim() === '' ? 0 : parseAmount(i.paid);
@@ -80,9 +85,27 @@ export function validateCompletedStay(i: CompletedStayInput): CompletedStayResul
   };
 }
 
-/** Default times of a row for `day`: arrival 15:00, departure 12:00 the next day (a night). */
-export function defaultTimes(day: string): { arrival: string; departure: string } {
-  return { arrival: atHour(day, BACKFILL_DEFAULT_ARRIVAL_HOUR), departure: atHour(addDays(day, 1), BACKFILL_DEFAULT_DEPARTURE_HOUR) };
+/**
+ * Suggested departure of a stay that arrived at `arrival`: 12:00 of the captured day, or of the day after the arrival when that
+ * would be before arriving. '' when that moment has not come yet: the person must say when the guest left, never a guess.
+ */
+export function defaultDeparture(arrival: string, day: string, now: string): string {
+  const noon = atHour(day, BACKFILL_DEFAULT_DEPARTURE_HOUR);
+  const suggested = localToMs(noon) > localToMs(arrival) ? noon : atHour(addDays(arrival.slice(0, 10), 1), BACKFILL_DEFAULT_DEPARTURE_HOUR);
+  return localToMs(suggested) <= localToMs(now) ? suggested : '';
+}
+
+/** Default times of a row for `day`: arrival 15:00 and departure 12:00 the next day (a night), if that already happened. */
+export function defaultTimes(day: string, now: string): { arrival: string; departure: string } {
+  const arrival = atHour(day, BACKFILL_DEFAULT_ARRIVAL_HOUR);
+  return { arrival, departure: defaultDeparture(arrival, day, now) };
+}
+
+/** Local arrival of a booking: its real time, or 15:00 of its day when only the date was stored. '' without a valid date. */
+export function arrivalOf(checkIn: unknown): string {
+  const day = bookingDay(checkIn);
+  if (!day) return '';
+  return isDateOnlyCheckIn(checkIn) ? atHour(day, BACKFILL_DEFAULT_ARRIVAL_HOUR) : formatLocal(new Date(String(checkIn)));
 }
 
 export type PaymentStatus = 'paid' | 'partial' | 'pending';
