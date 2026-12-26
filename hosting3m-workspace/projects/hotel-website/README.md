@@ -1,7 +1,7 @@
 # Hotel San José: sitio web público (`hotel-website`)
 
 Sitio público del Hotel San José, en Playas de Catazajá, Chiapas: <https://sanjose.hosting3m.com>. Presenta el hotel, sus
-habitaciones y tarifas, y lleva al visitante a WhatsApp o al teléfono para consultar disponibilidad.
+habitaciones y tarifas, recibe solicitudes de reserva y lleva al visitante a WhatsApp o al teléfono.
 
 Es una sola página en Angular 21 y Tailwind CSS v4. Se genera como HTML estático al compilar: en producción no hay un
 servidor Node.
@@ -26,12 +26,12 @@ Revisado en el código el 2026-12-25 (hora UTC).
 | Página informativa | Activa | Secciones `#esencia`, `#amenidades`, `#habitaciones` y `#contacto` |
 | Contacto por WhatsApp y teléfono | Activo | Botón «Consultar por WhatsApp», enlace para llamar y botón flotante |
 | Chat de atención (`ui-chat`) | Oculto | `chatEnabled = false`. Es obsoleto y se va a sustituir; ver [Pendientes](#pendientes), punto 1 |
-| Reserva en línea | Deshabilitada | `bookingEnabled = false` y `availabilityPaused = true` |
+| Reserva en línea | Activa | Consulta fechas y envía una solicitud pendiente de pago. Se apaga con `bookingEnabled = false` |
 | Reseñas | Deshabilitadas | `reviewsEnabled = false` |
 | Pagos en línea y otros idiomas | No existen | Solo son ideas a futuro |
 
-No actives el chat, la reserva ni las reseñas sin la aprobación del dueño y sin probar el flujo completo. Los requisitos están en
-[ARCHITECTURE.md, sección 5](ARCHITECTURE.md#5-funciones-deshabilitadas).
+No actives el chat ni las reseñas sin la aprobación del dueño y sin probar el flujo completo. Los requisitos están en
+[ARCHITECTURE.md, sección 5](ARCHITECTURE.md#5-reserva-en-línea-y-funciones-deshabilitadas).
 
 ## Instalación local
 
@@ -66,7 +66,7 @@ done
 | Clave | La usa | Para qué |
 |---|---|---|
 | `apiUrl_ai` | `app.config.ts` | Webhook del chat (oculto) |
-| `apiUrl_public` | `app.ts` | Disponibilidad y pre-reserva (código inactivo) |
+| `apiUrl_public` | `app.ts` | Disponibilidad y pre-reserva |
 | `apiUrl_crud` | `app.ts` | Reseñas (código inactivo) |
 
 ⚠️ Con las URL reales, el sitio local usa n8n y la base de datos de **producción**. No las uses para probar.
@@ -85,7 +85,7 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 
 - **Build:** termina bien, con un aviso porque el CSS del chat pasa de 4 kB (4.16 kB, en `ui-chat`). El resultado queda en
   `dist/hotel-website/browser`.
-- **Pruebas:** 12 de 13 pasan. Falla `should render title`, que busca el texto de ejemplo `Hello, hotel-website`. Es una
+- **Pruebas:** 23 de 24 pasan. Falla `should render title`, que busca el texto de ejemplo `Hello, hotel-website`. Es una
   prueba desactualizada; no la desactives, corrígela (pendiente 2). El CI compila este sitio, pero **no corre sus pruebas**.
 
 ## Cómo se trabaja un cambio
@@ -112,7 +112,7 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 
 ## Ideas a futuro
 
-Sin fecha ni compromiso: reactivar la reserva en línea, pagos por n8n, inglés y español, y pruebas A/B de la portada.
+Sin fecha ni compromiso: pagos por n8n, inglés y español, y pruebas A/B de la portada.
 
 ## Autor
 

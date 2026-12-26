@@ -93,14 +93,14 @@ describe('CheckoutFormComponent', () => {
   });
 
   describe('backdated departure (ADMIN)', () => {
-    const paid = { total_amount: 1000, amount_paid: 1000, check_in: '2026-12-19T15:00:00-06:00' };
+    const paid = { total_amount: 1000, amount_paid: 1000, check_in: '2026-12-19T15:00:00-06:00', check_out: '2026-12-21T00:00:00.000Z' };
 
     it('does not show the departure choice to a non-admin', () => {
       const { el } = setup(paid, false, undefined, false);
       expect(el.textContent).not.toContain('Salida en otra fecha');
     });
 
-    it('warns once before saving "now" for a stay that began on an earlier day, then goes through', async () => {
+    it('warns once before saving "now" for a stay whose booked departure passed, then goes through', async () => {
       const { f, check, submit, process } = setup(paid, false, undefined, true);
       check();
       await submit();
@@ -109,6 +109,13 @@ describe('CheckoutFormComponent', () => {
       await submit();
       expect(process).toHaveBeenCalledTimes(1);
       expect((process.mock.calls[0] as any[])[4].checkOutAt).toBeUndefined();
+    });
+
+    it('does not warn when the guest leaves on the booked day or earlier', async () => {
+      const { check, submit, process } = setup({ ...paid, check_out: '2099-01-01T00:00:00.000Z' }, false, undefined, true);
+      check();
+      await submit();
+      expect(process).toHaveBeenCalledTimes(1);
     });
 
     it('sends the chosen real departure', async () => {

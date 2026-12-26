@@ -110,9 +110,9 @@ export class CheckoutFormComponent {
       this.error.set('Escriba la fecha y hora completas de la salida (día, mes, año, hora y minutos), o elija «Salida ahora».');
       return;
     }
-    if (this.canBackdate() && !departure && !this.nowAcknowledged && departureLooksForgotten(booking.check_in, todayInMexico())) {
+    if (this.canBackdate() && !departure && !this.nowAcknowledged && departureLooksForgotten(booking, todayInMexico())) {
       this.nowAcknowledged = true;
-      this.error.set('Esta estancia empezó antes de hoy y la salida se guardará con la fecha y hora de AHORA. Si salió otro día, elija «Salida en otra fecha». Si es correcto, pulse de nuevo «Finalizar Salida».');
+      this.error.set('La fecha de salida reservada ya pasó y la salida se guardará con la fecha y hora de AHORA. Si salió otro día, elija «Salida en otra fecha». Si es correcto, pulse de nuevo «Finalizar Salida».');
       return;
     }
     if (departure) {

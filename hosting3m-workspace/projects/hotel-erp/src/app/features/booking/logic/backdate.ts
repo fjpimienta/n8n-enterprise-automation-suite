@@ -126,10 +126,11 @@ export function describeDays(days: readonly string[]): string {
 }
 
 /**
- * True when a check-out recorded "now" would be dated at least one whole day after the arrival day, which is the usual
- * sign that an administrator forgot to enter the real departure. The screen asks for a second confirmation then.
+ * True when a check-out recorded "now" comes after the booked departure day, which is the usual sign that an
+ * administrator forgot to enter the real departure. Leaving on the booked day or earlier is normal. A stay without a
+ * valid booked departure falls back to its arrival day. The screen asks for a second confirmation when this is true.
  */
-export function departureLooksForgotten(checkIn: unknown, today: string): boolean {
-  const day = bookingDay(checkIn);
+export function departureLooksForgotten(stay: { check_in?: unknown; check_out?: unknown }, today: string): boolean {
+  const day = bookingDay(stay.check_out) || bookingDay(stay.check_in);
   return day !== '' && day < today;
 }

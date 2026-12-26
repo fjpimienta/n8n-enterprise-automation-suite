@@ -154,16 +154,23 @@ describe('App.searchAvailability', () => {
   });
 
   const search = (body: object | null, opts?: { status: number; statusText: string }) => {
-    (app as { availabilityPaused: boolean }).availabilityPaused = false;
     app.searchAvailability();
     http.expectOne((r) => r.url.endsWith('/availability')).flush(body, opts);
   };
 
-  it('never calls n8n while the search is paused', () => {
-    const notice = vi.spyOn(window, 'alert').mockImplementation(() => {});
+  it('never calls n8n while online booking is switched off', () => {
+    (app as { bookingEnabled: boolean }).bookingEnabled = false;
     app.searchAvailability();
     http.expectNone((r) => r.url.endsWith('/availability'));
-    expect(notice).toHaveBeenCalledOnce();
+  });
+
+  it('adds up the whole stay, with the extra people of each night', () => {
+    app.selectRoom({ id: 'sencilla', baseGuests: 2, maxGuests: 3, price: 500 });
+    expect([app.nights, app.stayTotal]).toEqual([2, 1000]);
+    app.guest.guests = 3;
+    expect(app.stayTotal).toBe(1200);
+    app.dates.checkout = '';
+    expect(app.stayTotal).toBe(0);
   });
 
   it('lists the rooms', () => {
@@ -187,7 +194,6 @@ describe('App.searchAvailability', () => {
   });
 
   it('rejects dates out of order without calling n8n', () => {
-    (app as { availabilityPaused: boolean }).availabilityPaused = false;
     expect(app.minCheckout).toBe('2099-06-01');
     app.dates.checkout = app.dates.checkin;
     app.searchAvailability();
@@ -200,12 +206,13 @@ describe('App.searchAvailability', () => {
 });
 
 describe('App page content', () => {
-  function render(): HTMLElement {
+  function render(bookingEnabled?: boolean): HTMLElement {
     TestBed.configureTestingModule({
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
     });
     const fixture = TestBed.createComponent(App);
+    if (bookingEnabled !== undefined) (fixture.componentInstance as { bookingEnabled: boolean }).bookingEnabled = bookingEnabled;
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -217,9 +224,15 @@ describe('App page content', () => {
     expect(targets.filter((target) => !el.querySelector(target))).toEqual([]);
   });
 
-  // Remove these two tests when online booking is enabled again.
-  it('offers WhatsApp instead of the date form while online booking is disabled', () => {
+  it('offers the date form and also WhatsApp', () => {
     const contact = render().querySelector('#contacto')!;
+    expect(contact.querySelector('form #checkin')).not.toBeNull();
+    expect(contact.querySelector('a[href^="https://wa.me/529931092457"]')).not.toBeNull();
+    expect(contact.textContent).not.toContain('no está disponible');
+  });
+
+  it('offers only WhatsApp when online booking is switched off', () => {
+    const contact = render(false).querySelector('#contacto')!;
     expect(contact.querySelector('form')).toBeNull();
     expect(contact.querySelector('a[href^="https://wa.me/529931092457"]')?.textContent).toContain('Consultar por WhatsApp');
   });
@@ -235,8 +248,8 @@ describe('App page content', () => {
     expect(fixture.nativeElement.querySelector('lib-ai-chat')).toBeNull();
   });
 
-  it('does not promise online availability while the search is disabled', () => {
-    expect(render().textContent).not.toMatch(/tiempo real|\d+ Disp\./i);
+  it('does not promise online booking when it is switched off', () => {
+    expect(render(false).textContent).not.toMatch(/tiempo real|\d+ Disp\.|Consulta las habitaciones libres/i);
   });
 });
 
@@ -251,7 +264,7 @@ describe('App room options', () => {
     fixture.componentInstance.availableRoomTypes.set(icons.map((icon) => ({ id: icon, name: icon, desc: '', price: 1, icon })));
     fixture.componentInstance.bookingStep.set(2);
     fixture.detectChanges();
-    const uses: Element[] = [...fixture.nativeElement.querySelectorAll('.overflow-y-auto .group svg use')];
+    const uses: Element[] = [...fixture.nativeElement.querySelectorAll('[data-test=rooms] button svg use')];
     expect(uses.map((use) => use.getAttribute('href'))).toEqual(icons.map((icon) => `images/icons.svg#${icon}`));
   });
 });
