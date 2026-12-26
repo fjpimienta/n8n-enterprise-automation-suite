@@ -390,6 +390,16 @@ describe('BookingService', () => {
     expect(err).toBeNull();
   });
 
+  it('updateReservation keeps the mark of a request made on the public site', async () => {
+    const current = booking({ status: 'pending', notes: 'Web Lead: 2' });
+    const p = service.updateReservation(edit({ notes: 'Llega tarde' }));
+    await respond('/hotel_bookings', 'getone', { data: [current] });
+    await respond('/hotel_bookings', 'getall', { data: [current] });
+    const sent = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    await p;
+    expect(sent.fields.notes).toBe('Web Lead: 2 | Llega tarde');
+  });
+
   it('updateReservation extends a guest who arrived in the evening without moving the arrival', async () => {
     const arrival = '2026-12-21T02:00:00.000Z'; // 2026-12-20 20:00 in Mexico City
     const current = booking({ status: 'checked_in', check_in: arrival, check_out: '2026-12-22T00:00:00.000Z' });

@@ -5,6 +5,14 @@
 
     <app-missing-days-banner />
 
+    @if (webRequests(); as web) {
+    <a class="h-card h-web-requests" routerLink="/dashboard/reservas" [queryParams]="{ estado: 'web' }" data-test="web-requests">
+      <app-h-icon name="calendar" [size]="20" />
+      <span class="h-web-requests__text"><strong>{{ web.title }}</strong> <span>{{ web.hint }}</span></span>
+      <span class="h-web-requests__go">Ver</span>
+    </a>
+    }
+
     <div class="h-home">
       <section class="h-home__wide" aria-label="Indicadores del día. Cada tarjeta filtra las habitaciones.">
         <div class="h-kpis h-kpis--filters">

@@ -328,3 +328,50 @@ describe('ReservationManagerComponent list actions and group payment', () => {
     expect(t.el.querySelectorAll('tbody tr')).toHaveLength(3);
   });
 });
+
+describe('ReservationManagerComponent: requests of the public site and WhatsApp', () => {
+  beforeAll(() => registerLocaleData(localeEsMx, 'es-MX'));
+  const base = { room_id: 5, id_company: 1, total_amount: '900.00', amount_paid: '0', check_in: '2999-01-01', check_out: '2999-01-03' };
+  const rows = [
+    { ...base, id: 1, status: 'pending', notes: 'Web Lead: 2 | Teléfono en la web: 000 000 0009', hotel_guests_data: { full_name: 'Ana', phone: '0000000001' } },
+    { ...base, id: 2, status: 'confirmed', amount_paid: '900.00', payment_status: 'paid', hotel_guests_data: { full_name: 'Eva', phone: '0000000002' } },
+    { ...base, id: 3, status: 'confirmed', hotel_guests_data: { full_name: 'Luis', phone: '123' } },
+    { ...base, id: 4, status: 'checked_in', hotel_guests_data: { full_name: 'Sol', phone: '0000000004' } }
+  ];
+  async function build(estado: string | null) {
+    TestBed.configureTestingModule({
+      imports: [ReservationManagerComponent],
+      providers: [
+        { provide: AdminService, useValue: { guestToBook: signal(null), guests: signal([]), loadGuests: vi.fn(), reservations: signal(rows), reservationsError: signal(false), loadReservations: vi.fn(async () => undefined) } },
+        { provide: HotelService, useValue: { selectedRoom: signal(null), selectRoom: vi.fn(), clearSelection: vi.fn() } },
+        { provide: BookingService, useValue: { rooms: () => [{ id: 5, room_number: '105', type: 'DOBLE' }], loadRooms: vi.fn() } },
+        { provide: PdfExportService, useValue: {} },
+        { provide: TenantService, useValue: { activeTenantId: () => 1 } },
+        { provide: AuthService, useValue: { currentUser: () => ({ role: 'EDITOR' }) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: (k: string) => (k === 'estado' ? estado : null) } } } }
+      ]
+    });
+    const f = TestBed.createComponent(ReservationManagerComponent);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    return f;
+  }
+
+  it('opens with the web filter from the panel, and with no filter for an unknown value', async () => {
+    const f = await build('web');
+    expect(f.componentInstance.visibleReservations().map((r: any) => r.id)).toEqual([1]);
+    expect(f.nativeElement.querySelector('[data-test="web"]').textContent).toContain('2 personas');
+    TestBed.resetTestingModule();
+    expect((await build('nada')).componentInstance.filter().status).toBe('all');
+  });
+
+  it('offers WhatsApp only with a usable phone and before the stay, to the phone typed on the site first', async () => {
+    const { componentInstance: c } = await build(null);
+    expect(c.whatsapp(rows[0])).toMatch(/^https:\/\/wa\.me\/520000000009\?text=/);
+    expect(c.whatsapp({ ...rows[0], notes: 'Web Lead: 2 | Teléfono en la web: 12' })).toMatch(/^https:\/\/wa\.me\/520000000001\?/);
+    expect(decodeURIComponent(c.whatsapp(rows[1]))).toContain('*Habitación:* doble');
+    expect(c.whatsapp(rows[2])).toBe('');
+    expect(c.whatsapp(rows[3])).toBe('');
+  });
+});

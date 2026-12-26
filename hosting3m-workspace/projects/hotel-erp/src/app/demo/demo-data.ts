@@ -26,7 +26,9 @@ export interface DemoBooking {
   check_in: string;
   check_out: string;
   total_amount: string;
-  hotel_guests_data: { full_name: string };
+  hotel_guests_data: { full_name: string; phone: string };
+  /** The booking engine marks its requests with `Web Lead:`. */
+  notes: string;
   id_company: number;
 }
 
@@ -113,7 +115,8 @@ export function buildDemoBookings(base: Date = new Date()): DemoBooking[] {
     check_in: dayOffsetStamp(inOff, base),
     check_out: dayOffsetStamp(outOff, base),
     total_amount: '1700.00',
-    hotel_guests_data: { full_name: initials },
+    hotel_guests_data: { full_name: initials, phone: `00000000${String(id).padStart(2, '0')}` },
+    notes: id === 10 ? 'Web Lead: 2' : '',
     id_company: DEMO_COMPANY_ID
   }));
 }

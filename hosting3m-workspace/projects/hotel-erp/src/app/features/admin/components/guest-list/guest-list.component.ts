@@ -14,6 +14,7 @@ import {
   findDuplicates, groupGuests, inView, matchesGuest, safeToMerge, sortGuests, suggestGuests
 } from '../../logic/guest-directory';
 import { GuestFormModalComponent } from '../guest-form-modal/guest-form-modal.component';
+import { whatsappUrl } from '@features/booking/logic/whatsapp-message';
 
 export const GUESTS_PER_PAGE = 30;
 /** A group under review, with the record to keep and the ones marked to be merged into it. */
@@ -130,10 +131,7 @@ export class GuestListComponent implements OnInit {
     return this.booking.rooms().find(r => Number(r.id) === Number(b?.room_id))?.room_number ?? '—';
   }
   /** Mexican numbers of 10 digits open WhatsApp; anything else only offers the call. */
-  whatsapp(c: GuestCard): string {
-    const d = c.phone.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
-    return d.length === 10 ? `https://wa.me/52${d}` : '';
-  }
+  whatsapp(c: GuestCard): string { return whatsappUrl(c.phone); }
   tel(c: GuestCard): string { return `tel:${c.phone.replace(/[^\d+]/g, '')}`; }
 
   openForm(guest: Guest | null = null): void {
