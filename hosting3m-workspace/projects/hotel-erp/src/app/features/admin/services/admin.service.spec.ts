@@ -92,6 +92,12 @@ describe('AdminService', () => {
       expect(service.reservations()).toEqual([{ id: 99, id_company: 1 }]);
       expect(window.alert).toHaveBeenCalled();
       expect(service.loadingReservations()).toBe(false);
+      expect(service.reservationsError()).toBe(true);
+
+      const again = service.loadReservations();
+      await answer({ data: rows(1, 1) });
+      await again;
+      expect(service.reservationsError()).toBe(false);
     });
 
     it('without an active company nothing is requested and the list is emptied (fail-closed)', async () => {

@@ -14,6 +14,9 @@ import { BRAND } from '../../../../brand/brand';
 import { pdfFooterFields } from '../../../../brand/payment-footer';
 import { friendlyError } from '@features/finance/logic/gateway-error';
 
+/** Covers the retries of `loadReservations()` (5 waits of 4 s) plus slow answers. */
+const LOAD_TIMEOUT_MS = 45000;
+
 @Component({
   selector: 'app-reservation-manager',
   standalone: true,
@@ -45,8 +48,10 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
 
   // Estados de interfaz
   isLoading = signal(true);
-  private initCacheCleared = false;
-  private fallbackTimeout: any;
+  private readonly timedOut = signal(false);
+  /** The list could not be read: an error with a retry is shown instead of "no reservations" or old rows. */
+  readonly loadFailed = computed(() => this.timedOut() || this.adminService.reservationsError());
+  private loadTimer?: ReturnType<typeof setTimeout>;
 
   currentPage = signal(1);
   itemsPerPage = 8;
@@ -106,29 +111,14 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   }
 
   paginatedReservations = computed(() => {
-    const startIndex = (this.currentPage() - 1) * this.itemsPerPage;
+    const startIndex = (this.visiblePage() - 1) * this.itemsPerPage;
     return this.filteredReservations().slice(startIndex, startIndex + this.itemsPerPage);
   });
 
   totalPages = computed(() => Math.ceil(this.filteredReservations().length / this.itemsPerPage));
 
-  constructor() {
-    // 🧠 DETECCIÓN INTELIGENTE DE CARGA
-    effect(() => {
-      const resLength = this.adminService.reservations().length;
-
-      // 1. Detectamos el momento en que loadReservations() limpia el arreglo para refrescar
-      if (resLength === 0) {
-        this.initCacheCleared = true;
-      }
-
-      // 2. Si ya se limpió y acaba de llegar la nueva data de n8n, apagamos el spinner de inmediato.
-      if (this.initCacheCleared && resLength > 0) {
-        this.isLoading.set(false);
-        if (this.fallbackTimeout) clearTimeout(this.fallbackTimeout);
-      }
-    }, { allowSignalWrites: true });
-  }
+  /** `currentPage` limited to the pages that exist: editing filters by room and can leave fewer pages. */
+  visiblePage = computed(() => Math.min(this.currentPage(), Math.max(this.totalPages(), 1)));
 
   private readonly openFromLink = effect(() => {
     if (!this.pendingOpenId) return;
@@ -139,25 +129,36 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit() {
-    this.isLoading.set(true);
-    this.initCacheCleared = false;
-
-    this.adminService.loadReservations();
+    void this.reload();
     if (this.bookingService.rooms().length === 0) {
       this.bookingService.loadRooms();
     }
+  }
 
-    // 3. Fallback de Seguridad: Si la base de datos realmente está en 0 y nunca llega info
-    this.fallbackTimeout = setTimeout(() => {
-      if (this.adminService.reservations().length === 0) {
-        this.isLoading.set(false);
-      }
-    }, 45000); // 🚀 FIX: 45 segundos para cubrir todo el ciclo de los 5 reintentos
+  /**
+   * Reads the reservations and shows the spinner until that read ends, whatever the list held before: another screen
+   * may have filled it already, and group payments must not start from out-of-date amounts.
+   */
+  async reload(): Promise<void> {
+    this.isLoading.set(true);
+    this.timedOut.set(false);
+    clearTimeout(this.loadTimer);
+    this.loadTimer = setTimeout(() => {
+      this.timedOut.set(true);
+      this.isLoading.set(false);
+    }, LOAD_TIMEOUT_MS);
+    try {
+      await this.adminService.loadReservations();
+    } finally {
+      clearTimeout(this.loadTimer);
+      this.timedOut.set(false);
+      this.isLoading.set(false);
+    }
   }
 
   ngOnDestroy() {
     this.clearFilters();
-    if (this.fallbackTimeout) clearTimeout(this.fallbackTimeout);
+    clearTimeout(this.loadTimer);
   }
 
   getRoomNumber(id: number): string {
@@ -166,11 +167,11 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   }
 
   nextPage() {
-    if (this.currentPage() < this.totalPages()) this.currentPage.update(p => p + 1);
+    if (this.visiblePage() < this.totalPages()) this.currentPage.set(this.visiblePage() + 1);
   }
 
   prevPage() {
-    if (this.currentPage() > 1) this.currentPage.update(p => p - 1);
+    if (this.visiblePage() > 1) this.currentPage.set(this.visiblePage() - 1);
   }
 
   /** Role/date gate of edit, move and extend (non-ADMIN cannot touch a reservation whose check-out is before today). */

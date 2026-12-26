@@ -7,7 +7,7 @@
     </div>
 
     <div class="d-flex gap-2">
-      <button class="btn btn-success shadow-sm" (click)="bulkPayment()" [disabled]="selectedIds().size === 0"
+      <button class="btn btn-success shadow-sm" (click)="bulkPayment()" [disabled]="selectedIds().size === 0 || isLoading() || loadFailed()"
         title="Abonar a reservas seleccionadas">
         <i class="ti ti-cash me-2"></i>
         <span class="d-none d-sm-inline">Abono Grupal</span>
@@ -15,7 +15,7 @@
         @if(selectedIds().size > 0) { ({{ selectedIds().size }}) }
       </button>
 
-      <button class="btn btn-outline-danger shadow-sm" (click)="printSelected()" [disabled]="selectedIds().size === 0">
+      <button class="btn btn-outline-danger shadow-sm" (click)="printSelected()" [disabled]="selectedIds().size === 0 || isLoading() || loadFailed()">
         <i class="ti ti-file-type-pdf me-2"></i>
         <span class="d-none d-sm-inline">Imprimir PDF</span>
         <span class="d-inline d-sm-none">PDF</span>
@@ -60,6 +60,17 @@
             <p class="empty-subtitle text-muted fs-3 px-md-5">
               Consultando disponibilidad y estancias en la base de datos. Por favor espera.
             </p>
+          </div>
+          } @else if (loadFailed()) {
+          <div class="empty p-5" role="alert" data-test="load-error">
+            <div class="empty-icon fs-1"><i class="ti ti-cloud-off text-danger"></i></div>
+            <p class="empty-title fw-bold mt-4">No se pudieron cargar las reservas</p>
+            <p class="empty-subtitle text-muted px-md-5">
+              El servidor no respondió. Las reservas no se muestran para evitar trabajar con datos desactualizados.
+            </p>
+            <button type="button" class="btn btn-primary" (click)="reload()">
+              <i class="ti ti-refresh me-2"></i> Reintentar
+            </button>
           </div>
           } @else {
 
@@ -203,15 +214,15 @@
           }
         </div>
 
-        @if (totalPages() > 1) {
+        @if (totalPages() > 1 && !isLoading() && !loadFailed()) {
         <div class="card-footer d-flex align-items-center justify-content-between">
-          <p class="m-0 text-muted small">Mostrando <span>{{ currentPage() }}</span> de <span>{{ totalPages() }}</span>
+          <p class="m-0 text-muted small">Mostrando <span>{{ visiblePage() }}</span> de <span>{{ totalPages() }}</span>
             páginas</p>
           <ul class="pagination m-0">
-            <li class="page-item" [class.disabled]="currentPage() === 1">
+            <li class="page-item" [class.disabled]="visiblePage() === 1">
               <button class="page-link" (click)="prevPage()"><i class="ti ti-chevron-left"></i></button>
             </li>
-            <li class="page-item" [class.disabled]="currentPage() === totalPages()">
+            <li class="page-item" [class.disabled]="visiblePage() === totalPages()">
               <button class="page-link" (click)="nextPage()"><i class="ti ti-chevron-right"></i></button>
             </li>
           </ul>
