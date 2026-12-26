@@ -38,7 +38,7 @@ permitidos) **y** en la regla de Cloudflare de `crud/v5/`. Los tres deben coinci
 | `hotel_payment_method_corrections` | conciliación | H015; solo inserción, con motivo |
 | `hotel_expense_method_corrections` | caja y gastos | H016; solo inserción, con motivo |
 | `hotel_reviews` | no lo usa esta app (sitio público) | sin aislamiento por empresa, decisión pendiente |
-| `users` | personal | bloqueado en `v5` hasta migrar a `v6` |
+| `users` | ninguna pantalla | bloqueado en `v5`; el personal usa `crud/v6`: `company_members` (lectura) y `access_add_user`, `access_update_member`, `access_set_active` (`call_sp`), con `x-tenant-id` |
 
 Qué propuestas están aplicadas en producción: [database/proposals/README.md](../database/proposals/README.md).
 

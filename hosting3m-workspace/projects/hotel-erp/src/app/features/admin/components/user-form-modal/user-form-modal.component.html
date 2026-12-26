@@ -1,56 +1,67 @@
-@if (isOpen()) {
 <div class="modal-backdrop fade show"></div>
-<div class="modal modal-blur fade show d-block" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content shadow-lg border-0">
-            <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title">{{ selectedUser() ? 'Editar' : 'Nuevo' }} Empleado</h5>
-                <button type="button" class="btn-close btn-close-white" (click)="onClose.emit()"></button>
-            </div>
-            <div class="modal-body p-4 bg-light text-dark">
-                <div class="row">
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Nombres</label>
-                        <input type="text" class="form-control shadow-sm" [(ngModel)]="userData().names">
-                    </div>
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Apellidos</label>
-                        <input type="text" class="form-control shadow-sm" [(ngModel)]="userData().lastname">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Teléfono</label>
-                        <input type="tel" class="form-control shadow-sm" [(ngModel)]="userData().phone">
-                    </div>
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Rol</label>
-                        <select class="form-select shadow-sm" [(ngModel)]="userData().role">
-                            <option value="ADMIN">Administrador</option>
-                            <option value="EDITOR">Recepcionista</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Correo Electrónico</label>
-                    <input type="email" class="form-control shadow-sm" [(ngModel)]="userData().email"
-                        [disabled]="selectedUser() !== null">
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Contraseña</label>
-                    <input type="password" class="form-control shadow-sm" [(ngModel)]="userData().password"
-                        placeholder="Dejar vacío para no cambiar">
-                </div>
-            </div>
-            <div class="modal-footer bg-white">
-                <button class="btn btn-outline-secondary px-4 shadow-sm" (click)="onClose.emit()">
-                    Cancelar
-                </button>
-                <button class="btn btn-primary px-4 shadow-sm" (click)="onSave.emit()">
-                    Guardar
-                </button>
-            </div>
+<div class="modal modal-blur fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="member-title">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <form class="modal-content" (ngSubmit)="submit()" autocomplete="off">
+      <div class="modal-header">
+        <h5 class="modal-title" id="member-title">{{ member() ? 'Editar empleado' : 'Nuevo empleado' }}</h5>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="closed.emit()" [disabled]="saving()"></button>
+      </div>
+      <div class="modal-body">
+        @if (!profileEditable()) {
+        <div class="alert alert-info">Esta persona también pertenece a otra empresa. Aquí solo puedes cambiar su rol y su acceso; su nombre y
+          contraseña los cambia ella.</div>
+        }
+        <div class="mb-3">
+          <label class="form-label" for="m-email">Correo electrónico</label>
+          <input id="m-email" name="memberEmail" type="email" class="form-control" autocomplete="off" [(ngModel)]="form.email"
+            [disabled]="!!member() || saving()">
+          @if (!member()) { <div class="form-hint">Con este correo iniciará sesión, en minúsculas.</div> }
         </div>
-    </div>
+        <div class="row">
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="m-names">Nombre</label>
+            <input id="m-names" name="memberNames" class="form-control" autocomplete="off" [(ngModel)]="form.names"
+              [disabled]="!profileEditable() || saving()">
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="m-lastname">Apellidos</label>
+            <input id="m-lastname" name="memberLastname" class="form-control" autocomplete="off" [(ngModel)]="form.lastname"
+              [disabled]="!profileEditable() || saving()">
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="m-phone">Teléfono</label>
+            <input id="m-phone" name="memberPhone" type="tel" class="form-control" autocomplete="off" [(ngModel)]="form.phone"
+              [disabled]="!profileEditable() || saving()">
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="m-role">Rol</label>
+            <select id="m-role" name="memberRole" class="form-select" [(ngModel)]="form.role" [disabled]="self() || saving()">
+              @for (r of roles(); track r.value) { <option [value]="r.value">{{ r.label }}</option> }
+            </select>
+            <div class="form-hint">{{ self() ? 'No puedes cambiar tu propio rol.' : roleHint() }}</div>
+          </div>
+        </div>
+        @if (profileEditable()) {
+        <div>
+          <label class="form-label" for="m-password">{{ member() ? 'Nueva contraseña' : 'Contraseña inicial' }}</label>
+          <div class="input-group">
+            <input id="m-password" name="memberPassword" [type]="showPassword() ? 'text' : 'password'" class="form-control"
+              autocomplete="new-password" [(ngModel)]="form.password" [disabled]="saving()">
+            <button type="button" class="btn" (click)="showPassword.set(!showPassword())">{{ showPassword() ? 'Ocultar' : 'Ver' }}</button>
+          </div>
+          <div class="form-hint">Mínimo 8 caracteres.{{ member() ? ' Déjala vacía para no cambiarla.' : '' }}</div>
+        </div>
+        }
+        @if (formError() || serverError()) {
+        <div class="alert alert-danger mt-3 mb-0" role="alert">{{ formError() || serverError() }}</div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" (click)="closed.emit()" [disabled]="saving()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner-border spinner-border-sm me-2"></span> Guardando... } @else { Guardar }
+        </button>
+      </div>
+    </form>
+  </div>
 </div>
-}

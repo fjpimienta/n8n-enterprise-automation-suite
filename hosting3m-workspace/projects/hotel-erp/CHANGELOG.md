@@ -22,6 +22,10 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   habitación esté libre; buscador por huésped, teléfono, habitación o número; filtros por estado y fecha de entrada. En celular
   ya se puede cancelar, y los estados se muestran en español.
 
+* **Personal vuelve a funcionar (solo ADMIN):** alta de empleados con contraseña inicial, cambio de rol y contraseña, y quitar o
+  devolver el acceso. Usa `crud/v6` y los procedimientos `sp_access_*` que ya usa Agro ERP; sin cambios de base de datos ni de n8n.
+  Se retira la vista de usuarios sin acceso del panel.
+
 * **Corregir el nombre y teléfono del huésped desde la reserva**, sin eliminarla ni tocar fechas o pagos. Avisa cuando el huésped
   tiene más reservas, porque el cambio se ve en todas. La pantalla Huéspedes ahora muestra el error si el servidor rechaza un cambio.
 

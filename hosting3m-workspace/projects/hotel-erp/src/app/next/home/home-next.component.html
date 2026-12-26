@@ -98,27 +98,6 @@
     }
     }
 
-    @if (viewMode() === 'user_mgmt') {
-    @if (adminService.loadingUsers()) {
-    <div class="card">
-      <div class="table-responsive">
-        <table class="table table-vcenter card-table">
-          <tbody>
-            @for (i of [1,2,3,4,5]; track i) {
-            <tr>
-              <td><app-skeleton appearance="line"></app-skeleton></td>
-              <td><app-skeleton appearance="line" style="width: 50px;"></app-skeleton></td>
-              <td><app-skeleton appearance="line" style="width: 80px;"></app-skeleton></td>
-              <td class="w-1"><app-skeleton appearance="circle"></app-skeleton></td>
-            </tr>}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    } @else {
-    <app-user-list> </app-user-list>
-    }
-    }
   </div>
 </div>
 
@@ -131,10 +110,6 @@
   (onQuickExtend)="handleQuickExtend()" [canExtraCharge]="canExtraCharge" (onExtraCharge)="openExtraCharge($event)"
   (onRegisterExpense)="handleRegisterExpense($event)"> </app-room-detail-modal>
 }
-
-<app-user-form-modal [isOpen]="isUserModalOpen()" [selectedUser]="hotelService.selectedUser()" [(userData)]="tempUser"
-  (onClose)="isUserModalOpen.set(false)" (onSave)="handleSaveUser()">
-</app-user-form-modal>
 
 <app-guest-form-modal [isOpen]="isGuestModalOpen()" [selectedGuest]="hotelService.selectedGuest()"
   [(guestData)]="tempGuest" (onClose)="isGuestModalOpen.set(false)" (onSave)="handleSaveGuest()">

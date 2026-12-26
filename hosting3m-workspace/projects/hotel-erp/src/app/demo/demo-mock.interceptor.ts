@@ -1,6 +1,7 @@
 import { HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { delay, of } from 'rxjs';
 import { environment } from '@env/environment';
+import { crudV6Url } from '@features/admin/logic/member-access';
 import { DEMO_COMPANY_ID, buildDemoBookings, buildDemoRooms, buildDemoTickets } from './demo-data';
 import { applyRoomUpdate, applyTicketUpdate, withRoomOverrides, withTicketOverrides } from './demo-store';
 
@@ -28,6 +29,13 @@ export function buildDemoToken(role: 'ADMIN' | 'EDITOR' | 'CUSTOMER', now: Date 
   };
   return `${enc({ alg: 'none', typ: 'JWT' })}.${enc(payload)}.demo`;
 }
+
+const member = (email: string, names: string, role: string, is_active = true, profile_managed_here = true) =>
+  ({ id_company: DEMO_COMPANY_ID, email, names, lastname: 'Demo', phone: null, role, is_active, profile_managed_here });
+const DEMO_MEMBERS = [
+  member('demo@example.invalid', 'Usuario', 'ADMIN'), member('recepcion@example.invalid', 'Recepción', 'EDITOR'),
+  member('turno.noche@example.invalid', 'Turno noche', 'EDITOR', false), member('contador@example.invalid', 'Contaduría', 'ADMIN', true, false)
+];
 
 const COMPANY = { id_company: DEMO_COMPANY_ID, company_name: 'Hotel Demo' };
 
@@ -81,10 +89,16 @@ function crudResponse(table: string, body: any, scenario: DemoScenario, now: Dat
 
 function route(req: HttpRequest<unknown>, scenario: DemoScenario, now: Date): unknown {
   const url = req.url;
+  const v6 = crudV6Url(environment);
   if (url.startsWith(environment.apiUrl_token)) return loginResponse(req.body, now);
   if (url.startsWith(environment.apiUrl_crud + '/')) {
     const table = url.slice(environment.apiUrl_crud.length + 1).split(/[?#]/)[0];
     return crudResponse(table, req.body, scenario, now);
+  }
+  if (v6 && url.startsWith(v6 + '/')) {
+    return url.endsWith('/company_members') && scenario === 'normal'
+      ? { error: false, operation: 'getall', data: DEMO_MEMBERS, message: 'ok' }
+      : { error: true, data: null, message: DEMO_NOTICE };
   }
   if (url.startsWith(environment.apiUrl_ai)) {
     return { output: 'Respuesta de demostración: el asistente no está conectado.' };

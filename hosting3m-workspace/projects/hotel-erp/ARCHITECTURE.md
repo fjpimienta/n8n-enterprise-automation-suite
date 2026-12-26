@@ -108,7 +108,8 @@ graph LR
 | Reservas y cobros | `BookingService`, `PaymentLedgerService` | `hotel_bookings`, `hotel_guests`, `hotel_booking_payments` |
 | Mantenimiento | `MaintenanceService`, `TicketResolutionService` | `hotel_maintenance_tickets` |
 | Calendario | `CalendarService`, `PeriodCloseService` | `hotel_rooms`, `hotel_bookings`, `hotel_period_closes` |
-| Huéspedes y personal | `AdminService` | `hotel_guests`, `users` (bloqueado en `v5`) |
+| Huéspedes | `AdminService` | `hotel_guests` |
+| Personal | `MemberService` (`crud/v6`) | `company_members`, `access_add_user`, `access_update_member`, `access_set_active` |
 | Inventario | `AssetService` | `hotel_assets` |
 | Caja y gastos | `ExpenseService`, `ReportService`, `PaymentLedgerService` | `hotel_expenses`, `hotel_capital`, `hotel_cash_movements`, `hotel_booking_payments`, `hotel_expense_method_corrections` |
 | Conciliación | `ReconciliationService` | `hotel_cash_tracking`, `hotel_cash_movements`, `hotel_payment_method_corrections` |
