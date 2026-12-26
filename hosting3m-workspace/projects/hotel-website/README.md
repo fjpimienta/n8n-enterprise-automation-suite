@@ -26,7 +26,7 @@ Revisado en el código el 2026-12-25 (hora UTC).
 | Página informativa | Activa | Secciones `#esencia`, `#amenidades`, `#habitaciones` y `#contacto` |
 | Contacto por WhatsApp y teléfono | Activo | Botón «Consultar por WhatsApp», enlace para llamar y botón flotante |
 | Chat de atención (`ui-chat`) | Oculto | `chatEnabled = false`. Es obsoleto y se va a sustituir; ver [Pendientes](#pendientes), punto 1 |
-| Reserva en línea | Deshabilitada | `bookingEnabled = false` y bloqueo en `searchAvailability()` |
+| Reserva en línea | Deshabilitada | `bookingEnabled = false` y `availabilityPaused = true` |
 | Reseñas | Deshabilitadas | `reviewsEnabled = false` |
 | Pagos en línea y otros idiomas | No existen | Solo son ideas a futuro |
 
