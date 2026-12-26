@@ -3,7 +3,7 @@ import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
 
 export type RackLayout = 'grid' | 'list';
 
-/** Search, layout toggle and refresh. The status filters live in the indicator cards above. */
+/** Search and layout toggle. The reload button lives in the top bar and the status filters in the indicator cards above. */
 @Component({
   selector: 'app-room-filter-bar',
   standalone: true,
@@ -21,7 +21,6 @@ export type RackLayout = 'grid' | 'list';
         <button type="button" [attr.aria-pressed]="layout() === 'grid'" aria-label="Vista de mosaico" (click)="layoutChange.emit('grid')"><app-h-icon name="grid" [size]="18" /></button>
         <button type="button" [attr.aria-pressed]="layout() === 'list'" aria-label="Vista de lista" (click)="layoutChange.emit('list')"><app-h-icon name="list" [size]="18" /></button>
       </div>
-      <button type="button" class="h-btn" (click)="refresh.emit()"><app-h-icon name="refresh" [size]="18" /> Actualizar</button>
     </div>`
 })
 export class RoomFilterBarComponent {
@@ -29,5 +28,4 @@ export class RoomFilterBarComponent {
   readonly query = input<string>('');
   readonly layoutChange = output<RackLayout>();
   readonly queryChange = output<string>();
-  readonly refresh = output<void>();
 }

@@ -21,7 +21,7 @@
 
       <div class="h-home__main">
         <app-room-filter-bar [layout]="rackLayout()" [query]="rackQuery()"
-          (layoutChange)="rackLayout.set($event)" (queryChange)="rackQuery.set($event)" (refresh)="onUserRefresh()" />
+          (layoutChange)="rackLayout.set($event)" (queryChange)="rackQuery.set($event)" />
 
         @if (bookingService.loadingRooms()) {
         <div class="h-rooms" aria-busy="true" aria-label="Cargando habitaciones">
@@ -29,7 +29,7 @@
         </div>
         } @else if (roomViews().length === 0) {
         <div class="h-card h-empty" role="status">
-          No hay habitaciones para mostrar. Si esperabas verlas, usa «Actualizar».
+          No hay habitaciones para mostrar. Si esperabas verlas, usa el botón Actualizar de arriba.
         </div>
         } @else if (rackGroups().length === 0) {
         <div class="h-card h-empty" role="status">
@@ -37,6 +37,7 @@
           <div style="margin-top: 12px;"><button type="button" class="h-btn" (click)="clearRackFilters()">Ver todas</button></div>
         </div>
         } @else {
+        <div class="h-groups">
         @for (group of rackGroups(); track group.key) {
         <section [attr.aria-label]="group.label">
           <button type="button" class="h-group__head" [attr.aria-expanded]="!isCollapsed(group.key)" (click)="toggleRackGroup(group.key)">
@@ -53,6 +54,7 @@
           }
         </section>
         }
+        </div>
         }
       </div>
     </div>

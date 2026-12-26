@@ -11,11 +11,16 @@
       <button type="button" class="h-btn h-btn--icon h-topbar__menu" aria-label="Abrir menú" (click)="openDrawer()">
         <app-h-icon name="menu" />
       </button>
-      <div>
+      <div class="h-topbar__heading">
         <h1 class="h-topbar__title">{{ title() }}</h1>
         <div class="h-topbar__date">{{ today }}</div>
       </div>
       <span class="h-topbar__spacer"></span>
+      @if (pageRefresh(); as refresh) {
+        <button type="button" class="h-btn h-btn--icon" aria-label="Actualizar" title="Actualizar" [attr.aria-busy]="refresh.busy()" (click)="refresh.run()">
+          <app-h-icon name="refresh" [class.h-spin]="refresh.busy()" />
+        </button>
+      }
       <button type="button" class="h-btn h-btn--icon" [attr.aria-label]="theme.currentTheme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
         (click)="theme.toggleTheme()">
         <app-h-icon [name]="theme.currentTheme() === 'dark' ? 'sun' : 'moon'" />

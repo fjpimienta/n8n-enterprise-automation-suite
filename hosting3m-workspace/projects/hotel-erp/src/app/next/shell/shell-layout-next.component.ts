@@ -32,6 +32,7 @@ export class ShellLayoutNextComponent extends MainLayoutComponent {
     { initialValue: this.router.url }
   );
 
+  protected readonly pageRefresh = this.shell.pageRefresh;
   protected readonly title = computed(() => pageTitle(this.url()));
   protected readonly today = formatLongDate();
   protected readonly groups = computed(() => buildNav(this.auth.hasRole('ADMIN')));

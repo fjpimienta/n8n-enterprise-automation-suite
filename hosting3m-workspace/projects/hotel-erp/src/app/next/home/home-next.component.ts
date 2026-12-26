@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -23,7 +23,7 @@ import { KpiCardComponent } from '../ui/kpi-card.component';
 import { RoomCardCompactComponent } from '../ui/room-card-compact.component';
 import { RackLayout, RoomFilterBarComponent } from '../ui/room-filter-bar.component';
 import { AgendaPanelComponent, AgendaSummary } from '../ui/agenda-panel.component';
-import { ShellStateService } from '../shell/shell-state.service';
+import { PageRefresh, ShellStateService } from '../shell/shell-state.service';
 import { RackFilter, RoomView, filterCounts, filterPredicate, groupRooms, matchesQuery, toRoomViews } from '../logic/room-view';
 import { computeKpis, kpiText, occupiedCardHint } from '../logic/kpis';
 import { CardCounts, INITIAL_ORDER_STATE, OrderState, advanceOrder, unlockOrder } from '../logic/card-order';
@@ -99,7 +99,7 @@ export class HomeNextComponent extends DashboardComponent {
   readonly summaryCards = computed(() => {
     const meta: Record<RackFilter, { label: string; icon: HIconName; value: string; hint: string }> = {
       all: { label: 'Todas', icon: 'grid', value: '', hint: '' },
-      available: { label: 'Disponibles', icon: 'bed', value: this.availableValue(), hint: 'Listas para usar' },
+      available: { label: 'Disponibles', icon: 'bed', value: this.availableValue(), hint: 'Listas' },
       departures: { label: 'Salen hoy', icon: 'logout', value: this.departuresValue(), hint: 'Por liberar' },
       arrivals: { label: 'Llegan hoy', icon: 'login', value: this.arrivalsValue(), hint: 'Con reserva' },
       cleaning: { label: 'Por limpiar', icon: 'brush', value: this.toCleanValue(), hint: 'Sucias' },
@@ -153,6 +153,13 @@ export class HomeNextComponent extends DashboardComponent {
         this.isExpenseModalOpen.set(true);
       }
     });
+    // The reload button is in the top bar. Offered only while the rooms are on screen, as when it sat above them.
+    const refresh: PageRefresh = { run: () => this.onUserRefresh(), busy: this.bookingService.loadingRooms };
+    effect(() => {
+      const roomsVisible = ['details', 'checkin', 'checkout_validation'].includes(this.viewMode());
+      this.shellState.pageRefresh.set(roomsVisible ? refresh : null);
+    });
+    inject(DestroyRef).onDestroy(() => this.shellState.pageRefresh.set(null));
     effect(() => {
       const input = {
         counts: this.cardCounts(),
