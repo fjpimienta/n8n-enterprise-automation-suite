@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Guest } from '@core/models/hotel.types';
 import {
-  buildDirectory, findDuplicates, groupGuests, inView, matchesGuest, missingGuestData, planMerge, sortGuests, suggestGuests
+  buildDirectory, findDuplicates, groupGuests, inView, matchesGuest, missingGuestData, planMerge, safeToMerge, sortGuests, suggestGuests
 } from './guest-directory';
 
 const TODAY = '2026-12-26';
@@ -74,6 +74,23 @@ describe('duplicates', () => {
     ], [b(1, 2, 'checked_out', '2026-11-01', '2026-11-02')]);
     const groups = findDuplicates(cards);
     expect(groups.map(x => [x.reason, ids(x.cards)])).toEqual([['Mismo teléfono', [3, 4]], ['Mismo nombre', [2, 1]]]);
+  });
+
+  it('groups names that differ by one letter, but not Mario/María, Daniel/Daniela or short words', () => {
+    const groups = findDuplicates(dir([
+      g(1, 'Alejandro Prueba Demo'), g(2, 'Alejandro Pruebe Demo'), g(3, 'Alejandro Prueba Demo'), g(4, 'Laura Gonzalez'), g(5, 'Laura Gonzales'),
+      g(6, 'Mario Ejemplo'), g(7, 'María Ejemplo'), g(8, 'Daniel Ejemplo'), g(9, 'Daniela Ejemplo'), g(10, 'Luis Ejemplo'), g(11, 'Luisa Ejemplo'), g(12, 'Ana Ruiz'), g(13, 'Ana Ruis')
+    ]));
+    expect(groups.map(x => [x.reason, ids(x.cards)])).toEqual([['Mismo nombre · Nombre casi igual', [1, 2, 3]], ['Nombre casi igual', [4, 5]]]);
+  });
+
+  it('marks beforehand only the same full name without contradictory data', () => {
+    const phone = (n: number) => ({ phone: `000000001${n}` });
+    const safe = (keep: number, ...list: Guest[]) => [...safeToMerge(dir(list), keep)];
+    // 3 brings a phone, so 4 (another phone) contradicts it; 5 only has a similar name.
+    expect(safe(1, g(1, 'Ana Prueba Demo'), g(2, 'ana prueba demó'), g(3, 'Ana Prueba Demo', phone(1)), g(4, 'Ana Prueba Demo', phone(2)), g(5, 'Ana Pruebe Demo'))).toEqual([2, 3]);
+    // Two words are common among different people: only with the same phone, e-mail or document.
+    expect(safe(1, g(1, 'Ana Prueba', phone(1)), g(2, 'Ana Prueba'), g(3, 'Ana Prueba', phone(1)), g(4, 'Otra Prueba', phone(1)))).toEqual([3]);
   });
 
   it('completes only what is missing and never takes placeholders', () => {
