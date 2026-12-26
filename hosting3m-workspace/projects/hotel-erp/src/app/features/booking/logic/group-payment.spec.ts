@@ -16,8 +16,8 @@ describe('group payment', () => {
     expect(plan.map(p => [p.row.id, p.amount])).toEqual([[2, 300], [3, 100]]);
   });
 
-  it('keeps a pending reservation that gets nothing (it is confirmed), not a confirmed one', () => {
+  it('leaves out every reservation that gets nothing, pending or not', () => {
     const plan = distributePayment([row(1, 100, 0), row(2, 100, 0, 'pending'), row(3, 100, 0)], 100);
-    expect(plan.map(p => [p.row.id, p.amount])).toEqual([[1, 100], [2, 0]]);
+    expect(plan.map(p => [p.row.id, p.amount])).toEqual([[1, 100]]);
   });
 });

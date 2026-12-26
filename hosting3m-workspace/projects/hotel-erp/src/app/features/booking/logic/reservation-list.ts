@@ -1,7 +1,8 @@
 /** Pure rules of the reservations list: status labels, search and filters. No Angular, no HTTP. */
 import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
+import { STAGE_LABEL, reservationStage } from './reservation-stage';
 
-export type StatusFilter = 'all' | 'pending' | 'confirmed' | 'checked_in' | 'overstay';
+export type StatusFilter = 'all' | 'pending' | 'prereservation' | 'confirmed' | 'checked_in' | 'overstay';
 
 export interface ListFilter {
   /** Guest name, phone, room number or reservation number. */
@@ -16,13 +17,12 @@ export const EMPTY_FILTER: ListFilter = { text: '', status: 'all', from: '', to:
 
 export const STATUS_FILTER_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'Todos los estados' },
-  { value: 'pending', label: 'Pendientes' },
+  { value: 'pending', label: 'Pendientes (sin pago)' },
+  { value: 'prereservation', label: 'Prerreservas' },
   { value: 'confirmed', label: 'Confirmadas' },
   { value: 'checked_in', label: 'Hospedados' },
   { value: 'overstay', label: 'Salida demorada' }
 ];
-
-const LABELS: Record<string, string> = { pending: 'Pendiente', confirmed: 'Confirmada', checked_in: 'Hospedado' };
 
 /** The guest is still in the room after the check-out day. */
 export function isOverstay(row: any, today: string = todayInMexico()): boolean {
@@ -32,7 +32,8 @@ export function isOverstay(row: any, today: string = todayInMexico()): boolean {
 
 export function statusLabel(row: any, today?: string): string {
   if (isOverstay(row, today)) return 'Demorada';
-  return LABELS[row?.status] ?? String(row?.status ?? '');
+  const stage = reservationStage(row);
+  return stage === 'other' ? String(row?.status ?? '') : STAGE_LABEL[stage];
 }
 
 const fold = (v: unknown): string => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -55,7 +56,7 @@ function matchesText(row: any, text: string, roomNumber: string): boolean {
 
 export function filterReservations<T>(rows: readonly T[], f: ListFilter, roomNumber: (row: T) => string, today: string = todayInMexico()): T[] {
   return rows.filter((row: any) => {
-    if (f.status === 'overstay' ? !isOverstay(row, today) : f.status !== 'all' && row.status !== f.status) return false;
+    if (f.status === 'overstay' ? !isOverstay(row, today) : f.status !== 'all' && reservationStage(row) !== f.status) return false;
     if (f.from || f.to) {
       const day = bookingDay(row.check_in);
       if (!day || (f.from && day < f.from) || (f.to && day > f.to)) return false;

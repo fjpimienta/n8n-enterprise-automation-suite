@@ -150,6 +150,22 @@ export class PdfExportService {
         doc.setTextColor(this.ecoGreen[0], this.ecoGreen[1], this.ecoGreen[2]);
         doc.text(this.formatCurrency(subtotal + ivaAmount + ishAmount, currency), valueX, finalY, { align: 'right' });
 
+        if (config.amountPaid !== undefined) {
+            const balance = Math.max(0, Math.round((subtotal + ivaAmount + ishAmount - config.amountPaid) * 100) / 100);
+            finalY += 7;
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.setTextColor(this.textColor[0], this.textColor[1], this.textColor[2]);
+            doc.text("Abonado:", labelX, finalY, { align: 'right' });
+            doc.text(this.formatCurrency(config.amountPaid, currency), valueX, finalY, { align: 'right' });
+
+            finalY += 7;
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text("FALTA POR PAGAR:", labelX, finalY, { align: 'right' });
+            doc.text(this.formatCurrency(balance, currency), valueX, finalY, { align: 'right' });
+        }
+
         // --- 6. PIE DE PÁGINA (Footer) ---
         let footerY = (doc as any).lastAutoTable.finalY + 15;
         if (footerY < finalY + 20) footerY = finalY + 25;

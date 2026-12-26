@@ -5,7 +5,7 @@ con pruebas unitarias) y `components/hotel-kpis/`. Solo lectura: no escribe dato
 
 | Regla | Definición |
 |---|---|
-| Noches vendidas | Noches de reservas con estado `confirmed`, `checked_in` o `checked_out`. `cancelled`, no-show, `pending` y estados desconocidos nunca cuentan. |
+| Noches vendidas | Noches de reservas con estado `confirmed`, `checked_in` o `checked_out`. `cancelled`, no-show, `pending` y estados desconocidos nunca cuentan. Desde la regla de prerreservas (2026-12), una reserva futura con pago parcial es `pending` y no cuenta hasta liquidarse o hacer check-in. |
 | Noche | Del día de entrada (incluido) al día de salida (excluido), en días de Ciudad de México y con aritmética de texto. Una estancia del mismo día cuenta como 1 noche. |
 | Límites del periodo | Las reservas se prorratean: solo cuentan las noches dentro del rango, y el ingreso se reparte por igual entre las noches de la reserva. |
 | Ingreso | `total_amount / 1.18` (el total incluye IVA 16 % + ISH 2 %): ingreso por habitación antes de impuestos. |

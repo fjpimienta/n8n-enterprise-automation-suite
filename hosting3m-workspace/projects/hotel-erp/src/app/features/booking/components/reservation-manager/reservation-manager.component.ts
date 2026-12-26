@@ -10,6 +10,8 @@ import { AuthService, TenantService } from 'core-auth';
 import { canModifyReservation } from '../../logic/reservation-rules';
 import { PaymentModalComponent, PaymentSubmit } from '../payment-modal/payment-modal.component';
 import { hasTenant, methodLabel, validatePayment } from '../../logic/payment-form';
+import { ReservationStage, reservationStage } from '../../logic/reservation-stage';
+import { balanceOf } from '../../../../next/logic/balance-due';
 import { GroupTotals, distributePayment, groupTotals, payable } from '../../logic/group-payment';
 import { EMPTY_FILTER, ListFilter, STATUS_FILTER_OPTIONS, StatusFilter, filterReservations, isFiltering, isOverstay, statusLabel } from '../../logic/reservation-list';
 import { CollectionMethod } from '@features/finance/services/payment-ledger.service';
@@ -119,6 +121,8 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   readonly statusOptions = STATUS_FILTER_OPTIONS;
   readonly isOverstay = (res: any): boolean => isOverstay(res);
   readonly statusLabel = (res: any): string => statusLabel(res);
+  readonly stage = (res: any): ReservationStage => reservationStage(res);
+  readonly balance = (res: any): number => balanceOf(res);
   /** Hotel calendar day of a stored date, the same one the filters use. */
   readonly day = (value: unknown): string => bookingDay(value);
 
@@ -273,21 +277,24 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     const reportItems = this.mapToPdfItems(rawReservations);
     const clientName = rawReservations[0]?.hotel_guests_data?.full_name || rawReservations[0]?.guest_name || 'Cliente Mostrador';
 
-    // 💡 LÓGICA DE ESTADO (Soft-Booking vs Hard-Booking)
-    // Si alguna de las reservas seleccionadas está 'pending', es una Cotización.
-    const isPending = rawReservations.some((r: any) => r.status === 'pending');
+    // A document is a reservation receipt only when every booking in it is paid in full (or already in house).
+    const stages = rawReservations.map(reservationStage);
+    const totals = groupTotals(rawReservations);
+    const paid = Math.round((totals.total - totals.balance) * 100) / 100; // old bookings marked paid count as covered
+    const isOpen = stages.some(x => x === 'pending' || x === 'prereservation');
+    const isPrereservation = isOpen && paid > 0;
     const requiresInvoice = rawReservations.some((r: any) => r.is_invoiced === true);
 
     const foliosStr = Array.from(ids).join(', ');
 
     // Construimos el Título Dinámico
-    let documentTitle = isPending ? 'PRESUPUESTO DE HOSPEDAJE' : 'COMPROBANTE DE RESERVA';
+    let documentTitle = isPrereservation ? 'PRERRESERVA DE HOSPEDAJE' : isOpen ? 'PRESUPUESTO DE HOSPEDAJE' : 'COMPROBANTE DE RESERVA';
     if (requiresInvoice) {
       documentTitle += ' (INCLUYE IMPUESTOS)';
     }
 
     // Construimos el prefijo del archivo
-    const filePrefix = isPending ? 'Cotizacion' : 'Reserva';
+    const filePrefix = isPrereservation ? 'Prerreserva' : isOpen ? 'Cotizacion' : 'Reserva';
 
     const pdfConfig: any = {
       fileName: `${filePrefix}_${clientName.replace(/\s+/g, '_')}_Folio_${foliosStr}`,
@@ -302,6 +309,8 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
       taxRate: requiresInvoice ? 0.16 : 0,
       ishRate: requiresInvoice ? 0.02 : 0,
       showTaxes: requiresInvoice,
+      showValidity: isOpen && !isPrereservation, // "Cotización válida por 15 días" is only true for a quote
+      ...(totals.balance > 0 && paid > 0 ? { amountPaid: paid } : {}),
 
       ...pdfFooterFields()
     };
@@ -313,10 +322,12 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     const ids = this.selectedIds();
     if (ids.size === 0) return;
 
-    // 🛠️ FIX 1: Filtrar registros fantasmas (cancelados o expirados) ANTES de procesar pagos
-    const selectedRes = this.adminService.reservations().filter((r: any) =>
-      ids.has(r.id) && r.status !== 'cancelled' && r.status !== 'checked_out'
-    );
+    this.openPayment(this.adminService.reservations().filter((r: any) => ids.has(r.id)));
+  }
+
+  /** Opens the payment window for one or more reservations. */
+  openPayment(rows: any[]) {
+    const selectedRes = payable(rows);
 
     // 🛠️ FIX 2: Si por alguna razón la selección solo tenía basura, abortamos y limpiamos
     if (selectedRes.length === 0) {
@@ -399,16 +410,22 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
 
   private async applyGroupPayment(rows: any[], amount: number, method: CollectionMethod): Promise<void> {
     const paidRooms: string[] = [];
+    const confirmed: string[] = [];
+    const partial: string[] = [];
     let recorded = 0;
     let room = '';
     try {
       for (const step of distributePayment(rows, amount)) {
         room = this.getRoomNumber(step.row.room_id);
-        await this.bookingService.registerPayment(step.row, step.amount, true, method); // true: also confirms a pending one
-        if (step.amount > 0) paidRooms.push(room);
+        await this.bookingService.registerPayment(step.row, step.amount, method);
+        paidRooms.push(room);
+        const owed = Math.round((balanceOf(step.row) - step.amount) * 100) / 100;
+        if (step.row.status !== 'checked_in') (owed > 0 ? partial : confirmed).push(owed > 0 ? `Hab. ${room} (faltan $${owed.toFixed(2)})` : `Hab. ${room}`);
         recorded = Math.round((recorded + step.amount) * 100) / 100;
       }
-      this.groupPaySuccess.set(`Pago de $${amount.toFixed(2)} (${methodLabel(method)}) distribuido y habitaciones confirmadas.`);
+      this.groupPaySuccess.set(`Pago de $${amount.toFixed(2)} (${methodLabel(method)}) registrado.` +
+        (confirmed.length ? ` Reserva confirmada: ${confirmed.join(', ')}.` : '') +
+        (partial.length ? ` Prerreserva: ${partial.join(', ')}.` : ''));
       this.hotelService.clearSelection();
     } catch (e) {
       console.error(e);
