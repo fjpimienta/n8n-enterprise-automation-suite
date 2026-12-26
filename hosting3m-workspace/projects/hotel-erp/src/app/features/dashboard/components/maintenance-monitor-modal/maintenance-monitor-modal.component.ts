@@ -1,3 +1,4 @@
+import { friendlyError } from '@features/finance/logic/gateway-error';
 import { Component, inject, OnInit, OnDestroy, signal, computed, input, output, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MaintenanceService } from '@features/dashboard/services/maintenance.service';
@@ -69,7 +70,7 @@ export class MaintenanceMonitorModalComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     } catch (error) {
       console.error('Error al resolver ticket:', error);
-      alert('Error al resolver el ticket');
+      alert(friendlyError(error, 'Error al resolver el ticket'));
     } finally {
       this.isLoading.set(false);
       this.cdr.markForCheck();
@@ -152,7 +153,7 @@ export class MaintenanceMonitorModalComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     } catch (error) {
       console.error('Error al resolver ticket:', error);
-      alert('Error al resolver el ticket. Intente nuevamente.');
+      alert(friendlyError(error, 'Error al resolver el ticket. Intente nuevamente.'));
     } finally {
       this.isLoading.set(false);
       this.cdr.markForCheck();

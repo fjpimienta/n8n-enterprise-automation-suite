@@ -1,3 +1,4 @@
+import { friendlyError } from '@features/finance/logic/gateway-error';
 import { Component, EventEmitter, Output, inject, input, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -113,7 +114,7 @@ export class RoomChecklistModalComponent implements OnInit {
   private handleError(err: any) {
     console.error('Error al guardar:', err);
     this.isLoading = false;
-    alert('❌ Ocurrió un error al guardar la inspección.');
+    alert('❌ ' + friendlyError(err, 'Ocurrió un error al guardar la inspección.'));
   }
 
   markAll(status: boolean) {

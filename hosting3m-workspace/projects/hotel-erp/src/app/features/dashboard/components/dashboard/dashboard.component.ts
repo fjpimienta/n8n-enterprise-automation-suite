@@ -423,8 +423,9 @@ export class DashboardComponent {
   markAsClean() {
     const room = this.hotelService.selectedRoom();
     if (!room) return;
-    this.hotelService.updateRoomStatus(room.id, 'clean').subscribe(() => {
-      this.completeActionSuccess('✨ Habitación lista');
+    this.hotelService.updateRoomStatus(room.id, 'clean').subscribe({
+      next: () => this.completeActionSuccess('✨ Habitación lista'),
+      error: (error) => alert('❌ ' + friendlyError(error, 'No se pudo actualizar la limpieza de la habitación.'))
     });
   }
 
@@ -577,7 +578,7 @@ export class DashboardComponent {
         this.hotelService.clearSelection();
         this.refresh();
       } catch (error) {
-        alert('Error al actualizar el estado ❌');
+        alert('❌ ' + friendlyError(error, 'Error al actualizar el estado'));
       }
     }
   }
