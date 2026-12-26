@@ -13,6 +13,8 @@ Para quien opera el hotel: administrador y recepción. Describe la interfaz que 
 2. En el celular puedes instalarlo como aplicación: en el menú del navegador elige "Instalar app" o "Agregar a
    pantalla de inicio". Necesita conexión a internet; sin conexión no guarda ni muestra datos.
 3. Si aparece "No hay una empresa activa verificada. Vuelve a iniciar sesión.", cierra sesión y vuelve a entrar.
+4. Para salir, abre el menú (en celular, **Más**) y pulsa **Cerrar sesión**, siempre visible al pie. El administrador ve el menú por
+   secciones; toca el nombre de una sección para abrirla o cerrarla.
 
 ## 2. Panel de operación (pantalla de inicio)
 

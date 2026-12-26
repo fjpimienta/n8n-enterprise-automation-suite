@@ -27,7 +27,7 @@ export class ShellLayoutNextComponent extends MainLayoutComponent {
   private readonly shell = inject(ShellStateService);
   protected readonly theme = inject(ThemeService);
 
-  private readonly url = toSignal(
+  protected readonly url = toSignal(
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), map(() => this.router.url)),
     { initialValue: this.router.url }
   );
