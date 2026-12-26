@@ -14,6 +14,7 @@ import { fetchAllPages } from '../../admin/logic/paged-fetch';
 import { StayRow, findConflicts } from '../logic/overlap';
 import { canModifyReservation, previousDayOf, validateReservationDates } from '../logic/reservation-rules';
 import { throwIfGatewayError } from '../../finance/logic/gateway-error';
+import { statusForPayment } from '../logic/reservation-stage';
 import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
 import { checkBackdate, dayOfInput } from '../logic/backdate';
 import { CompletedStayValue, paymentStatusOf } from '../logic/backfill';
@@ -594,7 +595,7 @@ export class BookingService {
         if (options.collect) {
           const check = validatePayment({ amount: balance, balance, method: options.collect.method, tenantId: this.tenantService.activeTenantId() });
           if (!check.ok) throw new Error(check.error);
-          await this.registerPayment(row, check.value.amount, false, check.value.method, eventDay);
+          await this.registerPayment(row, check.value.amount, check.value.method, eventDay);
           collected = check.value.amount;
           balance = 0;
         } else if (!(options.leaveWithDebt && options.allowDebt)) {
@@ -842,6 +843,7 @@ export class BookingService {
             check_out: formData.check_out,
             total_amount: newTotal,
             payment_status: newPaymentStatus, // 🛠️ INYECTAMOS EL NUEVO ESTADO FINANCIERO
+            status: statusForPayment(current.status, newTotal, currentPaid),
             notes: formData.notes,
             is_invoiced: formData.is_invoiced || false
           }
@@ -955,15 +957,15 @@ export class BookingService {
   }
 
   /** Registrar pago parcial o total de una reserva */
-  // 🛠️ Se agrega forceConfirm para pagos grupales
-  public async registerPayment(booking: any, amountToAdd: number, forceConfirm: boolean = false, method?: string, paidAt?: string): Promise<void> {
+  /** A `pending` booking becomes `confirmed` only when this payment completes its total. */
+  public async registerPayment(booking: any, amountToAdd: number, method?: string, paidAt?: string): Promise<void> {
     this.isProcessing.set(true);
     try {
       // A collection dated before today needs the `backdateCapture` role (ADMIN); checked before anything is written.
       const paidDay = this.resolveEventDay(paidAt ? dayOfInput(paidAt) || 'invalid' : '');
       const currentPaid = Number(booking.amount_paid) || 0;
       const totalAmount = Number(booking.total_amount) || 0;
-      const newPaid = currentPaid + amountToAdd;
+      const newPaid = Math.round((currentPaid + amountToAdd) * 100) / 100;
 
       let newPaymentStatus = booking.payment_status;
       if (newPaid >= totalAmount) {
@@ -972,12 +974,7 @@ export class BookingService {
         newPaymentStatus = 'partial';
       }
 
-      // 🧠 LÓGICA DE EVOLUCIÓN: De Cotización a Reserva Oficial
-      let newBookingStatus = booking.status;
-      // 🛠️ Ahora evoluciona si hay pago OR si es un pago grupal forzado
-      if (booking.status === 'pending' && (newPaid > 0 || forceConfirm)) {
-        newBookingStatus = 'confirmed';
-      }
+      const newBookingStatus = booking.status === 'pending' ? statusForPayment(booking.status, totalAmount, newPaid) : booking.status;
 
       // Cash ledger: the payment row is written FIRST; if the update below fails, the drift
       // warning (vw_booking_payment_drift) shows the difference instead of losing the money.
@@ -1132,6 +1129,8 @@ export class BookingService {
       const allowed = canModifyReservation(this.auth?.currentUser()?.role, current.check_out);
       if (!allowed.ok) throw new Error(allowed.error);
       if (current.status !== 'pending') throw new Error('La reserva ya no está pendiente. Actualice la lista.');
+      const owed = balanceOf(current);
+      if (owed > 0) throw new Error(`Faltan $${owed.toFixed(2)} por pagar. La reserva se confirma sola al cubrir el total.`);
       if (!(Number(current.room_id) > 0)) throw new Error('La reserva no tiene habitación asignada. Edítela antes de confirmar.');
       const clash = (await this.findRoomConflicts(Number(current.room_id), current.check_in, current.check_out, { excludeId: bookingId, total: current.total_amount }))
         .find(b => b.status !== 'pending');

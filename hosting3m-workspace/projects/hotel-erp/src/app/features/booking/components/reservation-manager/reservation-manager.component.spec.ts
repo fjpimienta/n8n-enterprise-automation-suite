@@ -235,6 +235,7 @@ describe('ReservationManagerComponent list actions and group payment', () => {
     await t.c.submitGroupPayment({ amount: 300, method: 'transfer' });
     expect(t.charged).toEqual([[1, 500], [2, 300]]);
     expect(t.c.groupPaySuccess()).toContain('$300.00');
+    expect(t.c.groupPaySuccess()).toContain('Prerreserva: Hab. 102 (faltan $200.00)');
   });
 
   it('after a partial failure the payment window offers what is left', async () => {
@@ -285,6 +286,27 @@ describe('ReservationManagerComponent list actions and group payment', () => {
     buttons[0].click();
     await t.f.whenStable();
     expect(t.booking.confirmPendingReservation).toHaveBeenCalledWith(1);
+  });
+
+  it('a booking with a balance offers "Abonar" and shows what is owed', async () => {
+    const t = await build([row(1, { status: 'pending', amount_paid: '100' })]);
+    expect(t.el.querySelector('[data-test="confirm"]')).toBeNull();
+    expect(t.el.querySelector('tbody')!.textContent).toContain('Prerreserva');
+    expect(t.el.querySelector('[data-test="owed"]')!.textContent).toContain('400.00');
+    t.el.querySelector<HTMLButtonElement>('[data-test="pay"]')!.click();
+    expect(t.c.groupPay()).toMatchObject({ ids: [1], paid: 100, balance: 400 });
+  });
+
+  it('prints a pre-reservation with what was paid, a quote without payments and a receipt when paid', async () => {
+    const t = await build([row(1, { status: 'pending', amount_paid: '100' }), row(2, { status: 'pending' }), row(3, { amount_paid: '500' })]);
+    const generate = vi.fn();
+    (TestBed.inject(PdfExportService) as any).generate = generate;
+    const print = (id: number) => { t.c.selectedIds.set(new Set([id])); t.c.printSelected(); return generate.mock.lastCall![0]; };
+    expect(print(1)).toMatchObject({ title: 'PRERRESERVA DE HOSPEDAJE', amountPaid: 100, showValidity: false });
+    expect(print(2)).toMatchObject({ title: 'PRESUPUESTO DE HOSPEDAJE', showValidity: true });
+    expect(generate.mock.lastCall![0].amountPaid).toBeUndefined();
+    expect(print(3)).toMatchObject({ title: 'COMPROBANTE DE RESERVA', showValidity: false });
+    expect(generate.mock.lastCall![0].amountPaid).toBeUndefined();
   });
 
   it('searches the list, shows the count and clears the filter; statuses are in Spanish', async () => {

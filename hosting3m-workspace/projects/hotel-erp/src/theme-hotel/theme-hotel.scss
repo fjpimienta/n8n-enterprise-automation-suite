@@ -72,6 +72,9 @@ body.theme-hotel {
 
 /* ---------- Tokens (dark) ---------- */
 body.theme-hotel[data-bs-theme='dark'] {
+  /* Tabler resolves these on :root, where the theme attribute is not set, so table headers kept the light-theme ink. */
+  --tblr-secondary-color: rgba(248, 250, 252, 0.75);
+  --tblr-fill-quaternary: rgba(248, 250, 252, 0.04);
   --h-ground: #11100E;
   --h-surface: #1C1B18;
   --h-forest: #0C241B;

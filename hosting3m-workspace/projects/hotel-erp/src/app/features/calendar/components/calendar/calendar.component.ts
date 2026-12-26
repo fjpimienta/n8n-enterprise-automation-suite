@@ -11,7 +11,7 @@ import { formatDay } from '@features/finance/logic/gateway-error';
 import { todayInMexico } from '@features/finance/logic/cash-ledger';
 import { can } from '../../../../next/logic/permissions';
 import { CalendarService } from '../../services/calendar.service';
-import { Bar, DEFAULT_DAYS, STATUS_LABEL, buildRows, startOfView, windowDays } from '../../logic/timeline';
+import { Bar, DEFAULT_DAYS, STAGE_TEXT, buildRows, startOfView, windowDays } from '../../logic/timeline';
 import { addDaysTo } from '@features/booking/logic/move-rules';
 
 interface MoveDraft { bar: Bar; roomId: number; day: string }
@@ -45,6 +45,7 @@ interface MoveDraft { bar: Bar; roomId: number; day: string }
 
   <div class="cal-legend small mb-2" aria-label="Leyenda">
     <span><i class="cal-dot st-pending"></i>Pendiente</span>
+    <span><i class="cal-dot st-prereservation"></i>Prerreserva</span>
     <span><i class="cal-dot st-confirmed"></i>Confirmada</span>
     <span><i class="cal-dot st-checked_in"></i>En casa</span>
     <span><b class="cal-balance">$</b> Saldo por cobrar</span>
@@ -91,7 +92,7 @@ interface MoveDraft { bar: Bar; roomId: number; day: string }
               </div>
               <div class="cal-bars">
                 @for (bar of row.bars; track bar.id) {
-                  <button type="button" class="cal-bar" [ngClass]="'st-' + bar.status"
+                  <button type="button" class="cal-bar" [ngClass]="'st-' + bar.stage"
                     [class.clip-start]="bar.clippedStart" [class.clip-end]="bar.clippedEnd" [class.is-dragging]="dragging()?.id === bar.id"
                     [style.grid-column]="bar.col + ' / span ' + bar.span" [style.grid-row]="bar.lane + 1"
                     [attr.draggable]="canDrag(bar) ? 'true' : null"
@@ -114,7 +115,7 @@ interface MoveDraft { bar: Bar; roomId: number; day: string }
     <div class="cal-backdrop" (click)="selected.set(null)"></div>
     <div class="cal-dialog" role="dialog" aria-modal="true" aria-labelledby="cal-sel-title" data-test="bar-dialog">
       <h3 id="cal-sel-title" class="h4 mb-1">{{ bar.guest }}</h3>
-      <div class="text-muted small mb-2">Reserva #{{ bar.id }} · {{ statusLabel(bar.status) }}</div>
+      <div class="text-muted small mb-2">Reserva #{{ bar.id }} · {{ statusLabel(bar.stage) }}</div>
       <div class="mb-1">Entrada <b>{{ fmt(bar.inDay) }}</b> · Salida <b>{{ fmt(bar.outDay) }}</b></div>
       @if (bar.hasBalance) { <div class="text-danger mb-1">Saldo por cobrar: {{ bar.balance | currency }}</div> }
       <div class="d-flex flex-wrap gap-2 mt-3">
@@ -217,10 +218,10 @@ export class CalendarComponent implements OnInit {
   month(d: string) { return MONTHS_ES[Number(d.slice(5, 7)) - 1].slice(0, 3); }
   fmt(d: string) { return formatDay(d); }
   dayOf(v: string) { return String(v).slice(0, 10); }
-  statusLabel(s: string) { return STATUS_LABEL[s] ?? s; }
+  statusLabel(s: string) { return STAGE_TEXT[s] ?? s; }
   nights(bar: Bar) { return Math.max(1, Math.round((Date.parse(bar.outDay) - Date.parse(bar.inDay)) / 86_400_000)); }
   barTitle(bar: Bar) {
-    return `${bar.guest} · ${this.statusLabel(bar.status)} · ${this.fmt(bar.inDay)} → ${this.fmt(bar.outDay)}${bar.hasBalance ? ` · Saldo $${bar.balance.toFixed(2)}` : ''}`;
+    return `${bar.guest} · ${this.statusLabel(bar.stage)} · ${this.fmt(bar.inDay)} → ${this.fmt(bar.outDay)}${bar.hasBalance ? ` · Saldo $${bar.balance.toFixed(2)}` : ''}`;
   }
 
   // ---- bar actions ----

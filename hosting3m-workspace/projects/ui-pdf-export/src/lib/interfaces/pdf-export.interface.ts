@@ -28,6 +28,9 @@ export interface PdfExportConfig {
     taxRate?: number;
     ishRate?: number;
 
+    /** Amount already received. When set, it is printed under the total with the remaining balance. */
+    amountPaid?: number;
+
     // Pie de página
     footerTitle?: string;
     footerText?: string[];
