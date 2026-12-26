@@ -150,10 +150,14 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
 ```
 
 
-* **❌ 400 Bad Request (Invalid Email):** El *Quality Gate* detuvo el proceso por sintaxis incorrecta.
+* **❌ 400 Bad Request:** los datos no pasaron la validación; no se consulta ni se escribe la base. `code` es uno de `INVALID_EMAIL`,
+  `INVALID_NAME` (2 a 150 caracteres), `INVALID_DATES`, `CHECKIN_IN_THE_PAST` (hoy en la Ciudad de México sí se acepta),
+  `CHECKOUT_NOT_AFTER_CHECKIN`, `INVALID_ROOM_TYPE` o `INVALID_GUESTS` (opcional; 1 a 20). El teléfono es opcional. Aplicación:
+  [`RUNBOOK_lead-validation.md`](RUNBOOK_lead-validation.md).
 ```json
 {
   "status": "error",
+  "code": "INVALID_EMAIL",
   "message": "El formato del correo electrónico es inválido."
 }
 
@@ -178,6 +182,10 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
 }
 
 ```
+
+**Pendientes conocidos:** `hotel-website` tiene apagada la búsqueda en línea; al volver a encenderla debe mostrar el `message` del 400,
+porque hoy lo presenta siempre como correo inválido. La condición de `Did Email Fail?` está mal formada (n8n registra `Unknown filter
+parameter operator "exists:undefined"`), así que un correo que falla se responde como éxito y el 422 no ocurre.
 
 ## 🔒 Parámetros y tenant (v1.18.3)
 

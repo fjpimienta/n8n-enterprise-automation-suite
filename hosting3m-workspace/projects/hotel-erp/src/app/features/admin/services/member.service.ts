@@ -3,7 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { environment } from '@env/environment';
 import { AuthService, TenantService } from 'core-auth';
 import { lastValueFrom } from 'rxjs';
-import { CompanyMember, MemberForm, crudV6Url, memberUpdateFields, normalizeEmail, readAccessResult, readMembers } from '../logic/member-access';
+import { crudV6Url } from '../logic/crud-v6-url';
+import { CompanyMember, MemberForm, memberUpdateFields, normalizeEmail, readAccessResult, readMembers } from '../logic/member-access';
 
 /**
  * Staff of the active company and their access to the system. It is the only part of the hotel that uses `crud/v6`: reads the

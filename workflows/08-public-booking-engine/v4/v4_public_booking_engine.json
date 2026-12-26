@@ -144,7 +144,7 @@
         576
       ],
       "parameters": {
-        "jsCode": "const email = $input.first().json.body.email || '';\n// Regex estricto para validar formato de correo\nconst isValid = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/.test(email);\n\nreturn [{ json: { ...$input.first().json, is_email_valid: isValid } }];"
+        "jsCode": "// Validates the lead before any SQL. A failed INSERT stops the run and n8n then answers HTTP 200 with an empty body.\nconst item = $input.first().json;\nconst body = item.body && typeof item.body === 'object' ? item.body : {};\nconst text = (v) => (typeof v === 'string' ? v.trim() : '');\n\n// Real calendar day in YYYY-MM-DD (2027-02-30 is rejected).\nconst isDay = (v) => {\n  if (typeof v !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return false;\n  const d = new Date(v + 'T00:00:00Z');\n  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;\n};\n// Today at the hotel, not in UTC.\nconst today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());\n\nconst { email, checkin, checkout, guests } = body;\nconst noGuests = guests === undefined || guests === null || guests === '';\n\nconst rules = [\n  ['INVALID_EMAIL', typeof email === 'string' && /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/.test(email), 'El formato del correo electrónico es inválido.'],\n  ['INVALID_NAME', text(body.name).length >= 2 && text(body.name).length <= 150, 'Escribe tu nombre completo.'],\n  ['INVALID_DATES', isDay(checkin) && isDay(checkout), 'Las fechas de entrada y salida son obligatorias.'],\n  ['CHECKIN_IN_THE_PAST', checkin >= today, 'La fecha de entrada ya pasó.'],\n  ['CHECKOUT_NOT_AFTER_CHECKIN', checkout > checkin, 'La salida debe ser después de la entrada.'],\n  ['INVALID_ROOM_TYPE', text(body.room_type) !== '', 'Selecciona un tipo de habitación.'],\n  ['INVALID_GUESTS', noGuests || (Number.isInteger(Number(guests)) && Number(guests) >= 1 && Number(guests) <= 20), 'El número de huéspedes no es válido.']\n];\nconst failed = rules.find(([, ok]) => !ok);\n\n// `is_email_valid` keeps its name because the next node reads it; it now means \"the whole lead is valid\".\nreturn [{ json: { ...item, is_email_valid: !failed, validation_code: failed ? failed[0] : null, validation_message: failed ? failed[2] : null } }];"
       },
       "typeVersion": 2
     },
@@ -195,7 +195,7 @@
           "responseCode": 400
         },
         "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"El formato del correo electrónico es inválido.\"\n}"
+        "responseBody": "={{ JSON.stringify({ status: \"error\", code: $json.validation_code, message: $json.validation_message }) }}"
       },
       "typeVersion": 1.4
     },

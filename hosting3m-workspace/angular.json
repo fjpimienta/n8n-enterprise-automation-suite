@@ -216,6 +216,10 @@
                   "with": "projects/hotel-erp/src/app/brand/brand.demo.ts"
                 },
                 {
+                  "replace": "projects/hotel-erp/src/app/features/admin/logic/crud-v6-url.ts",
+                  "with": "projects/hotel-erp/src/app/features/admin/logic/crud-v6-url.demo.ts"
+                },
+                {
                   "replace": "projects/ui-pdf-export/src/lib/services/pdf-closing-message.ts",
                   "with": "projects/hotel-erp/src/app/brand/pdf-closing-message.demo.ts"
                 }
