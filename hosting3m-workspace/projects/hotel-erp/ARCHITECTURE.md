@@ -42,7 +42,7 @@ Cada feature separa `components/`, `services/` (llamadas al gateway) y `logic/` 
 | Archivo | Configuración | Qué aporta |
 |---|---|---|
 | `ui-variant.ts` | `production`, `local`, `development` (sin reemplazo) | Login, panel y layout clásicos; sin rutas extra |
-| `ui-variant.next.ts` | `production-next` | Login, shell y panel next; rutas `limpieza` y `mantenimiento` next; clase `theme-hotel` |
+| `ui-variant.next.ts` | `production-next` | Login, shell y panel next; rutas `limpieza`, `mantenimiento`, `disponibilidad` y `resumen` next; clase `theme-hotel` |
 | `ui-variant.next.demo.ts` | `demo` | Lo anterior más el interceptor de datos ficticios |
 
 Las rutas de `uiChildRoutes` van antes que las clásicas, así que en next `mantenimiento` usa la pantalla nueva.
@@ -58,6 +58,8 @@ El resto de las pantallas (reservas, calendario, finanzas, etc.) es el mismo com
 | `/dashboard/mantenimiento` | `MaintenanceNextComponent` (next) o `MaintenanceMonitorModalComponent` (clásica) | — |
 | `/dashboard/reservas` | `ReservationManagerComponent` | — |
 | `/dashboard/calendario` | `CalendarComponent` | — |
+| `/dashboard/disponibilidad` | `AvailabilityNextComponent` | solo next |
+| `/dashboard/resumen` | `DailySummaryNextComponent` | solo next; `roleGuard(['ADMIN'])` |
 | `/dashboard/huespedes` | `GuestListComponent` | — |
 | `/dashboard/personal` | `UserListComponent` | `roleGuard(['ADMIN'])` |
 | `/dashboard/inventario` | `InventoryManagerComponent` | `roleGuard(['ADMIN'])` |

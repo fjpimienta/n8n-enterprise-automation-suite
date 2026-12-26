@@ -1,0 +1,39 @@
+<div class="h-narrow">
+  <div class="h-day-switch" role="group" aria-label="Día del resumen">
+    <button type="button" class="h-btn" [class.h-btn--primary]="which() === 'today'" [attr.aria-pressed]="which() === 'today'" (click)="show('today')">Hoy</button>
+    <button type="button" class="h-btn" [class.h-btn--primary]="which() === 'yesterday'" [attr.aria-pressed]="which() === 'yesterday'" (click)="show('yesterday')">Ayer</button>
+  </div>
+
+  @if (lines(); as list) {
+  <section class="h-card" aria-label="Resumen del día">
+    <p class="h-summary__date">{{ dateText() }}</p>
+    <dl class="h-summary">
+      @for (l of list; track l.label) {
+      <div>
+        <dt>{{ l.label }}</dt>
+        <dd><strong>{{ l.value }}</strong>@for (d of l.detail; track d) { <span>{{ d }}</span> }</dd>
+      </div>
+      }
+    </dl>
+  </section>
+
+  <div class="h-summary__actions">
+    <a class="h-btn h-btn--primary" [href]="whatsappLink()" target="_blank" rel="noopener" data-test="whatsapp">Enviar por WhatsApp</a>
+    <button type="button" class="h-btn" (click)="copy()">Copiar texto</button>
+  </div>
+  <p class="h-summary__hint" role="status">
+    @switch (copied()) {
+    @case ('ok') { Texto copiado. }
+    @case ('error') { No se pudo copiar. Usa el botón de WhatsApp. }
+    @default { Se abre WhatsApp con el texto escrito; tú eliges a quién enviarlo. }
+    }
+  </p>
+  } @else if (loading()) {
+  <div class="h-card h-empty" role="status">Preparando el resumen…</div>
+  } @else {
+  <div class="h-card h-empty" role="alert">
+    No se pudo leer toda la información, así que no se muestra un resumen incompleto.
+    <div class="mt-2"><button type="button" class="h-btn" (click)="load()">Reintentar</button></div>
+  </div>
+  }
+</div>

@@ -10,8 +10,10 @@ const NAV: NavGroup[] = [
     { label: 'Limpieza', route: '/dashboard/limpieza', icon: 'brush', adminOnly: false },
     { label: 'Mantenimiento', route: '/dashboard/mantenimiento', icon: 'tool', adminOnly: false },
     { label: 'Reservas', route: '/dashboard/reservas', icon: 'calendar', adminOnly: false },
+    { label: 'Disponibilidad', route: '/dashboard/disponibilidad', icon: 'bed', adminOnly: false },
     { label: 'Calendario', route: '/dashboard/calendario', icon: 'calendar', adminOnly: false },
-    { label: 'Captura atrasada', route: '/dashboard/captura-atrasada', icon: 'list', adminOnly: true }
+    { label: 'Captura atrasada', route: '/dashboard/captura-atrasada', icon: 'list', adminOnly: true },
+    { label: 'Resumen del día', route: '/dashboard/resumen', icon: 'chart-bar', adminOnly: true }
   ] },
   { title: 'Administración', links: [
     { label: 'Huéspedes', route: '/dashboard/huespedes', icon: 'users', adminOnly: false },
@@ -64,8 +66,10 @@ const TITLES: Record<string, string> = {
   '/dashboard/limpieza': 'Limpieza',
   '/dashboard/mantenimiento': 'Mantenimiento',
   '/dashboard/reservas': 'Reservas',
+  '/dashboard/disponibilidad': 'Disponibilidad',
   '/dashboard/calendario': 'Calendario',
   '/dashboard/captura-atrasada': 'Captura atrasada',
+  '/dashboard/resumen': 'Resumen del día',
   '/dashboard/huespedes': 'Huéspedes',
   '/dashboard/personal': 'Personal',
   '/dashboard/inventario': 'Inventario',

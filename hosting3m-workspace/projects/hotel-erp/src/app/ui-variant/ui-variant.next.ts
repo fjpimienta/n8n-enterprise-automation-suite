@@ -6,6 +6,9 @@
 import type { HttpInterceptorFn } from '@angular/common/http';
 import { provideAppInitializer, type EnvironmentProviders, type Provider } from '@angular/core';
 import type { Routes } from '@angular/router';
+import { roleGuard } from 'core-auth';
+import { AvailabilityNextComponent } from '../next/availability/availability-next.component';
+import { DailySummaryNextComponent } from '../next/daily-summary/daily-summary-next.component';
 import { HousekeepingNextComponent } from '../next/housekeeping/housekeeping-next.component';
 import { MaintenanceNextComponent } from '../next/maintenance/maintenance-next.component';
 
@@ -24,7 +27,9 @@ export const uiHttpInterceptors: HttpInterceptorFn[] = [];
  */
 export const uiChildRoutes: Routes = [
   { path: 'limpieza', component: HousekeepingNextComponent },
-  { path: 'mantenimiento', component: MaintenanceNextComponent }
+  { path: 'mantenimiento', component: MaintenanceNextComponent },
+  { path: 'disponibilidad', component: AvailabilityNextComponent },
+  { path: 'resumen', component: DailySummaryNextComponent, canActivate: [roleGuard(['ADMIN'])] }
 ];
 
 /** Activates the `theme-hotel` scope; every `next` style is gated on this class. */

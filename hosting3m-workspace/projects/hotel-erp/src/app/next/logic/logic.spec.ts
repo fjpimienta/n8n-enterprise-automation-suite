@@ -166,7 +166,7 @@ describe('nav', () => {
   });
   it('hides ADMIN-only entries for non-admins and keeps all groups for admins', () => {
     const labels = (admin: boolean) => buildNav(admin).flatMap(g => g.links.map(l => l.label));
-    expect(labels(false)).toEqual(['Panel', 'Limpieza', 'Mantenimiento', 'Reservas', 'Calendario', 'Huéspedes']);
+    expect(labels(false)).toEqual(['Panel', 'Limpieza', 'Mantenimiento', 'Reservas', 'Disponibilidad', 'Calendario', 'Huéspedes']);
     expect(labels(true)).toContain('Caja y gastos');
     expect(labels(true)).toContain('Bitácora');
     expect(labels(true)).toContain('Cierre de periodos');
