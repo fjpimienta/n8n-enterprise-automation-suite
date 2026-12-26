@@ -93,8 +93,8 @@ Si todo funciona, abre un PR pequeño de prueba (por ejemplo, una corrección de
 
 ## 7. Estado y pendientes al momento del traspaso (2026-12-19)
 
-- 🔴 Migrar el hotel de `v5/CRUD` a `v6/CRUD` (aislamiento por empresa en el servidor). La pantalla de usuarios
-  queda sin servicio hasta entonces.
+- 🔴 Migrar el hotel de `v5/CRUD` a `v6/CRUD` (aislamiento por empresa en el servidor). La pantalla de
+  Personal ya usa `v6`.
 - 🔴 `MaintenanceService`, `HotelService` (mantenimiento y rondín) y `AssetService` no revisan `error: true`:
   un rechazo de la base se muestra como guardado.
 - Agregar `ng test hotel-erp` y la compilación `production-next` al CI.

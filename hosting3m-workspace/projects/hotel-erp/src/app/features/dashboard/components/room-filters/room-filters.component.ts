@@ -20,7 +20,6 @@ export class RoomFiltersComponent {
 
   onFilterChange = output<RoomFilterStatus>();
   onSearchChange = output<string>();
-  onManageUsers = output<void>();
   onManageGuests = output<void>();
   onReservations = output<void>();
 

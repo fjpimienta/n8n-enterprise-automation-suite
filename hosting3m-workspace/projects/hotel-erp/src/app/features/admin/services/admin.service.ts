@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { lastValueFrom, retry } from 'rxjs'; // 🚀 FIX: Importamos 'retry' de rxjs
 import { ApiResponse } from '@core/interfaces/api-response.interface';
-import { Company, Guest, Room, User } from '@core/models/hotel.types';
+import { Company, Guest, Room } from '@core/models/hotel.types';
 import { environment } from '@env/environment';
 import { TenantService } from 'core-auth';
 import { throwIfGatewayError } from '@features/finance/logic/gateway-error';
@@ -17,18 +17,15 @@ export class AdminService {
   private apiUrl_crud = environment.apiUrl_crud;
   private tenantService = inject(TenantService);
 
-  public loadingUsers = signal<boolean>(false);
   public loadingGuests = signal<boolean>(false);
   public loadingCompanies = signal<boolean>(false);
   public loadingReservations = signal<boolean>(false);
   /** True when the last `loadReservations()` failed: `reservations()` may be out of date. */
   public reservationsError = signal<boolean>(false);
 
-  users = signal<User[]>([]);
   guests = signal<Guest[]>([]);
   public reservations = signal<any[]>([]);
   companies = signal<Company[]>([]);
-  selectedUser = signal<User | null>(null);
 
   /* Headers con token de autenticación */
   private getHeaders() {
@@ -129,54 +126,6 @@ export class AdminService {
     } finally {
       this.loadingReservations.set(false);
     }
-  }
-
-  /* Users */
-  public loadUsers(id_company?: number) {
-    this.loadingUsers.set(true);
-    const payload = {
-      entity: 'users',
-      table_name: 'users',
-      operation: 'getall',
-      action: 'list',
-      filter: { id_company: id_company }
-    };
-    this.http.post<ApiResponse<User>>(`${this.apiUrl_crud}/users`, payload, {
-      headers: this.getAuthHeaders()
-    }).subscribe({
-      next: (res) => {
-        const data = Array.isArray(res.data) ? res.data : [];
-
-        const validData = data.filter(u => u && u.email && u.email.trim() !== '');
-
-        const sortedUsers = validData.sort((a, b) => {
-          return (a.email || '').localeCompare(b.email || '');
-        });
-
-        this.users.set(sortedUsers);
-        this.loadingUsers.set(false);
-      },
-      error: (err) => {
-        console.error('Error en API:', err);
-        this.users.set([]);
-        this.loadingUsers.set(false);
-      }
-    });
-  }
-
-  /* Guardar o actualizar usuario */
-  public saveUser(user: Partial<User>, operation: 'insert' | 'update', email?: string) {
-    const payload = {
-      entity: 'users',
-      table_name: 'users',
-      operation: operation,
-      email: email,
-      fields: user
-    };
-
-    return this.http.post<ApiResponse<User>>(`${this.apiUrl_crud}/users`, payload, {
-      headers: this.getAuthHeaders()
-    });
   }
 
   /* Guests */

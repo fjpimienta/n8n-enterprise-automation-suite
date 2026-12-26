@@ -154,5 +154,18 @@ Si un guardado parece no reflejarse, usa **Actualizar** antes de capturarlo otra
 
 - No factura (CFDI/SAT), no cobra con tarjeta en línea, no se conecta a Booking, Airbnb u otras agencias y no envía
   WhatsApp al huésped.
-- La pantalla **Personal** (usuarios) está sin servicio; las altas de usuarios se hacen por el administrador del
-  sistema.
+- Un empleado no puede cambiar su propia contraseña; la cambia un administrador en **Personal** (sección 13).
+
+## 13. Personal y accesos (solo administrador)
+
+Menú **Personal**.
+
+1. **Dar de alta**: pulsa **Nuevo empleado**, captura correo, nombre, rol y una contraseña inicial de al menos 8 caracteres, y
+   entrégale los datos en persona. Entra con su correo en minúsculas. Si ya tenía cuenta en otra empresa, conserva su contraseña.
+2. **Roles**: **Recepcionista** (reservas, check-in, check-out, cobros, limpieza) y **Administrador** (además finanzas,
+   personal y cierres).
+3. **Cambiar rol o contraseña**: pulsa **Editar**. Si la persona pertenece a otra empresa, aquí solo se cambia su rol y su acceso.
+4. **Quitar acceso**: no borra a la persona ni su historial, y se puede devolver con **Dar acceso**. Una sesión ya abierta puede
+   seguir activa hasta 8 horas.
+
+Un administrador no puede quitarse el acceso ni cambiar su propio rol. Cada cambio queda registrado en la base.

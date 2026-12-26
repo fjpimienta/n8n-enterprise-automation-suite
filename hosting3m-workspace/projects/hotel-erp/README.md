@@ -29,7 +29,7 @@ aplica el gateway y la base de datos.
 | `/dashboard/calendario` | Calendario | Todos | Línea de tiempo por habitación; mover reservas pendientes o confirmadas. |
 | `/dashboard/captura-atrasada` | Captura atrasada | ADMIN | Registra estancias, salidas y cobros de días sin captura, con la fecha real. |
 | `/dashboard/huespedes` | Huéspedes | Todos | Lista y edición de huéspedes. |
-| `/dashboard/personal` | Personal | ADMIN | Sin servicio a propósito: `users` está bloqueado en `v5/CRUD` hasta migrar a `v6/CRUD`. |
+| `/dashboard/personal` | Personal | ADMIN | Alta de empleados, rol, contraseña y acceso. Usa `crud/v6` (`company_members` y `access_*`). |
 | `/dashboard/inventario` | Inventario | ADMIN | Activos por habitación o bodega (categoría, estado, costo, fecha de compra). |
 | `/dashboard/finanzas` | Caja y gastos | ADMIN | Ingresos, gastos y saldos por periodo; saldos de banco y efectivo; "Registrar depósito / retiro"; PDF. |
 | `/dashboard/indicadores` | Indicadores hoteleros | ADMIN | Ocupación, ADR y RevPAR ([docs/HOTEL-KPIS.md](docs/HOTEL-KPIS.md)). Solo lectura. |
@@ -93,7 +93,7 @@ Revisado contra el código el 2026-12-18.
 
 1. **CI del hotel (resuelto, 2026-12).** `.github/workflows/ci.yml` corre las pruebas de `hotel-erp` y compila `production-next`,
    la configuración de producción.
-2. **Usuarios sin servicio:** `/dashboard/personal` no carga datos hasta migrar el hotel a `v6/CRUD`.
+2. **Quitar el acceso no cierra una sesión abierta:** `v5` confía en el token, que dura hasta 8 horas.
 3. **Aislamiento por empresa en la aplicación, no en PostgreSQL:** el gateway `v5` toma la empresa del token y
    rechaza con `403 NO_TENANT`; no hay RLS y `n8n_user` es superusuario. Detalle en
    [docs/contrato-backend.md](docs/contrato-backend.md).

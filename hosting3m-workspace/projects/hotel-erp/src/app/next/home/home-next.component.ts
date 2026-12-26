@@ -6,8 +6,6 @@ import { AuthService } from 'core-auth';
 import { CheckinFormComponent } from '@features/booking/components/checkin-form/checkin-form.component';
 import { CheckoutFormComponent } from '@features/booking/components/checkout-form/checkout-form.component';
 import { RoomDetailModalComponent } from '@features/booking/components/room-detail-modal/room-detail-modal.component';
-import { UserFormModalComponent } from '@features/admin/components/user-form-modal/user-form-modal.component';
-import { UserListComponent } from '@features/admin/components/user-list/user-list.component';
 import { ReservationManagerComponent } from '@features/booking/components/reservation-manager/reservation-manager.component';
 import { SkeletonComponent } from '@shared/ui/loader/skeleton/skeleton.component';
 import { GuestFormModalComponent } from '@features/admin/components/guest-form-modal/guest-form-modal.component';
@@ -46,7 +44,7 @@ import { departuresTomorrow, roomGuests, todayAgenda, validReservations } from '
   selector: 'app-home-next',
   standalone: true,
   imports: [CommonModule, FormsModule, CheckinFormComponent, CheckoutFormComponent, RoomDetailModalComponent,
-    UserFormModalComponent, UserListComponent, GuestFormModalComponent, GuestListComponent, SkeletonComponent,
+    GuestFormModalComponent, GuestListComponent, SkeletonComponent,
     ReservationManagerComponent, RoomChecklistModalComponent, ExpenseFormModalComponent, MaintenanceTicketModalComponent,
     HIconComponent, KpiCardComponent, RoomCardCompactComponent, RoomFilterBarComponent,
     AgendaPanelComponent, PaymentModalComponent, ExtraChargeModalComponent, MissingDaysBannerComponent],
