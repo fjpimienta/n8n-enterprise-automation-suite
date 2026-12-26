@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService, TenantService } from 'core-auth';
 import { AdminService } from '@features/admin/services/admin.service';
+import { Guest } from '@core/models/hotel.types';
+import { GuestPickerComponent } from '../guest-picker/guest-picker.component';
 import { BookingService } from '../../services/booking.service';
 import { addDays, bookingDay, todayInMexico } from '../../../finance/logic/cash-ledger';
 import { can } from '../../../../next/logic/permissions';
@@ -19,6 +21,10 @@ type RowState = 'draft' | 'saving' | 'saved' | 'error';
 interface StayRow {
   key: number; roomId: string; guestName: string; arrival: string; departure: string;
   total: string; paid: string; method: string; state: RowState; message: string;
+  /** Registered guest picked for the stay. */
+  guest: Guest | null;
+  /** Guest this row already registered in a failed attempt: the retry reuses it. */
+  createdGuestId: number | null;
 }
 
 interface BookingRow {
@@ -33,7 +39,7 @@ interface BookingRow {
 @Component({
   selector: 'app-backfill-capture',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, GuestPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   <div class="container-xl py-3">
@@ -66,7 +72,7 @@ interface BookingRow {
                   @for (room of rooms(); track room.id) { <option [value]="room.id">{{ room.room_number }}</option> }
                 </select></div>
               <div class="col-6 col-md-2"><label class="form-label small mb-0">Huésped</label>
-                <input class="form-control" [ngModel]="r.guestName" (ngModelChange)="patchRow(i, { guestName: $event })" [disabled]="locked(r)"></div>
+                <input class="form-control" [ngModel]="r.guestName" (ngModelChange)="patchRow(i, { guestName: $event, createdGuestId: null })" [disabled]="locked(r) || !!r.guest"></div>
               <div class="col-6 col-md-2"><label class="form-label small mb-0">Llegada</label>
                 <input type="datetime-local" class="form-control" [max]="nowLocal" [ngModel]="r.arrival" (ngModelChange)="patchRow(i, { arrival: $event })" [disabled]="locked(r)"></div>
               <div class="col-6 col-md-2"><label class="form-label small mb-0">Salida</label>
@@ -80,6 +86,9 @@ interface BookingRow {
                   @for (m of methods; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
                 </select></div>
             </div>
+            @if (!locked(r)) {
+              <app-guest-picker [name]="r.guestName" [selected]="r.guest" (picked)="pickGuest(i, $event)" (cleared)="clearGuest(i)" />
+            }
             <div class="d-flex align-items-center gap-2 mt-2">
               @if (r.state === 'saved') { <span class="text-success small">✓ {{ r.message }}</span> }
               @else if (r.state === 'error') { <span class="text-danger small">{{ r.message }}</span> }
@@ -200,9 +209,15 @@ export class BackfillCaptureComponent implements OnInit {
     const t = defaultTimes(this.day());
     this.rows.update(list => [...list, {
       key: this.nextKey++, roomId: '', guestName: '', arrival: t.arrival, departure: t.departure,
-      total: '', paid: '', method: DEFAULT_PAYMENT_METHOD, state: 'draft', message: ''
+      total: '', paid: '', method: DEFAULT_PAYMENT_METHOD, state: 'draft', message: '',
+      guest: null, createdGuestId: null
     }]);
   }
+
+  pickGuest(i: number, guest: Guest): void { this.patchRow(i, { guest, guestName: guest.full_name ?? '', createdGuestId: null }); }
+
+  /** Back to typing: the name is emptied so that the picked person is not registered again by mistake. */
+  clearGuest(i: number): void { this.patchRow(i, { guest: null, guestName: '', createdGuestId: null }); }
 
   removeRow(i: number): void { this.rows.update(list => list.filter((_, idx) => idx !== i)); }
 
@@ -218,10 +233,11 @@ export class BackfillCaptureComponent implements OnInit {
   async saveRows(): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
+    let registered = false;
     try {
       for (const r of this.rows().filter(x => x.state === 'draft' || x.state === 'error')) {
         const check = validateCompletedStay({
-          roomId: r.roomId, guestName: r.guestName, arrival: r.arrival, departure: r.departure, total: r.total, paid: r.paid,
+          roomId: r.roomId, guestName: r.guestName, guestId: r.guest?.id ?? r.createdGuestId, arrival: r.arrival, departure: r.departure, total: r.total, paid: r.paid,
           method: r.method, now: nowInMexico(), tenantId: this.tenant.activeTenantId(), canBackdate: this.allowed
         });
         if (!check.ok) { this.setRow(r.key, { state: 'error', message: check.error }); continue; }
@@ -229,10 +245,13 @@ export class BackfillCaptureComponent implements OnInit {
         try {
           await this.booking.captureCompletedStay(check.value);
           this.setRow(r.key, { state: 'saved', message: 'Estancia registrada.' });
+          registered ||= !r.guest;
         } catch (e) {
-          this.setRow(r.key, { state: 'error', message: e instanceof Error && e.message ? e.message : 'No se pudo guardar.' });
+          this.setRow(r.key, { createdGuestId: r.guest ? null : check.value.guestId, state: 'error', message: e instanceof Error && e.message ? e.message : 'No se pudo guardar.' });
         }
       }
+      // The people just registered must be offered in the next rows.
+      if (registered) await this.admin.loadGuests();
     } finally { this.busy.set(false); }
   }
 

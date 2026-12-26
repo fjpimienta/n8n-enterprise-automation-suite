@@ -15,6 +15,8 @@ export const BACKFILL_DEFAULT_DEPARTURE_HOUR = '12:00';
 export interface CompletedStayInput {
   roomId: unknown;
   guestName: unknown;
+  /** Registered guest picked for the stay; empty = a new guest is registered. */
+  guestId?: unknown;
   /** `YYYY-MM-DDTHH:mm` */
   arrival: unknown;
   /** `YYYY-MM-DDTHH:mm` */
@@ -31,6 +33,8 @@ export interface CompletedStayInput {
 export interface CompletedStayValue {
   roomId: number;
   guestName: string;
+  /** `null` = register a new guest with `guestName`. */
+  guestId: number | null;
   checkIn: string;
   checkOut: string;
   total: number;
@@ -49,6 +53,9 @@ export function validateCompletedStay(i: CompletedStayInput): CompletedStayResul
   if (!Number.isInteger(roomId) || roomId <= 0) return { ok: false, error: 'Elija la habitación.' };
   const guestName = String(i.guestName ?? '').trim();
   if (!guestName) return { ok: false, error: 'Escriba el nombre del huésped (use «Descanso» para renta por hora).' };
+  const linked = i.guestId !== null && i.guestId !== undefined && i.guestId !== '';
+  const guestId = linked ? Number(i.guestId) : null;
+  if (guestId !== null && !(Number.isInteger(guestId) && guestId > 0)) return { ok: false, error: 'El huésped elegido no es válido. Elíjalo de nuevo.' };
   const arrivalMs = localToMs(i.arrival);
   const departureMs = localToMs(i.departure);
   const nowMs = localToMs(i.now);
@@ -66,7 +73,7 @@ export function validateCompletedStay(i: CompletedStayInput): CompletedStayResul
   return {
     ok: true,
     value: {
-      roomId, guestName, checkIn, checkOut: toStoredTimestamp(String(i.departure)), total, paid,
+      roomId, guestName, guestId, checkIn, checkOut: toStoredTimestamp(String(i.departure)), total, paid,
       method: paid > 0 && isKnownMethod(i.method) ? i.method : null,
       paidAt: bookingDay(checkIn)
     }

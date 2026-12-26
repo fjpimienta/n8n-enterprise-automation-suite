@@ -1,0 +1,78 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { AuthService, TenantService } from 'core-auth';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminService } from '@features/admin/services/admin.service';
+import { BookingService } from '../../services/booking.service';
+import { BackfillCaptureComponent } from './backfill-capture.component';
+
+const ANA: any = { id: 33, id_company: 1, full_name: 'Ana Prueba', phone: '0000000001' };
+
+describe('BackfillCaptureComponent: registered guests', () => {
+  let capture: ReturnType<typeof vi.fn>;
+  let loadGuests: ReturnType<typeof vi.fn>;
+  let fixture: any;
+  let cmp: BackfillCaptureComponent;
+
+  beforeEach(async () => {
+    capture = vi.fn().mockResolvedValue(91);
+    loadGuests = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      imports: [BackfillCaptureComponent],
+      providers: [
+        { provide: AuthService, useValue: { currentUser: signal({ role: 'ADMIN' }) } },
+        { provide: TenantService, useValue: { activeTenantId: signal(1) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: AdminService, useValue: { guests: signal([ANA]), reservations: signal([]), loadGuests, loadReservations: vi.fn().mockResolvedValue(undefined) } },
+        { provide: BookingService, useValue: { rooms: signal([{ id: 5, room_number: '5' }]), loadRooms: vi.fn(), captureCompletedStay: capture } }
+      ]
+    });
+    fixture = TestBed.createComponent(BackfillCaptureComponent);
+    cmp = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    cmp.setDay('2026-01-10'); // a stay that ended, whatever the hour the test runs
+    cmp.addRow();
+    cmp.patchRow(0, { roomId: '5', guestName: 'ana', total: '800' });
+    fixture.detectChanges();
+    loadGuests.mockClear();
+  });
+
+  const button = (selector: string): HTMLButtonElement => fixture.nativeElement.querySelector(selector);
+
+  it('suggests the registered guest and saves the stay with that id', async () => {
+    button('[data-test="suggestion"]').click();
+    fixture.detectChanges();
+    expect(cmp.rows()[0].guestName).toBe('Ana Prueba');
+    expect(button('[data-test="picked"]')).toBeTruthy();
+    await cmp.saveRows();
+    expect(capture).toHaveBeenCalledWith(expect.objectContaining({ guestId: 33, guestName: 'Ana Prueba' }));
+    expect(cmp.rows()[0].state).toBe('saved');
+    expect(loadGuests).not.toHaveBeenCalled();
+  });
+
+  it('registers a new guest when none is picked and reads the list again', async () => {
+    await cmp.saveRows();
+    expect(capture).toHaveBeenCalledWith(expect.objectContaining({ guestId: null, guestName: 'ana' }));
+    expect(loadGuests).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Cambiar" unlinks the guest and empties the name', () => {
+    cmp.pickGuest(0, ANA);
+    cmp.clearGuest(0);
+    expect(cmp.rows()[0]).toMatchObject({ guest: null, guestName: '' });
+  });
+
+  it('a retry reuses the guest registered by the failed attempt, unless the name changes', async () => {
+    capture.mockImplementation(async (v: any) => { v.guestId ??= 34; throw new Error('falló'); });
+    await cmp.saveRows();
+    expect(cmp.rows()[0]).toMatchObject({ state: 'error', message: 'falló', createdGuestId: 34, guest: null });
+    await cmp.saveRows();
+    expect(capture.mock.calls[1][0].guestId).toBe(34);
+    cmp.patchRow(0, { guestName: 'Otra Persona', createdGuestId: null });
+    capture.mockResolvedValue(92);
+    await cmp.saveRows();
+    expect(capture.mock.calls[2][0].guestId).toBeNull();
+  });
+});

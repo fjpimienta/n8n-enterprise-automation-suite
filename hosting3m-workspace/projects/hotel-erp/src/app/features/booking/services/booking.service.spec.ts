@@ -301,7 +301,7 @@ describe('BookingService', () => {
     const ledger = TestBed.inject(PaymentLedgerService) as any;
     ledger.recordPayment.mockClear();
     const p = service.captureCompletedStay({
-      roomId: 5, guestName: 'Descanso', checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00',
+      roomId: 5, guestName: 'Descanso', guestId: null, checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00',
       total: 800, paid: 800, method: 'cash', paidAt: '2026-12-20'
     });
     await respond('/hotel_bookings', 'getall', { data: [{}] }); // no conflicts
@@ -313,8 +313,43 @@ describe('BookingService', () => {
     http.expectNone(r => r.url.endsWith('/hotel_rooms'));
   });
 
+  const pastStay = (guestId: number | null) => ({
+    roomId: 5, guestName: 'Ana Prueba', guestId, checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00',
+    total: 800, paid: 0, method: null, paidAt: '2026-12-20'
+  });
+
+  it('captureCompletedStay reuses the picked guest and registers nobody', async () => {
+    const p = service.captureCompletedStay(pastStay(33));
+    await respond('/hotel_bookings', 'getall', { data: [{}] });
+    await respond('/hotel_guests', 'getone', { data: [{ id: 33, id_company: 1, full_name: 'Ana Prueba' }] });
+    const ins = await respond('/hotel_bookings', 'insert', { data: [{ id: 92 }] });
+    expect(await p).toBe(92);
+    expect(ins.fields.guest_id).toBe(33);
+    http.expectNone(r => r.url.endsWith('/hotel_guests'));
+  });
+
+  it('captureCompletedStay writes nothing when the picked guest belongs to another company', async () => {
+    const p = service.captureCompletedStay(pastStay(33));
+    const assertion = expect(p).rejects.toThrow(/No se encontró el huésped/);
+    await respond('/hotel_bookings', 'getall', { data: [{}] });
+    await respond('/hotel_guests', 'getone', { data: [{ id: 33, id_company: 2 }] });
+    await assertion;
+    http.expectNone(r => (r.body as any)?.operation === 'insert');
+  });
+
+  it('captureCompletedStay leaves the new guest id for a retry when the booking fails', async () => {
+    const value = pastStay(null);
+    const p = service.captureCompletedStay(value);
+    const assertion = expect(p).rejects.toThrow(/x/);
+    await respond('/hotel_bookings', 'getall', { data: [{}] });
+    await respond('/hotel_guests', 'insert', { data: [{ id: 34 }] });
+    await respond('/hotel_bookings', 'insert', { error: true, message: 'x' });
+    await assertion;
+    expect(value.guestId).toBe(34);
+  });
+
   it('captureCompletedStay refuses a non-ADMIN and a busy room without writing', async () => {
-    const value = { roomId: 5, guestName: 'X', checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00', total: 800, paid: 0, method: null, paidAt: '2026-12-20' };
+    const value = { roomId: 5, guestName: 'X', guestId: null, checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00', total: 800, paid: 0, method: null, paidAt: '2026-12-20' };
     role = 'EDITOR';
     await expect(service.captureCompletedStay(value)).rejects.toThrow(/administrador/);
     http.expectNone(() => true);
