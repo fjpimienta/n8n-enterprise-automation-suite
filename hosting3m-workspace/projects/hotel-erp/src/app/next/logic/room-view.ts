@@ -137,3 +137,26 @@ export function groupRooms(rooms: readonly RoomView[]): RackGroup[] {
   for (const [key, list] of map) groups.push({ key, label: titleCase(key), rooms: [...list].sort(sort) });
   return groups;
 }
+
+export interface RackSection extends RackGroup {
+  /** Rooms of the type that can be used right now (same rule as the "Disponibles" card), whatever the filter. */
+  free: number;
+  total: number;
+}
+
+/**
+ * Groups on screen, each with its free and total rooms counted over ALL rooms. Under "Disponibles" without a search,
+ * types with no free room stay as an empty section, so "0 libres de 4" is read instead of the type just missing.
+ */
+export function rackSections(rooms: readonly RoomView[], filter: RackFilter, query: string): RackSection[] {
+  const test = filterPredicate(filter);
+  const isFree = filterPredicate('available');
+  const keepEmpty = filter === 'available' && query.trim() === '';
+  const sections = groupRooms(rooms).map(g => ({
+    ...g,
+    rooms: g.rooms.filter(r => test(r) && matchesQuery(r, query)),
+    free: g.rooms.filter(isFree).length,
+    total: g.rooms.length
+  }));
+  return sections.some(s => s.rooms.length > 0) ? sections.filter(s => keepEmpty || s.rooms.length > 0) : [];
+}

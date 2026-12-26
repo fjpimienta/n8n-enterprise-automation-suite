@@ -1,15 +1,15 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { BookingService } from '@features/booking/services/booking.service';
 import { MaintenanceService } from '@features/dashboard/services/maintenance.service';
 import { AuthService } from 'core-auth';
-import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
-import { formatLongDate } from '../logic/es-mx';
+import { formatLongDate, oldestRead } from '../logic/es-mx';
 import {
   MT_OLD_RULE_TEXT, buildMaintenanceItems, buildMaintenanceSections, computeMaintenanceCounts, countText, toTicketViews
 } from '../logic/maintenance';
 import { DENIED_RESOLVE_TEXT, can } from '../logic/permissions';
 import { ResolutionPlan, planResolution } from '../logic/resolution';
 import { toRoomViews } from '../logic/room-view';
+import { PageRefresh, ShellStateService } from '../shell/shell-state.service';
 import { KpiCardComponent } from '../ui/kpi-card.component';
 import { MaintenanceRowComponent } from '../ui/maintenance-row.component';
 import { TicketResolutionService } from './ticket-resolution.service';
@@ -33,7 +33,7 @@ interface RoomRetry { roomId: number; number: string }
 @Component({
   selector: 'app-maintenance-next',
   standalone: true,
-  imports: [HIconComponent, KpiCardComponent, MaintenanceRowComponent],
+  imports: [KpiCardComponent, MaintenanceRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maintenance-next.component.html'
 })
@@ -78,6 +78,17 @@ export class MaintenanceNextComponent implements OnInit {
   protected readonly busy = computed(() => this.loading() || this.bookingService.loadingRooms());
   protected readonly empty = computed(() => !this.loading() && !this.loadFailed() && !this.ticketsKnown());
   protected readonly noOpen = computed(() => this.ticketsKnown() && this.sections().length === 0);
+
+  constructor() {
+    const shell = inject(ShellStateService);
+    const refresh: PageRefresh = {
+      run: () => { if (!this.loading()) void this.refresh(); },
+      busy: this.busy,
+      updatedAt: computed(() => oldestRead(this.bookingService.roomsLoadedAt(), this.ticketsKnown() && !this.loadFailed() ? this.loadedAt() : null))
+    };
+    shell.offerRefresh(refresh);
+    inject(DestroyRef).onDestroy(() => shell.withdrawRefresh(refresh));
+  }
 
   ngOnInit(): void { void this.refresh(); }
 

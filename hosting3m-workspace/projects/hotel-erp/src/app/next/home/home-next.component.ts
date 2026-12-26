@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -23,12 +23,13 @@ import { KpiCardComponent } from '../ui/kpi-card.component';
 import { RoomCardCompactComponent } from '../ui/room-card-compact.component';
 import { RackLayout, RoomFilterBarComponent } from '../ui/room-filter-bar.component';
 import { AgendaPanelComponent, AgendaSummary } from '../ui/agenda-panel.component';
-import { ShellStateService } from '../shell/shell-state.service';
-import { RackFilter, RoomView, filterCounts, filterPredicate, groupRooms, matchesQuery, toRoomViews } from '../logic/room-view';
+import { PageRefresh, ShellStateService } from '../shell/shell-state.service';
+import { RackFilter, RackSection, RoomView, filterCounts, rackSections, toRoomViews } from '../logic/room-view';
 import { computeKpis, kpiText, occupiedCardHint } from '../logic/kpis';
 import { CardCounts, INITIAL_ORDER_STATE, OrderState, advanceOrder, unlockOrder } from '../logic/card-order';
 import { balanceByRoom, receivableHint, withBalances } from '../logic/balance-due';
-import { DEFAULT_FILTER, loadFilter, saveFilter } from '../logic/filter-memory';
+import { oldestRead } from '../logic/es-mx';
+import { DEFAULT_FILTER, loadFilter, loadFolded, saveFilter, saveFolded } from '../logic/filter-memory';
 import { RoomAction, quickAction } from '../logic/room-actions';
 import { can, DENIED_CLEANING_TEXT } from '../logic/permissions';
 import { onlyTenant } from '@features/booking/logic/tenant-rows';
@@ -99,7 +100,7 @@ export class HomeNextComponent extends DashboardComponent {
   readonly summaryCards = computed(() => {
     const meta: Record<RackFilter, { label: string; icon: HIconName; value: string; hint: string }> = {
       all: { label: 'Todas', icon: 'grid', value: '', hint: '' },
-      available: { label: 'Disponibles', icon: 'bed', value: this.availableValue(), hint: 'Listas para usar' },
+      available: { label: 'Disponibles', icon: 'bed', value: this.availableValue(), hint: 'Listas' },
       departures: { label: 'Salen hoy', icon: 'logout', value: this.departuresValue(), hint: 'Por liberar' },
       arrivals: { label: 'Llegan hoy', icon: 'login', value: this.arrivalsValue(), hint: 'Con reserva' },
       cleaning: { label: 'Por limpiar', icon: 'brush', value: this.toCleanValue(), hint: 'Sucias' },
@@ -110,11 +111,10 @@ export class HomeNextComponent extends DashboardComponent {
     return this.orderState().order.map(key => ({ key, ...meta[key] }));
   });
 
-  readonly rackGroups = computed(() => {
-    const test = filterPredicate(this.rackFilter());
-    const query = this.rackQuery();
-    return groupRooms(this.roomViews().filter(r => test(r) && matchesQuery(r, query)));
-  });
+  readonly rackGroups = computed(() => rackSections(this.roomViews(), this.rackFilter(), this.rackQuery()));
+  private readonly searching = computed(() => this.rackQuery().trim() !== '');
+  /** The number of rooms listed, only when "N libres de M" does not already say it. */
+  readonly showListed = computed(() => this.searching() || !['all', 'available'].includes(this.rackFilter()));
   readonly filterTotals = computed(() => filterCounts(this.roomViews()));
 
   private readonly guests = computed(() => roomGuests(this.roomViews(), this.reservationRows(), this.dates.todayStr));
@@ -153,6 +153,18 @@ export class HomeNextComponent extends DashboardComponent {
         this.isExpenseModalOpen.set(true);
       }
     });
+    // The reload button is in the top bar. Offered only while the rooms are on screen, as when it sat above them.
+    const refresh: PageRefresh = {
+      run: () => this.onUserRefresh(),
+      busy: this.bookingService.loadingRooms,
+      updatedAt: computed(() => oldestRead(this.bookingService.roomsLoadedAt(), this.adminService.reservationsLoadedAt()))
+    };
+    effect(() => {
+      const roomsVisible = ['details', 'checkin', 'checkout_validation'].includes(this.viewMode());
+      if (roomsVisible) this.shellState.offerRefresh(refresh);
+      else this.shellState.withdrawRefresh(refresh);
+    });
+    inject(DestroyRef).onDestroy(() => this.shellState.withdrawRefresh(refresh));
     effect(() => {
       const input = {
         counts: this.cardCounts(),
@@ -163,13 +175,14 @@ export class HomeNextComponent extends DashboardComponent {
       const next = advanceOrder(current, input);
       if (next !== current) this.orderState.set(next);
     });
-    // Restore the last filter once, only when both the user and the company are known (fail-closed, see filter-memory).
+    // Restore the last filter and folded room types once, only when both the user and the company are known (fail-closed, see filter-memory).
     effect(() => {
       const user = this.nextAuth.currentUser();
       const company = this.tenantService.activeTenantId();
       if (this.filterRestored || !user || !company) return;
       this.filterRestored = true;
       this.rackFilter.set(loadFilter(this.storage(), user.id, company));
+      this.collapsed.set(loadFolded(this.storage(), user.id, company));
     });
   }
 
@@ -207,12 +220,16 @@ export class HomeNextComponent extends DashboardComponent {
     else await this.startCheckoutProcess();
   }
 
-  isCollapsed(key: string): boolean { return this.collapsed().has(key); }
+  /** A search always shows what it finds, even inside a folded type. */
+  isCollapsed(key: string): boolean { return !this.searching() && this.collapsed().has(key); }
+  /** Nothing to fold: the type has no rooms listed, or a search keeps it open. */
+  isFixed(group: RackSection): boolean { return this.searching() || group.rooms.length === 0; }
 
   toggleRackGroup(key: string): void {
     const next = new Set(this.collapsed());
     if (!next.delete(key)) next.add(key);
     this.collapsed.set(next);
+    saveFolded(this.storage(), this.nextAuth.currentUser()?.id, this.tenantService.activeTenantId(), next);
   }
 
   clearRackFilters(): void {

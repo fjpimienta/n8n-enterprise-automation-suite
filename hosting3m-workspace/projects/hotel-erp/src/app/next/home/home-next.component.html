@@ -21,7 +21,7 @@
 
       <div class="h-home__main">
         <app-room-filter-bar [layout]="rackLayout()" [query]="rackQuery()"
-          (layoutChange)="rackLayout.set($event)" (queryChange)="rackQuery.set($event)" (refresh)="onUserRefresh()" />
+          (layoutChange)="rackLayout.set($event)" (queryChange)="rackQuery.set($event)" />
 
         @if (bookingService.loadingRooms()) {
         <div class="h-rooms" aria-busy="true" aria-label="Cargando habitaciones">
@@ -29,7 +29,7 @@
         </div>
         } @else if (roomViews().length === 0) {
         <div class="h-card h-empty" role="status">
-          No hay habitaciones para mostrar. Si esperabas verlas, usa «Actualizar».
+          No hay habitaciones para mostrar. Si esperabas verlas, usa el botón Actualizar de arriba.
         </div>
         } @else if (rackGroups().length === 0) {
         <div class="h-card h-empty" role="status">
@@ -37,13 +37,18 @@
           <div style="margin-top: 12px;"><button type="button" class="h-btn" (click)="clearRackFilters()">Ver todas</button></div>
         </div>
         } @else {
+        <div class="h-groups">
         @for (group of rackGroups(); track group.key) {
         <section [attr.aria-label]="group.label">
+          @if (isFixed(group)) {
+          <div class="h-group__head h-group__head--fixed"><ng-container [ngTemplateOutlet]="groupInfo" [ngTemplateOutletContext]="{ $implicit: group }" /></div>
+          } @else {
           <button type="button" class="h-group__head" [attr.aria-expanded]="!isCollapsed(group.key)" (click)="toggleRackGroup(group.key)">
             <app-h-icon name="chevron-down" [size]="18" [style.transform]="isCollapsed(group.key) ? 'rotate(-90deg)' : 'none'" />
-            {{ group.label }} <span class="h-group__count">{{ group.rooms.length }}</span>
+            <ng-container [ngTemplateOutlet]="groupInfo" [ngTemplateOutletContext]="{ $implicit: group }" />
           </button>
-          @if (!isCollapsed(group.key)) {
+          }
+          @if (group.rooms.length > 0 && !isCollapsed(group.key)) {
           <div class="h-rooms" [class.h-rooms--list]="rackLayout() === 'list'">
             @for (room of group.rooms; track room.id) {
             <app-room-card-compact [room]="room" [layout]="rackLayout()" [guest]="guestOf(room.id)" [departureTime]="room.status === 'occupied' ? departureOf(room.id) : ''" [action]="actionOf(room)"
@@ -53,6 +58,11 @@
           }
         </section>
         }
+        </div>
+        <ng-template #groupInfo let-group>
+          {{ group.label }} @if (showListed()) { <span class="h-group__count">{{ group.rooms.length }}</span> }
+          <span class="h-group__free" [class.h-group__free--none]="group.free === 0">{{ group.free }} {{ group.free === 1 ? 'libre' : 'libres' }} de {{ group.total }}</span>
+        </ng-template>
         }
       </div>
     </div>

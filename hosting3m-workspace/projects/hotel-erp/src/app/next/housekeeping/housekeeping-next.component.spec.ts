@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AdminService } from '@features/admin/services/admin.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { AuthService } from 'core-auth';
+import { ShellStateService } from '../shell/shell-state.service';
 import { HousekeepingNextComponent } from './housekeeping-next.component';
 
 type Row = Record<string, unknown>;
@@ -18,10 +19,10 @@ function setup(rooms: Row[], opts: { loading?: boolean; reservations?: unknown[]
   const roomsSig = signal<Row[]>(rooms);
   const loadingSig = signal(opts.loading ?? false);
   const booking = {
-    roomsWithStatus: roomsSig, loadingRooms: loadingSig, loadRooms: vi.fn(),
+    roomsWithStatus: roomsSig, loadingRooms: loadingSig, roomsLoadedAt: signal<Date | null>(new Date()), loadRooms: vi.fn(),
     updateCleaningStatus: vi.fn(opts.update ?? (async () => undefined))
   };
-  const admin = { reservations: signal<unknown[]>(opts.reservations ?? [reservation]), loadReservations: vi.fn() };
+  const admin = { reservations: signal<unknown[]>(opts.reservations ?? [reservation]), reservationsLoadedAt: signal<Date | null>(null), loadReservations: vi.fn() };
   TestBed.configureTestingModule({
     imports: [HousekeepingNextComponent],
     providers: [
@@ -41,6 +42,20 @@ describe('HousekeepingNextComponent', () => {
     const { booking, admin } = setup([room()]);
     expect(booking.loadRooms).toHaveBeenCalledTimes(1);
     expect(admin.loadReservations).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers its reload to the top bar, with a time only once rooms and reservations were read', () => {
+    const { booking, admin, fixture } = setup([room()]);
+    const shell = TestBed.inject(ShellStateService);
+    const refresh = shell.pageRefresh()!;
+    expect(refresh.updatedAt()).toBeNull();
+    admin.reservationsLoadedAt.set(new Date(2026, 0, 1));
+    expect(refresh.updatedAt()).toEqual(new Date(2026, 0, 1)); // the oldest of the two
+    refresh.run();
+    expect(booking.loadRooms).toHaveBeenCalledTimes(2);
+    expect(admin.loadReservations).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+    expect(shell.pageRefresh()).toBeNull();
   });
 
   it('lists sections in priority order with Spanish labels, and counts stay-overs without listing them', () => {
