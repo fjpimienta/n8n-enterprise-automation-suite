@@ -37,6 +37,11 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
   guest = { name: '', doc_id: '', phone: '', email: '', notes: '' };
   dateUtils = inject(DateUtilsService);
 
+  /** Correction of the guest of the reservation being edited; saved on its own, apart from dates and amounts. */
+  guestEdit = { name: '', phone: '' };
+  readonly guestError = signal('');
+  readonly isSavingGuest = signal(false);
+
   // 🚨 FECHA BLINDADA (Ignora UTC, toma hora local de México)
   minDate = (() => {
     const now = new Date();
@@ -79,6 +84,35 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
 
   /** Dates valid and the role allowed: the save/search buttons may be enabled. */
   get canSubmitDates(): boolean { return !!this.dates.start && !!this.dates.end && !this.dateError && !this.modifyError; }
+
+  get guestChanged(): boolean {
+    return !!this.reservationToEdit() && (this.guestEdit.name.trim() !== this.guest.name.trim() || this.guestEdit.phone.trim() !== this.guest.phone.trim());
+  }
+
+  async saveGuestCorrection(): Promise<void> {
+    const res = this.reservationToEdit();
+    if (!res || !this.guestChanged || this.isSavingGuest()) return;
+    if (!this.guestEdit.name.trim()) { this.guestError.set('Ingrese el nombre del huésped.'); return; }
+    this.guestError.set('');
+    this.isSavingGuest.set(true);
+    try {
+      const others = await this.bookingService.countOtherBookingsOfGuest(res.id);
+      if (others > 0 && !window.confirm(
+        `«${this.guest.name}» tiene ${others} reserva(s) más, incluidas las pasadas. El cambio se verá en todas.\n\n` +
+        `¿Es la misma persona y solo quiere corregir sus datos?`
+      )) return;
+      await this.bookingService.correctGuest(res.id, { full_name: this.guestEdit.name, phone: this.guestEdit.phone });
+      alert('✅ Datos del huésped corregidos.');
+      this.saved.emit();
+      this.resetForm();
+      this.onClose.emit();
+    } catch (e) {
+      console.error(e);
+      this.guestError.set(e instanceof Error && e.message ? e.message : 'No se pudo corregir el huésped.');
+    } finally {
+      this.isSavingGuest.set(false);
+    }
+  }
 
   recalculateTotal() {
     if (this.reservationToEdit()) return;
@@ -138,6 +172,9 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
       this.guest.email = email;
       this.guest.phone = res.hotel_guests_data?.phone || res.guest_phone || '';
       this.guest.notes = res.hotel_guests_data?.notes || res.guest_notes || '';
+
+      this.guestEdit = { name: this.guest.name, phone: this.guest.phone };
+      this.guestError.set('');
 
       this.requiresInvoice = res.is_invoiced === true;
       this.customTotal = res.total_amount || 0;
@@ -214,6 +251,8 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
     }
     if (this.isSaving()) return;
     if (!this.canSubmitDates) { this.errorMessage.set(this.dateError || this.modifyError || 'Indique fechas de entrada y salida válidas.'); return; }
+
+    if (this.guestChanged) { this.errorMessage.set('Guarde primero la corrección del huésped.'); return; }
 
     this.errorMessage.set('');
     this.isSaving.set(true);
@@ -312,6 +351,7 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
     this.selectedRoomForRes = null;
     this.selectedRooms = [];
     this.guest = { name: '', doc_id: '', phone: '', email: '', notes: '' };
+    this.guestEdit = { name: '', phone: '' };
     this.isMultiBooking = false;
     this.customTotal = 0;
     this.requiresInvoice = false;

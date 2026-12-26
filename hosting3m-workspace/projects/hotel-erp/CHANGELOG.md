@@ -22,6 +22,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   habitación esté libre; buscador por huésped, teléfono, habitación o número; filtros por estado y fecha de entrada. En celular
   ya se puede cancelar, y los estados se muestran en español.
 
+* **Corregir el nombre y teléfono del huésped desde la reserva**, sin eliminarla ni tocar fechas o pagos. Avisa cuando el huésped
+  tiene más reservas, porque el cambio se ve en todas. La pantalla Huéspedes ahora muestra el error si el servidor rechaza un cambio.
+
 ### Cambiado
 
 * **Una reserva se confirma solo con el pago total.** Con un abono parcial queda como «Prerreserva»; antes, cualquier abono la
