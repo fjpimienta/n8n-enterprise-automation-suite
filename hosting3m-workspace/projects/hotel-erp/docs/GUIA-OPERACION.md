@@ -65,7 +65,12 @@ Menú **Reservas**.
 6. **Corregir el nombre o teléfono del huésped**: pulsa el lápiz de la reserva, cambia el dato en **Huésped** y pulsa
    **Guardar corrección**. No hace falta eliminar la reserva; fechas y pagos no cambian. Si el huésped tiene más reservas, el
    sistema avisa, porque el cambio se ve en todas.
-7. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
+7. **Solicitudes de la página web**: el Panel avisa cuántas siguen sin atender; al tocar el aviso se abren en Reservas (filtro **Solicitudes
+   web por atender**). Una solicitud sale del aviso cuando se registra un abono, se confirma o se cancela. El Panel se
+   actualiza al entrar o con el botón de actualizar.
+8. **Enviar por WhatsApp**: abre el chat del huésped con los datos de la reserva ya escritos, según su estado (solicitud, prerreserva o
+   confirmada). Revisa el texto y envíalo tú. El botón no aparece si el teléfono no tiene 10 dígitos o si el huésped ya llegó.
+9. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
 
 **Calendario**: muestra las reservas por habitación en una línea de tiempo. Con **Mover…** cambias habitación o fecha
 de una reserva **pendiente o confirmada**. No se puede mover una reserva que toca un mes cerrado.

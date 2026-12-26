@@ -16,6 +16,7 @@ import { StayRow, findConflicts } from '../logic/overlap';
 import { canModifyReservation, previousDayOf, validateReservationDates } from '../logic/reservation-rules';
 import { throwIfGatewayError } from '../../finance/logic/gateway-error';
 import { statusForPayment } from '../logic/reservation-stage';
+import { keepWebNote } from '../logic/web-request';
 import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
 import { checkBackdate, dayOfInput } from '../logic/backdate';
 import { CompletedStayValue, paymentStatusOf } from '../logic/backfill';
@@ -869,7 +870,7 @@ export class BookingService {
             total_amount: newTotal,
             payment_status: newPaymentStatus, // 🛠️ INYECTAMOS EL NUEVO ESTADO FINANCIERO
             status: statusForPayment(current.status, currentPaid),
-            notes: formData.notes,
+            notes: keepWebNote(current.notes, formData.notes),
             is_invoiced: formData.is_invoiced || false
           }
         }, { headers: this.adminService.getAuthHeaders() })
