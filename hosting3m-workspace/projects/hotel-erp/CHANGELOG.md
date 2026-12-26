@@ -33,6 +33,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 * **Corrección:** una prerreserva vuelve a apartar la habitación en la página web. Se guardaba como `pending`, estado que el motor
   público de reservas ignora, así que la habitación seguía a la venta. Ahora se guarda como `confirmed` y las pantallas siguen
   mostrando «Prerreserva» según el saldo.
+* **Corrección:** mantenimiento, limpieza, inspecciones e inventario muestran el error cuando el servidor rechaza un guardado o contesta
+  vacío; antes se daba por hecho. Si el ticket se crea pero la habitación no pasa a mantenimiento, se avisa para no duplicarlo.
+* **Corrección:** el reporte diario muestra la fecha del gasto tal como se capturó; podía verse un día antes y con una hora inventada.
 * El PDF de una prerreserva lleva ese título, lo abonado y lo que falta por pagar. La leyenda «Cotización válida por 15 días» solo
   aparece en presupuestos.
 

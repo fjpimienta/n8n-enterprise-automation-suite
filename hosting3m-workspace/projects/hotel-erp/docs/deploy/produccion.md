@@ -30,7 +30,7 @@ del repositorio. Ya no hay otro sitio que despliegue el ERP desde `main`.
 
 1. Un cambio que dependa de base de datos o de n8n **no llega a `main`** hasta aplicar y verificar esas partes con su
    runbook (recuadro ⛔ del `CLAUDE.md` raíz). El frontend siempre va al final.
-2. Pruebas en verde: `npx ng test hotel-erp --watch=false` (CI no las corre).
+2. Pruebas en verde: `npx ng test hotel-erp --watch=false` (CI también las corre).
 3. Compilación sin errores de presupuesto: `npx ng build hotel-erp --configuration production-next`.
 4. Un merge a `main` también puede publicar `hotel-website` y `agro-erp`: revisa qué más trae `develop` antes del release.
 

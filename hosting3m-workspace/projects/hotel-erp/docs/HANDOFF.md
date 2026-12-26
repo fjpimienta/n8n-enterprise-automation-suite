@@ -55,7 +55,7 @@ Sin acceso a la base, el nuevo responsable escribe la propuesta y sus pruebas, y
   reglas de rama lo impiden).
 - Commits en inglés con Conventional Commits y alcance: `feat(hotel-erp): ...`, `fix(hotel-erp): ...`,
   `docs(hotel-erp): ...`. Documentación y textos de pantalla en español de México.
-- **CI no corre las pruebas del ERP:** antes de cada PR, correr `npx ng test hotel-erp --watch=false` y
+- **CI corre las pruebas del ERP y compila `production-next`;** aun así, antes de cada PR, correr `npx ng test hotel-erp --watch=false` y
   `npx ng build hotel-erp --configuration=production-next`, y anotar el resultado en el PR.
 - **Liberar** (`develop` → `main`) **es publicar:** `main` es lo que se publica (`docs/ops/panel_autodeploy/`), y además incluye
   el sitio público, Agro ERP y `hotel-website`. Antes de liberar, revisar qué más lleva `develop`.

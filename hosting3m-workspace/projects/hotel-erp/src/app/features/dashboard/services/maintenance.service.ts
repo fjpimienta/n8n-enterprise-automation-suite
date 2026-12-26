@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
+import { assertWritten } from '@features/finance/logic/gateway-error';
 import { lastValueFrom } from 'rxjs';
 
 @Injectable({
@@ -94,7 +95,8 @@ export class MaintenanceService {
           headers: this.adminService.getAuthHeaders()
         })
       );
-      return res.data ?? [];
+      if (body.operation !== 'getall') assertWritten(res, 'No se pudo guardar el ticket de mantenimiento.');
+      return res?.data ?? [];
     } catch (error) {
       console.error('Maintenance API Error:', error);
       throw error;

@@ -605,7 +605,7 @@
               @if (expenseGroup() === 'none') {
               @for (ex of reportData().expenseTransactions; track ex.id) {
               <tr>
-                <td>{{ ex.expense_date | date:'dd/MM HH:mm' }}</td>
+                <td>{{ expenseDay(ex.expense_date) | date:'dd/MM' }}</td>
                 <td>
                   <div class="fw-bold">{{ ex.description }}</div>
                   <div class="small text-muted">{{ ex.payment_method }}</div>
@@ -638,8 +638,7 @@
               @if (expandedExpenseGroups().has(group.key)) {
               @for (ex of group.items; track ex.id) {
               <tr>
-                <td class="ps-5 text-muted"><i class="ti ti-corner-down-right me-2"></i> {{ ex.expense_date |
-                  date:'dd/MM HH:mm' }}</td>
+                <td class="ps-5 text-muted"><i class="ti ti-corner-down-right me-2"></i> {{ expenseDay(ex.expense_date) | date:'dd/MM' }}</td>
                 <td>
                   <div class="fw-bold">{{ ex.description }}</div>
                   <div class="small text-muted">{{ ex.payment_method }}</div>
