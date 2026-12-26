@@ -1,10 +1,12 @@
 import { Component, Output, EventEmitter, input, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { Room } from '@core/models/hotel.types';
+import { Guest, Room } from '@core/models/hotel.types';
 import { AdminService } from '@features/admin/services/admin.service';
 import { toLocalDateString } from '@shared/services/data-utils.service';
 import { TenantService } from 'core-auth';
+import { missingGuestData, realDoc, realEmail } from '@features/admin/logic/guest-directory';
+import { GuestPickerComponent } from '../guest-picker/guest-picker.component';
 import { checkinSummary } from '../../logic/stay-account';
 import { formatMoney } from '../../../../next/logic/balance-due';
 import {
@@ -17,7 +19,7 @@ import { bookingDay, todayInMexico } from '../../../finance/logic/cash-ledger';
 @Component({
   selector: 'app-checkin-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, GuestPickerComponent],
   templateUrl: './checkin-form.component.html',
   styleUrl: './checkin-form.component.css'
 })
@@ -38,6 +40,8 @@ export class CheckinFormComponent implements OnInit {
   @Output() onClose = new EventEmitter<void>();
 
   activeRes: any = null;
+  /** Registered guest of this stay: the one picked for a walk-in, or the guest of the reservation. */
+  linkedGuest: Partial<Guest> | null = null;
   standardPrice: number = 0;
   discountAmount: number = 0;
   daysCount: number = 1;
@@ -209,6 +213,30 @@ export class CheckinFormComponent implements OnInit {
     notesControl?.updateValueAndValidity({ emitEvent: false });
   }
 
+  /** The registered guest already has this value: it is not edited here, because the check-in would not save the change. */
+  locked(field: 'full_name' | 'phone' | 'email' | 'doc_id' | 'city' | 'state' | 'country'): boolean {
+    const value = this.linkedGuest?.[field];
+    return !!(field === 'email' ? realEmail(value) : field === 'doc_id' ? realDoc(value) : String(value ?? '').trim());
+  }
+
+  pickGuest(g: Guest) {
+    this.linkedGuest = g;
+    this.checkinForm.patchValue({
+      full_name: g.full_name?.trim(), phone: g.phone || this.checkinForm.value.phone || '',
+      email: realEmail(g.email) || this.checkinForm.value.email || '', doc_id: realDoc(g.doc_id) || this.checkinForm.value.doc_id || '',
+      city: g.city || this.checkinForm.value.city || '', state: g.state || this.checkinForm.value.state || '',
+      country: g.country || this.checkinForm.value.country || 'México',
+      vip_status: g.vip_status === true, requires_invoice: g.requires_invoice === true
+    });
+  }
+
+  clearGuest() {
+    this.linkedGuest = null;
+    this.checkinForm.patchValue({
+      full_name: '', phone: '', email: '', doc_id: '', city: '', state: '', country: 'México', vip_status: false, requires_invoice: false
+    });
+  }
+
   readonly money = formatMoney;
 
   /** Total, what will be paid once confirmed, balance left and what this step collects (only the increase). */
@@ -328,6 +356,7 @@ export class CheckinFormComponent implements OnInit {
     if (!res) return;
 
     const guestData = res.hotel_guests_data || res.guest || {};
+    if (Number(res.guest_id) > 0 && String(guestData.full_name ?? '').trim()) this.linkedGuest = guestData;
 
     let docId = guestData.doc_id || res.guest_doc_id || '';
     if (docId.startsWith('INT-')) docId = '';
@@ -424,7 +453,9 @@ export class CheckinFormComponent implements OnInit {
           : finalVal.initial_payment_type === 'full' ? finalVal.total_amount :
           finalVal.initial_payment_type === 'pending' ? 0 : finalVal.amount_paid,
         payment_method: finalVal.initial_payment_type === 'pending' ? null : finalVal.payment_method,
-        guest_id: this.activeRes?.guest_id || null,
+        guest_id: this.activeRes?.guest_id || (this.activeRes ? null : this.linkedGuest?.id) || null,
+        // Data captured now that the registered guest did not have (e.g. the document or phone asked at the desk).
+        guest_patch: this.linkedGuest ? missingGuestData(this.linkedGuest, finalVal as any) : null,
         discount_amount: this.discountAmount
       };
 

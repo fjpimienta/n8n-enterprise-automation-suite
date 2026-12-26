@@ -674,4 +674,70 @@ describe('BookingService', () => {
       expect(service.isProcessing()).toBe(false);
     });
   });
+
+  describe('mergeGuests', () => {
+    const keep = { id: 1, id_company: 1, full_name: 'Ana', phone: '', email: 'no-email-1@x', doc_id: 'INT-1' };
+    const dup = { id: 2, id_company: 1, full_name: 'Ana', phone: '99', email: 'ana@example.test', doc_id: 'INT-2' };
+    /** Answers each request with `reply` and returns what was written, in order. */
+    async function run(p: Promise<unknown>, reply: (path: string, body: any) => any) {
+      const writes: any[] = [];
+      let settled = false;
+      p.then(() => (settled = true), () => (settled = true));
+      for (let i = 0; i < 60 && !settled; i++) {
+        await new Promise(r => setTimeout(r));
+        for (const r of http.match(() => true)) {
+          const path = r.request.url.split('/').pop()!;
+          if (r.request.body.operation === 'update') writes.push([path, r.request.body.id, r.request.body.fields]);
+          r.flush(reply(path, r.request.body));
+        }
+      }
+      return writes;
+    }
+    const server = (path: string, body: any) => {
+      if (body.operation === 'getone') return { data: body.id === 1 ? keep : dup };
+      if (body.operation === 'getall') return { data: [{ id: 30, id_company: 1, guest_id: 2 }, { id: 31, id_company: 1, guest_id: 1 }] };
+      return { data: [{ id: body.id, ...body.fields }] };
+    };
+
+    it('writes the note, moves only the bookings of the duplicate, releases the e-mail and completes the kept record', async () => {
+      const p = service.mergeGuests(1, 2);
+      const writes = await run(p, server);
+      expect(await p).toBe(1);
+      expect(writes.map(w => [w[0], w[1]])).toEqual([['hotel_guests', 2], ['hotel_bookings', 30], ['hotel_guests', 2], ['hotel_guests', 1]]);
+      expect(writes[0][2].notes).toContain('[Unificado con #1 el');
+      expect(writes[1][2]).toEqual({ guest_id: 1 });
+      expect(writes[2][2]).toEqual({ email: 'x@example.invalid' });
+      expect(writes[3][2]).toEqual({ phone: '99', email: 'ana@example.test' });
+    });
+
+    it('stops when a booking could not be moved', async () => {
+      const p = service.mergeGuests(1, 2);
+      const failed = expect(p).rejects.toThrow('reserva #30');
+      const writes = await run(p, (path, body) => (path === 'hotel_bookings' && body.operation === 'update' ? { data: [{}] } : server(path, body)));
+      await failed;
+      expect(writes).toHaveLength(2);
+    });
+
+    it('is refused for reception before any request', async () => {
+      role = 'EDITOR';
+      await expect(service.mergeGuests(1, 2)).rejects.toThrow(/administrador/);
+      http.expectNone(() => true);
+    });
+  });
+
+  it('createFutureReservation with a registered guest neither asks nor creates another one, and completes its data', async () => {
+    const form: any = { guest_id: 5, guest_patch: { phone: '99' }, full_name: 'Ana', check_in: '2999-12-10', check_out: '2999-12-11', total_amount: 100, status: 'pending' };
+    const p = service.createFutureReservation(form, 3);
+    const seen: any[] = [];
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setTimeout(r));
+      for (const r of http.match(() => true)) {
+        const b = r.request.body;
+        seen.push([r.request.url.split('/').pop(), b.operation, b.fields?.guest_id ?? b.id]);
+        r.flush({ data: b.operation === 'getall' ? [{}] : [{ id: b.id ?? 80 }] });
+      }
+    }
+    expect(await p).toBe(true);
+    expect(seen).toEqual([['hotel_bookings', 'getall', undefined], ['hotel_bookings', 'insert', 5], ['hotel_guests', 'update', 5]]);
+  });
 });

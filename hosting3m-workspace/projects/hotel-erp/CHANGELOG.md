@@ -7,6 +7,16 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Agregado
 
+* **Huéspedes:** buscador (nombre, teléfono, ciudad, correo o documento), filtros con conteo (hospedados, por llegar, frecuentes, VIP, con
+  saldo, sin contacto), orden y agrupación. Cada huésped abre una ficha con sus estancias, noches, pagos y saldo, y «Nueva reserva» lleva
+  sus datos al formulario. Las rentas por hora sin nombre («Descanso») quedan aparte.
+* **Reutilizar huéspedes:** el check-in sin reserva y la reserva nueva sugieren a los ya registrados al escribir nombre o teléfono. Lo que se
+  captura en el check-in y le faltaba al huésped (documento, teléfono, ciudad) ahora sí se guarda. Una reserva de varias habitaciones usa un
+  solo registro.
+* **Unificar repetidos (solo ADMIN):** une dos registros de la misma persona. Mueve las reservas y completa los datos que falten; no borra nada
+  (el registro repetido conserva una nota con las reservas movidas) y no toca fechas ni pagos. Sin cambios de base de datos ni de n8n.
+* La lista de huéspedes lee todas las páginas y avisa si no pudo cargar, en lugar de decir que no hay huéspedes.
+
 * **Día correcto después de las 18:00:** las llegadas, salidas y rentas por hora de la tarde-noche aparecían un día después en el rack, el
   detalle de la habitación, el check-in y la edición. Al ampliar o editar una estancia así, además se recorría la llegada; ahora se
   conserva la original con su hora.

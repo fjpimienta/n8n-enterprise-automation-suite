@@ -80,7 +80,9 @@ Desde la acción rápida **Check-in** o desde el detalle de la habitación:
 
 En el formulario:
 
-1. **Identificación**: nombre completo, documento (INE o pasaporte), correo, teléfono, ciudad, estado y país.
+1. **Identificación**: nombre completo, documento (INE o pasaporte), correo, teléfono, ciudad, estado y país. Si la persona ya se
+   hospedó, aparece debajo del nombre al escribirlo (o al escribir su teléfono): tócala y sus datos se llenan solos. Lo que le
+   faltaba y captures aquí se guarda en su ficha.
 2. **Tipo de estancia**: 🌙 Noche o ⏱️ Por hora (Descanso), con la fecha y hora real de llegada y la salida.
 3. **Acuerdo de pago**: Paga al finalizar (pendiente), Liquida ahora (cobrado total) o Deja un anticipo (pago
    parcial). Método: Efectivo, Tarjeta de crédito o Transferencia.
@@ -171,3 +173,15 @@ Menú **Personal**.
    seguir activa hasta 8 horas.
 
 Un administrador no puede quitarse el acceso ni cambiar su propio rol. Cada cambio queda registrado en la base.
+
+## 14. Huéspedes
+
+Menú **Huéspedes**.
+
+1. **Buscar**: por nombre, teléfono, ciudad, correo o documento. Los botones filtran (Hospedados, Por llegar, Frecuentes, VIP, Con saldo,
+   Sin contacto) y puedes ordenar o agrupar la lista. Las rentas por hora sin nombre están en **Descanso (sin nombre)**.
+2. **Ficha**: toca a un huésped para ver su historial, llamarle, escribirle por WhatsApp o **Editar** sus datos.
+3. **Nueva reserva**: desde la ficha, abre Reservas con ese huésped ya elegido.
+4. **Posibles repetidos** 🔒: marca el registro que se queda y pulsa **Unir** en el otro, solo si son la misma persona. Sus reservas pasan al
+   que se queda; las fechas y los pagos no cambian. El sistema no lo deshace solo: el registro repetido guarda una nota con las reservas
+   movidas.

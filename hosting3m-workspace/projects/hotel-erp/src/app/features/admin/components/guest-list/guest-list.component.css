@@ -1,0 +1,7 @@
+.guest-views { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; }
+.guest-views .btn { flex: 0 0 auto; min-height: 40px; }
+.guest-card { width: 100%; text-align: start; color: inherit; cursor: pointer; }
+.guest-card:hover { border-color: var(--tblr-primary); }
+.guest-group { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+.guest-history { max-height: 40vh; overflow-y: auto; }
+.guest-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
