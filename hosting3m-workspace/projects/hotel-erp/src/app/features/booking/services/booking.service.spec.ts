@@ -432,11 +432,11 @@ describe('BookingService', () => {
     await assertion;
   });
 
-  it('registerPayment: a partial payment keeps the booking pending; the one that completes it confirms it', async () => {
+  it('registerPayment: the first payment, even a partial one, stores confirmed so that the room is held', async () => {
     let p = service.registerPayment(booking({ status: 'pending' }), 100, 'cash');
     let sent = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
     await p;
-    expect(sent.fields).toEqual({ status: 'pending', payment_status: 'partial', amount_paid: 100 });
+    expect(sent.fields).toEqual({ status: 'confirmed', payment_status: 'partial', amount_paid: 100 });
     p = service.registerPayment(booking({ status: 'pending', amount_paid: '100' }), 900, 'cash');
     sent = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
     await p;

@@ -46,7 +46,8 @@ Menú **Reservas**.
 
 1. **Crear Reserva**: elige habitación, fechas de entrada y salida y los datos del huésped. La salida debe ser
    posterior a la entrada.
-2. Los tres estados antes de la llegada dependen de lo pagado, y los tres apartan la habitación:
+2. Los tres estados antes de la llegada dependen de lo pagado. Los tres apartan la habitación dentro del sistema; en la
+   página web solo la apartan los que tienen algún pago (una **Pendiente** sigue disponible para el público):
    - **Pendiente** (cotización): no hay ningún pago.
    - **Prerreserva**: hay un abono, pero falta saldo. La lista muestra cuánto falta y el botón **Abonar**.
    - **Confirmada**: está pagada por completo. Cambia sola con el abono que cubre el total.
