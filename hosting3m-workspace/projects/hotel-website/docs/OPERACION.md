@@ -137,8 +137,8 @@ Todo el contenido está en el código: cada cambio requiere PR y release. Las ru
 | Apagar la reserva en línea | `bookingEnabled = false` en `src/app/app.ts` |
 | Tarifa por tipo ($500, $600, $700 y $900) | Tarjetas de `#habitaciones` en `src/app/app.html` |
 | Tarifa base «desde $500 MXN» | `src/index.html`, en `description` y `og:description` |
-| Habitaciones por tipo (6 Sencilla, 4 King Size, 6 Doble y 1 Triple) | Tarjetas de `#habitaciones` en `src/app/app.html` |
-| Total de 17 habitaciones | `src/app/app.html` (`#amenidades`) y `src/index.html` (dos descripciones) |
+| Habitaciones por tipo (6 Sencilla, 4 King Size, 7 Doble y 1 Triple) | Tarjetas de `#habitaciones` en `src/app/app.html` |
+| Total de 18 habitaciones | `src/app/app.html` (`#amenidades`) y `src/index.html` (dos descripciones) |
 | Teléfono y WhatsApp | `src/app/app.html` (enlaces `wa.me` y `tel:`, y sus textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
 | Mensaje inicial de WhatsApp | Los enlaces `wa.me` de `src/app/app.html` |
 | Nombre, logo y color del chat (oculto) | `src/app/app.config.ts` |

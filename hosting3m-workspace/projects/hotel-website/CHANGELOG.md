@@ -34,7 +34,7 @@
 ### SEO
 
 * The page has a meta description and a canonical URL. The description states the base rate ($500 MXN) and the number of
-  rooms (17): update it in `src/index.html` when either changes.
+  rooms (18): update it in `src/index.html` when either changes.
 * The share image points to `images/og-fachada-1200x630.jpg`, a 184 KB crop of the façade photo; the previous URL named a
   file that is not in the repository. The page itself does not download it.
 
