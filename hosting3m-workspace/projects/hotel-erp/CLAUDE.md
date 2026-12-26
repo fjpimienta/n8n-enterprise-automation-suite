@@ -72,7 +72,8 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
 
 - **Personal (`/dashboard/personal`)** usa `crud/v6` (única pantalla del hotel que lo hace) con los modelos `company_members` y
   `access_*` de la migración 073 de agro-erp: `MemberService` y `logic/member-access.ts`. Nunca escribir en `users` ni en
-  `user_companies`. La URL de `v6` se deriva de `apiUrl_crud`. El resto de las pantallas sigue en `v5` (deuda de la suite).
+  `user_companies`. La URL de `v6` se deriva de `apiUrl_crud`
+  cambiando la versión **y el id del webhook** (cada workflow de n8n tiene el suyo: `/webhook/<id>/crud/v6`). El resto de las pantallas sigue en `v5` (deuda de la suite).
 - **Escrituras:** toda escritura nueva pasa por `assertWritten` (`finance/logic/gateway-error.ts`): rechaza `error: true` y también la
   respuesta vacía, que es como contesta una ejecución fallida de n8n. Las lecturas de mantenimiento, inspecciones e inventario
   todavía no revisan el error y muestran la lista vacía.
