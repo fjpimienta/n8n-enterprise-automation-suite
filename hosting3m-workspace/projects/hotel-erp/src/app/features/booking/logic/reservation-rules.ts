@@ -21,6 +21,13 @@ export function nextDayOf(day: string): string {
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1)).toISOString().slice(0, 10);
 }
 
+/** The day before `day` (`YYYY-MM-DD`), calendar arithmetic only; '' when `day` is not a date. */
+export function previousDayOf(day: string): string {
+  const m = DAY_RE.exec(day);
+  if (!m) return '';
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) - 1)).toISOString().slice(0, 10);
+}
+
 /** Default check-out for a night reservation: the next day (shown and validated as 12:00). */
 export function defaultCheckOutDay(checkInDay: string): string {
   return nextDayOf(checkInDay);

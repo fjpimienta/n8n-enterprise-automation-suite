@@ -30,6 +30,8 @@ export class PaymentModalComponent {
   readonly paid = input(0);
   /** Pending balance in pesos; the amount is prefilled with it and capped by it. */
   readonly balance = input(0);
+  /** Prefilled amount when it is not the whole balance (what is left of a payment that stopped half way). */
+  readonly suggested = input<number | null>(null);
   /** Active company; the modal refuses to submit without it. */
   readonly tenantId = input<unknown>(null);
   /** ADMIN only: shows the "Fecha del cobro" field so a past collection keeps its real day. */
@@ -52,10 +54,15 @@ export class PaymentModalComponent {
   readonly dialog = viewChild<ElementRef<HTMLElement>>('dialog');
 
   constructor() {
-    // Reset the form each time the modal opens: amount = pending balance, method = cash.
+    // Prefill the amount when the modal opens and whenever the balance is read again; the chosen method stays.
     effect(() => {
       if (!this.open()) return;
-      this.amount.set(String(this.balance() > 0 ? this.balance() : ''));
+      const amount = this.suggested() ?? this.balance();
+      this.amount.set(String(amount > 0 ? amount : ''));
+    });
+    // Reset the rest of the form only when the modal opens (method = cash).
+    effect(() => {
+      if (!this.open()) return;
       this.method.set(DEFAULT_PAYMENT_METHOD);
       this.paidOn.set('');
       this.localError.set('');

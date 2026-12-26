@@ -106,8 +106,10 @@ export class AdminService {
       );
       if (res?.error === true) throw new Error(res.message || 'Fallo DB: Leer Reservas');
       // The data may arrive nested, depending on how n8n answers.
-      const raw = res?.data?.data || res?.data || res || [];
-      return Array.isArray(raw) ? raw : [];
+      const raw = res?.data?.data || res?.data || res;
+      // A failed n8n run answers 200 with an empty body: that is an error, not "no reservations" (which comes as [{}]).
+      if (!Array.isArray(raw)) throw new Error('Respuesta vacía del servidor: Leer Reservas');
+      return raw;
     };
 
     try {

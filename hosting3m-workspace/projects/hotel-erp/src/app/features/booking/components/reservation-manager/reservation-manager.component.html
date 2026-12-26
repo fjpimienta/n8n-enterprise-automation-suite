@@ -74,6 +74,40 @@
           </div>
           } @else {
 
+          <div class="p-3 border-bottom" role="search">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-8">
+              <label class="form-label small mb-1" for="res-search">Buscar</label>
+              <input id="res-search" type="search" class="form-control" placeholder="Huésped, teléfono, habitación o #reserva"
+                autocomplete="off" [value]="filter().text" (input)="setFilter({ text: $any($event.target).value })">
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label small mb-1" for="res-status">Estado</label>
+              <select id="res-status" class="form-select" (change)="setFilter({ status: asStatus($any($event.target).value) })">
+                @for (o of statusOptions; track o.value) {
+                <option [value]="o.value" [selected]="filter().status === o.value">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1" for="res-from">Entrada desde</label>
+              <input id="res-from" type="date" class="form-control" [value]="filter().from" [max]="filter().to"
+                (change)="setFilter({ from: $any($event.target).value })">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small mb-1" for="res-to">Entrada hasta</label>
+              <input id="res-to" type="date" class="form-control" [value]="filter().to" [min]="filter().from"
+                (change)="setFilter({ to: $any($event.target).value })">
+            </div>
+            @if (filtering()) {
+            <div class="col-12 d-flex justify-content-between align-items-center small text-muted" aria-live="polite">
+              <span>{{ visibleReservations().length }} de {{ filteredReservations().length }} reservas</span>
+              <button type="button" class="btn btn-link btn-sm p-0" (click)="clearListFilter()">Limpiar filtros</button>
+            </div>
+            }
+          </div>
+          </div>
+
           <div class="table-responsive d-none d-md-block animate__animated animate__fadeIn">
             <table class="table table-vcenter card-table mb-0">
               <thead>
@@ -106,23 +140,24 @@
                       Nombre' }}</div>
                     <div class="text-muted small">{{ res.hotel_guests_data?.phone || res.guest_phone }}</div>
                   </td>
-                  <td>{{ res.check_in | date:'dd MMM':'UTC':'es-MX' }}</td>
-                  <td>{{ res.check_out | date:'dd MMM':'UTC':'es-MX' }}</td>
+                  <td>{{ day(res.check_in) | date:'dd MMM':'':'es-MX' }}</td>
+                  <td>{{ day(res.check_out) | date:'dd MMM':'':'es-MX' }}</td>
                   <td>
                     <span class="badge" [class.bg-success-lt]="res.status === 'confirmed'"
                       [class.bg-warning-lt]="res.status === 'pending'"
                       [class.bg-primary-lt]="res.status === 'checked_in' && !isOverstay(res)"
                       [class.bg-danger]="isOverstay(res)">
-                      @if (isOverstay(res)) {
-                      <i class="ti ti-alert-triangle me-1 text-white"></i> DEMORADA
-                      } @else if (res.status === 'checked_in') {
-                      HOSPEDADO
-                      } @else {
-                      {{ res.status }}
-                      }
+                      @if (isOverstay(res)) { <i class="ti ti-alert-triangle me-1 text-white"></i> }
+                      {{ statusLabel(res) }}
                     </span>
                   </td>
-                  <td class="text-end">
+                  <td class="text-end text-nowrap">
+                    @if (res.status === 'pending') {
+                    <button type="button" class="btn btn-sm btn-success me-1" data-test="confirm" (click)="confirmReservation(res)"
+                      [disabled]="!canModify(res)" title="Confirmar reserva pendiente">
+                      <i class="ti ti-check me-1"></i> Confirmar
+                    </button>
+                    }
                     <button class="btn btn-icon btn-ghost-secondary" (click)="editReservation(res)" [title]="modifyTitle(res)" [disabled]="!canModify(res)">
                       <i class="ti ti-edit"></i>
                     </button>
@@ -139,10 +174,14 @@
                   <td colspan="8" class="text-center py-5">
                     <div class="empty-state">
                       <div class="empty-img"><i class="ti ti-calendar-off fs-1 text-muted"></i></div>
-                      <p class="empty-title">Sin reservas activas</p>
+                      <p class="empty-title">{{ filtering() ? 'Ninguna reserva coincide con la búsqueda' : 'Sin reservas activas' }}</p>
+                      @if (filtering()) {
+                      <button type="button" class="btn btn-outline-primary mt-2" (click)="clearListFilter()">Limpiar filtros</button>
+                      } @else {
                       <button class="btn btn-primary mt-2" (click)="focusNewReservation()">
                         <i class="ti ti-plus me-2"></i> Crear Reserva
                       </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -172,11 +211,16 @@
                 <div class="d-flex align-items-center gap-2">
                   <span class="badge fs-6" [class.bg-success-lt]="res.status === 'confirmed'"
                     [class.bg-warning-lt]="res.status === 'pending'"
-                    [class.bg-primary-lt]="res.status === 'checked_in'">
-                    {{ res.status }}
+                    [class.bg-primary-lt]="res.status === 'checked_in' && !isOverstay(res)"
+                    [class.bg-danger]="isOverstay(res)">
+                    {{ statusLabel(res) }}
                   </span>
                   <button class="btn btn-icon btn-sm btn-ghost-secondary" (click)="editReservation(res)" [title]="modifyTitle(res)" [disabled]="!canModify(res)">
                     <i class="ti ti-edit fs-4"></i>
+                  </button>
+                  <button type="button" class="btn btn-icon btn-sm btn-ghost-danger" data-test="cancel-mobile" (click)="cancelReservation(res)"
+                    [title]="cancelTitle(res)" [attr.aria-label]="cancelTitle(res)" [disabled]="!canModify(res)">
+                    <i class="ti ti-trash fs-4"></i>
                   </button>
                 </div>
               </div>
@@ -187,13 +231,17 @@
                 </div>
                 <div class="d-flex align-items-center text-muted fs-5 mb-1">
                   <i class="ti ti-calendar-event me-2"></i>
-                  {{ res.check_in | date:'dd MMM':'UTC':'es-MX' }} <i class="ti ti-arrow-right mx-1"></i> {{ res.check_out |
-                  date:'dd MMM':'UTC' }}
+                  {{ day(res.check_in) | date:'dd MMM':'':'es-MX' }} <i class="ti ti-arrow-right mx-1"></i> {{ day(res.check_out) | date:'dd MMM':'':'es-MX' }}
                 </div>
                 @if (res.hotel_guests_data?.phone || res.guest_phone) {
                 <div class="d-flex align-items-center text-muted fs-5">
                   <i class="ti ti-phone me-2"></i> {{ res.hotel_guests_data?.phone || res.guest_phone }}
                 </div>
+                }
+                @if (res.status === 'pending') {
+                <button type="button" class="btn btn-success w-100 mt-2" (click)="confirmReservation(res)" [disabled]="!canModify(res)">
+                  <i class="ti ti-check me-2"></i> Confirmar reserva
+                </button>
                 }
               </div>
 
@@ -202,10 +250,14 @@
             <div class="text-center py-5">
               <div class="empty-state">
                 <div class="empty-img"><i class="ti ti-calendar-off fs-1 text-muted"></i></div>
-                <p class="empty-title fs-3">Sin reservas activas</p>
+                <p class="empty-title fs-3">{{ filtering() ? 'Ninguna reserva coincide con la búsqueda' : 'Sin reservas activas' }}</p>
+                @if (filtering()) {
+                <button type="button" class="btn btn-outline-primary mt-2" (click)="clearListFilter()">Limpiar filtros</button>
+                } @else {
                 <button class="btn btn-primary mt-2" (click)="focusNewReservation()">
                   <i class="ti ti-plus me-2"></i> Crear Reserva
                 </button>
+                }
               </div>
             </div>
             }
@@ -233,7 +285,7 @@
   </div>
 </div>
 
-<app-payment-modal [open]="!!groupPay()" title="Abono grupal" [subject]="groupPay() ? groupPay()!.name + ' · ' + groupPay()!.count + ' habitación(es)' : ''"
-  [total]="groupPay()?.total || 0" [paid]="groupPay()?.paid || 0" [balance]="groupPay()?.balance || 0"
+<app-payment-modal [open]="!!groupPay()" title="Abono grupal" [subject]="groupPay() ? groupPay()!.name + ' · ' + 'Hab. ' + groupPay()!.rooms : ''"
+  [total]="groupPay()?.total || 0" [paid]="groupPay()?.paid || 0" [balance]="groupPay()?.balance || 0" [suggested]="groupPay()?.suggested ?? null"
   [tenantId]="tenantService.activeTenantId()" [submitting]="groupPaySubmitting()" [errorMessage]="groupPayError()"
   [successMessage]="groupPaySuccess()" (submitted)="submitGroupPayment($event)" (closed)="closeGroupPayment()"></app-payment-modal>
