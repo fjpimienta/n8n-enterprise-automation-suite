@@ -60,17 +60,65 @@ describe('GuestListComponent', () => {
     expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/dashboard/reservas');
   });
 
-  it('merges only after confirming, keeping the chosen record', async () => {
-    await setup([guest(1, 'Ana Prueba'), guest(2, 'Ana Prueba')]);
+  it('merges the marked records only after confirming, into the chosen one', async () => {
+    await setup([guest(1, 'Ana Prueba'), guest(2, 'Ana Prueba'), guest(3, 'Ana Prueba')]);
     click('[data-test=duplicates]');
+    const c = fixture.componentInstance;
+    expect(c.markedTotal()).toBe(0); // two words: the person decides
+    c.setKeep(c.review()[0], 2);
+    fixture.detectChanges();
+    click('[data-test=mark-all]');
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const c = fixture.componentInstance, [group] = c.duplicates();
-    c.setKeep(group, 2);
-    await c.merge(group, group.cards[0]);
+    await c.mergeMarked(c.review());
     expect(booking.mergeGuests).not.toHaveBeenCalled();
     confirm.mockReturnValue(true);
-    await c.merge(group, group.cards[0]);
-    expect(booking.mergeGuests).toHaveBeenCalledWith(2, 1);
+    await c.mergeMarked(c.review());
+    expect(booking.mergeGuests.mock.calls).toEqual([[2, 1], [2, 3]]);
+  });
+
+  it('one button merges the safe records of every group and leaves the unmarked ones', async () => {
+    await setup([guest(1, 'Ana Prueba Demo'), guest(2, 'Ana Prueba Demo'), guest(3, 'Ana Prueba Demo'), guest(4, 'Luz Ejemplo Demo'), guest(5, 'Luz Ejemplo Demo')]);
+    click('[data-test=duplicates]');
+    (el().querySelectorAll('[data-test=mark]')[0] as HTMLInputElement).click(); // #2 is another person
+    fixture.detectChanges();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    click('[data-test=merge-all]');
+    await vi.waitFor(() => expect(fixture.componentInstance.progress()).toBeNull());
+    expect(booking.mergeGuests.mock.calls).toEqual([[1, 3], [4, 5]]);
+    expect(admin.loadGuests).toHaveBeenCalledTimes(2); // on open and once at the end
+  });
+
+  it('stops at the first failure, says where, and keeps the choice of record', async () => {
+    await setup([1, 2, 3, 4].map(id => guest(id, 'Ana Prueba Demo')));
+    click('[data-test=duplicates]');
+    const c = fixture.componentInstance;
+    c.setKeep(c.review()[0], 4);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    booking.mergeGuests.mockResolvedValueOnce(1).mockRejectedValueOnce(new Error('No se movió'));
+    await c.mergeMarked(c.review());
+    fixture.detectChanges();
+    expect(booking.mergeGuests).toHaveBeenCalledTimes(2);
+    expect(c.mergeError()).toContain('#2');
+    expect(c.notice()).toContain('1 de 3');
+    expect(c.review()[0].keep.id).toBe(4);
+    expect(c.reviewing()).toBe(true);
+  });
+
+  it('"Detener" and leaving the screen finish the record in progress and go no further', async () => {
+    for (const stop of [() => click('[data-test=stop]'), () => fixture.destroy()]) {
+      TestBed.resetTestingModule();
+      await setup([1, 2, 3].map(id => guest(id, 'Ana Prueba Demo')));
+      click('[data-test=duplicates]');
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      let finish!: (n: number) => void;
+      booking.mergeGuests.mockImplementation(() => new Promise<number>(r => (finish = r)));
+      const p = fixture.componentInstance.mergeMarked(fixture.componentInstance.review());
+      fixture.detectChanges();
+      stop();
+      finish(1);
+      await p;
+      expect(booking.mergeGuests).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('reception does not see the merge tool, and nobody does while the reservations failed to load', async () => {

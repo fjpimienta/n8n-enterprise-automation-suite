@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'core-auth';
 import { Guest } from '@core/models/hotel.types';
@@ -11,11 +11,13 @@ import { balanceOf, formatMoney } from '../../../../next/logic/balance-due';
 import { can } from '../../../../next/logic/permissions';
 import {
   DuplicateGroup, GUEST_GROUPINGS, GUEST_SORTS, GUEST_VIEWS, GuestCard, GuestGrouping, GuestSort, GuestView, buildDirectory,
-  findDuplicates, groupGuests, inView, matchesGuest, sortGuests, suggestGuests
+  findDuplicates, groupGuests, inView, matchesGuest, safeToMerge, sortGuests, suggestGuests
 } from '../../logic/guest-directory';
 import { GuestFormModalComponent } from '../guest-form-modal/guest-form-modal.component';
 
 export const GUESTS_PER_PAGE = 30;
+/** A group under review, with the record to keep and the ones marked to be merged into it. */
+export interface ReviewGroup extends DuplicateGroup { keep: GuestCard; marked: GuestCard[] }
 const EMPTY_GUEST = {
   full_name: '', doc_id: '', email: '', phone: '', country: 'México', city: '', state: '', notes: '', vip_status: false, requires_invoice: false
 };
@@ -71,8 +73,18 @@ export class GuestListComponent implements OnInit {
   readonly detailId = signal<number | null>(null);
   readonly detail = computed(() => this.directory().find(c => c.id === this.detailId()) ?? null);
   readonly reviewing = signal(false);
-  readonly keepByGroup = signal<Record<string, number>>({});
-  readonly merging = signal(false);
+  private readonly keepIds = signal<ReadonlySet<number>>(new Set());
+  /** Marks changed by the person; the rest follow `safeToMerge`. */
+  private readonly marks = signal<Record<number, boolean>>({});
+  readonly review = computed<ReviewGroup[]>(() => this.duplicates().map(g => {
+    const keep = g.cards.find(c => this.keepIds().has(c.id)) ?? g.cards[0];
+    const safe = safeToMerge(g.cards, keep.id);
+    return { ...g, keep, marked: g.cards.filter(c => c.id !== keep.id && (this.marks()[c.id] ?? safe.has(c.id))) };
+  }));
+  readonly markedTotal = computed(() => this.review().reduce((n, g) => n + g.marked.length, 0));
+  readonly progress = signal<{ done: number; total: number } | null>(null);
+  readonly stopping = signal(false);
+  private destroyed = false;
   readonly mergeError = signal('');
 
   readonly formOpen = signal(false);
@@ -82,6 +94,11 @@ export class GuestListComponent implements OnInit {
   readonly saveError = signal('');
   readonly similar = computed(() => (this.formOpen() && !this.formGuest()
     ? suggestGuests(this.directory(), this.formData().full_name, this.formData().phone, 3) : []));
+
+  constructor() {
+    // Leaving the screen stops the batch after the record in progress.
+    inject(DestroyRef).onDestroy(() => { this.destroyed = true; this.stopping.set(true); });
+  }
 
   ngOnInit(): void {
     void this.reload();
@@ -157,30 +174,49 @@ export class GuestListComponent implements OnInit {
     void this.router.navigateByUrl('/dashboard/reservas');
   }
 
-  keepId(g: DuplicateGroup): number { return this.keepByGroup()[g.key] ?? g.cards[0].id; }
-  setKeep(g: DuplicateGroup, id: number): void { this.keepByGroup.update(m => ({ ...m, [g.key]: id })); }
+  /** The person marks another record as the one to keep; the choice is by record, so it survives a reload of the groups. */
+  setKeep(g: DuplicateGroup, id: number): void {
+    this.keepIds.update(ids => new Set([...ids].filter(x => !g.cards.some(c => c.id === x)).concat(id)));
+  }
+  mark(ids: readonly number[], on: boolean): void {
+    this.marks.update(m => ({ ...m, ...Object.fromEntries(ids.map(id => [id, on])) }));
+  }
+  markAll(g: ReviewGroup): void { this.mark(g.cards.filter(c => c.id !== g.keep.id).map(c => c.id), g.marked.length < g.cards.length - 1); }
 
-  async merge(g: DuplicateGroup, duplicate: GuestCard): Promise<void> {
-    if (this.merging()) return;
-    const keep = g.cards.find(c => c.id === this.keepId(g));
-    if (!keep || keep.id === duplicate.id) return;
-    const n = duplicate.bookings.length;
+  /** Merges every marked record of the given groups, one after another. Stops at the first failure; what was done stays done. */
+  async mergeMarked(groups: readonly ReviewGroup[]): Promise<void> {
+    if (this.progress()) return;
+    const tasks = groups.flatMap(g => g.marked.map(duplicate => ({ keep: g.keep, duplicate })));
+    if (!tasks.length) return;
+    const people = new Set(tasks.map(t => t.keep.id)).size;
+    const moving = tasks.reduce((n, t) => n + t.duplicate.bookings.length, 0);
+    const what = people === 1
+      ? `¿Unir ${tasks.length === 1 ? `«${tasks[0].duplicate.name}» (#${tasks[0].duplicate.id})` : `${tasks.length} registros`} con «${tasks[0].keep.name}» (#${tasks[0].keep.id})?`
+      : `¿Unir ${tasks.length} registros en ${people} huéspedes?`;
     if (!window.confirm(
-      `¿«${duplicate.name}» (#${duplicate.id}) y «${keep.name}» (#${keep.id}) son la misma persona?\n\n` +
-      `${n ? `${n === 1 ? 'Su reserva pasará' : `Sus ${n} reservas pasarán`} a #${keep.id} y ` : ''}#${duplicate.id} dejará de verse en la lista. ` +
-      `No cambian fechas ni pagos.`
+      `${what}\n\nHazlo solo si en cada grupo son la misma persona. Reservas que se mueven: ${moving}. ` +
+      `Los registros unidos dejan de verse en la lista. No cambian fechas ni pagos. No hay botón para deshacerlo.`
     )) return;
-    this.merging.set(true);
+    this.stopping.set(false);
     this.mergeError.set('');
+    let done = 0, moved = 0;
+    this.progress.set({ done, total: tasks.length });
     try {
-      const moved = await this.booking.mergeGuests(keep.id, duplicate.id);
-      this.notice.set(`Se unificó a ${keep.name}: ${moved} ${moved === 1 ? 'reserva movida' : 'reservas movidas'}.`);
-    } catch (e) {
-      console.error(e);
-      this.mergeError.set(e instanceof Error && e.message ? e.message : 'No se pudo unificar.');
+      for (const { keep, duplicate } of tasks) {
+        if (this.stopping()) break;
+        try {
+          moved += await this.booking.mergeGuests(keep.id, duplicate.id);
+        } catch (e) {
+          console.error(e);
+          this.mergeError.set(`Se detuvo en ${duplicate.name} (#${duplicate.id}): ${e instanceof Error && e.message ? e.message : 'no se pudo unificar.'}`);
+          break;
+        }
+        this.progress.set({ done: ++done, total: tasks.length });
+      }
+      if (done) this.notice.set(`${done} de ${tasks.length} ${tasks.length === 1 ? 'registro unido' : 'registros unidos'}; reservas movidas: ${moved}.`);
     } finally {
-      await this.reload();
-      this.merging.set(false);
+      if (!this.destroyed) await this.reload();
+      this.progress.set(null);
       if (!this.duplicates().length && !this.mergeError()) this.reviewing.set(false);
     }
   }

@@ -17,6 +17,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   falla al guardar, el reintento tampoco duplica al huésped.
 * **Unificar repetidos (solo ADMIN):** une dos registros de la misma persona. Mueve las reservas y completa los datos que falten; no borra nada
   (el registro repetido conserva una nota con las reservas movidas) y no toca fechas ni pagos. Sin cambios de base de datos ni de n8n.
+* **Unir muchos repetidos a la vez:** ya vienen marcados los que tienen el mismo nombre completo y ningún dato distinto, y un botón une los marcados
+  de un grupo o de todos, con avance y «Detener». Los dudosos (nombre corto, otro teléfono) quedan sin marcar. También se sugieren nombres que
+  cambian en una letra. La etiqueta «Se queda» ya no se corta en el celular.
 * La lista de huéspedes lee todas las páginas y avisa si no pudo cargar, en lugar de decir que no hay huéspedes.
 
 * **Día correcto después de las 18:00:** las llegadas, salidas y rentas por hora de la tarde-noche aparecían un día después en el rack, el
