@@ -2,15 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Booking, Guest, Room, User } from '@core/models/hotel.types';
+import { Booking, Guest, Room } from '@core/models/hotel.types';
 // Componentes Hijos
 import { CheckinFormComponent } from '@features/booking/components/checkin-form/checkin-form.component';
 import { CheckoutFormComponent } from '@features/booking/components/checkout-form/checkout-form.component';
 import { RoomCardComponent } from '@features/dashboard/components/room-card/room-card.component';
 import { RoomFiltersComponent } from '@features/dashboard/components/room-filters/room-filters.component';
 import { RoomDetailModalComponent } from '@features/booking/components/room-detail-modal/room-detail-modal.component';
-import { UserFormModalComponent } from '@features/admin/components/user-form-modal/user-form-modal.component';
-import { UserListComponent } from '@features/admin/components/user-list/user-list.component';
 import { ReservationManagerComponent } from '@features/booking/components/reservation-manager/reservation-manager.component';
 import { SkeletonComponent } from '@shared/ui/loader/skeleton/skeleton.component';
 import { GuestFormModalComponent } from '@features/admin/components/guest-form-modal/guest-form-modal.component';
@@ -40,7 +38,7 @@ import { ExtraChargeValue, canAddExtraCharge, conceptLabel, newBalanceAfter, val
   selector: 'app-dashboard',
   standalone: true,
   imports: [CommonModule, FormsModule, CheckinFormComponent, CheckoutFormComponent, RoomCardComponent,
-    RoomFiltersComponent, RoomDetailModalComponent, UserFormModalComponent, UserListComponent, GuestFormModalComponent, GuestListComponent,
+    RoomFiltersComponent, RoomDetailModalComponent, GuestFormModalComponent, GuestListComponent,
     SkeletonComponent, ReservationManagerComponent, RoomChecklistModalComponent, ExpenseFormModalComponent, MaintenanceTicketModalComponent,
     MaintenanceMonitorModalComponent, PaymentModalComponent, ExtraChargeModalComponent],
   templateUrl: './dashboard.component.html',
@@ -57,9 +55,8 @@ export class DashboardComponent {
 
   // private readonly N8N_WHATSAPP_WEBHOOK = 'https://n8n.hosting3m.com/webhook/8cd04cee-6a56-4989-b36c-caf9473d7535/webhook';
 
-  viewMode = signal<'details' | 'checkin' | 'checkout_validation' | 'guest_mgmt' | 'user_mgmt' | 'reservation' | 'checklist'>('details');
+  viewMode = signal<'details' | 'checkin' | 'checkout_validation' | 'guest_mgmt' | 'reservation' | 'checklist'>('details');
   reportFilter = signal<'day' | 'week' | 'month' | 'year'>('day');
-  isUserModalOpen = signal(false);
   isGuestModalOpen = signal(false);
   isExpenseModalOpen = signal(false);
   expenseRoomId = signal<number | null>(null);
@@ -72,7 +69,6 @@ export class DashboardComponent {
 
   activeBooking = signal<Booking | any>(null);
 
-  tempUser: User = this.getEmptyUser();
   tempGuest: Guest = this.getEmptyGuest();
 
   dailyReport = {
@@ -461,39 +457,6 @@ export class DashboardComponent {
     }
   }
 
-  /* 5. SECCIÓN: GESTIÓN DE USUARIOS */
-
-  openUserManagement() {
-    this.viewMode.set('user_mgmt');
-    this.hotelService.clearSelection();
-  }
-
-  openNewUserModal() {
-    this.hotelService.selectUser(null);
-    this.tempUser = this.getEmptyUser();
-    this.isUserModalOpen.set(true);
-  }
-
-  editUser(user: User) {
-    this.hotelService.selectUser(user);
-    this.tempUser = { ...user, password: '' };
-    this.isUserModalOpen.set(true);
-  }
-
-  async handleSaveUser() {
-    const selected = this.hotelService.selectedUser();
-    const operation = selected ? 'update' : 'insert';
-    const id = selected ? selected.email : undefined;
-    this.adminService.saveUser(this.tempUser, operation, id).subscribe({
-      next: () => {
-        alert('✅ Usuario guardado');
-        this.isUserModalOpen.set(false);
-        this.adminService.loadUsers(this.tenantService.activeTenantId() as number);
-      },
-      error: (err) => alert('❌ Error: ' + err.message)
-    });
-  }
-
   /* 6. SECCIÓN: GESTIÓN DE GUESTS */
   openGuestManagement() {
     this.hotelService.clearSelection();
@@ -608,15 +571,6 @@ export class DashboardComponent {
   }
 
   /* Obtiene un usuario vacío para el formulario */
-  private getEmptyUser(): User {
-    return {
-      email: '',
-      id_company: this.tenantService.activeTenantId() as number, // 🚀 FIX DINÁMICO
-      names: '', lastname: '',
-      phone: '', role: 'EDITOR', password: '', is_active: true,
-      created_at: new Date().toISOString()
-    };
-  }
 
   /* Obtiene un huésped vacío para el formulario */
   private getEmptyGuest(): Guest {

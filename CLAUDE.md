@@ -157,7 +157,7 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
     misma regla al modelo `users` crudo: `insert` sin sobrescribir, `update` solo para miembros
     exclusivos y `delete` bloqueado. ⚠️ **Corrección (2026-10-17):** esto **no** protegía al
     `hotel-erp` del hotel, que usa `v5/CRUD` (sin estos guardias). Desde v1.17.1 `users` está
-    bloqueado en `v5` y la pantalla de usuarios del hotel queda sin servicio hasta migrarlo a `v6`.
+    bloqueado en `v5` y la pantalla de Personal del hotel usa `v6` (desde 2026-12).
 
 ## 🚀 Despliegue (aplica a toda la suite)
 
@@ -348,8 +348,8 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   JWT válido lee y escribe filas de cualquier empresa (header de tenant opcional, `update` por PK,
   `insert` como upsert). Prioridad por datos personales: `hotel_guests` (nombre, teléfono, correo,
   **fotos de INE**) → `users` → resto (`hotel_bookings`, `hotel_reviews`, `hotel_expenses`, …).
-  - La **pantalla de usuarios del `hotel-erp` queda sin servicio a propósito** (`users` bloqueado
-    en `v5`) hasta esta migración.
+  - La **pantalla de Personal del `hotel-erp`** usa `v6` desde 2026-12 (`company_members` y `access_*`, migración 073);
+    `users` sigue bloqueado en `v5` a propósito.
   - En `v5`, `Security Validation` va directo a `Build Query`, sin `If Error`: un rechazo de
     permisos solo "funciona" porque la ejecución termina en error. Los rechazos que lanza
     `Build Query` responden **HTTP 200 con cuerpo vacío**, no `error:true`.

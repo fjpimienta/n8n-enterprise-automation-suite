@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Company, Guest, Room, User } from '@core/models/hotel.types';
+import { Company, Guest, Room } from '@core/models/hotel.types';
 import { environment } from '@env/environment';
 import { lastValueFrom, map, Observable, shareReplay, tap } from 'rxjs';
 import { BookingService } from '@features/booking/services/booking.service';
@@ -19,7 +19,6 @@ export class HotelService {
 
   selectedRoom = signal<Room | null>(null); // Habitación para el detalle
   selectedCompany = signal<Company | null>(null); // Empresa para el detalle
-  selectedUser = signal<User | null>(null); // Usuario para el detalle
   selectedGuest = signal<Guest | null>(null); // Usuario para el detalle
 
   /* Obtener todas las habitaciones */
@@ -44,11 +43,6 @@ export class HotelService {
   /** Limpia la selección de habitación */
   clearSelection() {
     this.selectedRoom.set(null);
-  }
-
-  /** Selecciona un usuario para editarlo */
-  selectUser(user: User | null) {
-    this.selectedUser.set(user);
   }
 
   /** Selecciona un huésped para editarlo */
