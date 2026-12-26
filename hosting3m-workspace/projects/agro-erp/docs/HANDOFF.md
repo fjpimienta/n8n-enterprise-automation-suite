@@ -149,7 +149,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
   2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
 - **LOCAL:** copia de producción del 2026-12-25. Se renueva a mano: [`database/local_copy/`](../database/local_copy/README.md).
 - **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
-  n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). El dueño aprobó la prueba con el agente el 2026-12-25: partos y vacuna con el día correcto.
+  n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). Probada con el agente el 2026-12-25 después de las 18:00: partos y vacuna con el día correcto.
 - **Pendientes sin empezar, en orden sugerido:**
   1. **Revertir una venta registrada por error** (trabajo futuro): hoy no hay pantalla ni procedimiento para hacerlo, y el lápiz ya no regresa
      al hato un animal que salió. Requiere diseño y aprobación del dueño antes de escribir código.

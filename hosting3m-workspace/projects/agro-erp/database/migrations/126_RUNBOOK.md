@@ -112,10 +112,11 @@ El primer mensaje guarda un evento. Úsalo solo con un animal de prueba.
 | Cuándo (Ciudad de México) | Prueba | Resultado |
 |---|---|---|
 | 2026-12-25, 03:02, empresa 3 | Partos de los últimos 30 días | Responde sin error. Periodo del 2026-11-25 al 2026-12-25, correcto. **No comprueba la corrección:** a esa hora el día UTC y el de Ciudad de México son el mismo |
-| 2026-12-25, aprobada a las 18:01 | Partos de los últimos 30 días | **Aprobada por el dueño.** El periodo termina el 2026-12-25 |
-| 2026-12-25, aprobada a las 18:01 | Vacuna a un animal de prueba, sin decir la fecha | **Aprobada por el dueño.** La confirmación dice 2026-12-25 |
+| 2026-12-25, 18:04 y 18:06, empresa 3 | Partos de los últimos 30 días | **Aprobada.** El agente dio como periodo del 2026-11-25 al 2026-12-25 |
+| 2026-12-25, 18:21, empresa 3 | Vacuna a un animal de prueba, "el día de hoy" | **Aprobada.** `log_vaccination_event` devolvió `event_date` 2026-12-25; el agente contestó "el día de hoy" |
 
-Las 18:01 son la hora en que el dueño avisó. No quedó registrada la hora de cada mensaje ni si se probó en los dos canales.
+A esa hora el día UTC ya era el 26, así que las dos comprueban la corrección. Se hicieron en Chat Web. No se repitieron en WhatsApp, que usa
+las mismas herramientas de `v6/MCP Server Cattle`. Un intento a las 18:10 falló porque la cuenta de OpenAI no tenía saldo, no por la 126.
 
 ## Al final
 

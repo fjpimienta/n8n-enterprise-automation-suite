@@ -169,6 +169,7 @@ Si el cambio tocó varias capas, regresa al revés: pantalla, n8n y al final la 
 | El sitio sigue en la versión anterior después de 15 minutos | El registro de la publicación en el servidor y si quedó marcada como fallida: [`panel_autodeploy`](../../../../docs/ops/panel_autodeploy/README.md), "Read the log and retry" |
 | Un usuario ve la versión anterior | Que cierre todas las pestañas de la app, abra de nuevo y recargue |
 | Un agente no contesta | En n8n, que el workflow esté publicado, y su última ejecución. Para ganadería, revisa también `v6/MCP Server Cattle` |
+| Chat Web contesta "Ocurrió un error inesperado" y en n8n dice `no credits remaining` | Se acabó el saldo de OpenAI (pasó el 2026-12-25). Recárgalo en la facturación de OpenAI. Antes de repetir un registro, revisa en la bitácora que no se haya guardado |
 | Solo falla WhatsApp | `v6/WhatsApp Agent Catlte` y `v6/infra-whatsapp-trigger-resync`, que debe estar activo |
 | Llega una alerta de error | Trae el workflow, el nodo y el enlace a la ejecución. Ábrela en n8n para ver la causa |
 | El agente y el tablero dan totales distintos | Que ambos excluyan los mismos estatus: [`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md) |
