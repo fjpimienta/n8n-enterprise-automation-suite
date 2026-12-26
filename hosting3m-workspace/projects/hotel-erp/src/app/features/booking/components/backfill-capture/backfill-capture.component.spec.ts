@@ -58,6 +58,20 @@ describe('BackfillCaptureComponent: registered guests', () => {
     expect(loadGuests).toHaveBeenCalledTimes(1);
   });
 
+  it('a stay and a reservation that arrived yesterday are suggested a departure after the arrival, or none', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      for (const [now, expected] of [['2026-01-11T19:00:00Z', '2026-01-11T12:00'], ['2026-01-11T15:00:00Z', '']]) { // 13:00 and 09:00 in Mexico City
+        vi.setSystemTime(new Date(now));
+        const c = TestBed.createComponent(BackfillCaptureComponent).componentInstance;
+        expect(c.day()).toBe('2026-01-10');
+        for (const b of [{ id: 1, status: 'checked_in', check_in: '2026-01-10T21:00:00Z' }, { id: 2, status: 'confirmed', check_in: '2026-01-10T00:00:00Z' }]) {
+          expect(c.st(b).departure).toBe(expected);
+        }
+      }
+    } finally { vi.useRealTimers(); }
+  });
+
   it('"Cambiar" unlinks the guest and empties the name', () => {
     cmp.pickGuest(0, ANA);
     cmp.clearGuest(0);
