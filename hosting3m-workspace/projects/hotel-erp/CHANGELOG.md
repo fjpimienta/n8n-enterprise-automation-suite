@@ -22,6 +22,11 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   habitación esté libre; buscador por huésped, teléfono, habitación o número; filtros por estado y fecha de entrada. En celular
   ya se puede cancelar, y los estados se muestran en español.
 
+* **Avisos cuando una lista no carga:** mantenimiento, rondines, inventario, costos por habitación y tickets del gasto muestran el error
+  y un botón «Reintentar» en lugar de aparecer vacíos. Un rondín no se puede guardar si no se pudo leer el de hoy, y una habitación en
+  mantenimiento no se libera si no se pudieron leer sus otras fallas.
+* **Asignar un activo desde la habitación** ahora sí lo guarda; antes el formulario se cerraba sin guardar.
+
 * **Corrección de Personal:** la lista no cargaba porque la dirección de `crud/v6` conservaba el id del webhook de `v5`. Los errores
   de conexión y de sesión ahora se distinguen.
 

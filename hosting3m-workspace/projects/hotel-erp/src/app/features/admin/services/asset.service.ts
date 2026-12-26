@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from './admin.service';
-import { assertWritten } from '@features/finance/logic/gateway-error';
+import { assertWritten, readRows } from '@features/finance/logic/gateway-error';
 import { lastValueFrom } from 'rxjs';
 
 @Injectable({
@@ -57,7 +57,8 @@ export class AssetService {
           headers: this.adminService.getAuthHeaders()
         })
       );
-      if (body.operation !== 'getall') assertWritten(res, 'No se pudo guardar el artículo del inventario.');
+      if (body.operation === 'getall') return readRows(res, 'No se pudo cargar el inventario.');
+      assertWritten(res, 'No se pudo guardar el artículo del inventario.');
       // Tu backend devuelve la data dentro de la propiedad 'data'
       return res?.data || [];
     } catch (error) {

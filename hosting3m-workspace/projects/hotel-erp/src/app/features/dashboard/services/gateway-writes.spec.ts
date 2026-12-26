@@ -6,7 +6,9 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { AssetService } from '@features/admin/services/asset.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { GatewayError } from '@features/finance/logic/gateway-error';
-import { TenantService } from 'core-auth';
+import { ExpenseService } from '@features/finance/services/expense.service';
+import { AuthService, TenantService } from 'core-auth';
+import { TicketResolutionService } from '../../../next/maintenance/ticket-resolution.service';
 import { HotelService } from './hotel.service';
 import { MaintenanceService } from './maintenance.service';
 
@@ -20,6 +22,7 @@ describe('writes reject a failed gateway answer', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: AdminService, useValue: { getAuthHeaders: () => ({}) } },
         { provide: BookingService, useValue: {} },
+        { provide: AuthService, useValue: { currentUser: () => null } },
         { provide: TenantService, useValue: { activeTenantId: () => 1 } }
       ]
     });
@@ -55,4 +58,36 @@ describe('writes reject a failed gateway answer', () => {
       await ok;
     });
   }
+
+  const reads: [string, () => Promise<unknown>][] = [
+    ['tickets', () => maintenance().getTickets({ room_id: 1 })],
+    ['tickets before freeing a room', () => TestBed.inject(TicketResolutionService).loadRoomTickets(1)],
+    ['inventory', () => TestBed.inject(AssetService).getAssets()],
+    ['inventory of a room', () => TestBed.inject(AssetService).getAssetsByRoom(1)],
+    ['expenses of a room', () => TestBed.inject(ExpenseService).getExpensesByRoom(1)]
+  ];
+
+  for (const [name, read] of reads) {
+    it(`${name}: a failed read is never an empty list`, async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      for (const body of [null, { error: true, message: 'Sin permiso' }, { data: null }]) {
+        const check = expect(read()).rejects.toThrow();
+        http.expectOne(() => true).flush(body);
+        await check;
+      }
+      const empty = expect(read()).resolves.toEqual([]);
+      http.expectOne(() => true).flush({ error: false, data: [{}] });
+      await empty;
+    });
+  }
+
+  it("today's round: a failed read is an error and can be retried, no round is null", async () => {
+    const read = () => firstValueFrom(hotel().getTodayChecklist(1));
+    let check: Promise<void> = expect(read()).rejects.toBeInstanceOf(GatewayError);
+    http.expectOne(() => true).flush(null);
+    await check;
+    check = expect(read()).resolves.toBeNull();
+    http.expectOne(() => true).flush({ error: false, data: [{}] });
+    await check;
+  });
 });

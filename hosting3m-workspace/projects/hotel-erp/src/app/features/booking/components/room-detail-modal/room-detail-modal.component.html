@@ -242,7 +242,12 @@
                                     </tr>
                                     } @empty {
                                     <tr>
-                                        <td colspan="4" class="text-center p-3">Sin activos asignados</td>
+                                        <td colspan="4" class="text-center p-3">
+                                            @if (assetsError()) {
+                                            <span class="text-danger" role="alert">{{ assetsError() }}</span>
+                                            <button type="button" class="btn btn-sm ms-2" (click)="loadAssets()">Reintentar</button>
+                                            } @else { Sin activos asignados }
+                                        </td>
                                     </tr>
                                     }
                                 </tbody>
@@ -263,6 +268,11 @@
                         @if (loadingCosts()) {
                         <div class="text-center p-4 text-muted">
                             <div class="spinner-border spinner-border-sm me-2"></div> Cargando costos...
+                        </div>
+                        } @else if (costsError()) {
+                        <div class="alert alert-danger d-flex justify-content-between align-items-center gap-3" role="alert">
+                            <span>{{ costsError() }}</span>
+                            <button type="button" class="btn btn-sm" (click)="loadRoomCosts()">Reintentar</button>
                         </div>
                         } @else {
 
@@ -379,7 +389,7 @@
 
             @if (showAssetForm) {
             <app-asset-form-modal [isOpen]="true" [(assetData)]="currentAsset" (onClose)="showAssetForm = false"
-                (onSave)="handleAssetSaved()">
+                (onSave)="saveNewAsset()">
             </app-asset-form-modal>
             }
         </div>

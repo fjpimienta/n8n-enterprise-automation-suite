@@ -7,7 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Expense } from '../models/expense.model';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { TenantService } from 'core-auth';
-import { GatewayError, throwIfGatewayError } from '../logic/gateway-error';
+import { GatewayError, readRows, throwIfGatewayError } from '../logic/gateway-error';
 import { ExpenseCorrectionInput, validateExpenseCorrection } from '../logic/expense-method';
 import { gatewayErrorCode, isModelUnavailable } from './payment-ledger.service';
 
@@ -74,10 +74,10 @@ export class ExpenseService {
           headers: this.adminService.getAuthHeaders()
         })
       );
-      return Array.isArray(res.data) ? res.data : [];
+      return readRows<Expense>(res, 'No se pudieron cargar los gastos de la habitación.');
     } catch (error) {
       console.error('Error cargando gastos por habitación', error);
-      return [];
+      throw error;
     }
   }
 

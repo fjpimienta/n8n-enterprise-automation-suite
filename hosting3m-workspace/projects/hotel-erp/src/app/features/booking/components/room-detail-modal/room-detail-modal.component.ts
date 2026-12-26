@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { balanceOf } from '../../../../next/logic/balance-due';
 import { Component, EventEmitter, inject, input, OnInit, Output, ChangeDetectorRef, signal, computed } from '@angular/core';
+import { friendlyError } from '@features/finance/logic/gateway-error';
 import { AssetFormModalComponent } from '@features/admin/components/asset-form-modal/asset-form-modal.component';
 import { AssetService } from '@features/admin/services/asset.service';
 import { ExpenseService } from '@features/finance/services/expense.service';
@@ -28,6 +29,9 @@ export class RoomDetailModalComponent implements OnInit {
   roomExpenses = signal<any[]>([]);
   roomTickets = signal<any[]>([]);
   loadingCosts = signal(false);
+  readonly assetsError = signal('');
+  readonly costsError = signal('');
+  private savingAsset = false;
 
   readonly totalExpenses = computed(() =>
     this.roomExpenses().reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
@@ -65,13 +69,14 @@ export class RoomDetailModalComponent implements OnInit {
     const currentRoom = this.room();
     if (!currentRoom || !currentRoom.id) return;
 
+    this.assetsError.set('');
     try {
-      const respuesta = await this.assetService.getAssetsByRoom(currentRoom.id);
-      this.roomAssets = (respuesta || []).filter((item: any) => item && item.id);
-      this.cdr.detectChanges();
+      this.roomAssets = await this.assetService.getAssetsByRoom(currentRoom.id);
     } catch (error) {
       this.roomAssets = [];
+      this.assetsError.set(friendlyError(error, 'No se pudo cargar el inventario.'));
     }
+    this.cdr.markForCheck();
   }
 
   async loadRoomCosts() {
@@ -79,6 +84,7 @@ export class RoomDetailModalComponent implements OnInit {
     if (!roomId) return;
 
     this.loadingCosts.set(true);
+    this.costsError.set('');
     try {
       const [expenses, tickets] = await Promise.all([
         this.expenseService.getExpensesByRoom(roomId),
@@ -89,6 +95,7 @@ export class RoomDetailModalComponent implements OnInit {
     } catch (error) {
       this.roomExpenses.set([]);
       this.roomTickets.set([]);
+      this.costsError.set(friendlyError(error, 'No se pudieron cargar los costos de la habitación.'));
     } finally {
       this.loadingCosts.set(false);
       this.cdr.detectChanges();
@@ -113,9 +120,20 @@ export class RoomDetailModalComponent implements OnInit {
     this.showAssetForm = true;
   }
 
-  handleAssetSaved() {
-    this.showAssetForm = false;
-    this.loadAssets(); // Recargar la lista para ver el nuevo activo
+  /** The form only edits the data; whoever opens it saves it. It stays open when the save fails. */
+  async saveNewAsset() {
+    if (this.savingAsset) return;
+    this.savingAsset = true;
+    try {
+      await this.assetService.saveAsset(this.currentAsset());
+      this.showAssetForm = false;
+      await this.loadAssets();
+    } catch (error) {
+      alert('❌ ' + friendlyError(error, 'No se pudo guardar el artículo del inventario.'));
+    } finally {
+      this.savingAsset = false;
+      this.cdr.markForCheck();
+    }
   }
 
   /** The payment modal (amount + method) lives in the dashboard; this only asks it to open for the booking. */

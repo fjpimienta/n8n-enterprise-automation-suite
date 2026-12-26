@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
+import { readRows } from '@features/finance/logic/gateway-error';
 import { lastValueFrom } from 'rxjs';
 import { RoomWrite, buildResolveFields } from '../logic/resolution';
 
@@ -31,7 +32,8 @@ export class TicketResolutionService {
     const res = await this.post('hotel_maintenance_tickets', {
       operation: 'getall', table_name: 'hotel_maintenance_tickets', action: 'list', filters: { room_id: roomId }
     });
-    return Array.isArray(res?.data) ? res.data : [];
+    // An empty answer must not read as "no other faults": that would free the room.
+    return readRows(res, 'No se pudieron cargar las fallas de la habitación.');
   }
 
   async resolveTicket(ticketId: number, now: Date = new Date()): Promise<void> {
