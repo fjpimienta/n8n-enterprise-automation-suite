@@ -10,7 +10,7 @@ import { NextSidebarComponent } from '../ui/next-sidebar.component';
 import { BottomNavComponent } from '../ui/bottom-nav.component';
 import { ExpenseFabComponent } from '../ui/expense-fab.component';
 import { buildNav, pageTitle } from '../logic/nav';
-import { formatLongDate } from '../logic/es-mx';
+import { formatLongDate, formatUpdatedAt } from '../logic/es-mx';
 import { ShellStateService } from './shell-state.service';
 
 /** `next` shell. Reuses the classic layout's state (sidebar drawer, iOS install prompt) and replaces only the view. */
@@ -33,6 +33,7 @@ export class ShellLayoutNextComponent extends MainLayoutComponent {
   );
 
   protected readonly pageRefresh = this.shell.pageRefresh;
+  protected readonly updatedText = computed(() => formatUpdatedAt(this.pageRefresh()?.updatedAt() ?? null));
   protected readonly title = computed(() => pageTitle(this.url()));
   protected readonly today = formatLongDate();
   protected readonly groups = computed(() => buildNav(this.auth.hasRole('ADMIN')));

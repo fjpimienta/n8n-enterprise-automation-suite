@@ -181,6 +181,7 @@ body.theme-hotel .h-topbar {
 body.theme-hotel .h-topbar__title { font: 700 var(--h-fs-lg)/1.1 var(--h-font-head); margin: 0; }
 body.theme-hotel .h-topbar__heading { min-width: 0; }
 body.theme-hotel .h-topbar__date { color: var(--h-muted); font-size: var(--h-fs-sm); }
+body.theme-hotel .h-topbar__day + .h-topbar__updated::before { content: '\00a0· '; }
 body.theme-hotel .h-topbar__spacer { flex: 1; }
 body.theme-hotel .h-content { flex: 1; padding: var(--h-space-4); padding-bottom: calc(var(--h-bottomnav-h) + 96px); }
 
@@ -223,7 +224,9 @@ body.theme-hotel lib-ai-chat .chat-window { right: 20px; bottom: 88px; max-width
   body.theme-hotel .h-fab-expense { display: none; }
   body.theme-hotel lib-ai-chat .chat-fab { bottom: calc(var(--h-bottomnav-h) + env(safe-area-inset-bottom) + 12px); }
   body.theme-hotel lib-ai-chat .chat-window { bottom: calc(var(--h-bottomnav-h) + env(safe-area-inset-bottom) + 80px); }
-  body.theme-hotel .h-topbar__date { display: none; }
+  body.theme-hotel .h-topbar__day { display: none; }
+  body.theme-hotel .h-topbar__day + .h-topbar__updated::before { content: none; }
+  body.theme-hotel .h-topbar__date { font-size: var(--h-fs-xs); }
   body.theme-hotel .h-topbar { gap: var(--h-space-2); }
   body.theme-hotel .h-topbar__title { font-size: 1.125rem; }
   body.theme-hotel .h-topbar__spacer { margin-right: calc(var(--h-space-2) * -1); }
@@ -257,6 +260,9 @@ body.theme-hotel .h-group__head {
   font: 600 var(--h-fs-md)/1 var(--h-font-head); color: var(--h-ink);
 }
 body.theme-hotel .h-group__head:focus-visible { outline: 3px solid var(--h-focus); outline-offset: 2px; }
+body.theme-hotel .h-group__head--fixed { cursor: default; padding-left: calc(18px + var(--h-space-2)); }
+body.theme-hotel .h-group__free { margin-left: auto; font: 500 var(--h-fs-sm) var(--h-font-body); white-space: nowrap; }
+body.theme-hotel .h-group__free--none { color: var(--h-muted); }
 body.theme-hotel .h-group__count { color: var(--h-muted); font: 500 var(--h-fs-sm) var(--h-font-body); }
 /* Room types: folded ones stack as compact rows, open ones keep air below their rooms. */
 body.theme-hotel .h-groups { display: grid; grid-template-columns: minmax(0, 1fr); }

@@ -17,10 +17,14 @@ function positiveInt(value: unknown): number | null {
  * Storage key scoped by user AND company. Fail-closed: when either id is missing or not a positive integer the
  * tenant context is ambiguous, so there is no key and nothing is read or written (never a shared fallback key).
  */
-export function filterStorageKey(userId: unknown, companyId: unknown): string | null {
+function scopedKey(name: string, userId: unknown, companyId: unknown): string | null {
   const user = positiveInt(userId);
   const company = positiveInt(companyId);
-  return user === null || company === null ? null : `hotel-erp:rack-filter:${company}:${user}`;
+  return user === null || company === null ? null : `hotel-erp:${name}:${company}:${user}`;
+}
+
+export function filterStorageKey(userId: unknown, companyId: unknown): string | null {
+  return scopedKey('rack-filter', userId, companyId);
 }
 
 function isRackFilter(value: unknown): value is RackFilter {
@@ -45,6 +49,30 @@ export function saveFilter(storage: StorageLike | null, userId: unknown, company
   if (!storage || key === null || !isRackFilter(filter)) return false;
   try {
     storage.setItem(key, filter);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Room types this user left folded in this company; none when unknown, invalid or unreadable. */
+export function loadFolded(storage: StorageLike | null, userId: unknown, companyId: unknown): ReadonlySet<string> {
+  const key = scopedKey('rack-folded', userId, companyId);
+  if (!storage || key === null) return new Set();
+  try {
+    const stored: unknown = JSON.parse(storage.getItem(key) ?? '[]');
+    return new Set(Array.isArray(stored) ? stored.filter((v): v is string => typeof v === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Returns true when the folded types were stored; false when the tenant context is ambiguous or storage failed. */
+export function saveFolded(storage: StorageLike | null, userId: unknown, companyId: unknown, folded: ReadonlySet<string>): boolean {
+  const key = scopedKey('rack-folded', userId, companyId);
+  if (!storage || key === null) return false;
+  try {
+    storage.setItem(key, JSON.stringify([...folded]));
     return true;
   } catch {
     return false;

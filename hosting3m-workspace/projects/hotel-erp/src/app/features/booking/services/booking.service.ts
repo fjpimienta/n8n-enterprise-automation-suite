@@ -61,6 +61,8 @@ export class BookingService {
   public reportService = inject(ReportService);
   private paymentLedger = inject(PaymentLedgerService);
   public loadingRooms = signal<boolean>(false);
+  /** When the rooms on screen were read; `null` before the first load and after a failed one. */
+  public roomsLoadedAt = signal<Date | null>(null);
   public rooms = signal<Room[]>([]);
   public roomGroup = signal<RoomGroup[]>([]);
   public isProcessing = signal<boolean>(false);
@@ -263,13 +265,16 @@ export class BookingService {
               String(a.room_number).localeCompare(String(b.room_number), undefined, { numeric: true })
             );
             this.rooms.set(sortedRooms);
+            this.roomsLoadedAt.set(new Date());
           } else {
             this.rooms.set([]);
+            this.roomsLoadedAt.set(null);
           }
           this.loadingRooms.set(false);
         },
         error: () => {
           this.rooms.set([]);
+          this.roomsLoadedAt.set(null);
           this.loadingRooms.set(false);
         }
       });

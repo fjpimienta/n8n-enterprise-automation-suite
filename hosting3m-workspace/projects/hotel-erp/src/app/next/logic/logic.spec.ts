@@ -1,11 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { datePart, formatDayMonth, formatLongDate, paymentLabel } from './es-mx';
-import { RACK_FILTERS, chipKind, filterCounts, groupRooms, matchesQuery, toRoomViews } from './room-view';
+import { datePart, formatDayMonth, formatLongDate, formatUpdatedAt, oldestRead, paymentLabel } from './es-mx';
+import { RACK_FILTERS, chipKind, filterCounts, groupRooms, matchesQuery, rackSections, toRoomViews } from './room-view';
 import { computeKpis, kpiText, occupancyHint, occupancyPercent, occupancyText } from './kpis';
 import { arrivalsToday, departuresToday, validReservations } from './today';
 import { buildNav, defaultOpenGroups, isCollapsible, pageTitle, toggleGroup } from './nav';
 
 const room = (o: Record<string, unknown>) => ({ id: 1, room_number: '101', type: 'doble', status: 'available', cleaning_status: 'clean', hasPendingTicket: false, ...o });
+
+describe('update time', () => {
+  const at = new Date('2026-12-26T19:45:00Z');
+  it('is shown in hotel time, with the day when it was not today', () => {
+    expect(formatUpdatedAt(at, new Date('2026-12-27T03:00:00Z'))).toBe('Actualizado 1:45 p.m.'); // 21:00 in the hotel, same day
+    expect(formatUpdatedAt(at, new Date('2026-12-27T14:00:00Z'))).toBe('Actualizado 26 dic, 1:45 p.m.');
+    expect(formatUpdatedAt(null)).toBe('');
+  });
+  it('is the oldest of the reads, unknown when any is unknown', () => {
+    expect(oldestRead(at, new Date(0))).toEqual(new Date(0));
+    expect(oldestRead(at, null)).toBeNull();
+  });
+});
+
+describe('free rooms by type', () => {
+  const views = toRoomViews([
+    room({ id: 1, room_number: '1' }), room({ id: 2, room_number: '2', status: 'occupied' }), room({ id: 3, room_number: '3', cleaning_status: 'dirty' }),
+    room({ id: 4, room_number: '4', type: 'KING', status: 'occupied' })
+  ]);
+  const text = (...a: Parameters<typeof rackSections>) => rackSections(...a).map(s => `${s.label} ${s.rooms.length}: ${s.free}/${s.total}`);
+  it('counts over all rooms whatever the filter or the search', () => {
+    expect(text(views, 'all', '')).toEqual(['King size 1: 0/1', 'Doble 3: 1/3']);
+    expect(text(views, 'occupied', '')).toEqual(['King size 1: 0/1', 'Doble 1: 1/3']);
+    expect(text(views, 'available', '1')).toEqual(['Doble 1: 1/3']);
+  });
+  it('keeps a full type under "Disponibles", and lists nothing when no room matches at all', () => {
+    expect(text(views, 'available', '')).toEqual(['King size 0: 0/1', 'Doble 1: 1/3']);
+    expect(rackSections(views, 'maintenance', '')).toEqual([]);
+    expect(rackSections(views.filter(v => v.status === 'occupied'), 'available', '')).toEqual([]);
+  });
+});
 
 describe('es-mx helpers', () => {
   it('reads the day from the text so midnight UTC never shifts', () => {

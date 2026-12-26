@@ -13,7 +13,10 @@
       </button>
       <div class="h-topbar__heading">
         <h1 class="h-topbar__title">{{ title() }}</h1>
-        <div class="h-topbar__date">{{ today }}</div>
+        <div class="h-topbar__date">
+          <span class="h-topbar__day">{{ today }}</span>
+          @if (updatedText()) { <span class="h-topbar__updated">{{ updatedText() }}</span> }
+        </div>
       </div>
       <span class="h-topbar__spacer"></span>
       @if (pageRefresh(); as refresh) {

@@ -1,7 +1,6 @@
 <div class="h-mt">
   <header class="h-mt__head">
     <p class="h-mt__date">Hoy, {{ today }}</p>
-    <button type="button" class="h-btn" [disabled]="loading()" (click)="refresh()"><app-h-icon name="refresh" [size]="18" /> Actualizar</button>
   </header>
 
   <section aria-label="Resumen de mantenimiento">
@@ -25,7 +24,7 @@
         <button #retryBtn type="button" class="h-btn h-btn--primary h-hk__action" [disabled]="pendingId() !== null" (click)="retryRoom()">Reintentar</button>
       }
     }
-    @if (loadFailed()) { <p class="h-banner h-banner--error">No se pudieron cargar las fallas. Usa «Actualizar» para intentar de nuevo.</p> }
+    @if (loadFailed()) { <p class="h-banner h-banner--error">No se pudieron cargar las fallas. Usa el botón Actualizar de arriba para intentar de nuevo.</p> }
   </div>
 
   @if (loading() && !ticketsKnown()) {
@@ -34,7 +33,7 @@
   </div>
   } @else if (empty()) {
   <div class="h-card h-empty" role="status">
-    Sin datos de fallas. Si esperabas verlas, usa «Actualizar».
+    Sin datos de fallas. Si esperabas verlas, usa el botón Actualizar de arriba.
   </div>
   } @else if (ticketsKnown()) {
   @if (reviewCount() > 0) {

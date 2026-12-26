@@ -49,3 +49,22 @@ export function formatLongDate(now: Date = new Date()): string {
     .format(utcDate(now.getFullYear(), now.getMonth() + 1, now.getDate()))
     .replace(',', '');
 }
+
+const HOTEL_ZONE = 'America/Mexico_City';
+
+/**
+ * "Actualizado 1:45 p.m." in hotel time; with the day in front of the time when it was not today, so a screen left
+ * open overnight is not mistaken for fresh data. '' when unknown.
+ */
+export function formatUpdatedAt(at: Date | null, now: Date = new Date()): string {
+  if (!at) return '';
+  const day = (d: Date) => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: HOTEL_ZONE }).format(d).replace(/\./g, '');
+  const time = new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: HOTEL_ZONE })
+    .format(at).replace(/\s+/g, ' ').replace(/([ap])\. m\./, '$1.m.');
+  return `Actualizado ${day(at) === day(now) ? '' : day(at) + ', '}${time}`;
+}
+
+/** The oldest of several read times: a screen is only as fresh as its oldest part. `null` when any is unknown. */
+export function oldestRead(...times: (Date | null)[]): Date | null {
+  return times.some(t => t === null) ? null : new Date(Math.min(...times.map(t => t!.getTime())));
+}

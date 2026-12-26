@@ -5,6 +5,7 @@ import { BookingService } from '@features/booking/services/booking.service';
 import { MaintenanceService } from '@features/dashboard/services/maintenance.service';
 import { AuthService } from 'core-auth';
 import { MaintenanceNextComponent } from './maintenance-next.component';
+import { ShellStateService } from '../shell/shell-state.service';
 import { TicketResolutionService } from './ticket-resolution.service';
 
 type Row = Record<string, unknown>;
@@ -29,7 +30,7 @@ interface Opts {
 
 async function setup(tickets: Row[] | (() => Promise<Row[]>), roomRows: Row[] = rooms(), opts: Opts = {}) {
   const load = vi.fn(typeof tickets === 'function' ? tickets : async () => tickets);
-  const booking = { roomsWithStatus: signal<Row[]>(roomRows), loadingRooms: signal(false), loadRooms: vi.fn() };
+  const booking = { roomsWithStatus: signal<Row[]>(roomRows), loadingRooms: signal(false), roomsLoadedAt: signal<Date | null>(new Date()), loadRooms: vi.fn() };
   const resolution = {
     loadRoomTickets: vi.fn(opts.fresh ?? (async (roomId: number) => (typeof tickets === 'function' ? await tickets() : tickets).filter(t => t['room_id'] === roomId))),
     resolveTicket: vi.fn(opts.resolveTicket ?? (async () => undefined)),
@@ -88,11 +89,11 @@ describe('MaintenanceNextComponent', () => {
     expect(el.querySelectorAll('.h-chip--maintenance').length).toBeGreaterThan(0);
   });
 
-  it('a role without permission sees no action: no buttons besides "Actualizar", no inputs, and no cost; an explanation is shown', async () => {
+  it('a role without permission sees no action: no buttons, no inputs, and no cost; an explanation is shown', async () => {
     const { el } = await setup([ticket(), ticket({ priority: 'CRITICAL' })], rooms(), { role: 'CUSTOMER' });
     expect(el.textContent).toContain('Solo un administrador puede resolver fallas');
     const buttons = Array.from(el.querySelectorAll('button')).map(b => b.textContent!.trim());
-    expect(buttons).toEqual(['Actualizar']);
+    expect(buttons).toEqual([]);
     expect(el.querySelectorAll('input, textarea, select').length).toBe(0);
     expect(el.textContent).not.toMatch(/1234|\$|Costo/i);
   });
@@ -141,12 +142,22 @@ describe('MaintenanceNextComponent', () => {
     expect(kpis()).toEqual(['1', '0', '0', '—', '—']);
   });
 
-  it('"Actualizar" reloads tickets and rooms', async () => {
-    const { fixture, el, load, booking } = await setup([ticket()]);
-    el.querySelector<HTMLButtonElement>('button')!.click();
+  it('the reload of the top bar reads tickets and rooms again, and is withdrawn when leaving', async () => {
+    const { fixture, load, booking } = await setup([ticket()]);
+    const shell = TestBed.inject(ShellStateService);
+    expect(shell.pageRefresh()!.updatedAt()).not.toBeNull();
+    shell.pageRefresh()!.run();
+    shell.pageRefresh()!.run(); // ignored while the first one is loading
     await fixture.whenStable();
     expect(load).toHaveBeenCalledTimes(2);
     expect(booking.loadRooms).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+    expect(shell.pageRefresh()).toBeNull();
+  });
+
+  it('claims no update time when the tickets could not be read', async () => {
+    await setup(async () => { throw new Error('down'); });
+    expect(TestBed.inject(ShellStateService).pageRefresh()!.updatedAt()).toBeNull();
   });
 
   it('shows both "Antiguo" thresholds on the board', async () => {
@@ -169,8 +180,8 @@ describe('MaintenanceNextComponent', () => {
   it('never calls alert() or confirm()', async () => {
     const a = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     const c = vi.spyOn(window, 'confirm').mockImplementation(() => true);
-    const { el } = await setup([ticket()]);
-    el.querySelector<HTMLButtonElement>('button')!.click();
+    await setup([ticket()]);
+    TestBed.inject(ShellStateService).pageRefresh()!.run();
     expect(a).not.toHaveBeenCalled();
     expect(c).not.toHaveBeenCalled();
   });
@@ -189,7 +200,7 @@ describe('MaintenanceNextComponent: resolving a fault (R1, R2, R3, R9)', () => {
     TestBed.resetTestingModule();
     for (const role of ['EDITOR', 'CUSTOMER', 'MAINTENANCE', '', null]) {
       const t = await setup([ticket({ room_id: 1 })], rooms(), { role });
-      expect(t.buttons().map(b => b.textContent!.trim())).toEqual(['Actualizar']);
+      expect(t.buttons().map(b => b.textContent!.trim())).toEqual([]);
       TestBed.resetTestingModule();
     }
   });
@@ -295,7 +306,7 @@ describe('MaintenanceNextComponent: resolving a fault (R1, R2, R3, R9)', () => {
 
   it('offers no action for tickets without id, without a room, or with an unknown status', async () => {
     const t = await setup([ticket({ id: undefined }), ticket({ room_id: null }), ticket({ status: 'CANCELLED' })]);
-    expect(t.buttons().map(b => b.textContent!.trim())).toEqual(['Actualizar']);
+    expect(t.buttons().map(b => b.textContent!.trim())).toEqual([]);
     await t.fixture.componentInstance.resolve(9999);
     expect(t.resolution.resolveTicket).not.toHaveBeenCalled();
   });

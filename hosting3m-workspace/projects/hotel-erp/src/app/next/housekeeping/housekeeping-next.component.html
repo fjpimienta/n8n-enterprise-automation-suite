@@ -1,7 +1,6 @@
 <div class="h-hk">
   <header class="h-hk__head">
     <p class="h-hk__date">Hoy, {{ today }}</p>
-    <button type="button" class="h-btn" (click)="refresh()"><app-h-icon name="refresh" [size]="18" /> Actualizar</button>
   </header>
 
   <section aria-label="Resumen de limpieza">
@@ -28,7 +27,7 @@
   </div>
   } @else if (empty()) {
   <div class="h-card h-empty" role="status">
-    Sin datos de habitaciones. Si esperabas verlas, usa «Actualizar».
+    Sin datos de habitaciones. Si esperabas verlas, usa el botón Actualizar de arriba.
   </div>
   } @else {
   @if (!reservationsKnown()) {

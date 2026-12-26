@@ -35,17 +35,31 @@ describe('ShellLayoutNextComponent: reload button in the top bar', () => {
     const t = setup();
     const run = vi.fn();
     const busy = signal(false);
-    t.shell.pageRefresh.set({ run, busy });
+    const refresh = { run, busy, updatedAt: signal(new Date()) };
+    t.shell.offerRefresh(refresh);
     t.fixture.detectChanges();
     const button = t.button()!;
     expect(button.nextElementSibling?.getAttribute('aria-label')).toBe('Cambiar a modo claro');
+    expect(t.bar.querySelector('.h-topbar__updated')?.textContent).toMatch(/^Actualizado \d/);
     button.click();
     expect(run).toHaveBeenCalledTimes(1);
     busy.set(true);
     t.fixture.detectChanges();
     expect(button.getAttribute('aria-busy')).toBe('true');
-    t.shell.pageRefresh.set(null);
+    t.shell.withdrawRefresh(refresh);
     t.fixture.detectChanges();
     expect(t.button()).toBeNull();
+  });
+
+  it('a page that leaves does not remove the reload of the page that replaced it', () => {
+    const t = setup();
+    const offer = () => ({ run: vi.fn(), busy: signal(false), updatedAt: signal<Date | null>(null) });
+    const [old, next] = [offer(), offer()];
+    t.shell.offerRefresh(old);
+    t.shell.offerRefresh(next);
+    t.shell.withdrawRefresh(old);
+    t.fixture.detectChanges();
+    expect(t.button()).not.toBeNull();
+    expect(t.bar.querySelector('.h-topbar__updated')).toBeNull(); // unknown time: nothing is claimed
   });
 });

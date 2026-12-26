@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { AdminService } from '@features/admin/services/admin.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { AuthService } from 'core-auth';
-import { HIconComponent } from '../../shared/ui/h-icon/h-icon.component';
-import { formatLongDate } from '../logic/es-mx';
+import { formatLongDate, oldestRead } from '../logic/es-mx';
 import {
   FINISHED_CLEANING, buildHousekeepingItems, buildSections, canFinishCleaning, computeHousekeepingCounts, countText
 } from '../logic/housekeeping';
@@ -11,6 +10,7 @@ import { DENIED_CLEANING_TEXT, can } from '../logic/permissions';
 import { toRoomViews } from '../logic/room-view';
 import { validReservations } from '../logic/today';
 import { HousekeepingRowComponent } from '../ui/housekeeping-row.component';
+import { PageRefresh, ShellStateService } from '../shell/shell-state.service';
 import { KpiCardComponent } from '../ui/kpi-card.component';
 
 interface Feedback { kind: 'ok' | 'error'; text: string }
@@ -24,7 +24,7 @@ interface Feedback { kind: 'ok' | 'error'; text: string }
 @Component({
   selector: 'app-housekeeping-next',
   standalone: true,
-  imports: [HIconComponent, KpiCardComponent, HousekeepingRowComponent],
+  imports: [KpiCardComponent, HousekeepingRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './housekeeping-next.component.html'
 })
@@ -53,6 +53,17 @@ export class HousekeepingNextComponent implements OnInit {
   protected readonly departures = computed(() => countText(this.counts().departures));
   protected readonly ready = computed(() => countText(this.counts().ready));
   protected readonly stayOvers = computed(() => countText(this.counts().stayOvers));
+
+  constructor() {
+    const shell = inject(ShellStateService);
+    const refresh: PageRefresh = {
+      run: () => this.refresh(),
+      busy: this.bookingService.loadingRooms,
+      updatedAt: computed(() => oldestRead(this.bookingService.roomsLoadedAt(), this.adminService.reservationsLoadedAt()))
+    };
+    shell.offerRefresh(refresh);
+    inject(DestroyRef).onDestroy(() => shell.withdrawRefresh(refresh));
+  }
 
   ngOnInit(): void { this.refresh(); }
 
