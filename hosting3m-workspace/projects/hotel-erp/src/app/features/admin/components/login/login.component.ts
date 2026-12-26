@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { LoggerService } from '../../services/logger.service';
 import { AuthService, TenantService, CompanyContext } from 'core-auth';
 import { ThemeService } from '@core/services/theme.service';
+import { ACCESS_REVOKED_REASON } from '@core/auth/access-revoked.interceptor';
 import { BRAND } from '../../../../brand/brand';
 
 @Component({
@@ -25,7 +26,9 @@ export class LoginComponent {
 
   isLoading = signal(false);
   showPassword = signal(false);
-  errorMessage = signal<string>('');
+  /** Starts with the reason when the session was closed because the access was removed. */
+  errorMessage = signal<string>(
+    this.router.parseUrl(this.router.url).queryParams['motivo'] === ACCESS_REVOKED_REASON ? 'Tu acceso a este hotel fue retirado. Habla con el administrador.' : '');
 
   availableCompanies = signal<CompanyContext[]>([]);
   showCompanySelection = signal(false);

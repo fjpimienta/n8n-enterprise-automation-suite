@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 
 import { LoginComponent } from './login.component';
 import { provideTestAuthEnv } from '../../../../../testing/auth-env.testing';
@@ -37,5 +39,15 @@ describe('LoginComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('explains why the session was closed when the access was removed', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideTestAuthEnv(), provideRouter([{ path: 'login', component: LoginComponent }])] });
+    TestBed.overrideComponent(LoginComponent, { set: { template: '{{ errorMessage() }}', templateUrl: undefined } });
+    const harness = await RouterTestingHarness.create();
+    const login = await harness.navigateByUrl('/login?motivo=acceso-retirado', LoginComponent);
+    expect(login.errorMessage()).toContain('Tu acceso a este hotel fue retirado');
+    expect(harness.routeNativeElement?.textContent).toContain('Tu acceso a este hotel fue retirado');
   });
 });

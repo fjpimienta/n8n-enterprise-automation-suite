@@ -46,6 +46,8 @@ code `MODEL_NOT_ALLOWED`.
 5. `Get Model Config` reads the `crud_models` row; `ModelExist` false goes to `Model Not Registered` (`404`,
    code `MODEL_NOT_FOUND`). The AI auto-registration chain (`Get`, `Aggregate`, `Message a model`, `Parse IA`,
    `Execute a SQL query`) stays in the export but is disconnected.
+   The access of the caller is read on every request: `Get Model Config` also returns `caller_role`, the role in `user_companies` for the token's
+   e-mail and company. Without an active row, `Extract Auth Context` refuses with `403 ACCESS_REVOKED`, even if the token is still valid.
 6. `Schema Validate` copies the config forward; `Extract Auth Context` takes the role and `id_company` from the
    verified token and rejects a token without a positive integer company with `403` and code `NO_TENANT`.
 7. `Security Validation` checks the operation against `allowed_ops` and the role against `allowed_roles_<op>`;

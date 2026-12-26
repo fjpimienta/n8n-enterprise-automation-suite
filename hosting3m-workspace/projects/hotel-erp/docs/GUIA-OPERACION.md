@@ -187,8 +187,8 @@ Menú **Personal**.
 2. **Roles**: **Recepcionista** (reservas, check-in, check-out, cobros, limpieza) y **Administrador** (además finanzas,
    personal y cierres).
 3. **Cambiar rol o contraseña**: pulsa **Editar**. Si la persona pertenece a otra empresa, aquí solo se cambia su rol y su acceso.
-4. **Quitar acceso**: no borra a la persona ni su historial, y se puede devolver con **Dar acceso**. Una sesión ya abierta puede
-   seguir activa hasta 8 horas.
+4. **Quitar acceso**: no borra a la persona ni su historial, y se puede devolver con **Dar acceso**. Si tenía la sesión abierta, el sistema la
+   cierra en cuanto intenta usarlo.
 
 Un administrador no puede quitarse el acceso ni cambiar su propio rol. Cada cambio queda registrado en la base.
 

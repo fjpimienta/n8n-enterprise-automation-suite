@@ -67,6 +67,7 @@ ese `message` (si es corto y no parece SQL) o un texto genérico de la pantalla.
 
 | Código | Cuándo | Qué hace la app |
 |---|---|---|
+| `ACCESS_REVOKED` (HTTP 403) | La persona ya no tiene acceso activo a la empresa; `v5` lo consulta en cada petición, con el rol vigente | Cierra la sesión y lo explica en la entrada (`access-revoked.interceptor.ts`) |
 | `NO_TENANT` (HTTP 403) | El token no trae una empresa válida | Sin manejo propio |
 | `MODEL_NOT_ALLOWED` (o 403 "Operación no permitida") | El modelo no está en la lista permitida de `v5` | La pantalla pasa a "aún no está habilitada en el servidor" (`report.service.ts`, `payment-ledger.service.ts`, `expense.service.ts`, `reconciliation.service.ts`, `audit-log.service.ts`, `period-close.service.ts`) |
 | `MODEL_NOT_FOUND` | El modelo no existe en `crud_models` | Sin manejo propio |
