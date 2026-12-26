@@ -14,6 +14,8 @@ import { ReservationStage, reservationStage } from '../../logic/reservation-stag
 import { balanceOf } from '../../../../next/logic/balance-due';
 import { GroupTotals, distributePayment, groupTotals, payable } from '../../logic/group-payment';
 import { EMPTY_FILTER, ListFilter, STATUS_FILTER_OPTIONS, StatusFilter, filterReservations, isFiltering, isOverstay, statusLabel } from '../../logic/reservation-list';
+import { WebRequestInfo, webRequestInfo } from '../../logic/web-request';
+import { reservationMessage, whatsappUrl } from '../../logic/whatsapp-message';
 import { CollectionMethod } from '@features/finance/services/payment-ledger.service';
 import { bookingDay } from '@features/finance/logic/cash-ledger';
 import { BRAND } from '../../../../brand/brand';
@@ -116,12 +118,14 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     return sorted;
   });
 
-  readonly filter = signal<ListFilter>(EMPTY_FILTER);
+  /** `?estado=web` (from the panel) opens the list with that filter. */
+  readonly filter = signal<ListFilter>({ ...EMPTY_FILTER, status: this.asStatus(this.route?.snapshot.queryParamMap.get('estado') ?? '') });
   readonly filtering = computed(() => isFiltering(this.filter()));
   readonly statusOptions = STATUS_FILTER_OPTIONS;
   readonly isOverstay = (res: any): boolean => isOverstay(res);
   readonly statusLabel = (res: any): string => statusLabel(res);
   readonly stage = (res: any): ReservationStage => reservationStage(res);
+  readonly web = (res: any): WebRequestInfo | null => webRequestInfo(res);
   readonly balance = (res: any): number => balanceOf(res);
   /** Hotel calendar day of a stored date, the same one the filters use. */
   readonly day = (value: unknown): string => bookingDay(value);
@@ -135,7 +139,7 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     this.currentPage.set(1);
   }
 
-  readonly asStatus = (value: string): StatusFilter => STATUS_FILTER_OPTIONS.find(o => o.value === value)?.value ?? 'all';
+  asStatus(value: string): StatusFilter { return STATUS_FILTER_OPTIONS.find(o => o.value === value)?.value ?? 'all'; }
 
   clearListFilter() { this.setFilter(EMPTY_FILTER); }
 
@@ -158,7 +162,10 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit() {
-    void this.reload();
+    void this.reload().then(() => {
+      // On a phone the form comes first: whoever comes for a filtered list must land on the list.
+      if (this.filter().status !== 'all') setTimeout(() => document.getElementById('res-list')?.scrollIntoView?.({ block: 'start' }));
+    });
     if (this.bookingService.rooms().length === 0) {
       this.bookingService.loadRooms();
     }
@@ -193,6 +200,14 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   getRoomNumber(id: number): string {
     const found = this.bookingService.rooms().find((r: any) => r.id === id);
     return found ? found.room_number : 'N/A';
+  }
+
+  /** Chat with the message already written; '' without a usable phone or when the stay already started. */
+  whatsapp(res: any): string {
+    const roomType = this.bookingService.rooms().find((r: any) => Number(r.id) === Number(res.room_id))?.type;
+    const text = reservationMessage(res, { hotel: BRAND.hotelName, roomType });
+    if (!text) return '';
+    return whatsappUrl(webRequestInfo(res)?.phone, text) || whatsappUrl(res.hotel_guests_data?.phone || res.guest_phone, text);
   }
 
   nextPage() {

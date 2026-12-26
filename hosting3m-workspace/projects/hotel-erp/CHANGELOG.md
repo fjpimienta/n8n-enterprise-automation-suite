@@ -7,6 +7,11 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Agregado
 
+* **Solicitudes web en el Panel:** un aviso con cuántas solicitudes de la página web siguen sin atender y cuándo llega la más próxima; al tocarlo
+  abre Reservas con esas solicitudes. En la lista llevan la etiqueta «Web» con las personas y, si son distintos, el nombre y teléfono
+  capturados en la página. Editar una solicitud ya no borra esos datos.
+* **Reserva por WhatsApp:** botón en cada reserva por llegar que abre el chat del huésped con el mensaje escrito (folio, fechas, total, abonado y
+  saldo). Solo dice «confirmada» si está pagada por completo. No envía nada por su cuenta. Sin cambios de base de datos ni de n8n.
 * **Huéspedes:** buscador (nombre, teléfono, ciudad, correo o documento), filtros con conteo (hospedados, por llegar, frecuentes, VIP, con
   saldo, sin contacto), orden y agrupación. Cada huésped abre una ficha con sus estancias, noches, pagos y saldo, y «Nueva reserva» lleva
   sus datos al formulario. Las rentas por hora sin nombre («Descanso») quedan aparte.

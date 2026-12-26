@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from 'core-auth';
 import { CheckinFormComponent } from '@features/booking/components/checkin-form/checkin-form.component';
 import { CheckoutFormComponent } from '@features/booking/components/checkout-form/checkout-form.component';
@@ -28,11 +28,12 @@ import { RackFilter, RackSection, RoomView, filterCounts, rackSections, toRoomVi
 import { computeKpis, kpiText, occupiedCardHint } from '../logic/kpis';
 import { CardCounts, INITIAL_ORDER_STATE, OrderState, advanceOrder, unlockOrder } from '../logic/card-order';
 import { balanceByRoom, receivableHint, withBalances } from '../logic/balance-due';
-import { oldestRead } from '../logic/es-mx';
+import { formatDayMonth, oldestRead } from '../logic/es-mx';
 import { DEFAULT_FILTER, loadFilter, loadFolded, saveFilter, saveFolded } from '../logic/filter-memory';
 import { RoomAction, quickAction } from '../logic/room-actions';
 import { can, DENIED_CLEANING_TEXT } from '../logic/permissions';
 import { onlyTenant } from '@features/booking/logic/tenant-rows';
+import { webRequestSummary } from '@features/booking/logic/web-request';
 import { checkoutTimeLabel } from '@features/booking/logic/stay-account';
 import { departuresTomorrow, roomGuests, todayAgenda, validReservations } from '../logic/today';
 
@@ -44,7 +45,7 @@ import { departuresTomorrow, roomGuests, todayAgenda, validReservations } from '
 @Component({
   selector: 'app-home-next',
   standalone: true,
-  imports: [CommonModule, FormsModule, CheckinFormComponent, CheckoutFormComponent, RoomDetailModalComponent,
+  imports: [CommonModule, FormsModule, RouterLink, CheckinFormComponent, CheckoutFormComponent, RoomDetailModalComponent,
     GuestFormModalComponent, GuestListComponent, SkeletonComponent,
     ReservationManagerComponent, RoomChecklistModalComponent, ExpenseFormModalComponent, MaintenanceTicketModalComponent,
     HIconComponent, KpiCardComponent, RoomCardCompactComponent, RoomFilterBarComponent,
@@ -74,6 +75,13 @@ export class HomeNextComponent extends DashboardComponent {
 
   /** Fail-closed: rows that do not carry the active company are never shown (the gateway already scopes by the token). */
   private readonly reservationRows = computed(() => onlyTenant(validReservations(this.adminService.reservations()), this.tenantService.activeTenantId()));
+  /** Requests of the public site nobody has attended; hidden when there are none or reservations are unknown. */
+  readonly webRequests = computed(() => {
+    const s = webRequestSummary(this.reservationRows(), this.dates.todayStr);
+    if (!s) return null;
+    const title = s.count === 1 ? '1 solicitud web por atender' : `${s.count} solicitudes web por atender`;
+    return { title, hint: s.nextArrival ? `${s.count === 1 ? 'Llega' : 'La más próxima llega'} el ${formatDayMonth(s.nextArrival)}` : '' };
+  });
   /** Debts of guests who left owing money (ADMIN-authorised check-out) stay in "Por cobrar" until they are paid. */
   readonly roomViews = computed(() => withBalances(
     toRoomViews(onlyTenant(this.bookingService.roomsWithStatus(), this.tenantService.activeTenantId())),

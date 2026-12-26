@@ -32,7 +32,7 @@
       </div>
     </div>
 
-    <div class="col-12 col-xl-8">
+    <div class="col-12 col-xl-8" id="res-list" style="scroll-margin-top: 72px;">
       <div class="card shadow-sm border-0">
         <div class="card-header py-2 d-flex justify-content-between align-items-center">
           <h3 class="card-title m-0">
@@ -139,6 +139,13 @@
                     <div class="font-weight-medium">{{ res.hotel_guests_data?.full_name || res.guest_name || 'Sin
                       Nombre' }}</div>
                     <div class="text-muted small">{{ res.hotel_guests_data?.phone || res.guest_phone }}</div>
+                    @if (web(res); as w) {
+                    <div class="small text-muted" data-test="web"><span class="badge bg-azure-lt me-1">Web</span>
+                      {{ w.guests ? w.guests + (w.guests === 1 ? ' persona' : ' personas') : '' }}
+                      @if (w.name) { <div>Nombre en la web: {{ w.name }}</div> }
+                      @if (w.phone) { <div>Teléfono en la web: {{ w.phone }}</div> }
+                    </div>
+                    }
                   </td>
                   <td>{{ day(res.check_in) | date:'dd MMM':'':'es-MX' }}</td>
                   <td>{{ day(res.check_out) | date:'dd MMM':'':'es-MX' }}</td>
@@ -163,6 +170,10 @@
                       [disabled]="!canModify(res)" title="Confirmar reserva pendiente">
                       <i class="ti ti-check me-1"></i> Confirmar
                     </button>
+                    }
+                    @if (whatsapp(res); as link) {
+                    <a class="btn btn-icon btn-ghost-success" data-test="whatsapp" [href]="link" target="_blank" rel="noopener noreferrer"
+                      title="Enviar la reserva por WhatsApp" aria-label="Enviar la reserva por WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>
                     }
                     <button class="btn btn-icon btn-ghost-secondary" (click)="editReservation(res)" [title]="modifyTitle(res)" [disabled]="!canModify(res)">
                       <i class="ti ti-edit"></i>
@@ -244,6 +255,13 @@
                   <i class="ti ti-phone me-2"></i> {{ res.hotel_guests_data?.phone || res.guest_phone }}
                 </div>
                 }
+                @if (web(res); as w) {
+                <div class="small text-muted" data-test="web"><span class="badge bg-azure-lt me-1">Web</span>
+                  {{ w.guests ? w.guests + (w.guests === 1 ? ' persona' : ' personas') : '' }}
+                  @if (w.name) { <div>Nombre en la web: {{ w.name }}</div> }
+                  @if (w.phone) { <div>Teléfono en la web: {{ w.phone }}</div> }
+                </div>
+                }
                 @if (balance(res) > 0) { <div class="text-muted fs-5">Faltan {{ balance(res) | currency }}</div> }
                 @if (res.status !== 'checked_in' && balance(res) > 0) {
                 <button type="button" class="btn btn-success w-100 mt-2" (click)="openPayment([res])">
@@ -253,6 +271,11 @@
                 <button type="button" class="btn btn-success w-100 mt-2" (click)="confirmReservation(res)" [disabled]="!canModify(res)">
                   <i class="ti ti-check me-2"></i> Confirmar reserva
                 </button>
+                }
+                @if (whatsapp(res); as link) {
+                <a class="btn btn-outline-success w-100 mt-2" [href]="link" target="_blank" rel="noopener noreferrer">
+                  <i class="ti ti-brand-whatsapp me-2"></i> Enviar por WhatsApp
+                </a>
                 }
               </div>
 

@@ -1,8 +1,9 @@
 /** Pure rules of the reservations list: status labels, search and filters. No Angular, no HTTP. */
 import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
 import { STAGE_LABEL, reservationStage } from './reservation-stage';
+import { isWebRequest } from './web-request';
 
-export type StatusFilter = 'all' | 'pending' | 'prereservation' | 'confirmed' | 'checked_in' | 'overstay';
+export type StatusFilter = 'all' | 'pending' | 'prereservation' | 'confirmed' | 'checked_in' | 'overstay' | 'web';
 
 export interface ListFilter {
   /** Guest name, phone, room number or reservation number. */
@@ -17,6 +18,7 @@ export const EMPTY_FILTER: ListFilter = { text: '', status: 'all', from: '', to:
 
 export const STATUS_FILTER_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'Todos los estados' },
+  { value: 'web', label: 'Solicitudes web por atender' },
   { value: 'pending', label: 'Pendientes (sin pago)' },
   { value: 'prereservation', label: 'Prerreservas' },
   { value: 'confirmed', label: 'Confirmadas' },
@@ -54,9 +56,16 @@ function matchesText(row: any, text: string, roomNumber: string): boolean {
   return wanted.split(/\s+/).every(word => haystack.includes(word));
 }
 
+function matchesStatus(row: any, status: StatusFilter, today: string): boolean {
+  if (status === 'all') return true;
+  if (status === 'overstay') return isOverstay(row, today);
+  if (status === 'web') return isWebRequest(row);
+  return reservationStage(row) === status;
+}
+
 export function filterReservations<T>(rows: readonly T[], f: ListFilter, roomNumber: (row: T) => string, today: string = todayInMexico()): T[] {
   return rows.filter((row: any) => {
-    if (f.status === 'overstay' ? !isOverstay(row, today) : f.status !== 'all' && reservationStage(row) !== f.status) return false;
+    if (!matchesStatus(row, f.status, today)) return false;
     if (f.from || f.to) {
       const day = bookingDay(row.check_in);
       if (!day || (f.from && day < f.from) || (f.to && day > f.to)) return false;
