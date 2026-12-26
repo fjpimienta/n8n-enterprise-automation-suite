@@ -165,6 +165,7 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
     }
     if (this.dateError) return; // shown inline
 
+    this.errorMessage.set('');
     this.isSearching.set(true); // 3. ENCENDEMOS EL LOADING
 
     try {
@@ -191,6 +192,10 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
       if (this.availableRooms.length === 0) {
         alert('No hay habitaciones disponibles.');
       }
+    } catch (e) {
+      console.error(e);
+      this.availableRooms = [];
+      this.errorMessage.set('No se pudo consultar la disponibilidad. Revise la conexión e intente de nuevo.');
     } finally {
       this.isSearching.set(false); // 4. APAGAMOS EL LOADING
     }

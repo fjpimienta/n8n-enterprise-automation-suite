@@ -26,7 +26,7 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
   Los errores de la base llegan como HTTP 200 con `error: true`, las listas vacías como `data: [{}]` y los números
   como texto.
 - **La lógica de negocio vive en la base** (procedimientos `sp_*`, vistas `vw_*`, migraciones numeradas en
-  `database/migrations/`, la última es la 126). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
+  `database/migrations/`, la última es la 128). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
 - **PWA con lectura sin conexión** del inventario y PIN de desbloqueo; las escrituras sin conexión **no** existen
   todavía (no hay cola).
 
@@ -149,16 +149,20 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
   2026-12-25 ([`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md)).
 - **LOCAL:** copia de producción del 2026-12-25. Se renueva a mano: [`database/local_copy/`](../database/local_copy/README.md).
 - **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
-  n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). **Falta la prueba después de las 18:00**; la de las 03:02 salió bien, pero a esa hora no comprueba el cambio.
+  n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). Probada con el agente el 2026-12-25 después de las 18:00: partos y vacuna con el día correcto.
 - **Pendientes sin empezar, en orden sugerido:**
-  1. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+  1. **Revertir una venta registrada por error** (trabajo futuro): hoy no hay pantalla ni procedimiento para hacerlo, y el lápiz ya no regresa
+     al hato un animal que salió. Requiere diseño y aprobación del dueño antes de escribir código.
+  2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+- **Manual del rancho** ([`MANUAL_USUARIO.md`](MANUAL_USUARIO.md)): antes de repartirlo, el dueño llena el número de WhatsApp y el contacto de soporte
+  **en su copia**. En el repositorio se quedan los espacios en blanco, porque es público.
 - **Corregido en producción el 2026-12-25** (base, n8n y release #1576) y probado en pantalla por el dueño en la empresa 3:
   - **Venta directa desde el censo:** solo `ADMIN`, en la pantalla y en el servidor ([`127_RUNBOOK.md`](../database/migrations/127_RUNBOOK.md)).
   - **"Parto Registrado" en Sanidad:** da de alta a la cría ligada a su madre ([`128_RUNBOOK.md`](../database/migrations/128_RUNBOOK.md)). No había partos
     anotados antes en Sanidad, así que no quedan crías por recuperar.
   - **Vender o dar por muerto un animal al editarlo:** bloqueado en la pantalla (#1578, release #1581) y en el servidor, para cualquier rol
     ([`HERD_STATUS_RUNBOOK.md`](../../../../workflows/06-dynamic-crud-engine/v6/HERD_STATUS_RUNBOOK.md)). El lápiz tampoco regresa al hato un animal que
-    ya salió: una venta por error se revierte por otra vía, y hoy no hay pantalla para eso.
+    ya salió (ver "Revertir una venta" en los pendientes).
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
 - Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.

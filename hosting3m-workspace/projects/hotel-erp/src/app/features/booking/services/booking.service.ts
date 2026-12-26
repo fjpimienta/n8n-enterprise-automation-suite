@@ -12,7 +12,8 @@ import { hasTenant, validatePayment } from '../logic/payment-form';
 import { inTenant } from '../logic/tenant-rows';
 import { fetchAllPages } from '../../admin/logic/paged-fetch';
 import { StayRow, findConflicts } from '../logic/overlap';
-import { canModifyReservation, validateReservationDates } from '../logic/reservation-rules';
+import { canModifyReservation, previousDayOf, validateReservationDates } from '../logic/reservation-rules';
+import { throwIfGatewayError } from '../../finance/logic/gateway-error';
 import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
 import { checkBackdate, dayOfInput } from '../logic/backdate';
 import { CompletedStayValue, paymentStatusOf } from '../logic/backfill';
@@ -687,7 +688,9 @@ export class BookingService {
     try {
       const dates = validateReservationDates(checkIn, checkOut);
       if (!dates.ok) return [];
-      const bookings = await this.fetchBookings({});
+      // Stays that ended before the entry day cannot clash. One day of margin: the gateway compares UTC days, and a
+      // same-day stay counts as one night.
+      const bookings = await this.fetchBookings({ check_out: { _gte: previousDayOf(dates.checkInDay) } });
       const candidate = { check_in: checkIn, check_out: checkOut };
       return allRooms.filter(room => findConflicts({ ...candidate, room_id: room.id }, bookings, { ignoreId: excludeId }).length === 0);
     } finally {
@@ -1016,6 +1019,11 @@ export class BookingService {
     return row;
   }
 
+  /** Current rows of several bookings, straight from the server (same checks as `fetchBooking`); rejects if any fails. */
+  public readBookings(ids: readonly (number | string)[]): Promise<any[]> {
+    return Promise.all(ids.map(id => this.fetchBooking(id)));
+  }
+
   /**
    * Runs the booking write that follows a payment row. If it fails, the payment is compensated with
    * a negative row (rows are immutable), so a retry by the user cannot count the money twice.
@@ -1063,7 +1071,9 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       if (res?.error === true) throw new Error(res.message || 'Fallo DB: Leer Reservas');
-      return Array.isArray(res?.data) ? res.data : [];
+      // A failed n8n run answers 200 with an empty body. Reading it as "no bookings" would show every room as free.
+      if (!Array.isArray(res?.data)) throw new Error('El servidor no devolvió las reservas. Intente de nuevo.');
+      return res.data;
     }, { accept: r => Number(r?.id) > 0 && inTenant(r, tenant) });
     return rows;
   }
@@ -1110,9 +1120,23 @@ export class BookingService {
     }
   }
 
+  /**
+   * Confirms a `pending` reservation (web lead or quote). Re-reads it first, so a row cancelled meanwhile is not revived,
+   * and refuses when the room already has a confirmed or in-house stay on those nights.
+   */
   public async confirmPendingReservation(bookingId: number): Promise<void> {
     this.isProcessing.set(true);
     try {
+      if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+      const current = await this.fetchBooking(bookingId);
+      const allowed = canModifyReservation(this.auth?.currentUser()?.role, current.check_out);
+      if (!allowed.ok) throw new Error(allowed.error);
+      if (current.status !== 'pending') throw new Error('La reserva ya no está pendiente. Actualice la lista.');
+      if (!(Number(current.room_id) > 0)) throw new Error('La reserva no tiene habitación asignada. Edítela antes de confirmar.');
+      const clash = (await this.findRoomConflicts(Number(current.room_id), current.check_in, current.check_out, { excludeId: bookingId, total: current.total_amount }))
+        .find(b => b.status !== 'pending');
+      if (clash) throw new Error(`La habitación ya está ocupada en esas fechas por la reserva #${clash.id}. Cambie la habitación antes de confirmar.`);
+
       const res: any = await lastValueFrom(
         this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
           operation: 'update',
@@ -1123,7 +1147,7 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-      if (res?.error) throw new Error(res.message || 'Fallo DB: Confirmar Reserva');
+      throwIfGatewayError(res, 'No se pudo confirmar la reserva.');
     } catch (error) {
       console.error("Error al confirmar reserva:", error);
       throw error;

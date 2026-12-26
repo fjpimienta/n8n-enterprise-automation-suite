@@ -3,7 +3,7 @@
 > `develop` a `main` al final, para que la siguiente comparación de n8n coincida.
 
 > **Estado: Partes 1 y 2 COMPLETAS (2026-12-25).** Base aplicada y verificada en LOCAL (copia de producción) y en producción: `STATE OK: applied`, huellas de datos
-> iguales antes y después. En n8n, el workflow descargado de nuevo coincide con el archivo importado (`No differences.`). Falta la prueba de las 18:00 con el agente (resultado parcial en la Parte 2).
+> iguales antes y después. En n8n, el workflow descargado de nuevo coincide con el archivo importado (`No differences.`). El dueño aprobó la prueba con el agente el 2026-12-25 (resultados en la Parte 2).
 
 # Runbook 126: edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México
 
@@ -112,8 +112,11 @@ El primer mensaje guarda un evento. Úsalo solo con un animal de prueba.
 | Cuándo (Ciudad de México) | Prueba | Resultado |
 |---|---|---|
 | 2026-12-25, 03:02, empresa 3 | Partos de los últimos 30 días | Responde sin error. Periodo del 2026-11-25 al 2026-12-25, correcto. **No comprueba la corrección:** a esa hora el día UTC y el de Ciudad de México son el mismo |
-| Después de las 18:00 | Partos de los últimos 30 días | **Pendiente** |
-| Después de las 18:00 | Vacuna a un animal de prueba | **Pendiente** |
+| 2026-12-25, 18:04 y 18:06, empresa 3 | Partos de los últimos 30 días | **Aprobada.** El agente dio como periodo del 2026-11-25 al 2026-12-25 |
+| 2026-12-25, 18:21, empresa 3 | Vacuna a un animal de prueba, "el día de hoy" | **Aprobada.** `log_vaccination_event` devolvió `event_date` 2026-12-25; el agente contestó "el día de hoy" |
+
+A esa hora el día UTC ya era el 26, así que las dos comprueban la corrección. Se hicieron en Chat Web. No se repitieron en WhatsApp, que usa
+las mismas herramientas de `v6/MCP Server Cattle`. Un intento a las 18:10 falló porque la cuenta de OpenAI no tenía saldo, no por la 126.
 
 ## Al final
 

@@ -10,9 +10,25 @@ import { AuthService, TenantService } from 'core-auth';
 import { canModifyReservation } from '../../logic/reservation-rules';
 import { PaymentModalComponent, PaymentSubmit } from '../payment-modal/payment-modal.component';
 import { hasTenant, methodLabel, validatePayment } from '../../logic/payment-form';
+import { GroupTotals, distributePayment, groupTotals, payable } from '../../logic/group-payment';
+import { EMPTY_FILTER, ListFilter, STATUS_FILTER_OPTIONS, StatusFilter, filterReservations, isFiltering, isOverstay, statusLabel } from '../../logic/reservation-list';
+import { CollectionMethod } from '@features/finance/services/payment-ledger.service';
+import { bookingDay } from '@features/finance/logic/cash-ledger';
 import { BRAND } from '../../../../brand/brand';
 import { pdfFooterFields } from '../../../../brand/payment-footer';
-import { friendlyError } from '@features/finance/logic/gateway-error';
+import { formatDay, friendlyError } from '@features/finance/logic/gateway-error';
+
+/** Covers the retries of `loadReservations()` (5 waits of 4 s) plus slow answers. */
+const LOAD_TIMEOUT_MS = 45000;
+
+/** Reservations of an open group payment and their balance as last read. */
+interface GroupTarget extends GroupTotals {
+  ids: number[];
+  name: string;
+  rooms: string;
+  /** Amount to prefill; `null` = the whole balance. */
+  suggested: number | null;
+}
 
 @Component({
   selector: 'app-reservation-manager',
@@ -38,15 +54,17 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   selectedReservation = signal<any | null>(null);
 
   // Group payment (shared payment modal)
-  readonly groupPay = signal<{ name: string; count: number; total: number; paid: number; balance: number } | null>(null);
+  readonly groupPay = signal<GroupTarget | null>(null);
   readonly groupPaySubmitting = signal(false);
   readonly groupPayError = signal('');
   readonly groupPaySuccess = signal('');
 
   // Estados de interfaz
   isLoading = signal(true);
-  private initCacheCleared = false;
-  private fallbackTimeout: any;
+  private readonly timedOut = signal(false);
+  /** The list could not be read: an error with a retry is shown instead of "no reservations" or old rows. */
+  readonly loadFailed = computed(() => this.timedOut() || this.adminService.reservationsError());
+  private loadTimer?: ReturnType<typeof setTimeout>;
 
   currentPage = signal(1);
   itemsPerPage = 8;
@@ -96,39 +114,36 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     return sorted;
   });
 
-  // Verifica si un huésped se pasó de su fecha de salida
-  isOverstay(res: any): boolean {
-    if (res.status !== 'checked_in' || !res.check_out) return false;
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const outStr = String(res.check_out).split(/[ T]/)[0];
-    return outStr < todayStr;
+  readonly filter = signal<ListFilter>(EMPTY_FILTER);
+  readonly filtering = computed(() => isFiltering(this.filter()));
+  readonly statusOptions = STATUS_FILTER_OPTIONS;
+  readonly isOverstay = (res: any): boolean => isOverstay(res);
+  readonly statusLabel = (res: any): string => statusLabel(res);
+  /** Hotel calendar day of a stored date, the same one the filters use. */
+  readonly day = (value: unknown): string => bookingDay(value);
+
+  /** What the list shows: the active reservations that match the search and filters. */
+  readonly visibleReservations = computed(() =>
+    filterReservations<any>(this.filteredReservations(), this.filter(), r => this.getRoomNumber(r.room_id)));
+
+  setFilter(change: Partial<ListFilter>) {
+    this.filter.update(f => ({ ...f, ...change }));
+    this.currentPage.set(1);
   }
+
+  readonly asStatus = (value: string): StatusFilter => STATUS_FILTER_OPTIONS.find(o => o.value === value)?.value ?? 'all';
+
+  clearListFilter() { this.setFilter(EMPTY_FILTER); }
 
   paginatedReservations = computed(() => {
-    const startIndex = (this.currentPage() - 1) * this.itemsPerPage;
-    return this.filteredReservations().slice(startIndex, startIndex + this.itemsPerPage);
+    const startIndex = (this.visiblePage() - 1) * this.itemsPerPage;
+    return this.visibleReservations().slice(startIndex, startIndex + this.itemsPerPage);
   });
 
-  totalPages = computed(() => Math.ceil(this.filteredReservations().length / this.itemsPerPage));
+  totalPages = computed(() => Math.ceil(this.visibleReservations().length / this.itemsPerPage));
 
-  constructor() {
-    // 🧠 DETECCIÓN INTELIGENTE DE CARGA
-    effect(() => {
-      const resLength = this.adminService.reservations().length;
-
-      // 1. Detectamos el momento en que loadReservations() limpia el arreglo para refrescar
-      if (resLength === 0) {
-        this.initCacheCleared = true;
-      }
-
-      // 2. Si ya se limpió y acaba de llegar la nueva data de n8n, apagamos el spinner de inmediato.
-      if (this.initCacheCleared && resLength > 0) {
-        this.isLoading.set(false);
-        if (this.fallbackTimeout) clearTimeout(this.fallbackTimeout);
-      }
-    }, { allowSignalWrites: true });
-  }
+  /** `currentPage` limited to the pages that exist: editing filters by room and can leave fewer pages. */
+  visiblePage = computed(() => Math.min(this.currentPage(), Math.max(this.totalPages(), 1)));
 
   private readonly openFromLink = effect(() => {
     if (!this.pendingOpenId) return;
@@ -139,25 +154,36 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit() {
-    this.isLoading.set(true);
-    this.initCacheCleared = false;
-
-    this.adminService.loadReservations();
+    void this.reload();
     if (this.bookingService.rooms().length === 0) {
       this.bookingService.loadRooms();
     }
+  }
 
-    // 3. Fallback de Seguridad: Si la base de datos realmente está en 0 y nunca llega info
-    this.fallbackTimeout = setTimeout(() => {
-      if (this.adminService.reservations().length === 0) {
-        this.isLoading.set(false);
-      }
-    }, 45000); // 🚀 FIX: 45 segundos para cubrir todo el ciclo de los 5 reintentos
+  /**
+   * Reads the reservations and shows the spinner until that read ends, whatever the list held before: another screen
+   * may have filled it already, and group payments must not start from out-of-date amounts.
+   */
+  async reload(): Promise<void> {
+    this.isLoading.set(true);
+    this.timedOut.set(false);
+    clearTimeout(this.loadTimer);
+    this.loadTimer = setTimeout(() => {
+      this.timedOut.set(true);
+      this.isLoading.set(false);
+    }, LOAD_TIMEOUT_MS);
+    try {
+      await this.adminService.loadReservations();
+    } finally {
+      clearTimeout(this.loadTimer);
+      this.timedOut.set(false);
+      this.isLoading.set(false);
+    }
   }
 
   ngOnDestroy() {
     this.clearFilters();
-    if (this.fallbackTimeout) clearTimeout(this.fallbackTimeout);
+    clearTimeout(this.loadTimer);
   }
 
   getRoomNumber(id: number): string {
@@ -166,11 +192,11 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   }
 
   nextPage() {
-    if (this.currentPage() < this.totalPages()) this.currentPage.update(p => p + 1);
+    if (this.visiblePage() < this.totalPages()) this.currentPage.set(this.visiblePage() + 1);
   }
 
   prevPage() {
-    if (this.currentPage() > 1) this.currentPage.update(p => p - 1);
+    if (this.visiblePage() > 1) this.currentPage.set(this.visiblePage() - 1);
   }
 
   /** Role/date gate of edit, move and extend (non-ADMIN cannot touch a reservation whose check-out is before today). */
@@ -299,19 +325,9 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const clientName = selectedRes[0]?.hotel_guests_data?.full_name || selectedRes[0]?.guest_name || 'Grupo';
+    const target = this.groupTarget(selectedRes);
 
-    // 1. Calcular deuda total del grupo seleccionado (solo los activos)
-    let totalDeuda = 0;
-    let totalPagado = 0;
-    selectedRes.forEach(r => {
-      totalDeuda += (Number(r.total_amount) || 0);
-      totalPagado += (Number(r.amount_paid) || 0);
-    });
-
-    const saldoRestante = totalDeuda - totalPagado;
-
-    if (saldoRestante <= 0) {
+    if (target.balance <= 0) {
       alert('Las habitaciones seleccionadas ya están liquidadas.');
       this.selectedIds.set(new Set()); // Auto-limpieza por buena práctica
       return;
@@ -322,7 +338,7 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
       alert('❌ No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
       return;
     }
-    this.groupPay.set({ name: clientName, count: selectedRes.length, total: totalDeuda, paid: totalPagado, balance: saldoRestante });
+    this.groupPay.set(target);
     this.groupPayError.set('');
     this.groupPaySuccess.set('');
   }
@@ -336,47 +352,79 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     if (done) this.selectedIds.set(new Set());
   }
 
+  private groupTarget(rows: any[], suggested: number | null = null): GroupTarget {
+    return {
+      ids: rows.map(r => Number(r.id)),
+      name: rows[0]?.hotel_guests_data?.full_name || rows[0]?.guest_name || 'Grupo',
+      rooms: rows.map(r => this.getRoomNumber(r.room_id)).join(', '),
+      suggested,
+      ...groupTotals(rows)
+    };
+  }
+
+  /**
+   * Distributes one payment over the selected reservations. Every attempt starts from the balances stored on the server,
+   * never from the listed rows: after an attempt that stopped half way, a retry must not charge again what was recorded.
+   */
   async submitGroupPayment(v: PaymentSubmit): Promise<void> {
     const ctx = this.groupPay();
     if (!ctx || this.groupPaySubmitting()) return;
     const check = validatePayment({ amount: v.amount, balance: ctx.balance, method: v.method, tenantId: this.tenantService.activeTenantId() });
     if (!check.ok) { this.groupPayError.set(check.error); return; }
-    // Same selection as when the modal opened (cancelled/checked-out rows stay out).
-    const selectedRes = this.adminService.reservations().filter((r: any) =>
-      this.selectedIds().has(r.id) && r.status !== 'cancelled' && r.status !== 'checked_out');
-    if (!selectedRes.length) { this.groupPayError.set('Las reservas seleccionadas ya no están activas.'); return; }
 
     this.groupPaySubmitting.set(true);
     this.groupPayError.set('');
-    let remainingAbono = check.value.amount;
-
     try {
-      // 3. 🧠 Distribución Financiera en Cascada (Waterfall) - Solo procesa reservas válidas
-      for (const res of selectedRes) {
-        const currentTotal = Number(res.total_amount) || 0;
-        const currentPaid = Number(res.amount_paid) || 0;
-        const debt = currentTotal - currentPaid;
-
-        let paymentForThisRoom = 0;
-        if (remainingAbono > 0 && debt > 0) {
-          paymentForThisRoom = Math.min(remainingAbono, debt);
-          remainingAbono -= paymentForThisRoom;
-        }
-
-        // 4. Procesar pago en el servicio (forceConfirm = true para activar todo el grupo)
-        await this.bookingService.registerPayment(res, paymentForThisRoom, true, check.value.method);
+      let rows: any[];
+      try {
+        rows = payable(await this.bookingService.readBookings(ctx.ids));
+      } catch (e) {
+        console.error(e);
+        this.groupPayError.set('No se pudo verificar el saldo actual. No se registró ningún cobro; intente de nuevo.');
+        return;
       }
-
-      this.groupPaySuccess.set(`Pago de $${check.value.amount.toFixed(2)} (${methodLabel(check.value.method)}) distribuido y habitaciones confirmadas.`);
-      this.adminService.loadReservations();
-      this.hotelService.clearSelection();
-
-    } catch (e) {
-      console.error(e);
-      this.groupPayError.set(friendlyError(e, 'Ocurrió un error al procesar el pago grupal.'));
+      if (!rows.length) { this.groupPayError.set('Las reservas seleccionadas ya no están activas.'); return; }
+      const current = this.groupTarget(rows);
+      if (current.balance !== ctx.balance) {
+        this.groupPay.set({ ...current, suggested: Math.min(check.value.amount, current.balance) });
+        this.groupPayError.set('El saldo cambió desde que abrió esta ventana. No se registró ningún cobro; revise el monto y confirme de nuevo.');
+        void this.adminService.loadReservations();
+        return;
+      }
+      await this.applyGroupPayment(rows, check.value.amount, check.value.method);
     } finally {
       this.groupPaySubmitting.set(false);
     }
+  }
+
+  private async applyGroupPayment(rows: any[], amount: number, method: CollectionMethod): Promise<void> {
+    const paidRooms: string[] = [];
+    let recorded = 0;
+    let room = '';
+    try {
+      for (const step of distributePayment(rows, amount)) {
+        room = this.getRoomNumber(step.row.room_id);
+        await this.bookingService.registerPayment(step.row, step.amount, true, method); // true: also confirms a pending one
+        if (step.amount > 0) paidRooms.push(room);
+        recorded = Math.round((recorded + step.amount) * 100) / 100;
+      }
+      this.groupPaySuccess.set(`Pago de $${amount.toFixed(2)} (${methodLabel(method)}) distribuido y habitaciones confirmadas.`);
+      this.hotelService.clearSelection();
+    } catch (e) {
+      console.error(e);
+      const left = Math.round((amount - recorded) * 100) / 100;
+      const reason = friendlyError(e, 'Ocurrió un error al procesar el pago.');
+      // Show the balances as they are now. If this read fails too, the next attempt compares them again before charging.
+      const now = await this.bookingService.readBookings(rows.map(r => r.id)).then(payable, () => null);
+      if (now?.length) {
+        const target = this.groupTarget(now);
+        this.groupPay.set({ ...target, suggested: Math.min(left, target.balance) });
+      }
+      this.groupPayError.set(recorded > 0
+        ? `Se registraron $${recorded.toFixed(2)} (Hab. ${paidRooms.join(', ')}). Falló la Hab. ${room}: ${reason} Faltan $${left.toFixed(2)}; lo ya registrado no se vuelve a cobrar.`
+        : `Falló la Hab. ${room}: ${reason}`);
+    }
+    void this.adminService.loadReservations();
   }
 
   private mapToPdfItems(reservations: any[]): any[] {
@@ -469,25 +517,32 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
   }
 
   async confirmReservation(reservation: any) {
+    const allowed = this.modifyDecision(reservation);
+    if (!allowed.ok) { alert(allowed.error); return; }
     const guestName = reservation.hotel_guests_data?.full_name || reservation.guest_name || 'este huésped';
+    const total = Number(reservation.total_amount) || 0;
+    const paid = Number(reservation.amount_paid) || 0;
 
     const confirm = window.confirm(
-      `🔔 ATENCIÓN: Aprobación de Reserva Web\n\n` +
+      `¿Confirmar la reserva #${reservation.id}?\n\n` +
       `Huésped: ${guestName}\n` +
-      `Estancia: ${new Date(reservation.check_in).toLocaleDateString()} al ${new Date(reservation.check_out).toLocaleDateString()}\n\n` +
-      `⚠️ IMPORTANTE: ¿Ya validaste la recepción del anticipo o pago total?\n\n` +
-      `Al presionar 'Aceptar', la habitación quedará OFICIALMENTE CONFIRMADA y bloqueada en el inventario. No confirmes si el pago sigue pendiente.`
+      `Habitación: ${this.getRoomNumber(reservation.room_id)}\n` +
+      `Estancia: ${formatDay(bookingDay(reservation.check_in))} al ${formatDay(bookingDay(reservation.check_out))}\n` +
+      (total > 0
+        ? `Total: $${total.toFixed(2)} · Pagado: $${paid.toFixed(2)}\n\n`
+        : `⚠️ No tiene precio capturado. Edítela para indicar el total.\n\n`) +
+      `Confirmar no registra ningún cobro.`
     );
 
     if (!confirm) return;
 
     try {
       await this.bookingService.confirmPendingReservation(reservation.id);
-      alert('✅ Reserva web confirmada exitosamente en el calendario.');
+      alert('✅ Reserva confirmada.');
       this.adminService.loadReservations();
       this.bookingService.loadRooms();
     } catch (error) {
-      alert('❌ Error al confirmar la reserva.');
+      alert('❌ ' + (error instanceof Error && error.message ? error.message : 'Error al confirmar la reserva.'));
     }
   }
 }

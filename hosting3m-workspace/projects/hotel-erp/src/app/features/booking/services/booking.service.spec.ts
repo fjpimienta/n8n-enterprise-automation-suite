@@ -381,7 +381,8 @@ describe('BookingService', () => {
 
   it('updateReservation: an EDITOR may extend a current or future reservation; ADMIN may edit past ones', async () => {
     role = 'EDITOR';
-    expect(await runUpdate(edit(), booking(), [booking()], true)).toBeNull();
+    const future = { check_in: '2999-12-20', check_out: '2999-12-22' };
+    expect(await runUpdate(edit({ ...future, check_out: '2999-12-23' }), booking(future), [booking(future)], true)).toBeNull();
     role = 'ADMIN';
     const past = booking({ check_in: '2026-01-01', check_out: '2026-01-03' });
     expect(await runUpdate(edit({ check_in: '2026-01-01', check_out: '2026-01-04' }), past, [past], true)).toBeNull();
@@ -415,12 +416,48 @@ describe('BookingService', () => {
   it('checkAvailability uses the shared rule: busy rooms are left out, other tenants and closed stays are ignored', async () => {
     const rooms = [{ id: 5 }, { id: 6 }, { id: 7 }] as any[];
     const p = service.checkAvailability('2026-12-21', '2026-12-23', rooms);
-    await respond('/hotel_bookings', 'getall', { data: [
+    const sent = await respond('/hotel_bookings', 'getall', { data: [
       booking({ id: 1, room_id: 5 }),
       booking({ id: 2, room_id: 6, id_company: 2 }),
       booking({ id: 3, room_id: 7, status: 'checked_out' })
     ] });
     expect((await p).map(r => r.id)).toEqual([6, 7]);
+    expect(sent.filters).toEqual({ check_out: { _gte: '2026-12-20' }, id_company: 1 }); // not the whole history
+  });
+
+  it('checkAvailability fails on an empty answer instead of showing every room as free', async () => {
+    const p = service.checkAvailability('2026-12-21', '2026-12-23', [{ id: 5 }] as any[]);
+    const assertion = expect(p).rejects.toThrow(/no devolvió las reservas/);
+    await respond('/hotel_bookings', 'getall', null);
+    await assertion;
+  });
+
+  describe('confirmPendingReservation', () => {
+    const lead = (o: Record<string, unknown> = {}) => booking({ status: 'pending', check_in: '2999-12-20', check_out: '2999-12-22', ...o });
+
+    it('confirms a pending reservation; another pending one on the same nights does not block it', async () => {
+      const p = service.confirmPendingReservation(70);
+      await respond('/hotel_bookings', 'getone', { data: [lead()] });
+      await respond('/hotel_bookings', 'getall', { data: [lead(), lead({ id: 71 })] });
+      const sent = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+      await p;
+      expect(sent).toMatchObject({ id: 70, fields: { status: 'confirmed' } });
+    });
+
+    it('refuses when a confirmed stay already has the room', async () => {
+      const assertion = expect(service.confirmPendingReservation(70)).rejects.toThrow(/reserva #71/);
+      await respond('/hotel_bookings', 'getone', { data: [lead()] });
+      await respond('/hotel_bookings', 'getall', { data: [lead(), lead({ id: 71, status: 'confirmed' })] });
+      await assertion;
+      http.expectNone(r => (r.body as any)?.operation === 'update');
+    });
+
+    it('does not revive a reservation cancelled meanwhile', async () => {
+      const assertion = expect(service.confirmPendingReservation(70)).rejects.toThrow(/ya no está pendiente/);
+      await respond('/hotel_bookings', 'getone', { data: [lead({ status: 'cancelled' })] });
+      await assertion;
+      http.expectNone(() => true);
+    });
   });
 
   it('checkAvailability returns nothing for invalid dates', async () => {

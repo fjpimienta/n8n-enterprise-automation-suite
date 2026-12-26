@@ -20,6 +20,8 @@ export class AdminService {
   public loadingGuests = signal<boolean>(false);
   public loadingCompanies = signal<boolean>(false);
   public loadingReservations = signal<boolean>(false);
+  /** True when the last `loadReservations()` failed: `reservations()` may be out of date. */
+  public reservationsError = signal<boolean>(false);
 
   users = signal<User[]>([]);
   guests = signal<Guest[]>([]);
@@ -80,6 +82,7 @@ export class AdminService {
     const tenant = this.tenantService.activeTenantId();
     if (!hasActiveTenant(tenant)) {
       this.reservations.set([]);
+      this.reservationsError.set(false);
       this.loadingReservations.set(false);
       return;
     }
@@ -103,8 +106,10 @@ export class AdminService {
       );
       if (res?.error === true) throw new Error(res.message || 'Fallo DB: Leer Reservas');
       // The data may arrive nested, depending on how n8n answers.
-      const raw = res?.data?.data || res?.data || res || [];
-      return Array.isArray(raw) ? raw : [];
+      const raw = res?.data?.data || res?.data || res;
+      // A failed n8n run answers 200 with an empty body: that is an error, not "no reservations" (which comes as [{}]).
+      if (!Array.isArray(raw)) throw new Error('Respuesta vacía del servidor: Leer Reservas');
+      return raw;
     };
 
     try {
@@ -115,7 +120,9 @@ export class AdminService {
         console.warn(`[hotel-erp] Reservas: se alcanzó el tope de ${MAX_PAGES} páginas de ${PAGE_LIMIT} filas; puede haber reservas sin cargar.`);
       }
       this.reservations.set(result.rows);
+      this.reservationsError.set(false);
     } catch (err) {
+      this.reservationsError.set(true);
       console.error('❌ Error cargando reservas (agotó los reintentos):', err);
       alert('El servidor está experimentando un retraso inusual al despertar. Por favor, recarga la página (F5).');
     } finally {

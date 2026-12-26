@@ -18,6 +18,24 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 * El check-out de un ADMIN ahora pregunta «¿Cuándo salió el huésped?» con «Salida ahora» o «Salida en otra fecha», y avisa antes de guardar "ahora" en una estancia que empezó días atrás. Antes, un campo de fecha a medio llenar se tomaba como vacío y la salida quedaba con la fecha de captura.
 * Nueva acción `backdateCapture` en `next/logic/permissions.ts` (solo ADMIN). Sin cambios de base de datos ni de n8n.
 
+* **Reservas:** botón «Confirmar» para las pendientes (web o cotización), que revisa antes que sigan pendientes y que la
+  habitación esté libre; buscador por huésped, teléfono, habitación o número; filtros por estado y fecha de entrada. En celular
+  ya se puede cancelar, y los estados se muestran en español.
+
+### Corregido
+
+* **Abono grupal sin cobro doble.** Si el pago fallaba a la mitad, reintentar volvía a cobrar las primeras habitaciones. Ahora
+  cada intento parte del saldo guardado en el servidor, avisa qué quedó cobrado y ofrece solo lo que falta. Si el saldo cambió
+  desde que se abrió la ventana, no cobra y pide revisar.
+* «Buscar Disponibilidad» avisa cuando falla la consulta y ya no descarga todo el historial. Una respuesta vacía del servidor
+  se trata como error; antes mostraba todas las habitaciones como libres.
+* Las fechas de la lista de reservas usan el día del hotel; una entrada registrada después de las 18:00 aparecía un día después.
+
+* **Reservas se quedaba en «Sincronizando calendario…».** Al entrar desde el Panel (o cualquier pantalla que ya hubiera
+  leído las reservas) el indicador no se apagaba nunca. Ahora termina con la lectura; si esta falla o tarda más de 45 s,
+  se muestra el error con un botón «Reintentar».
+* Al editar una reserva desde la página 2 en adelante, la lista ya no aparece vacía.
+
 ### Documentación
 
 * Documentación reescrita en español y alineada con el código: README, ARCHITECTURE y CLAUDE.md. Nuevos: guía de

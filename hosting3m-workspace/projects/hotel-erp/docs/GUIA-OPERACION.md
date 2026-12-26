@@ -47,12 +47,15 @@ Menú **Reservas**.
 1. **Crear Reserva**: elige habitación, fechas de entrada y salida y los datos del huésped. La salida debe ser
    posterior a la entrada.
 2. Una reserva sin pago queda **pendiente** (cotización): aparta la habitación pero no hay dinero. Al registrar un
-   abono pasa a **confirmada**.
+   abono pasa a **confirmada**. Las reservas de la página web también llegan pendientes: el botón **Confirmar** de la
+   lista las confirma sin registrar cobro, si la habitación sigue libre. Suelen llegar sin precio; edítalas para capturarlo.
 3. **Imprimir PDF** genera el presupuesto o comprobante. Si la reserva requiere factura, el PDF desglosa IVA (16 %) e
    ISH (2 %); si no, muestra el total sin desglose.
 4. **Abono Grupal**: selecciona varias habitaciones de un mismo cliente y registra un solo pago; el sistema lo reparte
-   entre ellas.
-5. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
+   entre ellas. Si el pago falla a la mitad, la ventana indica qué habitaciones quedaron cobradas y cuánto falta; al
+   reintentar solo se cobra lo pendiente.
+5. La lista se puede buscar por huésped, teléfono, habitación o número de reserva, y filtrar por estado y fecha de entrada.
+6. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
 
 **Calendario**: muestra las reservas por habitación en una línea de tiempo. Con **Mover…** cambias habitación o fecha
 de una reserva **pendiente o confirmada**. No se puede mover una reserva que toca un mes cerrado.
