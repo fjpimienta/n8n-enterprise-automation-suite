@@ -118,6 +118,20 @@ export function buildDemoBookings(base: Date = new Date()): DemoBooking[] {
   }));
 }
 
+/** Guests of the demo bookings (ids 101 to 113) plus two repeated records, so search, views and merging can be seen. Initials only. */
+export function buildDemoGuests(): Record<string, unknown>[] {
+  const cities = ['Villahermosa', 'Cárdenas', 'Mérida', ''];
+  const guest = (id: number, full_name: string, n: number) => ({
+    id, full_name, id_company: DEMO_COMPANY_ID, phone: n % 3 === 2 ? '' : `55500000${String(n).padStart(2, '0')}`,
+    email: n % 4 ? `no-email-${id}@example.invalid` : `demo${n}@example.invalid`, doc_id: `INT-${id}`,
+    city: cities[n % 4], state: '', country: 'México', notes: '', vip_status: n % 5 === 0, requires_invoice: n % 6 === 0, is_active: true, created_at: ''
+  });
+  return [
+    ...BOOKING_SEEDS.map(([id, , , , , initials]) => guest(100 + id, initials, id)),
+    guest(201, 'M. R.', 14), guest(202, 'A. L.', 16)
+  ];
+}
+
 /** Noon in Mexico City (UTC-6, no DST) of the Mexico City day `daysAgo` days before `base`, as an ISO instant. */
 export function ticketStamp(daysAgo: number, base: Date = new Date()): string {
   const [y, m, d] = (mexicoCityDateKey(base) ?? '1970-01-01').split('-').map(Number);

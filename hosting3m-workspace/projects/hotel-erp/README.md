@@ -28,7 +28,7 @@ aplica el gateway y la base de datos.
 | `/dashboard/reservas` | Reservas | Todos | Alta y edición de reservas, abono grupal y PDF de cotización o comprobante. |
 | `/dashboard/calendario` | Calendario | Todos | Línea de tiempo por habitación; mover reservas pendientes o confirmadas. |
 | `/dashboard/captura-atrasada` | Captura atrasada | ADMIN | Registra estancias, salidas y cobros de días sin captura, con la fecha real. |
-| `/dashboard/huespedes` | Huéspedes | Todos | Lista y edición de huéspedes. |
+| `/dashboard/huespedes` | Huéspedes | Todos | Búsqueda, filtros, grupos, historial por huésped y «Nueva reserva». ADMIN: unificar registros repetidos. |
 | `/dashboard/personal` | Personal | ADMIN | Alta de empleados, rol, contraseña y acceso. Usa `crud/v6` (`company_members` y `access_*`). |
 | `/dashboard/inventario` | Inventario | ADMIN | Activos por habitación o bodega (categoría, estado, costo, fecha de compra). |
 | `/dashboard/finanzas` | Caja y gastos | ADMIN | Ingresos, gastos y saldos por periodo; saldos de banco y efectivo; "Registrar depósito / retiro"; PDF. |

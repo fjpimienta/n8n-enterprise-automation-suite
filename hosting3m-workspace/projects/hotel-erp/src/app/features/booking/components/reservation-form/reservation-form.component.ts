@@ -1,7 +1,10 @@
 import { Component, Output, EventEmitter, input, inject, signal, OnInit, computed, SimpleChanges, OnChanges } from '@angular/core'; // 1. Agregamos OnInit aquí
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Room } from '@core/models/hotel.types';
+import { Guest, Room } from '@core/models/hotel.types';
+import { AdminService } from '@features/admin/services/admin.service';
+import { missingGuestData, realDoc, realEmail } from '@features/admin/logic/guest-directory';
+import { GuestPickerComponent } from '../guest-picker/guest-picker.component';
 import { BookingService } from '@features/booking/services/booking.service';
 import { DateUtilsService } from '@shared/services/data-utils.service';
 import { AuthService } from 'core-auth';
@@ -11,12 +14,13 @@ import { bookingDay } from '@features/finance/logic/cash-ledger';
 @Component({
   selector: 'app-reservation-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, GuestPickerComponent],
   templateUrl: './reservation-form.component.html',
   styleUrl: './reservation-form.component.css',
 })
 export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agregamos "implements OnInit"
   private bookingService = inject(BookingService);
+  private adminService = inject(AdminService);
   private auth = inject(AuthService, { optional: true });
 
   reservations = input.required<any[]>();
@@ -36,6 +40,8 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
   dates = { start: '', end: '' };
   availableRooms: Room[] = [];
   guest = { name: '', doc_id: '', phone: '', email: '', notes: '' };
+  /** Registered guest chosen for a NEW reservation (from the suggestions or from the Huéspedes screen). */
+  linkedGuest: Guest | null = null;
   dateUtils = inject(DateUtilsService);
 
   /** Correction of the guest of the reservation being edited; saved on its own, apart from dates and amounts. */
@@ -149,7 +155,29 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
     }
   }
 
+  /** The registered guest already has this value, so it is not edited here. */
+  locked(field: 'full_name' | 'phone' | 'email' | 'doc_id'): boolean {
+    const value = this.linkedGuest?.[field];
+    return !!(field === 'email' ? realEmail(value) : field === 'doc_id' ? realDoc(value) : String(value ?? '').trim());
+  }
+
+  pickGuest(g: Guest) {
+    this.linkedGuest = g;
+    this.guest = {
+      ...this.guest, name: g.full_name?.trim() ?? '', phone: g.phone || this.guest.phone,
+      email: realEmail(g.email) || this.guest.email, doc_id: realDoc(g.doc_id) || this.guest.doc_id
+    };
+  }
+
+  clearGuest() {
+    this.linkedGuest = null;
+    this.guest = { ...this.guest, name: '', phone: '', email: '', doc_id: '' };
+  }
+
   ngOnInit() {
+    const chosen = this.adminService.guestToBook();
+    if (chosen && !this.reservationToEdit()) this.pickGuest(chosen);
+    this.adminService.guestToBook.set(null);
     if (this.room()) {
       this.selectedRoomForRes = this.room();
     }
@@ -158,6 +186,7 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
   ngOnChanges(changes: SimpleChanges) {
     if (changes['reservationToEdit'] && this.reservationToEdit()) {
       const res = this.reservationToEdit();
+      this.linkedGuest = null;
       this.dates.start = bookingDay(res.check_in);
       this.dates.end = bookingDay(res.check_out);
       this.guest.name = res.hotel_guests_data?.full_name || res.guest_name || '';
@@ -306,10 +335,15 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
         const roomsToBook = this.isMultiBooking ? this.selectedRooms : [this.selectedRoomForRes!];
         const totalPerRoom = this.customTotal / roomsToBook.length;
         let successCount = 0;
+        // Shared by every room: the first one registers the guest (when new) and the others reuse the same record.
+        let guestId: number | null = this.linkedGuest?.id ?? null;
+        let guestPatch = this.linkedGuest ? missingGuestData(this.linkedGuest, { phone: this.guest.phone, email, doc_id }) : null;
 
         for (const room of roomsToBook) {
           const reservationData = {
             room_id: room.id,
+            guest_id: guestId,
+            guest_patch: guestPatch,
             full_name: this.guest.name,
             doc_id: doc_id,
             email: email,
@@ -326,7 +360,10 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
           };
 
           const result = await this.bookingService.createFutureReservation(reservationData, room.id);
-          if (result) successCount++;
+          if (!result) continue;
+          successCount++;
+          guestId = reservationData.guest_id;
+          guestPatch = null;
         }
 
         if (successCount > 0) {
@@ -353,6 +390,7 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
     this.selectedRooms = [];
     this.guest = { name: '', doc_id: '', phone: '', email: '', notes: '' };
     this.guestEdit = { name: '', phone: '' };
+    this.linkedGuest = null;
     this.isMultiBooking = false;
     this.customTotal = 0;
     this.requiresInvoice = false;
