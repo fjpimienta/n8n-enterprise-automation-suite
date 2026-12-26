@@ -36,6 +36,29 @@ export function buildNav(isAdmin: boolean): NavGroup[] {
     .filter(g => g.links.length > 0);
 }
 
+/** Path without query, fragment or trailing slash. */
+function toPath(url: string): string {
+  return url.split(/[?#]/)[0].replace(/\/+$/, '') || '/dashboard';
+}
+
+/** Long menus (ADMIN) fold their groups so they fit a phone; short ones (reception) stay fully open. */
+export function isCollapsible(groups: NavGroup[]): boolean {
+  return groups.length > 2;
+}
+
+/** Groups open on arrival: the first one (daily operation) and the one holding the current page. */
+export function defaultOpenGroups(groups: NavGroup[], url: string): string[] {
+  const path = toPath(url);
+  return groups.filter((g, i) => i === 0 || g.links.some(l => l.route === path)).map(g => g.title);
+}
+
+/** Toggles a group. Opening one closes the others except the first, so the menu keeps a phone-friendly height. */
+export function toggleGroup(groups: NavGroup[], open: string[], title: string): string[] {
+  if (open.includes(title)) return open.filter(t => t !== title);
+  const first = groups[0]?.title;
+  return title === first ? [...open, title] : [...open.filter(t => t === first), title];
+}
+
 const TITLES: Record<string, string> = {
   '/dashboard': 'Panel de operación',
   '/dashboard/limpieza': 'Limpieza',
@@ -54,6 +77,5 @@ const TITLES: Record<string, string> = {
 };
 
 export function pageTitle(url: string): string {
-  const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/dashboard';
-  return TITLES[path] ?? BRAND.hotelName;
+  return TITLES[toPath(url)] ?? BRAND.hotelName;
 }

@@ -27,6 +27,10 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   mantenimiento no se libera si no se pudieron leer sus otras fallas.
 * **Asignar un activo desde la habitación** ahora sí lo guarda; antes el formulario se cerraba sin guardar.
 
+* **Menú en celular:** «Cerrar sesión» y el cambio de modo quedan siempre visibles al pie; antes, el menú del administrador los
+  empujaba fuera de la pantalla y no se podía desplazar. Las secciones del administrador ahora se pliegan: abren Operaciones y la de la
+  pantalla actual. Recepción conserva su menú completo. El botón «Nuevo empleado» ya no se sale de su borde.
+
 * **Corrección de Personal:** la lista no cargaba porque la dirección de `crud/v6` conservaba el id del webhook de `v5`. Los errores
   de conexión y de sesión ahora se distinguen.
 
