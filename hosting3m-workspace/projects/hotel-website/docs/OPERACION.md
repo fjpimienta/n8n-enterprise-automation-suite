@@ -80,7 +80,7 @@ tener al menos 1800.
 **¿Ya está la versión nueva? [laptop]** Busca un texto que solo exista en ella:
 
 ```bash
-curl -s "https://sanjose.hosting3m.com/?v=$(date +%s)" | grep -c "Consultar por WhatsApp"
+curl -s "https://sanjose.hosting3m.com/?v=$(date +%s)" | grep -c "Consultar Disponibilidad"
 ```
 
 `1` o más significa que ya está. Si después de 15 minutos sigue en `0`, revisa la [sección 5](#5-fallas-frecuentes).
@@ -89,7 +89,8 @@ curl -s "https://sanjose.hosting3m.com/?v=$(date +%s)" | grep -c "Consultar por 
 
 - [ ] La portada, las fotos y los íconos se ven.
 - [ ] El menú abre, cierra y lleva a cada sección.
-- [ ] «Consultar por WhatsApp» y el botón flotante abren el chat del hotel con el mensaje escrito.
+- [ ] «Consultar Disponibilidad» muestra las habitaciones libres. No envíes la solicitud: guardaría una reserva real.
+- [ ] «Escríbenos por WhatsApp» y el botón flotante abren el chat del hotel con el mensaje escrito.
 - [ ] El enlace del teléfono marca al hotel.
 - [ ] El chat no aparece: está oculto hasta que se sustituya ([pendiente 1](../README.md#pendientes)).
 
@@ -133,17 +134,19 @@ Todo el contenido está en el código: cada cambio requiere PR y release. Las ru
 
 | Dato | Dónde se cambia |
 |---|---|
+| Apagar la reserva en línea | `bookingEnabled = false` en `src/app/app.ts` |
 | Tarifa por tipo ($500, $600, $700 y $900) | Tarjetas de `#habitaciones` en `src/app/app.html` |
 | Tarifa base «desde $500 MXN» | `src/index.html`, en `description` y `og:description` |
 | Habitaciones por tipo (6 Sencilla, 4 King Size, 6 Doble y 1 Triple) | Tarjetas de `#habitaciones` en `src/app/app.html` |
 | Total de 17 habitaciones | `src/app/app.html` (`#amenidades`) y `src/index.html` (dos descripciones) |
-| Teléfono y WhatsApp | `src/app/app.html` (tres enlaces `wa.me`, uno `tel:` y dos textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
-| Mensaje inicial de WhatsApp | Los tres enlaces `wa.me` de `src/app/app.html` |
+| Teléfono y WhatsApp | `src/app/app.html` (enlaces `wa.me` y `tel:`, y sus textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
+| Mensaje inicial de WhatsApp | Los enlaces `wa.me` de `src/app/app.html` |
 | Nombre, logo y color del chat (oculto) | `src/app/app.config.ts` |
-| Cargo por persona extra ($100) y capacidad por tipo | `src/app/app.ts` (reserva, inactiva) |
+| Cargo por persona extra ($100) y capacidad por tipo | `src/app/app.ts` **y** el nodo `Upsert Guest & Book` de n8n |
 | Fotos | `public/images/`; tamaños en [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#fotos) |
 
-Las tarifas del sitio **no** se leen de Hotel ERP: si cambian ahí, hay que cambiarlas también aquí.
+Las tarjetas de tarifas **no** se leen de Hotel ERP: si cambian ahí, hay que cambiarlas también aquí. La reserva en línea sí usa las de
+Hotel ERP.
 
 Para no dejar un dato viejo, busca el valor anterior antes de abrir el PR. Por ejemplo, desde `projects/hotel-website/`:
 
