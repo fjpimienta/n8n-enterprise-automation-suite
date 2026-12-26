@@ -3,7 +3,7 @@
 > `develop` a `main` al final, para que la siguiente comparación de n8n coincida.
 
 > **Estado: Partes 1 y 2 COMPLETAS (2026-12-25).** Base aplicada y verificada en LOCAL (copia de producción) y en producción: `STATE OK: applied`, huellas de datos
-> iguales antes y después. En n8n, el workflow descargado de nuevo coincide con el archivo importado (`No differences.`). Falta la prueba de las 18:00 con el agente (resultado parcial en la Parte 2).
+> iguales antes y después. En n8n, el workflow descargado de nuevo coincide con el archivo importado (`No differences.`). El dueño aprobó la prueba con el agente el 2026-12-25 (resultados en la Parte 2).
 
 # Runbook 126: edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México
 
@@ -112,8 +112,10 @@ El primer mensaje guarda un evento. Úsalo solo con un animal de prueba.
 | Cuándo (Ciudad de México) | Prueba | Resultado |
 |---|---|---|
 | 2026-12-25, 03:02, empresa 3 | Partos de los últimos 30 días | Responde sin error. Periodo del 2026-11-25 al 2026-12-25, correcto. **No comprueba la corrección:** a esa hora el día UTC y el de Ciudad de México son el mismo |
-| Después de las 18:00 | Partos de los últimos 30 días | **Pendiente** |
-| Después de las 18:00 | Vacuna a un animal de prueba | **Pendiente** |
+| 2026-12-25, aprobada a las 18:01 | Partos de los últimos 30 días | **Aprobada por el dueño.** El periodo termina el 2026-12-25 |
+| 2026-12-25, aprobada a las 18:01 | Vacuna a un animal de prueba, sin decir la fecha | **Aprobada por el dueño.** La confirmación dice 2026-12-25 |
+
+Las 18:01 son la hora en que el dueño avisó. No quedó registrada la hora de cada mensaje ni si se probó en los dos canales.
 
 ## Al final
 
