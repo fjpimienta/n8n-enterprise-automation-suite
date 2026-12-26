@@ -1,7 +1,7 @@
 import { HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { delay, of } from 'rxjs';
 import { environment } from '@env/environment';
-import { crudV6Url } from '@features/admin/logic/member-access';
+import { crudV6Url } from '@features/admin/logic/crud-v6-url';
 import { DEMO_COMPANY_ID, buildDemoBookings, buildDemoRooms, buildDemoTickets } from './demo-data';
 import { applyRoomUpdate, applyTicketUpdate, withRoomOverrides, withTicketOverrides } from './demo-store';
 

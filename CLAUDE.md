@@ -382,10 +382,9 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   - Un tercero puede crear reservas `pending` a nombre de un correo ajeno. Desde v1.18.3 el huésped existente
     ya no se modifica, pero la reserva queda ligada a él; y como `hotel_guests.email` es UNIQUE **global**, ese
     huésped puede pertenecer a otra empresa.
-  - ⚠️ **No valida campos obligatorios antes del `INSERT`** (solo el correo, con 400). Sin `name` la ejecución
-    falla en `Upsert Guest & Book` (`full_name` es `NOT NULL`); confirmado en producción el 2026-10-19
-    (`n8n_error_logs` 1779). Propuesta: validar `name`, `checkin`, `checkout` (fechas válidas, salida después de
-    la entrada) y `room_type` en `Validate Email Format` y responder 400 como con el correo.
+  - **Validación de campos antes del `INSERT`** (nombre, fechas, tipo de habitación, huéspedes → 400 con `code`): lista en el repo;
+    se aplica en producción con [`RUNBOOK_lead-validation.md`](workflows/08-public-booking-engine/v4/RUNBOOK_lead-validation.md). Sin
+    ella, una petición sin `name` falla en `Upsert Guest & Book` (`n8n_error_logs` 1779, 2026-10-19).
   - 🔴 **Prioritaria — `hotel-website` esconde reservas perdidas.** Trata cualquier 2xx como éxito, y una
     ejecución fallida de n8n responde HTTP 200 **vacío**: si el workflow falla, el visitante ve "reserva
     recibida" y no se guarda nada (pasaba con nombres con coma o teléfono vacío hasta v1.18.3; **confirmado en
