@@ -182,6 +182,7 @@ Menú **Huéspedes**.
    Sin contacto) y puedes ordenar o agrupar la lista. Las rentas por hora sin nombre están en **Descanso (sin nombre)**.
 2. **Ficha**: toca a un huésped para ver su historial, llamarle, escribirle por WhatsApp o **Editar** sus datos.
 3. **Nueva reserva**: desde la ficha, abre Reservas con ese huésped ya elegido.
+   Al escribir el nombre en un check-in, una reserva nueva o **Captura atrasada** 🔒, toca al huésped sugerido para no registrarlo otra vez.
 4. **Posibles repetidos** 🔒: marca el registro que se queda y pulsa **Unir** en el otro, solo si son la misma persona. Sus reservas pasan al
    que se queda; las fechas y los pagos no cambian. El sistema no lo deshace solo: el registro repetido guarda una nota con las reservas
    movidas.
