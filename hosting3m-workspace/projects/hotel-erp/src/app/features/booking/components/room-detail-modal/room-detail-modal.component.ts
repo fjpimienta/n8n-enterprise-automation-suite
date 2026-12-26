@@ -6,6 +6,7 @@ import { AssetFormModalComponent } from '@features/admin/components/asset-form-m
 import { AssetService } from '@features/admin/services/asset.service';
 import { ExpenseService } from '@features/finance/services/expense.service';
 import { MaintenanceService } from '@features/dashboard/services/maintenance.service';
+import { bookingDay } from '@features/finance/logic/cash-ledger';
 
 @Component({
   selector: 'app-room-detail-modal',
@@ -15,6 +16,8 @@ import { MaintenanceService } from '@features/dashboard/services/maintenance.ser
   styleUrl: './room-detail-modal.component.css',
 })
 export class RoomDetailModalComponent implements OnInit {
+  /** Hotel calendar day of a stored date. */
+  readonly day = (value: unknown): string => bookingDay(value);
   private assetService = inject(AssetService);
   private expenseService = inject(ExpenseService);
   private maintenanceService = inject(MaintenanceService);
@@ -160,7 +163,7 @@ export class RoomDetailModalComponent implements OnInit {
     const day = String(now.getDate()).padStart(2, '0');
     const todayStr = `${year}-${month}-${day}`;
 
-    const inStr = String(b.check_in).split(/[ T]/)[0];
+    const inStr = bookingDay(b.check_in);
     return inStr <= todayStr;
   }
 }

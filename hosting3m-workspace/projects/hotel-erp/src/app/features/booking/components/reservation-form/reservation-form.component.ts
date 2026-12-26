@@ -6,6 +6,7 @@ import { BookingService } from '@features/booking/services/booking.service';
 import { DateUtilsService } from '@shared/services/data-utils.service';
 import { AuthService } from 'core-auth';
 import { CHECKOUT_HINT, canModifyReservation, defaultCheckOutDay, validateReservationDates } from '../../logic/reservation-rules';
+import { bookingDay } from '@features/finance/logic/cash-ledger';
 
 @Component({
   selector: 'app-reservation-form',
@@ -157,8 +158,8 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
   ngOnChanges(changes: SimpleChanges) {
     if (changes['reservationToEdit'] && this.reservationToEdit()) {
       const res = this.reservationToEdit();
-      this.dates.start = res.check_in.split('T')[0];
-      this.dates.end = res.check_out.split('T')[0];
+      this.dates.start = bookingDay(res.check_in);
+      this.dates.end = bookingDay(res.check_out);
       this.guest.name = res.hotel_guests_data?.full_name || res.guest_name || '';
       let doc_id = this.guest.doc_id;
       if (doc_id && doc_id.startsWith('INT-')) {

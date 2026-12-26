@@ -33,6 +33,7 @@ import { balanceOf } from '../../../../next/logic/balance-due';
 import { hasTenant, methodLabel, validatePayment } from '@features/booking/logic/payment-form';
 import { ExtraChargeModalComponent } from '@features/booking/components/extra-charge-modal/extra-charge-modal.component';
 import { ExtraChargeValue, canAddExtraCharge, conceptLabel, newBalanceAfter, validateExtraCharge } from '@features/booking/logic/extra-charge';
+import { bookingDay } from '@features/finance/logic/cash-ledger';
 
 @Component({
   selector: 'app-dashboard',
@@ -200,7 +201,7 @@ export class DashboardComponent {
       if (active) {
         const now = new Date();
         const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        const checkInStr = String(active.check_in).split(/[ T]/)[0];
+        const checkInStr = bookingDay(active.check_in);
 
         if (checkInStr <= todayStr || active.status === 'checked_in') {
           bookingId = active.id;
@@ -214,8 +215,8 @@ export class DashboardComponent {
         const existingRes = this.adminService.reservations().find(res =>
           Number(res.room_id) === Number(room.id) &&
           (res.status === 'confirmed' || res.status === 'pending') &&
-          res.check_in.split(/[ T]/)[0] <= todayStr &&
-          res.check_out.split(/[ T]/)[0] > todayStr
+          bookingDay(res.check_in) <= todayStr &&
+          bookingDay(res.check_out) > todayStr
         );
         bookingId = existingRes ? existingRes.id : undefined;
       }
@@ -702,8 +703,8 @@ export class DashboardComponent {
     if (!room || !booking) return;
 
     // 🛠️ FIX 1: Limpiar las fechas de la Base de Datos que traen hora (e.g. "2026-04-13 00:00:00+00")
-    const rawCheckOut = String(booking.check_out).split(/[ T]/)[0];
-    const rawCheckIn = String(booking.check_in).split(/[ T]/)[0];
+    const rawCheckOut = bookingDay(booking.check_out);
+    const rawCheckIn = bookingDay(booking.check_in);
 
     // 1. Preguntamos los días con un UX limpio
     const currentOutFormat = new Date(rawCheckOut + 'T12:00:00').toLocaleDateString('es-MX');

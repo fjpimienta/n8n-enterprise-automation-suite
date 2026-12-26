@@ -24,6 +24,11 @@ describe('pickReleasableStay', () => {
     const rows = [row({ id: 4, status: 'checked_out', check_out: '2026-12-14T15:00:00Z' }), row({ id: 6, status: 'checked_out', check_out: '2026-12-14 09:00:00' }), row({ id: 2, status: 'checked_out', check_out: '2026-12-10' })];
     expect(pickReleasableStay(rows, 1, '2026-12-14')).toMatchObject({ id: 6 });
   });
+  it('uses the Mexico City day of an evening check-out', () => {
+    const rows = [row({ status: 'checked_out', check_out: '2026-12-15T02:00:00Z' })]; // 2026-12-14 20:00
+    expect(pickReleasableStay(rows, 1, '2026-12-14')).toMatchObject({ id: 1 });
+    expect(pickReleasableStay(rows, 1, '2026-12-15')).toBeNull();
+  });
   it('ignores older stays and other companies', () => {
     expect(pickReleasableStay([row({ status: 'checked_out', check_out: '2026-12-10' })], 1, '2026-12-14')).toBeNull();
     expect(pickReleasableStay([row({ status: 'checked_out', check_out: '2026-12-14', id_company: 2 })], 1, '2026-12-14')).toBeNull();

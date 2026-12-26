@@ -7,6 +7,10 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Agregado
 
+* **Día correcto después de las 18:00:** las llegadas, salidas y rentas por hora de la tarde-noche aparecían un día después en el rack, el
+  detalle de la habitación, el check-in y la edición. Al ampliar o editar una estancia así, además se recorría la llegada; ahora se
+  conserva la original con su hora.
+
 * **Captura atrasada (solo ADMIN).** Nueva pantalla `/dashboard/captura-atrasada` para registrar en una sola sesión lo
   que no se capturó en días pasados: estancias que ya terminaron, estancias que siguen «en casa» en el sistema y
   reservas con llegada pasada sin check-in. Los cobros quedan con la fecha en que ocurrieron y no se toca el estado de

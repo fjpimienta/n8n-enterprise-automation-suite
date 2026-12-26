@@ -93,7 +93,7 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
 
       // 3. 🧹 LIMPIEZA DE PIPELINE Y PREVENCIÓN DE LIMBO
       if (r.check_out) {
-        const checkOutStr = String(r.check_out).split(/[ T]/)[0];
+        const checkOutStr = bookingDay(r.check_out);
 
         if (r.status === 'checked_in') {
           // 🚨 RESCATE DEL LIMBO: Si el huésped está físicamente adentro, NUNCA lo ocultamos.
@@ -453,8 +453,8 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
       const formattedType = type.charAt(0).toUpperCase() + type.slice(1);
       const roomNumber = room?.room_number || 'S/N';
 
-      const inDateStr = String(res.check_in).split(/[ T+]/)[0];
-      const outDateStr = String(res.check_out).split(/[ T+]/)[0];
+      const inDateStr = bookingDay(res.check_in);
+      const outDateStr = bookingDay(res.check_out);
       const checkInDate = new Date(`${inDateStr}T12:00:00`);
       const checkOutDate = new Date(`${outDateStr}T12:00:00`);
 

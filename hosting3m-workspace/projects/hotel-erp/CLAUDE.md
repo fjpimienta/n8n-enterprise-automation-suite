@@ -32,6 +32,8 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
   devuelve el día siguiente (bug real, v0.11.0). Para el día de hoy usa `todayInMexico()`
   ([cash-ledger.ts](src/app/features/finance/logic/cash-ledger.ts)) o `toLocalDateString()`
   ([data-utils.service.ts](src/app/shared/services/data-utils.service.ts)).
+  - El día de un `check_in` o `check_out` guardado se obtiene con `bookingDay()`, nunca cortando el texto: después de las 18:00 el
+    texto trae el día siguiente.
   - Deuda conocida (#1039): `toISOString()` se sigue usando para timestamps completos (`check_in`/`check_out`,
     `created_at`) en `booking.service.ts`, `maintenance.service.ts`, `dashboard.component.ts` y
     `maintenance-monitor-modal.component.ts`. La política de zona para timestamps guardados no está decidida.

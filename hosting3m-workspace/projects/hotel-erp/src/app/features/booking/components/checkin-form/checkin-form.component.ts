@@ -12,7 +12,7 @@ import {
   defaultGuestName, dayOf, localToMs, normalizeHours, nowInMexico, stayTimestamps, validateStay, HOURLY_GUEST_NAME
 } from '../../logic/stay-capture';
 import { checkBackdate } from '../../logic/backdate';
-import { todayInMexico } from '../../../finance/logic/cash-ledger';
+import { bookingDay, todayInMexico } from '../../../finance/logic/cash-ledger';
 
 @Component({
   selector: 'app-checkin-form',
@@ -128,7 +128,7 @@ export class CheckinFormComponent implements OnInit {
     if (passedRes && passedRes.id) {
       const now = new Date();
       const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const inStr = String(passedRes.check_in).split(/[ T]/)[0];
+      const inStr = bookingDay(passedRes.check_in);
 
       if (inStr <= todayStr) {
         this.activeRes = passedRes;
@@ -146,8 +146,8 @@ export class CheckinFormComponent implements OnInit {
         const status = String(r.status || '').toLowerCase().trim();
         if (!['confirmed', 'pending'].includes(status)) return false;
 
-        const inStr = String(r.check_in).split(/[ T]/)[0];
-        const outStr = String(r.check_out).split(/[ T]/)[0];
+        const inStr = bookingDay(r.check_in);
+        const outStr = bookingDay(r.check_out);
 
         return inStr <= todayStr && outStr >= todayStr;
       });
@@ -173,7 +173,7 @@ export class CheckinFormComponent implements OnInit {
       const res = this.activeRes;
 
       if (res && res.check_in) {
-        startDateStr = String(res.check_in).split(/[ T]/)[0];
+        startDateStr = bookingDay(res.check_in);
       }
 
       const start = new Date(startDateStr + 'T00:00:00');
@@ -337,7 +337,7 @@ export class CheckinFormComponent implements OnInit {
 
     let checkOutStr = '';
     if (res.check_out) {
-      checkOutStr = String(res.check_out).split(/[ T]/)[0];
+      checkOutStr = bookingDay(res.check_out);
     }
 
     // Calcular estado inicial basado en abonos previos

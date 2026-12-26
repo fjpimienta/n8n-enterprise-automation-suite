@@ -182,27 +182,27 @@ export class BookingService {
       ) || allReservations.find(res =>
         Number(res.room_id) === Number(room.id) &&
         ['confirmed', 'pending'].includes(res.status?.toLowerCase().trim()) &&
-        res.check_in.split(/[ T]/)[0] <= todayStr &&
-        res.check_out.split(/[ T]/)[0] > todayStr
+        bookingDay(res.check_in) <= todayStr &&
+        bookingDay(res.check_out) > todayStr
       );
 
       const futureReservations = allReservations
         .filter(res =>
           Number(res.room_id) === Number(room.id) &&
           ['confirmed', 'pending'].includes(res.status?.toLowerCase().trim()) &&
-          res.check_in.split(/[ T]/)[0] >= todayStr &&
+          bookingDay(res.check_in) >= todayStr &&
           res.id !== currentStay?.id
         )
         .sort((a, b) => a.check_in.localeCompare(b.check_in));
 
       const nextRes = futureReservations[0];
-      const nextCheckIn = nextRes ? nextRes.check_in.split(/[ T]/)[0] : null;
-      const currentCheckOut = currentStay ? currentStay.check_out.split(/[ T]/)[0] : null;
+      const nextCheckIn = nextRes ? bookingDay(nextRes.check_in) : null;
+      const currentCheckOut = currentStay ? bookingDay(currentStay.check_out) : null;
 
       const hasIncomingToday = allReservations.some(res =>
         Number(res.room_id) === Number(room.id) &&
         ['confirmed', 'pending'].includes(res.status?.toLowerCase().trim()) &&
-        res.check_in.split(/[ T]/)[0] === todayStr
+        bookingDay(res.check_in) === todayStr
       );
 
       return {
@@ -322,8 +322,8 @@ export class BookingService {
     const validReservations = allReservations.filter(r => {
       if (!r.check_in || !r.check_out) return false;
 
-      const checkInStr = String(r.check_in).split(/[ T]/)[0];
-      const checkOutStr = String(r.check_out).split(/[ T]/)[0];
+      const checkInStr = bookingDay(r.check_in);
+      const checkOutStr = bookingDay(r.check_out);
       const status = String(r.status || '').toLowerCase().trim();
 
       return Number(r.room_id) === Number(room.id) &&
@@ -809,10 +809,14 @@ export class BookingService {
       const dates = validateReservationDates(formData.check_in, formData.check_out);
       if (!dates.ok) throw new Error(dates.error);
 
+      // A day that did not change keeps its stored value: the form only knows days, and a stay in the house has a real time.
+      const checkIn = bookingDay(current.check_in) === formData.check_in ? current.check_in : formData.check_in;
+      const checkOut = bookingDay(current.check_out) === formData.check_out ? current.check_out : formData.check_out;
+
       const roomId = Number(formData.room_id ?? current.room_id);
       const occupies = !['cancelled', 'checked_out'].includes(String(current.status ?? '').toLowerCase().trim());
       if (occupies) {
-        const conflicts = await this.findRoomConflicts(roomId, formData.check_in, formData.check_out, { excludeId: formData.id, total: formData.total_amount });
+        const conflicts = await this.findRoomConflicts(roomId, checkIn, checkOut, { excludeId: formData.id, total: formData.total_amount });
         if (conflicts.length) {
           const c = conflicts[0];
           throw new Error(`La habitación ya tiene la reserva #${c.id} del ${bookingDay(c.check_in)} al ${bookingDay(c.check_out)}, que choca con estas fechas.`);
@@ -839,8 +843,8 @@ export class BookingService {
           id: formData.id, // 🛠️ ESTRICTAMENTE EN LA RAÍZ
           fields: {
             room_id: formData.room_id,
-            check_in: formData.check_in,
-            check_out: formData.check_out,
+            check_in: checkIn,
+            check_out: checkOut,
             total_amount: newTotal,
             payment_status: newPaymentStatus, // 🛠️ INYECTAMOS EL NUEVO ESTADO FINANCIERO
             status: statusForPayment(current.status, currentPaid),
