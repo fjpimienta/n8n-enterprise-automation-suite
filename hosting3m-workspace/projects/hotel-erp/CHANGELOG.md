@@ -13,6 +13,8 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 * **Reutilizar huéspedes:** el check-in sin reserva y la reserva nueva sugieren a los ya registrados al escribir nombre o teléfono. Lo que se
   captura en el check-in y le faltaba al huésped (documento, teléfono, ciudad) ahora sí se guarda. Una reserva de varias habitaciones usa un
   solo registro.
+* **Captura atrasada** también sugiere a los huéspedes registrados: la estancia queda en su historial y ya no crea otro registro. Si
+  falla al guardar, el reintento tampoco duplica al huésped.
 * **Unificar repetidos (solo ADMIN):** une dos registros de la misma persona. Mueve las reservas y completa los datos que falten; no borra nada
   (el registro repetido conserva una nota con las reservas movidas) y no toca fechas ni pagos. Sin cambios de base de datos ni de n8n.
 * La lista de huéspedes lee todas las páginas y avisa si no pudo cargar, en lugar de decir que no hay huéspedes.

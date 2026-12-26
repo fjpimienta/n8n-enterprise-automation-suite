@@ -370,6 +370,7 @@ export class BookingService {
    * Records a stay that already ended (ADMIN, "Captura atrasada"): one booking row already `checked_out`, with its
    * collection dated on the arrival day. The room is NOT touched (someone else may be in it now). Re-reads the room
    * conflicts for the real interval first and writes nothing when the room was taken in that period.
+   * With `guestId` the stay goes to that registered guest; without it a new one is registered (its id is left in `v.guestId`).
    * Returns the new booking id. The company comes from the token; the row also carries the active `id_company`.
    */
   public async captureCompletedStay(v: CompletedStayValue): Promise<number> {
@@ -384,21 +385,28 @@ export class BookingService {
       if (!(await this.isRoomFree(v.roomId, v.checkIn, v.checkOut, { total: v.total }))) {
         throw new Error('La habitación ya tiene otra estancia o reserva que choca con ese horario. Revise las fechas o la habitación.');
       }
-      const guestRes: any = await lastValueFrom(this.http.post(`${crudUrl}/hotel_guests`, {
-        operation: 'insert',
-        fields: {
-          full_name: v.guestName, phone: '', doc_id: '', id_company: tenant, email: null,
-          country: 'México', state: '', city: '', notes: 'Captura atrasada', vip_status: false, requires_invoice: false
-        }
-      }, { headers: this.adminService.getAuthHeaders() }));
-      if (guestRes?.error) throw new Error(guestRes.message || 'Fallo DB: Insertar Huésped');
-      const guestId = guestRes?.data?.[0]?.id || guestRes?.id || guestRes?.data?.id;
-      if (!guestId) throw new Error('No se pudo obtener el ID del huésped');
+      if (v.guestId) {
+        // Registered guest: must still exist in the active company. Its record is not changed.
+        await this.fetchGuest(v.guestId);
+      } else {
+        const guestRes: any = await lastValueFrom(this.http.post(`${crudUrl}/hotel_guests`, {
+          operation: 'insert',
+          fields: {
+            full_name: v.guestName, phone: '', doc_id: '', id_company: tenant, email: null,
+            country: 'México', state: '', city: '', notes: 'Captura atrasada', vip_status: false, requires_invoice: false
+          }
+        }, { headers: this.adminService.getAuthHeaders() }));
+        if (guestRes?.error) throw new Error(guestRes.message || 'Fallo DB: Insertar Huésped');
+        const newId = guestRes?.data?.[0]?.id || guestRes?.id || guestRes?.data?.id;
+        if (!newId) throw new Error('No se pudo obtener el ID del huésped');
+        // Kept on the value so that a retry after a failed booking reuses this guest instead of adding another one.
+        v.guestId = Number(newId);
+      }
 
       const insertRes: any = await lastValueFrom(this.http.post(`${crudUrl}/hotel_bookings`, {
         operation: 'insert',
         fields: {
-          room_id: v.roomId, guest_id: guestId, check_in: v.checkIn, check_out: v.checkOut,
+          room_id: v.roomId, guest_id: v.guestId, check_in: v.checkIn, check_out: v.checkOut,
           total_amount: v.total, amount_paid: v.paid, status: 'checked_out',
           payment_status: paymentStatusOf(v.total, v.paid), payment_method: v.method,
           notes: 'Captura atrasada', is_invoiced: false, id_company: tenant

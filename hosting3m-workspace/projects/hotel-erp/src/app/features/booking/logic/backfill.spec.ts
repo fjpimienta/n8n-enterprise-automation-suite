@@ -10,7 +10,7 @@ describe('validateCompletedStay', () => {
   it('accepts a finished stay and dates the collection on the arrival day', () => {
     const r = validateCompletedStay(ok);
     expect(r).toEqual({ ok: true, value: {
-      roomId: 5, guestName: 'Descanso', checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00',
+      roomId: 5, guestName: 'Descanso', guestId: null, checkIn: '2026-12-20T15:00:00-06:00', checkOut: '2026-12-21T12:00:00-06:00',
       total: 800, paid: 800, method: 'cash', paidAt: '2026-12-20'
     } });
   });
@@ -24,6 +24,10 @@ describe('validateCompletedStay', () => {
   it('refuses missing room or guest', () => {
     expect(validateCompletedStay({ ...ok, roomId: '' }).ok).toBe(false);
     expect(validateCompletedStay({ ...ok, guestName: '  ' }).ok).toBe(false);
+  });
+  it('keeps the registered guest that was picked and refuses a broken id', () => {
+    expect(validateCompletedStay({ ...ok, guestId: '33' })).toMatchObject({ ok: true, value: { guestId: 33 } });
+    for (const guestId of [0, -1, 'x', 1.5]) expect(validateCompletedStay({ ...ok, guestId }).ok).toBe(false);
   });
   it('refuses bad, inverted or future times', () => {
     expect(validateCompletedStay({ ...ok, arrival: 'x' }).ok).toBe(false);
