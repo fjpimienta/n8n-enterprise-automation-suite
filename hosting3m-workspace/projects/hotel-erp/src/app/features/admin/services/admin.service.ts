@@ -5,8 +5,9 @@ import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { Company, Guest, Room } from '@core/models/hotel.types';
 import { environment } from '@env/environment';
 import { TenantService } from 'core-auth';
-import { throwIfGatewayError } from '@features/finance/logic/gateway-error';
+import { assertWritten } from '@features/finance/logic/gateway-error';
 import { hasActiveTenant, inTenant } from '@features/booking/logic/tenant-rows';
+import { realDoc, realEmail } from '../logic/guest-directory';
 import { MAX_PAGES, PAGE_LIMIT, fetchAllPages } from '../logic/paged-fetch';
 
 @Injectable({
@@ -24,6 +25,10 @@ export class AdminService {
   public reservationsError = signal<boolean>(false);
 
   guests = signal<Guest[]>([]);
+  /** True when the last `loadGuests()` failed: `guests()` may be out of date. */
+  public guestsError = signal<boolean>(false);
+  /** Guest picked in the directory for a new reservation; the reservation form takes it and clears it. */
+  public guestToBook = signal<Guest | null>(null);
   public reservations = signal<any[]>([]);
   companies = signal<Company[]>([]);
 
@@ -129,40 +134,37 @@ export class AdminService {
   }
 
   /* Guests */
-  public loadGuests(id_company?: number) {
+  /**
+   * Loads EVERY guest of the active company, page by page, sorted by name. Rows without id or of another company are
+   * dropped (fail-closed). A failed read keeps the previous list and sets `guestsError`; it never looks like "no guests".
+   */
+  public async loadGuests(): Promise<void> {
+    const tenant = this.tenantService.activeTenantId();
+    if (!hasActiveTenant(tenant)) {
+      this.guests.set([]);
+      this.guestsError.set(false);
+      return;
+    }
     this.loadingGuests.set(true);
-
-    const payload = {
-      entity: 'hotel_guests',
-      table_name: 'hotel_guests',
-      operation: 'getall',
-      action: 'list',
-      filter: { id_company: id_company }
-    };
-
-    this.http.post<ApiResponse<Guest>>(`${this.apiUrl_crud}/hotel_guests`, payload, {
-      headers: this.getAuthHeaders()
-    }).subscribe({
-      next: (res) => {
-        const rawData = Array.isArray(res.data) ? res.data : [];
-
-        const allGuests = rawData.filter(g => g && g.id);
-
-        const sortedGuests = allGuests.sort((a, b) => {
-          const nameA = a.full_name || '';
-          const nameB = b.full_name || '';
-          return nameA.localeCompare(nameB);
-        });
-
-        this.guests.set(sortedGuests);
-        this.loadingGuests.set(false);
-      },
-      error: (err) => {
-        console.error('Error en API:', err);
-        this.guests.set([]);
-        this.loadingGuests.set(false);
-      }
-    });
+    try {
+      const { rows } = await fetchAllPages<Guest>(async (offset, limit) => {
+        const res: any = await lastValueFrom(this.http.post<ApiResponse<Guest>>(`${this.apiUrl_crud}/hotel_guests`, {
+          entity: 'hotel_guests', table_name: 'hotel_guests', operation: 'getall', action: 'list',
+          filters: { id_company: tenant }, limit, offset, sort_by: 'id'
+        }, { headers: this.getAuthHeaders() }));
+        assertWritten(res, 'No se pudieron leer los huéspedes.');
+        if (!Array.isArray(res.data)) throw new Error('Respuesta vacía del servidor: Leer Huéspedes');
+        return res.data;
+      }, { accept: g => Number(g?.id) > 0 && inTenant(g, tenant) });
+      const name = (g: Guest) => (g.full_name ?? '').trim();
+      this.guests.set(rows.sort((a, b) => name(a).localeCompare(name(b), 'es')));
+      this.guestsError.set(false);
+    } catch (err) {
+      console.error('Error cargando huéspedes:', err);
+      this.guestsError.set(true);
+    } finally {
+      this.loadingGuests.set(false);
+    }
   }
 
   checkPossibleDuplicate(fullName: string) {
@@ -254,42 +256,38 @@ export class AdminService {
     );
   }
 
-  /* Crea un nuevo huésped envolviendo saveGuest en una Promesa */
+  /** Registers a guest; missing e-mail and document get their internal placeholder. */
   public async createGuest(guest: Partial<Guest>) {
-    const res = await lastValueFrom(this.saveGuest(guest, 'insert'));
-    throwIfGatewayError(res, 'No se pudo registrar el huésped.');
+    const res = await this.postGuest('insert', this.guestFields(guest));
+    assertWritten(res, 'No se pudo registrar el huésped.');
     return res;
   }
 
-  /* Actualiza un huésped existente */
-  public async updateGuest(guest: Partial<Guest>) {
-    const res = await lastValueFrom(this.saveGuest(guest, 'update', guest.email));
-    throwIfGatewayError(res, 'No se pudo actualizar el huésped.');
+  /** Saves the editable data of a guest. Placeholders of the stored record are kept when the field stays empty. */
+  public async updateGuest(guest: Partial<Guest>, stored: Partial<Guest> = {}) {
+    if (!(Number(guest.id) > 0)) throw new Error('El huésped no tiene un identificador válido.');
+    const res = await this.postGuest('update', this.guestFields(guest, stored), guest.id);
+    assertWritten(res, 'No se pudo actualizar el huésped.');
     return res;
   }
 
-  /* Guardar o actualizar huésped (Legacy) */
-  public saveGuest(guest: Partial<Guest>, operation: 'insert' | 'update', email?: string) {
-    let finalDocId = guest.doc_id;
-    if (!finalDocId || finalDocId.trim() === '') {
-      finalDocId = this.generateInternalId();
-    }
-    let finalEmail = guest.email;
-    if (!finalEmail || finalEmail.trim() === '') {
-      finalEmail = this.generateDummyEmail();
-    }
-    guest.email = finalEmail;
-    guest.doc_id = finalDocId;
-    const payload = {
-      entity: 'hotel_guests',
-      table_name: 'hotel_guests',
-      operation: operation,
-      email: email,
-      fields: guest
+  private guestFields(guest: Partial<Guest>, stored: Partial<Guest> = {}): Partial<Guest> {
+    const text = (v: unknown) => String(v ?? '').trim();
+    const placeholder = (value: unknown, real: (v: unknown) => string) => (value && !real(value) ? String(value) : '');
+    return {
+      full_name: text(guest.full_name).replace(/\s+/g, ' '),
+      phone: text(guest.phone),
+      email: realEmail(guest.email) || placeholder(stored.email, realEmail) || this.generateDummyEmail(),
+      doc_id: realDoc(guest.doc_id) || placeholder(stored.doc_id, realDoc) || this.generateInternalId(),
+      city: text(guest.city), state: text(guest.state), country: text(guest.country), notes: text(guest.notes),
+      vip_status: guest.vip_status === true, requires_invoice: guest.requires_invoice === true
     };
-    return this.http.post<ApiResponse<Guest>>(`${this.apiUrl_crud}/hotel_guests`, payload, {
-      headers: this.getAuthHeaders()
-    });
+  }
+
+  private postGuest(operation: 'insert' | 'update', fields: Partial<Guest>, id?: number): Promise<any> {
+    return lastValueFrom(this.http.post<ApiResponse<Guest>>(`${this.apiUrl_crud}/hotel_guests`, {
+      entity: 'hotel_guests', table_name: 'hotel_guests', operation, ...(id ? { id } : {}), fields
+    }, { headers: this.getAuthHeaders() }));
   }
 
 }

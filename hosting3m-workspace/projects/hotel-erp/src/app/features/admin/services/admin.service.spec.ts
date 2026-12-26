@@ -117,4 +117,42 @@ describe('AdminService', () => {
       expect(service.reservations()).toEqual([]);
     });
   });
+
+  describe('guests', () => {
+    const tick = () => new Promise(r => setTimeout(r));
+    const flush = async (body: any) => { await tick(); const r = http.expectOne(x => x.url.endsWith('/hotel_guests')); r.flush(body); return r.request.body; };
+
+    it('reads every page of the company, sorted by name, and drops foreign rows', async () => {
+      const done = service.loadGuests();
+      const body = await flush({ data: [{ id: 2, id_company: 1, full_name: ' Zoe' }, { id: 1, id_company: 1, full_name: 'Ana' }, { id: 3, id_company: 2, full_name: 'X' }, {}] });
+      await done;
+      expect(body).toMatchObject({ limit: 2000, offset: 0, sort_by: 'id', filters: { id_company: 1 } });
+      expect(service.guests().map(g => g.id)).toEqual([1, 2]);
+    });
+
+    it('a failed read keeps the list and raises guestsError', async () => {
+      service.guests.set([{ id: 1 } as any]);
+      for (const bad of [null, { error: true, message: 'x' }]) {
+        const done = service.loadGuests();
+        await flush(bad);
+        await done;
+        expect([service.guestsError(), service.guests().length]).toEqual([true, 1]);
+      }
+    });
+
+    it('updates only the editable fields and keeps the stored placeholders', async () => {
+      const stored: any = { id: 7, email: 'no-email-7@hosting3m.com', doc_id: 'INT-7', id_company: 1, created_at: 'x' };
+      const done = service.updateGuest({ ...stored, full_name: '  Ana  Prueba ', email: '', doc_id: '' }, stored);
+      const body = await flush({ data: [{ id: 7 }] });
+      await done;
+      expect(body).toMatchObject({ operation: 'update', id: 7, fields: { full_name: 'Ana Prueba', email: 'no-email-7@hosting3m.com', doc_id: 'INT-7' } });
+      expect(Object.keys(body.fields)).not.toContain('created_at');
+    });
+
+    it('an empty answer to a write is a failure', async () => {
+      const done = expect(service.createGuest({ full_name: 'Ana' })).rejects.toThrow('No se pudo registrar');
+      await flush(null);
+      await done;
+    });
+  });
 });

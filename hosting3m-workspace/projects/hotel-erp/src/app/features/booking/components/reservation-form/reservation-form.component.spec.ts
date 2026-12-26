@@ -1,13 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from 'core-auth';
 import { ReservationFormComponent } from './reservation-form.component';
+import { signal } from '@angular/core';
+import { AdminService } from '@features/admin/services/admin.service';
 import { BookingService } from '@features/booking/services/booking.service';
 import { DateUtilsService } from '@shared/services/data-utils.service';
+
+const guestToBook = signal<any>(null);
 
 function setup(role: string | null, edit: Record<string, unknown> | null = null) {
   TestBed.configureTestingModule({
     imports: [ReservationFormComponent],
     providers: [
+      { provide: AdminService, useValue: { guestToBook, guests: signal([]), reservations: signal([]), loadGuests: vi.fn() } },
       { provide: BookingService, useValue: { rooms: () => [], checkAvailability: vi.fn(async () => []), createFutureReservation: vi.fn(), updateReservation: vi.fn() } },
       { provide: AuthService, useValue: { currentUser: () => (role ? { role } : null) } },
       { provide: DateUtilsService, useValue: {} }
@@ -120,5 +125,31 @@ describe('ReservationFormComponent validation', () => {
       expect(t.c.errorMessage()).toContain('Guarde primero');
       expect(t.b.updateReservation).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ReservationFormComponent with a registered guest', () => {
+  const ana: any = { id: 5, full_name: 'Ana Prueba', phone: '', email: 'no-email-5@hosting3m.com', doc_id: 'INE5', id_company: 1 };
+  const room = (id: number): any => ({ id, room_number: String(id), price_night: 100 });
+
+  it('takes the guest chosen in the directory once, hiding the placeholders', () => {
+    guestToBook.set(ana);
+    const c = setup('ADMIN').componentInstance;
+    expect(c.guest).toMatchObject({ name: 'Ana Prueba', email: '', doc_id: 'INE5' });
+    expect([c.locked('full_name'), c.locked('doc_id'), c.locked('phone'), c.locked('email')]).toEqual([true, true, false, false]);
+    expect(guestToBook()).toBeNull();
+  });
+
+  it('several rooms share one guest record, and the new phone travels once', async () => {
+    const c = setup('ADMIN').componentInstance;
+    c.pickGuest(ana);
+    c.guest.phone = '9931234567';
+    c.setStart('2999-12-14');
+    c.isMultiBooking = true; c.selectedRooms = [room(1), room(2)]; c.customTotal = 200;
+    const create = TestBed.inject(BookingService).createFutureReservation as any;
+    create.mockResolvedValue(true);
+    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    await c.confirmReservation('pending');
+    expect(create.mock.calls.map((x: any) => [x[0].guest_id, x[0].guest_patch])).toEqual([[5, { phone: '9931234567' }], [5, null]]);
   });
 });

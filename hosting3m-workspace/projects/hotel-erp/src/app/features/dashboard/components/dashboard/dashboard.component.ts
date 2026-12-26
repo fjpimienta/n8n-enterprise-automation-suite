@@ -500,7 +500,7 @@ export class DashboardComponent {
 
       alert('✅ Huésped guardado correctamente');
       this.isGuestModalOpen.set(false);
-      this.adminService.loadGuests(this.tenantService.activeTenantId() as number);
+      void this.adminService.loadGuests();
     } catch (error: any) {
       if (error.message === 'OPERACION_CANCELADA_POR_DUPLICADO') return;
       console.error('Error al guardar huésped:', error);

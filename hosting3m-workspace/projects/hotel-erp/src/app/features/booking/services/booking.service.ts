@@ -6,11 +6,12 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { ReportService } from '@features/finance/services/report.service';
 import { PaymentLedgerService } from '@features/finance/services/payment-ledger.service';
 import { environment } from '@env/environment';
-import { Room, RoomGroup } from '@core/models/hotel.types';
+import { Guest, Room, RoomGroup } from '@core/models/hotel.types';
 import { AuthService, TenantService } from 'core-auth';
 import { hasTenant, validatePayment } from '../logic/payment-form';
 import { inTenant } from '../logic/tenant-rows';
 import { fetchAllPages } from '../../admin/logic/paged-fetch';
+import { hasMergeNote, planMerge } from '../../admin/logic/guest-directory';
 import { StayRow, findConflicts } from '../logic/overlap';
 import { canModifyReservation, previousDayOf, validateReservationDates } from '../logic/reservation-rules';
 import { throwIfGatewayError } from '../../finance/logic/gateway-error';
@@ -519,6 +520,7 @@ export class BookingService {
               payment_status: paymentStatus,
               payment_method: formData.payment_method || null,
               is_invoiced: formData.is_invoiced || false,
+              ...(formData.guest_id && formData.notes ? { notes: formData.notes } : {}),
               id_company: this.tenantService.activeTenantId()
             }
           }, { headers: this.adminService.getAuthHeaders() })
@@ -542,6 +544,7 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       if (roomRes?.error) throw new Error(roomRes.message || 'Fallo DB: Ocupar Habitación');
+      await this.completeGuest(formData.guest_id, formData.guest_patch);
 
       this.loadRooms();
 
@@ -716,11 +719,13 @@ export class BookingService {
         return false;
       }
 
-      const duplicates: any = await lastValueFrom(
+      // A guest picked from the directory is used as is; otherwise look for the same name before creating a new record.
+      if (Number(formData.guest_id) > 0) guestIdToUse = Number(formData.guest_id);
+      const duplicates: any = guestIdToUse ? { data: [] } : await lastValueFrom(
         this.adminService.checkPossibleDuplicate(formData.full_name)
       );
 
-      const realDuplicates = (duplicates.data || []).filter((d: any) => d.id && d.id > 0);
+      const realDuplicates = (duplicates?.data || []).filter((d: any) => d.id && d.id > 0 && !hasMergeNote(d));
 
       if (realDuplicates.length > 0) {
         const existingGuest = realDuplicates[0];
@@ -757,6 +762,8 @@ export class BookingService {
       }
 
       if (!guestIdToUse) throw new Error("No se pudo obtener un ID de huésped válido.");
+      // A reservation of several rooms reuses this guest for the next room instead of asking or creating it again.
+      formData.guest_id = guestIdToUse;
 
       const bookingRes: any = await lastValueFrom(
         this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
@@ -779,6 +786,7 @@ export class BookingService {
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
       if (bookingRes?.error) throw new Error(bookingRes.message || 'Fallo DB: Insert Reserva');
       await this.recordInitialPayment(bookingRes, Number(formData.amount_paid) || 0, formData.payment_method);
+      await this.completeGuest(guestIdToUse, formData.guest_patch);
 
       return true;
 
@@ -1057,6 +1065,77 @@ export class BookingService {
       // No row back (empty answer or [{}]) means that nothing was written.
       const row = Array.isArray(res?.data) ? res.data[0] : res?.data;
       if (String(row?.id ?? '') !== String(current.guest_id)) throw new Error('El servidor no guardó el cambio. Intente de nuevo.');
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
+  /**
+   * Adds to a registered guest the contact data that was missing (`guest_patch`, see `missingGuestData`). The stay is already
+   * saved, so a failure only warns: throwing would make the user repeat the operation.
+   */
+  private async completeGuest(guestId: unknown, patch: Record<string, unknown> | null | undefined): Promise<void> {
+    if (!(Number(guestId) > 0) || !patch || !Object.keys(patch).length) return;
+    try {
+      await this.writeRow('hotel_guests', Number(guestId), patch, 'No se pudieron guardar los datos del huésped.');
+    } catch (error) {
+      console.error('Datos nuevos del huésped no guardados:', error);
+      alert('⚠️ La estancia se guardó, pero no los datos nuevos del huésped. Complételos en la pantalla Huéspedes; no repita la operación.');
+    }
+  }
+
+  /** Updates one row and checks that the server returned it: an empty answer or `[{}]` means that nothing was written. */
+  private async writeRow(table: string, id: number, fields: object, fallback: string): Promise<any> {
+    const res: any = await lastValueFrom(
+      this.http.post(`${this.apiUrl_crud}/${table}`, { operation: 'update', id, fields }, { headers: this.adminService.getAuthHeaders() })
+    );
+    throwIfGatewayError(res, fallback);
+    const row = Array.isArray(res?.data) ? res.data[0] : res?.data;
+    if (Number(row?.id) !== id) throw new Error(fallback);
+    return row;
+  }
+
+  private async fetchGuest(id: number): Promise<Guest> {
+    const res: any = await lastValueFrom(
+      this.http.post(`${this.apiUrl_crud}/hotel_guests`, { operation: 'getone', id }, { headers: this.adminService.getAuthHeaders() })
+    );
+    throwIfGatewayError(res, 'No se pudo leer el huésped.');
+    const row = Array.isArray(res?.data) ? res.data[0] : res?.data;
+    if (Number(row?.id) !== id || !inTenant(row, this.tenantService.activeTenantId())) throw new Error('No se encontró el huésped.');
+    return row;
+  }
+
+  /**
+   * Merges a repeated guest record into the one to keep (ADMIN): moves its bookings and fills in the data the kept record
+   * lacks. Nothing is deleted: the retired record keeps a note with the bookings that were moved, written BEFORE moving them,
+   * and the directory hides it once it has none. Money, dates and statuses are not touched. Safe to repeat after a failure.
+   */
+  public async mergeGuests(keepId: number, duplicateId: number): Promise<number> {
+    if (!can(this.auth?.currentUser()?.role, 'mergeGuests')) throw new Error('Solo un administrador puede unificar huéspedes.');
+    if (!(keepId > 0) || !(duplicateId > 0) || keepId === duplicateId) throw new Error('Elija dos registros distintos.');
+    this.isProcessing.set(true);
+    try {
+      const [keep, duplicate] = [await this.fetchGuest(keepId), await this.fetchGuest(duplicateId)];
+      if (hasMergeNote(keep)) throw new Error('El registro que quiere conservar ya se unificó con otro. Conserve el otro.');
+      const bookings = (await this.fetchBookings({ guest_id: duplicateId })).filter(b => Number(b.guest_id) === duplicateId);
+      const plan = planMerge(keep, duplicate, bookings.map(b => Number(b.id)));
+
+      await this.writeRow('hotel_guests', duplicateId, { notes: plan.note }, 'No se pudo unificar. No se movió ninguna reserva.');
+      for (const b of bookings) {
+        const row = await this.writeRow('hotel_bookings', Number(b.id), { guest_id: keepId }, `No se pudo mover la reserva #${b.id}. Repita la unificación para terminar.`);
+        if (Number(row.guest_id) !== keepId) throw new Error(`El servidor no movió la reserva #${b.id}.`);
+      }
+      // E-mail and document are unique per company: the retired record releases them before the kept one takes them.
+      if (plan.releases.length) {
+        await this.writeRow('hotel_guests', duplicateId, {
+          ...(plan.releases.includes('email') ? { email: this.adminService.generateDummyEmail() } : {}),
+          ...(plan.releases.includes('doc_id') ? { doc_id: this.adminService.generateInternalId() } : {})
+        }, 'Las reservas se movieron, pero faltó pasar el correo o el documento. Están en las notas del registro repetido.');
+      }
+      if (Object.keys(plan.keep).length) {
+        await this.writeRow('hotel_guests', keepId, plan.keep, 'Las reservas se movieron, pero faltó completar los datos del huésped. Revíselos y edítelos.');
+      }
+      return bookings.length;
     } finally {
       this.isProcessing.set(false);
     }

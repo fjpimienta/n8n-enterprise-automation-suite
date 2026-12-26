@@ -13,26 +13,33 @@
 
             <div class="mb-3">
               <label class="form-label required">Nombre Completo</label>
-              <input type="text" class="form-control" formControlName="full_name" placeholder="Ej. Juan Pérez">
+              <input type="text" class="form-control" formControlName="full_name" placeholder="Ej. Juan Pérez" autocomplete="off"
+                [readonly]="locked('full_name')">
+              @if (activeRes) {
+              @if (linkedGuest) { <div class="form-hint">Aquí solo se completan los datos que faltan. Para corregir los demás, usa la pantalla Huéspedes.</div> }
+              } @else if (!isHourly || linkedGuest) {
+              <app-guest-picker [name]="checkinForm.controls.full_name.value" [phone]="checkinForm.controls.phone.value" [selected]="$any(linkedGuest)"
+                (picked)="pickGuest($event)" (cleared)="clearGuest()" />
+              }
             </div>
 
             <div class="row">
               <div class="col-12 col-md-4">
                 <div class="mb-3">
                   <label class="form-label">Doc. ID (INE/Pasaporte)</label>
-                  <input type="text" class="form-control" formControlName="doc_id">
+                  <input type="text" class="form-control" formControlName="doc_id" [readonly]="locked('doc_id')">
                 </div>
               </div>
               <div class="col-12 col-md-4">
                 <div class="mb-3">
                   <label class="form-label">Correo Electrónico</label>
-                  <input type="email" class="form-control" formControlName="email" placeholder="usuario@ejemplo.com">
+                  <input type="email" class="form-control" formControlName="email" [readonly]="locked('email')" placeholder="usuario@ejemplo.com">
                 </div>
               </div>
               <div class="col-12 col-md-4">
                 <div class="mb-3">
                   <label class="form-label">Teléfono</label>
-                  <input type="tel" class="form-control" formControlName="phone" placeholder="9933...">
+                  <input type="tel" class="form-control" formControlName="phone" [readonly]="locked('phone')" placeholder="9933...">
                 </div>
               </div>
             </div>
@@ -41,19 +48,19 @@
               <div class="col-4">
                 <div class="mb-3">
                   <label class="form-label">Ciudad</label>
-                  <input type="text" class="form-control" formControlName="city" placeholder="Ej: Cancún">
+                  <input type="text" class="form-control" formControlName="city" [readonly]="locked('city')" placeholder="Ej: Cancún">
                 </div>
               </div>
               <div class="col-4">
                 <div class="mb-3">
                   <label class="form-label">Estado</label>
-                  <input type="text" class="form-control" formControlName="state" placeholder="Ej: Q. Roo">
+                  <input type="text" class="form-control" formControlName="state" [readonly]="locked('state')" placeholder="Ej: Q. Roo">
                 </div>
               </div>
               <div class="col-4">
                 <div class="mb-3">
                   <label class="form-label">País</label>
-                  <input type="text" class="form-control" formControlName="country">
+                  <input type="text" class="form-control" formControlName="country" [readonly]="locked('country')">
                 </div>
               </div>
             </div>

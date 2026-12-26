@@ -15,7 +15,7 @@ function setup(role: string | null) {
   TestBed.configureTestingModule({
     imports: [ReservationManagerComponent],
     providers: [
-      { provide: AdminService, useValue: { reservations: signal([]), reservationsError: signal(false), loadReservations: vi.fn() } },
+      { provide: AdminService, useValue: { guestToBook: signal(null), guests: signal([]), loadGuests: vi.fn(), reservations: signal([]), reservationsError: signal(false), loadReservations: vi.fn() } },
       { provide: HotelService, useValue: { selectedRoom: signal(null), selectRoom: vi.fn(), clearSelection: vi.fn() } },
       { provide: BookingService, useValue: booking },
       { provide: PdfExportService, useValue: {} },
@@ -72,7 +72,7 @@ describe('ReservationManagerComponent opened from the calendar (?res=)', () => {
     TestBed.configureTestingModule({
       imports: [ReservationManagerComponent],
       providers: [
-        { provide: AdminService, useValue: { reservations, reservationsError: signal(false), loadReservations: vi.fn() } },
+        { provide: AdminService, useValue: { guestToBook: signal(null), guests: signal([]), loadGuests: vi.fn(), reservations, reservationsError: signal(false), loadReservations: vi.fn() } },
         { provide: HotelService, useValue: { selectedRoom: signal(null), selectRoom, clearSelection: vi.fn() } },
         { provide: BookingService, useValue: { rooms: () => [{ id: 5 }], loadRooms: vi.fn(), checkAvailability: vi.fn(async () => []) } },
         { provide: PdfExportService, useValue: {} },
@@ -113,7 +113,7 @@ describe('ReservationManagerComponent loading state', () => {
     TestBed.configureTestingModule({
       imports: [ReservationManagerComponent],
       providers: [
-        { provide: AdminService, useValue: { reservations, reservationsError, loadReservations } },
+        { provide: AdminService, useValue: { guestToBook: signal(null), guests: signal([]), loadGuests: vi.fn(), reservations, reservationsError, loadReservations } },
         { provide: HotelService, useValue: { selectedRoom, selectRoom: vi.fn(), clearSelection: vi.fn() } },
         { provide: BookingService, useValue: { rooms: () => [{ id: 5 }], loadRooms: vi.fn(), checkAvailability: vi.fn(async () => []) } },
         { provide: PdfExportService, useValue: {} },
@@ -204,7 +204,7 @@ describe('ReservationManagerComponent list actions and group payment', () => {
     TestBed.configureTestingModule({
       imports: [ReservationManagerComponent],
       providers: [
-        { provide: AdminService, useValue: { reservations: signal(rows), reservationsError: signal(false), loadReservations: vi.fn(async () => undefined) } },
+        { provide: AdminService, useValue: { guestToBook: signal(null), guests: signal([]), loadGuests: vi.fn(), reservations: signal(rows), reservationsError: signal(false), loadReservations: vi.fn(async () => undefined) } },
         { provide: HotelService, useValue: { selectedRoom: signal(null), selectRoom: vi.fn(), clearSelection: vi.fn() } },
         { provide: BookingService, useValue: booking },
         { provide: PdfExportService, useValue: {} },

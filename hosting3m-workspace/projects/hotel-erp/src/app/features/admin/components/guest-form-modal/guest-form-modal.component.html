@@ -1,78 +1,86 @@
 @if (isOpen()) {
 <div class="modal-backdrop fade show"></div>
-<div class="modal modal-blur fade show d-block" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content shadow-lg border-0">
-            <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title">{{ selectedGuest() ? 'Editar' : 'Nuevo' }} Huesped</h5>
-                <button type="button" class="btn-close btn-close-white" (click)="onClose.emit()"></button>
-            </div>
-            <div class="modal-body p-4 bg-light text-dark">
-                <div class="row">
-                    <div class="col-12">
-                        <label class="form-label fw-bold">Nombre Completo</label>
-                        <input type="text" class="form-control shadow-sm" [(ngModel)]="guestData().full_name">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Documento ID</label>
-                        <input type="text" class="form-control shadow-sm" [(ngModel)]="guestData().doc_id">
-                    </div>
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Correo Electrónico</label>
-                        <input type="email" class="form-control shadow-sm" [(ngModel)]="guestData().email">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Teléfono</label>
-                        <input type="tel" class="form-control shadow-sm" [(ngModel)]="guestData().phone">
-                    </div>
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Pais</label>
-                        <input type="tel" class="form-control shadow-sm" [(ngModel)]="guestData().country">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Ciudad</label>
-                        <input type="tel" class="form-control shadow-sm" [(ngModel)]="guestData().city">
-                    </div>
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-bold">Estado</label>
-                        <input type="tel" class="form-control shadow-sm" [(ngModel)]="guestData().state">
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-6">
-                        <label class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" [(ngModel)]="guestData().vip_status">
-                            <span class="form-check-label">Huésped VIP</span>
-                        </label>
-                    </div>
-                    <div class="col-6">
-                        <label class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" [(ngModel)]="guestData().requires_invoice">
-                            <span class="form-check-label">Requiere Factura</span>
-                        </label>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Notas Adicionales</label>
-                    <textarea class="form-control" [(ngModel)]="guestData().notes" rows="2"
-                        placeholder="Ej: Entregar llaves adicionales, alergias, etc."></textarea>
-                </div>
-            </div>
-            <div class="modal-footer bg-white">
-                <button class="btn btn-outline-secondary px-4 shadow-sm" (click)="onClose.emit()">
-                    Cancelar
-                </button>
-                <button class="btn btn-primary px-4 shadow-sm" (click)="onSave.emit()">
-                    Guardar
-                </button>
-            </div>
+<div class="modal modal-blur fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="guest-form-title">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <form class="modal-content" (ngSubmit)="submit()" autocomplete="off" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="guest-form-title">{{ selectedGuest() ? 'Editar huésped' : 'Nuevo huésped' }}</h5>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="onClose.emit()" [disabled]="saving()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label required" for="g-name">Nombre completo</label>
+          <input id="g-name" name="gName" type="text" class="form-control" autocapitalize="words" [ngModel]="guestData().full_name"
+            (ngModelChange)="set('full_name', $event)" [disabled]="saving()">
         </div>
-    </div>
+        <div class="row">
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="g-phone">Teléfono</label>
+            <input id="g-phone" name="gPhone" type="tel" class="form-control" [ngModel]="guestData().phone"
+              (ngModelChange)="set('phone', $event)" [disabled]="saving()">
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="g-email">Correo electrónico</label>
+            <input id="g-email" name="gEmail" type="email" class="form-control" [ngModel]="guestData().email"
+              (ngModelChange)="set('email', $event)" [disabled]="saving()">
+          </div>
+        </div>
+        @if (!selectedGuest() && similar().length) {
+        <div class="alert alert-warning py-2" role="status" data-test="similar">
+          <div class="fw-bold mb-1">Ya hay alguien parecido registrado</div>
+          @for (c of similar(); track c.id) {
+          <button type="button" class="btn btn-sm w-100 mb-1 justify-content-start text-start" (click)="openExisting.emit(c)" [disabled]="saving()">
+            <span class="text-truncate">{{ c.name }}{{ c.phone ? ' · ' + c.phone : '' }} · {{ c.stays }} {{ c.stays === 1 ? 'estancia' : 'estancias' }}</span>
+          </button>
+          }
+        </div>
+        }
+        <div class="row">
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="g-doc">Documento (INE o pasaporte)</label>
+            <input id="g-doc" name="gDoc" type="text" class="form-control" [ngModel]="guestData().doc_id"
+              (ngModelChange)="set('doc_id', $event)" [disabled]="saving()">
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="g-city">Ciudad</label>
+            <input id="g-city" name="gCity" type="text" class="form-control" [ngModel]="guestData().city"
+              (ngModelChange)="set('city', $event)" [disabled]="saving()">
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="g-state">Estado</label>
+            <input id="g-state" name="gState" type="text" class="form-control" [ngModel]="guestData().state"
+              (ngModelChange)="set('state', $event)" [disabled]="saving()">
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="g-country">País</label>
+            <input id="g-country" name="gCountry" type="text" class="form-control" [ngModel]="guestData().country"
+              (ngModelChange)="set('country', $event)" [disabled]="saving()">
+          </div>
+        </div>
+        <label class="form-check form-switch">
+          <input name="gVip" class="form-check-input" type="checkbox" [ngModel]="guestData().vip_status" (ngModelChange)="set('vip_status', $event)" [disabled]="saving()">
+          <span class="form-check-label">Huésped VIP</span>
+        </label>
+        <label class="form-check form-switch">
+          <input name="gInvoice" class="form-check-input" type="checkbox" [ngModel]="guestData().requires_invoice" (ngModelChange)="set('requires_invoice', $event)" [disabled]="saving()">
+          <span class="form-check-label">Suele pedir factura</span>
+        </label>
+        <div class="mt-3">
+          <label class="form-label" for="g-notes">Notas</label>
+          <textarea id="g-notes" name="gNotes" class="form-control" rows="2" [ngModel]="guestData().notes"
+            (ngModelChange)="set('notes', $event)" [disabled]="saving()" placeholder="Ej.: prefiere planta baja, alergias"></textarea>
+        </div>
+        @if (formError() || serverError()) {
+        <div class="alert alert-danger mt-3 mb-0" role="alert">{{ formError() || serverError() }}</div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" (click)="onClose.emit()" [disabled]="saving()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner-border spinner-border-sm me-2"></span> Guardando... } @else { Guardar }
+        </button>
+      </div>
+    </form>
+  </div>
 </div>
 }

@@ -13,13 +13,15 @@
  * `editReservation` / `editPastReservation` (owner decision 2026-12-14): ADMIN and EDITOR edit, move or extend reservations;
  * only ADMIN may touch one whose check-out is before today.
  *
+ * `mergeGuests`: only ADMIN merges two guest records, because it moves the bookings of one to the other.
+ *
  * Owner decisions (2026-11-28): only ADMIN resolves a fault and sees repair cost; ADMIN and EDITOR mark a room clean.
  */
-export type NextAction = 'resolveTicket' | 'finishCleaning' | 'viewRepairCost' | 'addExtraCharge' | 'leaveWithDebt' | 'editReservation' | 'editPastReservation' | 'backdateCapture';
+export type NextAction = 'resolveTicket' | 'finishCleaning' | 'viewRepairCost' | 'addExtraCharge' | 'leaveWithDebt' | 'editReservation' | 'editPastReservation' | 'backdateCapture' | 'mergeGuests';
 
 /** Role (upper-case) to the actions it may perform. A role that is not listed may do nothing. */
 export const ROLE_ACTIONS: ReadonlyMap<string, ReadonlySet<NextAction>> = new Map<string, ReadonlySet<NextAction>>([
-  ['ADMIN', new Set<NextAction>(['resolveTicket', 'finishCleaning', 'viewRepairCost', 'addExtraCharge', 'leaveWithDebt', 'editReservation', 'editPastReservation', 'backdateCapture'])],
+  ['ADMIN', new Set<NextAction>(['resolveTicket', 'finishCleaning', 'viewRepairCost', 'addExtraCharge', 'leaveWithDebt', 'editReservation', 'editPastReservation', 'backdateCapture', 'mergeGuests'])],
   ['EDITOR', new Set<NextAction>(['finishCleaning', 'addExtraCharge', 'editReservation'])]
 ]);
 

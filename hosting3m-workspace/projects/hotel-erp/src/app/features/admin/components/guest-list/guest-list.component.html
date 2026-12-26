@@ -1,76 +1,203 @@
-<div class="container-fluid p-3 p-md-4 animate__animated animate__fadeIn">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div class="d-flex align-items-center gap-3">
-            <div class="d-none d-md-block">
-                <span class="bg-blue-lt p-2 rounded-3"><i class="ti ti-users fs-2"></i></span>
-            </div>
-            <div>
-                <h2 class="page-title mb-0">Huéspedes</h2>
-                <div class="text-muted small mt-1">Administra la información de tus clientes</div>
-            </div>
-        </div>
-        <div>
-            <button class="btn btn-primary shadow-sm" (click)="openModal()">
-                <i class="ti ti-plus me-2"></i>
-                <span class="d-none d-sm-inline">Nuevo Huésped</span>
-                <span class="d-inline d-sm-none">Nuevo</span>
-            </button>
-        </div>
+<div class="container-fluid p-2 p-md-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 gap-3">
+    <div>
+      <h2 class="page-title mb-0">Huéspedes</h2>
+      <div class="text-muted small mt-1">Busca, consulta su historial y vuelve a reservarles.</div>
     </div>
+    <button type="button" class="btn btn-primary flex-shrink-0" data-test="new" (click)="openForm()">
+      <i class="ti ti-plus me-2"></i> Nuevo
+    </button>
+  </div>
 
-    <div class="row row-cards">
-        @for (guest of guests(); track guest.id || guest.email) {
-        <div class="col-12 col-md-6 col-xl-4">
-            <div class="card shadow-sm border-0 h-100 hover-shadow-lg transition-all">
-                <div class="card-body d-flex align-items-center p-3">
+  @if (notice()) { <div class="alert alert-success" role="status">{{ notice() }}</div> }
+  @if (adminService.guestsError()) {
+  <div class="alert alert-danger d-flex justify-content-between align-items-center gap-3" role="alert">
+    <span>No se pudieron cargar los huéspedes.</span>
+    <button type="button" class="btn btn-sm" (click)="reload()">Reintentar</button>
+  </div>
+  } @else if (adminService.reservationsError()) {
+  <div class="alert alert-warning d-flex justify-content-between align-items-center gap-3" role="alert">
+    <span>No se pudieron cargar las reservas: las estancias y los saldos pueden estar incompletos.</span>
+    <button type="button" class="btn btn-sm" (click)="reload()">Reintentar</button>
+  </div>
+  }
 
-                    <span class="avatar avatar-md me-3 bg-blue-lt text-uppercase fw-bold rounded">
-                        {{ (guest.full_name || '?').charAt(0) }}
-                    </span>
-
-                    <div class="flex-fill overflow-hidden">
-                        <div class="font-weight-medium fs-4 text-truncate mb-1">{{ guest.full_name }}</div>
-
-                        <div class="d-flex flex-column gap-1 text-muted fs-5">
-                            <span class="d-flex align-items-center text-truncate">
-                                <i class="ti ti-mail me-2"></i>
-                                {{ (guest.email && !guest.email.startsWith('no-email-')) ? guest.email : 'Sin correo' }}
-                            </span>
-                            <span class="d-flex align-items-center">
-                                <i class="ti ti-phone me-2"></i>
-                                {{ guest.phone || 'Sin Tel.' }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="ms-3">
-                        <button class="btn btn-icon btn-ghost-secondary" (click)="openModal(guest)">
-                            <i class="ti ti-edit fs-4"></i>
-                        </button>
-                    </div>
-
-                </div>
-                @if(guest.vip_status) {
-                <div class="card-status-start bg-warning"></div>
-                }
-            </div>
-        </div>
-        } @empty {
-        <div class="col-12 text-center py-5">
-            <div class="empty-state">
-                <div class="empty-img"><i class="ti ti-users fs-1 text-muted"></i></div>
-                <p class="empty-title fs-3">No hay huéspedes registrados</p>
-                <p class="empty-subtitle text-muted">Comienza agregando a tu primer cliente al sistema.</p>
-                <button class="btn btn-primary mt-3" (click)="openModal()">
-                    <i class="ti ti-plus me-2"></i> Registrar el Primero
-                </button>
-            </div>
-        </div>
-        }
+  @if (!directory().length && adminService.loadingGuests()) {
+  <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span> Cargando huéspedes...</div>
+  } @else if (directory().length) {
+  <div class="mb-3" role="search">
+    <label class="visually-hidden" for="guest-search">Buscar huésped</label>
+    <input id="guest-search" type="search" class="form-control mb-2" autocomplete="off" placeholder="Nombre, teléfono o ciudad"
+      [value]="text()" (input)="show({ text: $any($event.target).value })">
+    <div class="guest-views mb-2" role="group" aria-label="Filtrar huéspedes">
+      @for (v of views(); track v.value) {
+      <button type="button" class="btn btn-pill btn-sm" [class.btn-primary]="view() === v.value" [attr.aria-pressed]="view() === v.value"
+        [attr.data-view]="v.value" (click)="show({ view: v.value })">{{ v.label }} <span class="ms-1 opacity-75">{{ v.count }}</span></button>
+      }
     </div>
+    <div class="row g-2">
+      <div class="col-6 col-md-3">
+        <label class="form-label small mb-1" for="guest-sort">Ordenar</label>
+        <select id="guest-sort" class="form-select" (change)="show({ sort: $any($event.target).value })">
+          @for (o of sorts; track o.value) { <option [value]="o.value" [selected]="sort() === o.value">{{ o.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small mb-1" for="guest-group">Agrupar</label>
+        <select id="guest-group" class="form-select" (change)="show({ grouping: $any($event.target).value })">
+          @for (o of groupings; track o.value) { <option [value]="o.value" [selected]="grouping() === o.value">{{ o.label }}</option> }
+        </select>
+      </div>
+      @if (duplicates().length) {
+      <div class="col-12 col-md-auto align-self-end">
+        <button type="button" class="btn btn-outline-warning w-100" data-test="duplicates" (click)="mergeError.set(''); reviewing.set(true)">
+          <i class="ti ti-users me-2"></i> Posibles repetidos ({{ duplicates().length }})
+        </button>
+      </div>
+      }
+    </div>
+    <div class="d-flex justify-content-between align-items-center small text-muted mt-2" aria-live="polite">
+      <span>{{ visible().length }} {{ visible().length === 1 ? 'huésped' : 'huéspedes' }}</span>
+      @if (filtering()) { <button type="button" class="btn btn-link btn-sm p-0" (click)="clear()">Limpiar filtros</button> }
+    </div>
+  </div>
+
+  @for (g of groups(); track g.key) {
+  @if (g.label) { <h3 class="guest-group">{{ g.label }} <span class="text-muted fw-normal">{{ g.total }}</span></h3> }
+  <div class="row g-2">
+    @for (c of g.cards; track c.id) {
+    <div class="col-12 col-md-6 col-xl-4">
+      <button type="button" class="card guest-card h-100" data-test="guest" (click)="detailId.set(c.id)">
+        <span class="card-body d-flex align-items-center gap-3 p-3 w-100">
+          <span class="avatar fw-bold flex-shrink-0">{{ initial(c) }}</span>
+          <span class="d-block flex-fill overflow-hidden">
+            <span class="d-block fw-bold text-truncate">{{ c.name }}</span>
+            <span class="d-block text-muted small text-truncate">{{ c.phone || c.email || 'Sin contacto' }}{{ c.guest.city ? ' · ' + c.guest.city : '' }}</span>
+            <span class="d-block text-muted small">
+              @if (c.stays) { {{ c.stays }} {{ c.stays === 1 ? 'estancia' : 'estancias' }} · última {{ day(c.lastDay) }} }
+              @else { Sin estancias }
+            </span>
+            @if (c.current || c.next || c.guest.vip_status || c.balance > 0) {
+            <span class="d-flex flex-wrap gap-1 mt-1">
+              @if (c.current) { <span class="badge bg-blue-lt">Hospedado · Hab. {{ room(c.current) }}</span> }
+              @if (c.next) { <span class="badge bg-green-lt">Llega {{ day(c.next.check_in) }}</span> }
+              @if (c.guest.vip_status) { <span class="badge bg-yellow-lt">VIP</span> }
+              @if (c.balance > 0) { <span class="badge bg-red-lt">Debe {{ money(c.balance) }}</span> }
+            </span>
+            }
+          </span>
+        </span>
+      </button>
+    </div>
+    }
+  </div>
+  } @empty {
+  <div class="text-center text-muted py-5">
+    <p>Ningún huésped coincide.</p>
+    <button type="button" class="btn btn-sm" (click)="clear()">Limpiar filtros</button>
+  </div>
+  }
+  @if (visible().length > limit()) {
+  <button type="button" class="btn w-100 mt-3" data-test="more" (click)="more()">Mostrar más ({{ visible().length - limit() }})</button>
+  }
+  } @else if (!adminService.guestsError()) {
+  <div class="text-center text-muted py-5">Aún no hay huéspedes registrados.</div>
+  }
 </div>
 
-<app-guest-form-modal [isOpen]="isModalOpen()" [selectedGuest]="selectedGuest()" [(guestData)]="currentGuestData"
-    (onClose)="closeModal()" (onSave)="saveGuest()">
-</app-guest-form-modal>
+@if (detail(); as c) {
+@if (!formOpen()) {
+<div class="modal-backdrop fade show"></div>
+<div class="modal modal-blur fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="guest-title">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content" data-test="detail">
+      <div class="modal-header">
+        <h5 class="modal-title" id="guest-title">{{ c.name }}</h5>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="detailId.set(null)"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          @if (c.phone) { <a class="btn btn-sm" [href]="tel(c)"><i class="ti ti-phone me-1"></i> {{ c.phone }}</a> }
+          @if (c.phone && whatsapp(c)) {
+          <a class="btn btn-sm" [href]="whatsapp(c)" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-whatsapp me-1"></i> WhatsApp</a>
+          }
+          @if (c.email) { <a class="btn btn-sm" [href]="'mailto:' + c.email"><i class="ti ti-mail me-1"></i> {{ c.email }}</a> }
+          @if (!c.phone && !c.email) { <span class="text-muted">Sin teléfono ni correo.</span> }
+        </div>
+        <div class="guest-figures mb-3">
+          <div><div class="text-muted small">Estancias</div><div class="fw-bold">{{ c.stays }}</div></div>
+          <div><div class="text-muted small">Noches</div><div class="fw-bold">{{ c.nights }}</div></div>
+          <div><div class="text-muted small">Pagado</div><div class="fw-bold">{{ money(c.paid) }}</div></div>
+          <div><div class="text-muted small">Saldo</div><div class="fw-bold" [class.text-danger]="c.balance > 0">{{ money(c.balance) }}</div></div>
+        </div>
+        @if (c.doc || c.guest.city || c.guest.state) {
+        <div class="small mb-3">
+          @if (c.doc) { <div>Documento: {{ c.doc }}</div> }
+          @if (c.guest.city || c.guest.state) { <div>{{ c.guest.city }}{{ c.guest.city && c.guest.state ? ', ' : '' }}{{ c.guest.state }}</div> }
+        </div>
+        }
+        @if (c.guest.notes) { <div class="alert alert-info py-2" style="white-space: pre-line">{{ c.guest.notes }}</div> }
+        <h6 class="mb-2">Historial</h6>
+        <div class="guest-history">
+          @for (b of c.bookings; track b.id) {
+          <div class="d-flex justify-content-between gap-2 border-top py-2">
+            <div>
+              <div>Hab. {{ room(b) }} · {{ day(b.check_in) }} al {{ day(b.check_out) }}</div>
+              <div class="text-muted small">#{{ b.id }} · {{ statusOf(b) }}</div>
+            </div>
+            <div class="text-end">
+              <div>{{ money(+b.total_amount) }}</div>
+              @if (balance(b) > 0) { <div class="text-muted small">Saldo {{ money(balance(b)) }}</div> }
+            </div>
+          </div>
+          } @empty { <div class="text-muted">Sin reservas.</div> }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-test="edit" (click)="openForm(c.guest)"><i class="ti ti-edit me-1"></i> Editar</button>
+        <button type="button" class="btn btn-primary" data-test="book" (click)="book(c)"><i class="ti ti-calendar-plus me-1"></i> Nueva reserva</button>
+      </div>
+    </div>
+  </div>
+</div>
+}
+}
+
+@if (reviewing()) {
+<div class="modal-backdrop fade show"></div>
+<div class="modal modal-blur fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="dup-title">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content" data-test="review">
+      <div class="modal-header">
+        <h5 class="modal-title" id="dup-title">Posibles repetidos</h5>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="reviewing.set(false)" [disabled]="merging()"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">Marca el registro que se queda y une los demás solo si son la misma persona. Las fechas y los pagos no cambian.</p>
+        @if (mergeError()) { <div class="alert alert-danger" role="alert">{{ mergeError() }}</div> }
+        @for (g of duplicates(); track g.key) {
+        <fieldset class="border rounded p-2 mb-3" [disabled]="merging()">
+          <legend class="fs-5 text-muted mb-1">{{ g.reason }}</legend>
+          @for (c of g.cards; track c.id) {
+          <div class="d-flex align-items-center gap-2 py-2">
+            <label class="form-check flex-fill mb-0 overflow-hidden">
+              <input class="form-check-input" type="radio" [name]="'keep-' + g.key" [checked]="keepId(g) === c.id" (change)="setKeep(g, c.id)">
+              <span class="form-check-label d-block">
+                <span class="d-block text-truncate">{{ c.name }}</span>
+                <span class="d-block text-muted small">#{{ c.id }} · {{ c.phone || 'Sin tel.' }} · {{ c.stays }} {{ c.stays === 1 ? 'estancia' : 'estancias' }}{{ c.lastDay ? ' · ' + day(c.lastDay) : '' }}</span>
+              </span>
+            </label>
+            @if (keepId(g) === c.id) { <span class="badge bg-green-lt">Se queda</span> }
+            @else { <button type="button" class="btn btn-sm btn-outline-warning" (click)="merge(g, c)">Unir</button> }
+          </div>
+          }
+        </fieldset>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+}
+
+<app-guest-form-modal [isOpen]="formOpen()" [selectedGuest]="formGuest()" [(guestData)]="formData" [saving]="saving()" [serverError]="saveError()"
+  [similar]="similar()" (onClose)="formOpen.set(false)" (onSave)="save()" (openExisting)="openExisting($event)" />
