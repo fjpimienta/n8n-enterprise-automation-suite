@@ -30,6 +30,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 * **Una reserva se confirma solo con el pago total.** Con un abono parcial queda como «Prerreserva»; antes, cualquier abono la
   confirmaba. La lista, los filtros y el calendario distinguen Pendiente, Prerreserva y Confirmada, y muestran cuánto falta. Las
   reservas guardadas antes con saldo también se ven así, sin modificar sus datos. El abono grupal ya no confirma habitaciones sin pagar.
+* **Corrección:** una prerreserva vuelve a apartar la habitación en la página web. Se guardaba como `pending`, estado que el motor
+  público de reservas ignora, así que la habitación seguía a la venta. Ahora se guarda como `confirmed` y las pantallas siguen
+  mostrando «Prerreserva» según el saldo.
 * El PDF de una prerreserva lleva ese título, lo abonado y lo que falta por pagar. La leyenda «Cotización válida por 15 días» solo
   aparece en presupuestos.
 

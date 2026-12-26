@@ -25,10 +25,13 @@ export function reservationStage(row: BalanceBooking | null | undefined): Reserv
   return account.paid > 0 ? 'prereservation' : 'pending';
 }
 
-/** Status to store after a payment or an edit. Only bookings that have not checked in change, and never a courtesy. */
-export function statusForPayment(status: unknown, total: unknown, paid: unknown): string {
+/**
+ * Status to store after a payment or an edit. Any payment stores `confirmed`: that is the status that takes the room off
+ * sale in the public booking engine (it ignores `pending`), so a pre-reservation must have it. It does not mean "paid in
+ * full": `reservationStage` tells a pre-reservation from a confirmed reservation by the balance. Never downgrades.
+ */
+export function statusForPayment(status: unknown, paid: unknown): string {
   const current = String(status ?? '');
-  const cents = Math.round((Number(total) || 0) * 100);
-  if (!['pending', 'confirmed'].includes(current.toLowerCase().trim()) || cents <= 0) return current;
-  return Math.round((Number(paid) || 0) * 100) >= cents ? 'confirmed' : 'pending';
+  if (current.toLowerCase().trim() !== 'pending') return current;
+  return Math.round((Number(paid) || 0) * 100) > 0 ? 'confirmed' : current;
 }
