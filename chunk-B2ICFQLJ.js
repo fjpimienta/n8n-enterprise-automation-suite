@@ -1,0 +1,1 @@
+import{B as s,s as n,w as i,x as r}from"./chunk-JHRLXJMD.js";var o="jsonld-site";function m(c){let e=n(i);s(()=>{let d=JSON.stringify(c()).replace(/</g,"\\u003c"),t=e.getElementById(o);t||(t=e.createElement("script"),t.id=o,t.setAttribute("type","application/ld+json"),e.head.appendChild(t)),t.textContent=d}),n(r).onDestroy(()=>e.getElementById(o)?.remove())}export{m as a};
