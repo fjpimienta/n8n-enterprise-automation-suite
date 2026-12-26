@@ -77,7 +77,7 @@ Contrato completo:
 
 | Paso | Petición | Respuesta que acepta el sitio |
 |---|---|---|
-| Disponibilidad | `POST /availability` con `checkin` y `checkout` | `status: 'success'` y `data` |
+| Disponibilidad | `POST /availability` con `checkin` y `checkout` | `status: 'success'` y `data` (lista; `[]` significa sin habitaciones). Cualquier otra respuesta muestra un error |
 | Pre-reserva | `POST /lead` con `name`, `phone`, `email`, `checkin`, `checkout`, `room_type`, `guests`, `total_price_per_night` y `origen` | `status: 'success'` **y** `booking_id` |
 
 Estados de `submitForm()`:
@@ -86,7 +86,9 @@ Estados de `submitForm()`:
 |---|---|
 | 200 con `status: 'success'` y `booking_id` | `success` |
 | Cualquier otro 2xx (vacío, `error: true`, sin `booking_id`) | `error` |
-| 400 / 409 / 422 | `invalid_email` / `sold_out` / `email_bounce` |
+| 400 | `invalid`, con el `message` del servidor |
+| 409 | `sold_out` |
+| 422 con `booking_id` | `email_not_sent`: la reserva se guardó; muestra el folio y oculta el botón para no duplicarla |
 | Otro código o sin conexión | `error` |
 
 **Empresa:** la fija el nodo `Site Config` del workflow (`id_company = 1`), no el sitio.
@@ -104,16 +106,17 @@ pendiente. Además, el gateway exige un token que el sitio no envía. TODO(verif
 
 ### Reserva en línea
 
-Tiene **dos** seguros: `bookingEnabled = false` muestra el botón de WhatsApp en lugar del formulario, y `searchAvailability()`
-muestra un aviso de mantenimiento y termina antes de llamar a n8n. El motivo que indica el código es evitar sobreventa.
+Tiene **dos** seguros: `bookingEnabled = false` muestra el botón de WhatsApp en lugar del formulario, y
+`availabilityPaused = true` hace que `searchAvailability()` muestre un aviso de mantenimiento y termine antes de llamar a n8n. El motivo que indica el código es evitar sobreventa.
 
 Para reactivarla, con aprobación del dueño:
 
-1. Resolver en n8n lo que lista el [`CLAUDE.md` de la raíz](../../../CLAUDE.md) sobre el Public Booking Engine: validación de
-   campos obligatorios, huéspedes ligados por correo y fechas guardadas a medianoche UTC.
-2. Hacer que una respuesta vacía de `/availability` muestre un error. Hoy solo apaga el indicador «Buscando...».
+1. Resolver en n8n lo que lista el [`CLAUDE.md` de la raíz](../../../CLAUDE.md) sobre el Public Booking Engine: huéspedes ligados
+   por correo y fechas guardadas a medianoche UTC.
+2. Confirmar que producción ya tiene los cambios de
+   [`RUNBOOK_email-and-availability.md`](../../../workflows/08-public-booking-engine/v4/RUNBOOK_email-and-availability.md).
 3. Probar de punta a punta en un ambiente que **no** sea producción: disponibilidad, pre-reserva, correo y cada error.
-4. Quitar el bloqueo de `searchAvailability()` y poner `bookingEnabled = true`.
+4. Poner `availabilityPaused = false` y `bookingEnabled = true`.
 5. Actualizar los textos («La reserva en línea no está disponible por ahora», la descripción de `index.html`) y retirar las dos
    pruebas marcadas para ello en `app.spec.ts`.
 
@@ -187,7 +190,7 @@ menciona la tarifa base y el número de habitaciones, así que cambia junto con 
 
 ## 8. Pruebas
 
-`app.spec.ts` cubre los estados de `submitForm()`, que las anclas existan, que WhatsApp reemplace al formulario, que no se prometa
+`app.spec.ts` cubre los estados de `submitForm()` y de `searchAvailability()`, que las anclas existan, que WhatsApp reemplace al formulario, que no se prometa
 disponibilidad en línea, los íconos por tipo de habitación y que la confirmación no muestre datos bancarios.
 
 No cubre el chat, las reseñas ni la vista móvil: revísalos a mano. `should render title` está desactualizada.

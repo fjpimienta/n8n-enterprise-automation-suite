@@ -5,6 +5,8 @@ import { HttpClient } from '@angular/common/http';
 import { AiChatComponent } from 'ui-chat';
 import { environment } from '../environments/environment';
 
+const SEARCH_FAILED = 'No pudimos consultar la disponibilidad. Intenta de nuevo o escríbenos por WhatsApp.';
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -15,8 +17,9 @@ export class App implements OnInit {
   // The public reviews endpoint is not available for anonymous visitors yet.
   readonly reviewsEnabled = false;
   // Online booking is disabled: the page offers WhatsApp instead of the date form.
-  // Enabling it also requires removing the kill switch in searchAvailability().
   readonly bookingEnabled = false;
+  // Second lock: while true, searchAvailability() shows a maintenance notice and never calls n8n.
+  readonly availabilityPaused = true;
   // The current chat is obsolete and will be replaced: it cannot send messages from this site.
   readonly chatEnabled = false;
 
@@ -32,7 +35,12 @@ export class App implements OnInit {
   isSearching = signal(false);
   isSubmitting = signal(false);
 
-  formStatus = signal<'idle' | 'success' | 'invalid_email' | 'sold_out' | 'email_bounce' | 'error'>('idle');
+  formStatus = signal<'idle' | 'success' | 'invalid' | 'sold_out' | 'email_not_sent' | 'error'>('idle');
+  // Reason the server gave for a rejected request (HTTP 400).
+  formMessage = signal('');
+  // Set only when the booking was stored.
+  bookingId = signal<number | null>(null);
+  searchError = signal('');
 
   dates = { checkin: '', checkout: '' };
   guest = { name: '', email: '', phone: '', guests: 2 };
@@ -119,7 +127,15 @@ export class App implements OnInit {
     });
   }
 
-  minDate = new Date().toISOString().split('T')[0];
+  // Today at the hotel: the UTC day is already tomorrow after 18:00 in Mexico City.
+  minDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+  get minCheckout(): string {
+    const day = new Date(`${this.dates.checkin || this.minDate}T00:00:00Z`);
+    if (Number.isNaN(day.getTime())) return this.minDate;
+    day.setUTCDate(day.getUTCDate() + 1);
+    return day.toISOString().slice(0, 10);
+  }
 
   get guestOptions(): number[] {
     const room = this.selectedRoomType();
@@ -157,34 +173,30 @@ export class App implements OnInit {
   }
 
   searchAvailability() {
-    // 🛑 KILL SWITCH DE EMERGENCIA: Previene overbooking por error en SQL
-    alert('Nuestro sistema de reservas online se encuentra en mantenimiento programado para mejorar nuestro servicio.\n\nPor favor, contáctanos por WhatsApp o teléfono para verificar disponibilidad y atenderte personalmente.');
+    if (this.availabilityPaused) {
+      alert('Nuestro sistema de reservas online se encuentra en mantenimiento programado para mejorar nuestro servicio.\n\nPor favor, contáctanos por WhatsApp o teléfono para verificar disponibilidad y atenderte personalmente.');
+      return;
+    }
 
-    // Aseguramos que el botón no se quede cargando
-    this.isSearching.set(false);
-
-    // Bloqueamos la ejecución para que no haga la petición a n8n
-    return;
-
-    /* ========================================================
-    AQUÍ ABAJO SE QUEDA TU CÓDIGO ORIGINAL INTACTO PARA CUANDO 
-    ESTEMOS LISTOS PARA VOLVER A ENCENDERLO
-    ========================================================
-    */
-
+    this.searchError.set('');
     if (!this.dates.checkin || !this.dates.checkout) return;
+    // Date inputs accept typed values outside [min]. YYYY-MM-DD compares correctly as text.
+    if (this.dates.checkin < this.minDate) {
+      this.searchError.set('La fecha de llegada ya pasó.');
+      return;
+    }
+    if (this.dates.checkout <= this.dates.checkin) {
+      this.searchError.set('La salida debe ser después de la llegada.');
+      return;
+    }
     this.isSearching.set(true);
 
     const payload = { checkin: this.dates.checkin, checkout: this.dates.checkout };
 
     this.http.post(`${this.apiUrl_public}/availability`, payload).subscribe({
       next: (res: any) => {
-        if (!res) {
-          this.isSearching.set(false);
-          return;
-        }
-
-        if (res?.status === 'success' && res?.data) {
+        // A failed n8n execution answers HTTP 200 with an empty body: that is an error, not "no rooms".
+        if (res?.status === 'success' && Array.isArray(res.data)) {
 
           const mappedRooms = res.data.map((room: any) => {
             const typeKey = room.type.toLowerCase();
@@ -221,18 +233,20 @@ export class App implements OnInit {
           this.isSearching.set(false);
 
           if (mappedRooms.length === 0) {
-            alert('Lo sentimos, no hay habitaciones disponibles de ningún tipo para las fechas seleccionadas.');
+            this.searchError.set('No hay habitaciones disponibles en esas fechas. Prueba con otras.');
           } else {
             this.bookingStep.set(2);
           }
         } else {
           this.isSearching.set(false);
+          this.searchError.set(SEARCH_FAILED);
+          console.error('Unexpected response from the availability endpoint:', res);
         }
       },
       error: (err) => {
         console.error('Error buscando disponibilidad:', err);
         this.isSearching.set(false);
-        alert('Ocurrió un error al buscar disponibilidad. Por favor, intenta nuevamente.');
+        this.searchError.set(SEARCH_FAILED);
       }
     });
   }
@@ -240,6 +254,7 @@ export class App implements OnInit {
   selectRoom(roomType: any) {
     this.selectedRoomType.set(roomType);
     this.guest.guests = roomType.baseGuests;
+    this.clearFormResult();
     this.bookingStep.set(3);
   }
 
@@ -248,9 +263,17 @@ export class App implements OnInit {
     if (step === 1) this.availableRoomTypes.set([]);
   }
 
-  submitForm() {
-    this.isSubmitting.set(true);
+  private clearFormResult() {
     this.formStatus.set('idle');
+    this.formMessage.set('');
+    this.bookingId.set(null);
+  }
+
+  submitForm() {
+    // The booking is already stored: sending it again would create a second one.
+    if (this.isSubmitting() || this.bookingId()) return;
+    this.isSubmitting.set(true);
+    this.clearFormResult();
 
     const payload = {
       name: this.guest.name,
@@ -269,6 +292,7 @@ export class App implements OnInit {
         this.isSubmitting.set(false);
         // A failed n8n execution answers HTTP 200 with an empty body: only an explicit success counts.
         if (res?.status === 'success' && res?.booking_id) {
+          this.bookingId.set(res.booking_id);
           this.formStatus.set('success');
           setTimeout(() => this.resetWizard(), 20000);
         } else {
@@ -278,9 +302,16 @@ export class App implements OnInit {
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        if (err.status === 400) this.formStatus.set('invalid_email');
+        if (err.status === 400) {
+          this.formMessage.set(err.error?.message || 'Revisa tus datos e intenta de nuevo.');
+          this.formStatus.set('invalid');
+        }
         else if (err.status === 409) this.formStatus.set('sold_out');
-        else if (err.status === 422) this.formStatus.set('email_bounce');
+        else if (err.status === 422 && err.error?.booking_id) {
+          // The booking was stored; only the e-mail failed.
+          this.bookingId.set(err.error.booking_id);
+          this.formStatus.set('email_not_sent');
+        }
         else {
           this.formStatus.set('error');
           console.error('Error de conexión con n8n:', err);
@@ -292,7 +323,7 @@ export class App implements OnInit {
   resetWizard() {
     this.bookingStep.set(1);
     this.selectedRoomType.set(null);
-    this.formStatus.set('idle');
+    this.clearFormResult();
     this.dates = { checkin: '', checkout: '' };
     this.guest = { name: '', email: '', phone: '', guests: 2 };
   }

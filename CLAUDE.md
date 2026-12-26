@@ -382,17 +382,13 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   - Un tercero puede crear reservas `pending` a nombre de un correo ajeno. Desde v1.18.3 el huésped existente
     ya no se modifica, pero la reserva queda ligada a él; y como `hotel_guests.email` es UNIQUE **global**, ese
     huésped puede pertenecer a otra empresa.
-  - **Validación de campos antes del `INSERT`** (nombre, fechas, tipo de habitación, huéspedes → 400 con `code`): lista en el repo;
-    se aplica en producción con [`RUNBOOK_lead-validation.md`](workflows/08-public-booking-engine/v4/RUNBOOK_lead-validation.md). Sin
+  - **Validación de campos antes del `INSERT`** (nombre, fechas, tipo de habitación, huéspedes → 400 con `code`): en
+    producción desde el 2026-12-26 ([`RUNBOOK_lead-validation.md`](workflows/08-public-booking-engine/v4/RUNBOOK_lead-validation.md)). Sin
     ella, una petición sin `name` falla en `Upsert Guest & Book` (`n8n_error_logs` 1779, 2026-10-19).
-  - 🔴 **Prioritaria — `hotel-website` esconde reservas perdidas.** Trata cualquier 2xx como éxito, y una
-    ejecución fallida de n8n responde HTTP 200 **vacío**: si el workflow falla, el visitante ve "reserva
-    recibida" y no se guarda nada (pasaba con nombres con coma o teléfono vacío hasta v1.18.3; **confirmado en
-    producción el 2026-10-19** con el intento sin `name`: HTTP 200 vacío, error 1779). Propuesta (PR
-    aparte, solo frontend): en `submitForm()` dar éxito solo si `res?.status === 'success' && res?.booking_id`
-    y, si no, `formStatus = 'error'` (el mensaje de error ya existe); en disponibilidad, un `!res` debe avisar
-    error en vez de solo apagar el indicador. Opcional del lado de n8n: salida de error en los nodos SQL hacia
-    un `Respond` 500.
+  - **Respuestas del formulario de `hotel-website`:** el sitio solo confirma con `status: 'success'` y `booking_id`, muestra el
+    `message` del 400 y trata un HTTP 200 vacío como error, también en disponibilidad. En n8n, el correo que no sale (422 con
+    `booking_id`) y las fechas sin habitaciones (`data: []`) se aplican con
+    [`RUNBOOK_email-and-availability.md`](workflows/08-public-booking-engine/v4/RUNBOOK_email-and-availability.md).
 - ⚠️ **Fechas de reserva a medianoche UTC (no es regresión de v1.18.3).** El Public Booking Engine guarda
   `check_in`/`check_out` como `$n::date` en una base con `TimeZone = UTC` → 00:00 UTC = **18:00 del día anterior
   en CDMX**. Igual que antes de v1.18.3 (las 2 reservas web previas) y que 317 reservas `direct` (LOCAL

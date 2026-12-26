@@ -4,6 +4,11 @@
 
 ### Fixed
 
+* Booking form (still disabled): a rejected request shows the reason the server gives instead of always blaming the e-mail,
+  and a stored booking whose e-mail failed shows its number and cannot be sent twice.
+* Availability search (still disabled): an empty or failed response shows an error, "no rooms" has its own message, and
+  dates are checked before calling n8n, with "today" taken in Mexico City time.
+* The confirmation no longer says the room is blocked: a request without payment does not hold it.
 * The booking form shows success only on an explicit success response from the booking engine; anything else shows the
   error message (#1061).
 * Only approved reviews are shown (#940).
@@ -31,7 +36,7 @@
 * Guest reviews are behind a switch, `reviewsEnabled` in `app.ts`, currently `false`: the site neither loads nor sends
   reviews and hides the section and the modal (#941).
 * A WhatsApp button and a phone link replace the date form, which only led to the maintenance notice. The form is behind
-  `bookingEnabled` in `app.ts`, currently `false`; the kill switch in `searchAvailability()` stays in place.
+  `bookingEnabled` in `app.ts`, currently `false`; `availabilityPaused` keeps `searchAvailability()` from calling n8n.
 
 * The chat is hidden behind `chatEnabled` in `app.ts`, currently `false`: it could not send messages from this site and it
   will be replaced. WhatsApp and the phone link stay.

@@ -79,6 +79,126 @@ describe('App.submitForm', () => {
   });
 });
 
+describe('App.submitForm results', () => {
+  let app: App;
+  let http: HttpTestingController;
+  let page: () => string;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
+    });
+    const fixture = TestBed.createComponent(App);
+    app = fixture.componentInstance;
+    app.bookingStep.set(3);
+    http = TestBed.inject(HttpTestingController);
+    page = () => {
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return (fixture.nativeElement.querySelector('#contacto')!.textContent ?? '').replace(/\s+/g, ' ');
+    };
+  });
+
+  const reject = (status: number, body: object | null) => {
+    app.submitForm();
+    http.expectOne((r) => r.url.endsWith('/lead')).flush(body, { status, statusText: 'Rejected' });
+  };
+
+  it('shows the reason the server gives for a 400, not always the e-mail', () => {
+    reject(400, { status: 'error', code: 'CHECKIN_IN_THE_PAST', message: 'La fecha de entrada ya pasó.' });
+    expect(page()).toContain('La fecha de entrada ya pasó.');
+    expect(page()).toContain('Confirmar Pre-Reserva');
+  });
+
+  it('shows a general reason when the 400 has no message', () => {
+    reject(400, null);
+    expect(page()).toContain('Revisa tus datos e intenta de nuevo.');
+  });
+
+  it('says the booking is stored when only the e-mail failed, and does not send it twice', () => {
+    reject(422, { status: 'error', code: 'EMAIL_NOT_SENT', message: 'x', booking_id: 41 });
+    expect(page()).toContain('Guardamos tu solicitud con el folio 41');
+    expect(page()).not.toContain('Confirmar Pre-Reserva');
+    app.submitForm();
+    http.expectNone((r) => r.url.endsWith('/lead'));
+  });
+
+  it('treats a 422 without booking_id as an error', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    reject(422, { status: 'error' });
+    expect(app.formStatus()).toBe('error');
+  });
+
+  it('clears the previous result when another room is chosen', () => {
+    reject(409, { status: 'error' });
+    expect(app.formStatus()).toBe('sold_out');
+    app.selectRoom({ id: 'x', baseGuests: 2, maxGuests: 2, price: 1 });
+    expect(app.formStatus()).toBe('idle');
+  });
+});
+
+describe('App.searchAvailability', () => {
+  let app: App;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
+    });
+    app = TestBed.createComponent(App).componentInstance;
+    http = TestBed.inject(HttpTestingController);
+    app.dates = { checkin: '2099-05-31', checkout: '2099-06-02' };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  const search = (body: object | null, opts?: { status: number; statusText: string }) => {
+    (app as { availabilityPaused: boolean }).availabilityPaused = false;
+    app.searchAvailability();
+    http.expectOne((r) => r.url.endsWith('/availability')).flush(body, opts);
+  };
+
+  it('never calls n8n while the search is paused', () => {
+    const notice = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    app.searchAvailability();
+    http.expectNone((r) => r.url.endsWith('/availability'));
+    expect(notice).toHaveBeenCalledOnce();
+  });
+
+  it('lists the rooms', () => {
+    search({ status: 'success', data: [{ type: 'Kingsize', available_count: '3', price: '550.00' }] });
+    expect(app.bookingStep()).toBe(2);
+    expect(app.availableRoomTypes()[0]).toMatchObject({ id: 'Kingsize', price: 550, availableCount: 3 });
+    expect(app.searchError()).toBe('');
+  });
+
+  it('tells "no rooms" from a failed search', () => {
+    search({ status: 'success', data: [] });
+    expect(app.searchError()).toContain('No hay habitaciones disponibles');
+    for (const failed of [null, { error: true }]) {
+      search(failed);
+      expect(app.searchError()).toContain('No pudimos consultar');
+      expect(app.isSearching()).toBe(false);
+    }
+    search({}, { status: 500, statusText: 'Server Error' });
+    expect(app.searchError()).toContain('No pudimos consultar');
+    expect(app.bookingStep()).toBe(1);
+  });
+
+  it('rejects dates out of order without calling n8n', () => {
+    (app as { availabilityPaused: boolean }).availabilityPaused = false;
+    expect(app.minCheckout).toBe('2099-06-01');
+    app.dates.checkout = app.dates.checkin;
+    app.searchAvailability();
+    expect(app.searchError()).toContain('después de la llegada');
+    app.dates = { checkin: '2020-01-01', checkout: '2020-01-02' };
+    app.searchAvailability();
+    expect(app.searchError()).toContain('ya pasó');
+    http.expectNone((r) => r.url.endsWith('/availability'));
+  });
+});
+
 describe('App page content', () => {
   function render(): HTMLElement {
     TestBed.configureTestingModule({
