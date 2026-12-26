@@ -1,16 +1,22 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (n8n, verificada con la comprobación del paso 5).
 > No toca la base de datos. `hotel-website` no depende de este cambio: su reserva en línea sigue apagada.
 
-# Runbook: correo que no sale y fechas sin habitaciones
+# Runbook: correo que no sale y disponibilidad por fechas
 
-**Qué cambia** en `v4/Public Booking Engine (B2C)`, en cuatro nodos. Conexiones, credenciales y rutas quedan igual.
+**Qué cambia** en `v4/Public Booking Engine (B2C)`, en cinco nodos. Conexiones, credenciales y rutas quedan igual.
 
 | Nodo | Cambio | Efecto |
 |---|---|---|
+| `Check Availability SQL` | Consulta | Ya no ofrece para hoy una habitación ocupada (ver abajo) |
 | `Check Availability SQL` | **Always Output Data** encendido | Sin habitaciones, el flujo ya no se corta |
+| `Get Specific Room SQL` | Consulta | La misma regla al guardar la solicitud |
 | `Respond Availability` | Response Body | Sin habitaciones responde `"data":[]`; antes, HTTP 200 vacío |
 | `Did Email Fail?` | Operador *String → exists* | Detecta el correo que no salió; antes lo tomaba como enviado |
 | `Respond Email Bounce` | Response Body | El 422 dice que la solicitud sí se guardó y trae `booking_id` |
+
+**Habitaciones ocupadas que se ofrecían.** La consulta anterior tomaba el día en UTC. Un huésped que llega después de las 18:00 quedaba
+registrado "mañana", y su habitación aparecía libre esa noche. También aparecía libre la de un huésped que sigue hospedado después de su
+fecha de salida. La consulta nueva usa el día de la Ciudad de México y conserva las fechas sin hora, que se guardan a las 00:00 UTC.
 
 **No importes el JSON del repositorio:** es una copia saneada, sin credenciales ni los datos bancarios del correo.
 
@@ -30,20 +36,28 @@
    ```
 
    Esperado: una sola línea, `parameters differ: Send Email` (diferencia intencional). **Si aparece otra, detente.**
-3. **Cambios en el editor**, sin renombrar nodos:
-   1. `Check Availability SQL`: pestaña **Settings**, enciende **Always Output Data**.
-   2. `Respond Availability`: reemplaza todo el **Response Body** (modo *Expression*) por:
+3. **Saca los textos que vas a pegar:**
 
-      ```text
-      {{ JSON.stringify({ status: "success", data: $input.all().map(item => item.json).filter(room => room.type) }) }}
-      ```
+   ```bash
+   python3 -I - <<'PY'
+   import json
+   nodes = {n['name']: n['parameters'] for n in json.load(open('/tmp/booking-develop.json', encoding='utf-8'))['nodes']}
+   for title, text in [
+       ('1. Check Availability SQL -> Query', nodes['Check Availability SQL']['query']),
+       ('2. Get Specific Room SQL -> Query', nodes['Get Specific Room SQL']['query']),
+       ('3. Respond Availability -> Response Body', nodes['Respond Availability']['responseBody'].removeprefix('=')),
+       ('4. Respond Email Bounce -> Response Body', nodes['Respond Email Bounce']['responseBody'].removeprefix('=')),
+   ]:
+       print(f'\n===== {title} =====\n{text}')
+   PY
+   ```
 
-   3. `Did Email Fail?`: en la única condición, deja `{{ $json.error }}` a la izquierda y elige el operador **String → exists**.
-   4. `Respond Email Bounce`: reemplaza todo el **Response Body** (modo *Expression*) por:
-
-      ```text
-      {{ JSON.stringify({ status: "error", code: "EMAIL_NOT_SENT", message: "Guardamos tu solicitud, pero no pudimos enviarte el correo con las instrucciones de pago.", booking_id: $('Upsert Guest & Book').first().json.id }) }}
-      ```
+   **Cambios en el editor**, sin renombrar nodos ni tocar **Query Parameters**. No copies las líneas `=====`:
+   1. `Check Availability SQL`: reemplaza toda la **Query** por el texto 1. En la pestaña **Settings**, enciende **Always Output Data**.
+   2. `Get Specific Room SQL`: reemplaza toda la **Query** por el texto 2.
+   3. `Respond Availability`: reemplaza todo el **Response Body** (modo *Expression*) por el texto 3.
+   4. `Did Email Fail?`: en la única condición, deja `{{ $json.error }}` a la izquierda y elige el operador **String → exists**.
+   5. `Respond Email Bounce`: reemplaza todo el **Response Body** (modo *Expression*) por el texto 4.
 
 4. **Save** y después **Publish**.
 5. **Comprobación.** Descarga otra vez el workflow en `~/Descargas` como `correo-despues.json`:
@@ -71,12 +85,13 @@
 
    Esperado: `HTTP 200` con `"status":"success"` y la lista de habitaciones en `data`.
 
-**Rollback:** regresa los cuatro nodos a los valores de `~/Descargas/correo-antes.json`, **Save** y **Publish**; repite el paso 2 con
+**Rollback:** regresa los cinco nodos a los valores de `~/Descargas/correo-antes.json`, **Save** y **Publish**; repite el paso 2 con
 una descarga nueva.
 
 ## Parte 2. Release
 
-Solo si la parte 1 está bien: publicar `develop` → `main`. Publica `hotel-website`, que por fuera se ve igual.
+Solo si la parte 1 está bien: publicar `develop` → `main`. Publica `hotel-website`, que por fuera se ve igual, y `hotel-erp`,
+con la corrección del día en estancias que empiezan o terminan después de las 18:00. Ninguno depende de n8n.
 
 ## Límite
 
@@ -87,4 +102,5 @@ tardío), n8n no se entera: hay que revisar la bandeja del remitente.
 
 n8n 2.29.0, PostgreSQL 16 y un servidor de correo, todos temporales y con datos ficticios. Con un destinatario rechazado, la versión
 anterior respondía éxito y la nueva responde 422 con `booking_id`. Sin habitaciones, la anterior respondía HTTP 200 vacío y la nueva
-`"data":[]`. Las 20 peticiones de la validación de datos siguen respondiendo lo esperado.
+`"data":[]`. En 13 situaciones de fechas, la nueva respondió lo esperado en todas; la anterior
+ofrecía dos habitaciones ocupadas y negaba una libre. Las 20 peticiones de la validación de datos siguen respondiendo lo esperado.

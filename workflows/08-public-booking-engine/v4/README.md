@@ -118,6 +118,9 @@ Consulta el inventario agrupado por tipo de habitación sin exponer IDs internos
 
 ```
 
+Una habitación está ocupada por sus reservas `confirmed` o `checked_in`, por noches y con el día de la Ciudad de México (una fecha
+sin hora se guarda a las 00:00 UTC y conserva su día). Un huésped que sigue hospedado después de su salida también la ocupa hoy.
+
 Sin habitaciones libres responde `"data": []`. Un cuerpo vacío es una ejecución fallida, no falta de habitaciones.
 
 ### 2. Endpoint: Captura de Lead (Pre-Reserva)
