@@ -11,8 +11,10 @@ const form = (o = {}) => ({ ...EMPTY_MEMBER_FORM, email: ' Ana@Example.test ', n
 
 describe('member access rules', () => {
   it('derives crud/v6 only from a known crud/v5 URL', () => {
-    expect(crudV6Url({ apiUrl_crud: 'https://x.test/webhook/crud/v5' })).toBe('https://x.test/webhook/crud/v6');
-    expect(crudV6Url({ apiUrl_crud: 'https://x.test/webhook/crud/v5/' })).toBe('https://x.test/webhook/crud/v6');
+    const v6 = 'https://x.test/webhook/586606bc-e1df-4c02-bf37-10e0a87d4bfd/crud/v6';
+    // The v5 webhook id must not survive: under it n8n has no crud/v6 route.
+    expect(crudV6Url({ apiUrl_crud: 'https://x.test/webhook/11111111-aaaa-4bbb-8ccc-222222222222/crud/v5' })).toBe(v6);
+    expect(crudV6Url({ apiUrl_crud: 'https://x.test/webhook/crud/v5/' })).toBe(v6);
     expect(crudV6Url({ apiUrl_crud: 'https://x.test/crud' })).toBe('');
     expect(crudV6Url({ apiUrl_crud: 'https://x.test/crud', apiUrl_crud_v6: 'https://y.test/v6/' })).toBe('https://y.test/v6');
   });
@@ -97,6 +99,17 @@ describe('MemberService', () => {
     check = expect(service.setActive(member(), false)).rejects.toThrow('No perteneces');
     http.expectOne(() => true).flush({ error: true, message: 'No perteneces' }, { status: 403, statusText: 'Forbidden' });
     await check;
+  });
+
+  it('tells an expired session and an unreachable server apart', async () => {
+    let p = service.load();
+    http.expectOne(() => true).flush({ mensaje: 'Acceso denegado' }, { status: 401, statusText: 'Unauthorized' });
+    await p;
+    expect(service.error()).toContain('no aceptó tu sesión');
+    p = service.load();
+    http.expectOne(() => true).error(new ProgressEvent('error'));
+    await p;
+    expect(service.error()).toContain('sin respuesta del servidor');
   });
 
   it('sends nothing without an active company', async () => {

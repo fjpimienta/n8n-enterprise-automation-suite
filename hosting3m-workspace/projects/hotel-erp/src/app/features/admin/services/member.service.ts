@@ -83,7 +83,9 @@ export class MemberService {
   private message(e: unknown, fallback: string): string {
     if (e instanceof HttpErrorResponse) {
       const text = e.error?.message;
-      return typeof text === 'string' && text.trim() ? text.trim() : fallback;
+      if (typeof text === 'string' && text.trim()) return text.trim();
+      if (e.status === 401) return 'El servidor no aceptó tu sesión. Cierra sesión e ingresa de nuevo.';
+      return `${fallback} ${e.status ? `(código ${e.status})` : '(sin respuesta del servidor)'}`;
     }
     return e instanceof Error && e.message ? e.message : fallback;
   }
