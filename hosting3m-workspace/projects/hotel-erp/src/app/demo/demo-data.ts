@@ -118,11 +118,11 @@ export function buildDemoBookings(base: Date = new Date()): DemoBooking[] {
   }));
 }
 
-/** Guests of the demo bookings (ids 101 to 113) plus two repeated records, so search, views and merging can be seen. Initials only. */
+/** Guests of the demo bookings (ids 101 to 113) plus two repeated records. Initials only; phones start with 0, so they are never a real number. */
 export function buildDemoGuests(): Record<string, unknown>[] {
   const cities = ['Villahermosa', 'Cárdenas', 'Mérida', ''];
   const guest = (id: number, full_name: string, n: number) => ({
-    id, full_name, id_company: DEMO_COMPANY_ID, phone: n % 3 === 2 ? '' : `55500000${String(n).padStart(2, '0')}`,
+    id, full_name, id_company: DEMO_COMPANY_ID, phone: n % 3 === 2 ? '' : `00000000${String(n).padStart(2, '0')}`,
     email: n % 4 ? `no-email-${id}@example.invalid` : `demo${n}@example.invalid`, doc_id: `INT-${id}`,
     city: cities[n % 4], state: '', country: 'México', notes: '', vip_status: n % 5 === 0, requires_invoice: n % 6 === 0, is_active: true, created_at: ''
   });
