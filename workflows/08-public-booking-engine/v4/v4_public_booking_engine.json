@@ -98,7 +98,8 @@
           "name": "Postgres account"
         }
       },
-      "typeVersion": 2.6
+      "typeVersion": 2.6,
+      "alwaysOutputData": true
     },
     {
       "id": "520c1ef9-deb4-479d-bbd0-02916bbc106e",
@@ -113,7 +114,7 @@
           "responseCode": 200
         },
         "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"success\",\n  \"data\": {{ JSON.stringify($input.all().map(item => item.json)) }}\n}"
+        "responseBody": "={{ JSON.stringify({ status: \"success\", data: $input.all().map(item => item.json).filter(room => room.type) }) }}"
       },
       "typeVersion": 1.4
     },
@@ -343,7 +344,8 @@
             {
               "id": "check-error",
               "operator": {
-                "type": "exists",
+                "type": "string",
+                "operation": "exists",
                 "singleValue": true
               },
               "leftValue": "={{ $json.error }}",
@@ -367,7 +369,7 @@
           "responseCode": 422
         },
         "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"error\",\n  \"message\": \"El servidor de correo rechazó la dirección. Es probable que no exista.\"\n}"
+        "responseBody": "={{ JSON.stringify({ status: \"error\", code: \"EMAIL_NOT_SENT\", message: \"Guardamos tu solicitud, pero no pudimos enviarte el correo con las instrucciones de pago.\", booking_id: $('Upsert Guest & Book').first().json.id }) }}"
       },
       "typeVersion": 1.4
     },
