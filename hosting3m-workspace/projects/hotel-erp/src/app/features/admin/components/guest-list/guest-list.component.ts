@@ -1,5 +1,6 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { friendlyError } from '@features/finance/logic/gateway-error';
 import { AdminService } from '@features/admin/services/admin.service';
 import { GuestFormModalComponent } from '../guest-form-modal/guest-form-modal.component';
 
@@ -54,7 +55,7 @@ export class GuestListComponent implements OnInit {
       this.adminService.loadGuests();
     } catch (error) {
       console.error(error);
-      alert('❌ Error al guardar');
+      alert('❌ ' + friendlyError(error, 'Error al guardar'));
     }
   }
 

@@ -443,6 +443,42 @@ describe('BookingService', () => {
     expect(sent.fields).toEqual({ status: 'confirmed', payment_status: 'paid', amount_paid: 1000 });
   });
 
+  describe('correctGuest', () => {
+    const own = (o: Record<string, unknown> = {}) => booking({ guest_id: 8, check_in: '2999-12-20', check_out: '2999-12-22', ...o });
+
+    it('writes only the name and phone of the guest, never the booking', async () => {
+      const p = service.correctGuest(70, { full_name: '  Ana   López ', phone: ' 55 ' });
+      await respond('/hotel_bookings', 'getone', { data: [own()] });
+      const sent = await respond('/hotel_guests', 'update', { data: [{ id: 8 }] });
+      await p;
+      expect(sent).toEqual({ operation: 'update', id: 8, fields: { full_name: 'Ana López', phone: '55' } });
+      http.expectNone(() => true);
+    });
+
+    it('fails when the server answers without the guest row', async () => {
+      const assertion = expect(service.correctGuest(70, { full_name: 'Ana', phone: '' })).rejects.toThrow(/no guardó el cambio/);
+      await respond('/hotel_bookings', 'getone', { data: [own()] });
+      await respond('/hotel_guests', 'update', { data: [{}] });
+      await assertion;
+    });
+
+    it('refuses a blank name, and an EDITOR on a past reservation', async () => {
+      await expect(service.correctGuest(70, { full_name: '  ', phone: '' })).rejects.toThrow(/Ingrese el nombre/);
+      role = 'EDITOR';
+      const assertion = expect(service.correctGuest(70, { full_name: 'Ana', phone: '' })).rejects.toThrow(/administrador/);
+      await respond('/hotel_bookings', 'getone', { data: [own({ check_in: '2020-01-01', check_out: '2020-01-03' })] });
+      await assertion;
+      http.expectNone(() => true);
+    });
+
+    it('counts the other bookings of the same guest, without cancelled ones', async () => {
+      const p = service.countOtherBookingsOfGuest(70);
+      await respond('/hotel_bookings', 'getone', { data: [own()] });
+      await respond('/hotel_bookings', 'getall', { data: [own(), own({ id: 71 }), own({ id: 72, status: 'cancelled' }), own({ id: 73, guest_id: 9 })] });
+      expect(await p).toBe(1);
+    });
+  });
+
   describe('confirmPendingReservation', () => {
     const lead = (o: Record<string, unknown> = {}) => booking({ status: 'pending', payment_status: 'paid', check_in: '2999-12-20', check_out: '2999-12-22', ...o });
 

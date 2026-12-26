@@ -1016,6 +1016,48 @@ export class BookingService {
     return row;
   }
 
+  /** The booking (re-read, company and role checked) with a guest that can be corrected. */
+  private async bookingWithGuest(bookingId: number): Promise<any> {
+    const current = await this.fetchBooking(bookingId);
+    const allowed = canModifyReservation(this.auth?.currentUser()?.role, current.check_out);
+    if (!allowed.ok) throw new Error(allowed.error);
+    if (!(Number(current.guest_id) > 0)) throw new Error('La reserva no tiene un huésped asociado.');
+    return current;
+  }
+
+  /** How many other bookings (not cancelled, past ones included) share the guest of this one. */
+  public async countOtherBookingsOfGuest(bookingId: number): Promise<number> {
+    const current = await this.bookingWithGuest(bookingId);
+    const rows = await this.fetchBookings({ guest_id: current.guest_id });
+    return rows.filter(r => Number(r.guest_id) === Number(current.guest_id) && String(r.id) !== String(bookingId) && r.status !== 'cancelled').length;
+  }
+
+  /**
+   * Corrects the name and phone of the guest of a booking. It writes ONLY the guest, so dates, amounts and status of the
+   * booking are never touched. The guest record is shared: every booking of that guest shows the new data.
+   */
+  public async correctGuest(bookingId: number, guest: { full_name: string; phone: string }): Promise<void> {
+    const fullName = guest.full_name.trim().replace(/\s+/g, ' ');
+    if (!fullName) throw new Error('Ingrese el nombre del huésped.');
+    this.isProcessing.set(true);
+    try {
+      const current = await this.bookingWithGuest(bookingId);
+      const res: any = await lastValueFrom(
+        this.http.post(`${this.apiUrl_crud}/hotel_guests`, {
+          operation: 'update',
+          id: current.guest_id,
+          fields: { full_name: fullName, phone: guest.phone.trim() }
+        }, { headers: this.adminService.getAuthHeaders() })
+      );
+      throwIfGatewayError(res, 'No se pudo corregir el huésped.');
+      // No row back (empty answer or [{}]) means that nothing was written.
+      const row = Array.isArray(res?.data) ? res.data[0] : res?.data;
+      if (String(row?.id ?? '') !== String(current.guest_id)) throw new Error('El servidor no guardó el cambio. Intente de nuevo.');
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
   /** Current rows of several bookings, straight from the server (same checks as `fetchBooking`); rejects if any fails. */
   public readBookings(ids: readonly (number | string)[]): Promise<any[]> {
     return Promise.all(ids.map(id => this.fetchBooking(id)));

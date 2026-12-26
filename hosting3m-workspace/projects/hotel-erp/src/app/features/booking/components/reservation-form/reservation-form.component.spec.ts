@@ -71,4 +71,49 @@ describe('ReservationFormComponent validation', () => {
     expect(f.componentInstance.modifyError).toBe('');
     expect(f.componentInstance.canSubmitDates).toBe(true);
   });
+
+  describe('guest correction', () => {
+    const res = { id: 7, room_id: 5, check_in: '2999-01-01', check_out: '2999-01-03', hotel_guests_data: { full_name: 'Jaun Peres', phone: '55' } };
+    function open(others: number) {
+      const f = setup('ADMIN', res);
+      const b: any = TestBed.inject(BookingService);
+      b.countOtherBookingsOfGuest = vi.fn(async () => others);
+      b.correctGuest = vi.fn(async () => undefined);
+      f.componentInstance.ngOnChanges({ reservationToEdit: {} as never });
+      const saved = vi.fn();
+      f.componentInstance.saved.subscribe(saved);
+      vi.spyOn(window, 'alert').mockImplementation(() => {});
+      return { c: f.componentInstance, b, saved, ask: vi.spyOn(window, 'confirm').mockClear() };
+    }
+
+    it('saves the corrected name without touching the reservation', async () => {
+      const t = open(0);
+      expect(t.c.guestChanged).toBe(false);
+      t.c.guestEdit.name = 'Juan Pérez';
+      await t.c.saveGuestCorrection();
+      expect(t.b.correctGuest).toHaveBeenCalledWith(7, { full_name: 'Juan Pérez', phone: '55' });
+      expect(t.b.updateReservation).not.toHaveBeenCalled();
+      expect(t.ask).not.toHaveBeenCalled();
+      expect(t.saved).toHaveBeenCalled();
+    });
+
+    it('asks first when the guest has other reservations, and writes nothing if refused', async () => {
+      const t = open(2);
+      t.ask.mockReturnValue(false);
+      t.c.guestEdit.name = 'Otra Persona';
+      await t.c.saveGuestCorrection();
+      expect(t.ask.mock.calls[0][0]).toContain('2 reserva(s) más');
+      expect(t.b.correctGuest).not.toHaveBeenCalled();
+      expect(t.c.guestEdit.name).toBe('Otra Persona');
+    });
+
+    it('"Actualizar Reserva" does not drop an unsaved correction', async () => {
+      const t = open(0);
+      t.c.selectedRoomForRes = { id: 5 } as any;
+      t.c.guestEdit.name = 'Juan Pérez';
+      await t.c.confirmReservation();
+      expect(t.c.errorMessage()).toContain('Guarde primero');
+      expect(t.b.updateReservation).not.toHaveBeenCalled();
+    });
+  });
 });

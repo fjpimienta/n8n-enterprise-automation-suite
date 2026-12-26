@@ -5,6 +5,7 @@ import { ApiResponse } from '@core/interfaces/api-response.interface';
 import { Company, Guest, Room, User } from '@core/models/hotel.types';
 import { environment } from '@env/environment';
 import { TenantService } from 'core-auth';
+import { throwIfGatewayError } from '@features/finance/logic/gateway-error';
 import { hasActiveTenant, inTenant } from '@features/booking/logic/tenant-rows';
 import { MAX_PAGES, PAGE_LIMIT, fetchAllPages } from '../logic/paged-fetch';
 
@@ -306,12 +307,16 @@ export class AdminService {
 
   /* Crea un nuevo huésped envolviendo saveGuest en una Promesa */
   public async createGuest(guest: Partial<Guest>) {
-    return await lastValueFrom(this.saveGuest(guest, 'insert'));
+    const res = await lastValueFrom(this.saveGuest(guest, 'insert'));
+    throwIfGatewayError(res, 'No se pudo registrar el huésped.');
+    return res;
   }
 
   /* Actualiza un huésped existente */
   public async updateGuest(guest: Partial<Guest>) {
-    return await lastValueFrom(this.saveGuest(guest, 'update', guest.email));
+    const res = await lastValueFrom(this.saveGuest(guest, 'update', guest.email));
+    throwIfGatewayError(res, 'No se pudo actualizar el huésped.');
+    return res;
   }
 
   /* Guardar o actualizar huésped (Legacy) */
