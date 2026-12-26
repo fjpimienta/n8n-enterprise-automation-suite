@@ -18,3 +18,5 @@ www.w3.org
 www.yworks.com
 # XML namespace string used by a PDF library; it is never requested.
 jspdf.default.namespaceuri
+# WhatsApp click-to-chat link of a guest's phone (hotel-erp guest screen); demo phones start with 0 and cannot exist.
+wa.me
