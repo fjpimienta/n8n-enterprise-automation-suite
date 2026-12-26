@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AuthService, TenantService } from 'core-auth';
-import { CompanyMember, EMPTY_MEMBER_FORM, UNCONFIRMED_MESSAGE, canEditProfile, crudV6Url, memberFormError, memberUpdateFields, roleLabel } from '../logic/member-access';
+import { crudV6Url } from '../logic/crud-v6-url';
+import { CompanyMember, EMPTY_MEMBER_FORM, UNCONFIRMED_MESSAGE, canEditProfile, memberFormError, memberUpdateFields, roleLabel } from '../logic/member-access';
 import { MemberService } from './member.service';
 
 const member = (o: Partial<CompanyMember> = {}): CompanyMember =>
