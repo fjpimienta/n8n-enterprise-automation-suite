@@ -81,8 +81,11 @@ export class MaintenanceMonitorModalComponent implements OnInit, OnDestroy {
     this.loadTickets();
   }
 
+  readonly loadError = signal('');
+
   async loadTickets(forceRefresh = false) {
     this.isLoading.set(true);
+    this.loadError.set('');
     this.cdr.markForCheck();
     try {
       const data = await this.maintenanceService.loadTickets(forceRefresh);
@@ -90,6 +93,7 @@ export class MaintenanceMonitorModalComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     } catch (error) {
       console.error('Error cargando tickets:', error);
+      this.loadError.set(friendlyError(error, 'No se pudieron cargar los tickets de mantenimiento.'));
     } finally {
       this.isLoading.set(false);
       this.cdr.markForCheck();

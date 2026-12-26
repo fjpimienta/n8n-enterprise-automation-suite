@@ -5,7 +5,7 @@ import { environment } from '@env/environment';
 import { lastValueFrom, map, Observable, shareReplay, tap } from 'rxjs';
 import { BookingService } from '@features/booking/services/booking.service';
 import { AdminService } from '@features/admin/services/admin.service';
-import { assertWritten } from '@features/finance/logic/gateway-error';
+import { assertWritten, readRows } from '@features/finance/logic/gateway-error';
 import { TenantService } from 'core-auth';
 import { toLocalDateString } from '@shared/services/data-utils.service';
 
@@ -98,10 +98,7 @@ export class HotelService {
       };
 
       const req$ = this.http.post<any>(`${this.apiUrl_crud}/hotel_room_inspections`, payload).pipe(
-        map((response: any) => {
-          const data = response.data || response;
-          return Array.isArray(data) && data.length > 0 ? data[0] : null;
-        }),
+        map((response: any) => readRows(response, 'No se pudo cargar el rondín de hoy.')[0] ?? null),
         shareReplay({ bufferSize: 1, refCount: true })
       );
       this.checklistCache.set(key, req$);

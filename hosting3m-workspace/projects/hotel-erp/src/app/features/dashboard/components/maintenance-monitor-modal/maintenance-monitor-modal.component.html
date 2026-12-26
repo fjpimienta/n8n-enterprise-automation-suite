@@ -41,6 +41,13 @@
                 </ul>
             </div>
 
+            @if (loadError()) {
+            <div class="alert alert-danger m-3 d-flex justify-content-between align-items-center gap-3" role="alert">
+                <span>{{ loadError() }}</span>
+                <button type="button" class="btn btn-sm" (click)="loadTickets(true)">Reintentar</button>
+            </div>
+            }
+
             <div class="list-group list-group-flush">
                 @for (t of filteredTickets(); track trackByTicketId($index, t)) {
                 <div class="list-group-item p-3 item-row">
@@ -125,7 +132,7 @@
                 } @empty {
                 <div class="empty p-5">
                     <div class="empty-img"><i class="ti ti-tool display-4 text-muted"></i></div>
-                    <p class="empty-title">Sin mantenimientos pendientes</p>
+                    <p class="empty-title">{{ loadError() ? 'Lista no disponible' : 'Sin mantenimientos pendientes' }}</p>
                     <p class="empty-subtitle text-muted">
                         Todas las habitaciones están operando correctamente.
                     </p>

@@ -19,6 +19,7 @@ export class InventoryManagerComponent implements OnInit {
   // Datos locales (ya que el servicio devuelve promesas, el componente guarda el estado)
   assets = signal<any[]>([]);
   isLoading = signal(true);
+  loadError = signal('');
 
   // Filtros UI
   searchTerm = signal('');
@@ -60,11 +61,14 @@ export class InventoryManagerComponent implements OnInit {
 
   async loadData() {
     this.isLoading.set(true);
+    this.loadError.set('');
     try {
       const data = await this.assetService.getAssets();
       this.assets.set(data);
     } catch (error) {
       console.error(error);
+      this.assets.set([]);
+      this.loadError.set(friendlyError(error, 'No se pudo cargar el inventario.'));
     } finally {
       this.isLoading.set(false);
     }

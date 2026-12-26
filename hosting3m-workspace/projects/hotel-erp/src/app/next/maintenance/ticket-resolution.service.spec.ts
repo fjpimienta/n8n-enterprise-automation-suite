@@ -37,13 +37,13 @@ describe('TicketResolutionService', () => {
     await p;
   });
 
-  it('reads one room\'s tickets with a room filter and returns the rows (data:[{}] passes through for the adapter)', async () => {
+  it('reads one room\'s tickets with a room filter and returns the rows (the data:[{}] marker is no rows)', async () => {
     const { service, http } = setup();
     const p = service.loadRoomTickets(5);
     const req = http.expectOne(url('hotel_maintenance_tickets'));
     expect(req.request.body.filters).toEqual({ room_id: 5 });
     req.flush({ error: false, data: [{}] });
-    expect(await p).toEqual([{}]);
+    expect(await p).toEqual([]);
   });
 
   it('Silent Error Shield: HTTP 200 with error:true throws on every call', async () => {
