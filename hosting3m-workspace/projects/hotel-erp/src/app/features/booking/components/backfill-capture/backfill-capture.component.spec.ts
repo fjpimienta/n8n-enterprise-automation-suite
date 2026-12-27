@@ -124,8 +124,8 @@ describe('BackfillCaptureComponent: guests who never arrived', () => {
     loadReservations.mockClear();
   });
 
-  it('offers "No llegó" only without payments and shows what was paid', () => {
-    expect(all('no-show')).toHaveLength(2);
+  it('offers "No llegó" to each one, says when a payment is kept, and leaves the paid ones out of the group', () => {
+    expect(all('no-show').map(x => x.textContent)).toEqual(['No llegó', 'No llegó', 'No llegó, conservar pago']);
     expect(all('no-show-all')[0].textContent).toContain('cerrar las 2 sin pagos');
     expect(fixture.nativeElement.textContent).toContain('pagado $900.00');
   });
@@ -134,7 +134,14 @@ describe('BackfillCaptureComponent: guests who never arrived', () => {
     const legacy = row(4, { payment_status: 'paid', amount_paid: '0' });
     expect(fixture.componentInstance.balance(legacy)).toBe(0);
     expect(fixture.componentInstance.paid(legacy)).toBe(900);
-    expect(fixture.componentInstance.canCloseNoShow(legacy)).toBe(false);
+  });
+
+  it('closing a paid one says how much is kept and sends that amount', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    all('no-show')[2].click();
+    await fixture.whenStable();
+    expect(ask.mock.calls[0][0]).toMatch(/conserva \$900\.00 como penalización/);
+    expect(closeNoShow).toHaveBeenCalledWith(3, 900);
   });
 
   it('writes nothing when the confirmation is declined', () => {

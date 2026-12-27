@@ -123,7 +123,7 @@ export class GuestListComponent implements OnInit {
   more(): void { this.limit.update(n => n + GUESTS_PER_PAGE); }
 
   statusOf(b: any): string {
-    return ({ cancelled: 'Cancelada', checked_out: 'Finalizada' } as Record<string, string>)[String(b?.status ?? '')] ?? statusLabel(b);
+    return ({ cancelled: 'Cancelada', checked_out: 'Finalizada', no_show: 'No llegó' } as Record<string, string>)[String(b?.status ?? '')] ?? statusLabel(b);
   }
   initial(c: GuestCard): string { return c.name.charAt(0).toUpperCase(); }
   day(value: unknown): string { const d = bookingDay(value); return d ? formatDay(d) : '—'; }
