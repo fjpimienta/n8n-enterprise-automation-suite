@@ -20,7 +20,7 @@ Los runbooks se escribieron en inglés y se conservan así. Los comandos llevan 
 ## Estado en producción
 
 "Reportado" = lo dijo el dueño; "verificado" = confirmado con `state_check` en producción. Última revisión:
-2026-12-18 (H010, H013, H014, H015 y H016 verificadas ese día en la base del hotel).
+2026-12-18 (H010, H013, H014, H015 y H016 verificadas ese día en la base del hotel; H017, el 2026-12-26).
 
 | Propuesta | Qué hace | Estado en producción |
 |---|---|---|
@@ -40,7 +40,7 @@ Los runbooks se escribieron en inglés y se conservan así. Los comandos llevan 
 | H014 | Cierre de periodos: `hotel_period_closes` y triggers que rechazan cambios en meses cerrados; solo ADMIN | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`); primer cierre hasta 2026-10-31 |
 | H015 | Conciliación: `hotel_cash_tracking` (inicio 2027-01-01 para la empresa real), saldos iniciales y `hotel_payment_method_corrections` | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`) |
 | H016 | Motivo obligatorio al corregir el método de pago de un gasto: `hotel_expense_method_corrections` | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`) |
-| H017 | Corte de caja por turno: `hotel_shift_cuts`, vista `vw_hotel_shift_open` y sus modelos (solo inserción) | **No aplicada**; pasos en `H017_RUNBOOK.md` |
+| H017 | Corte de caja por turno: `hotel_shift_cuts`, vista `vw_hotel_shift_open` y sus modelos (solo inserción) | **Verificada** con `state_check` en producción el 2026-12-26 (`applied`) |
 
 Pendiente fuera de H016: en `v5` el `insert` funciona como upsert, así que un EDITOR puede sobrescribir monto,
 descripción o estado de un gasto existente insertando con su `id`. Decisión del dueño (2026-12-13): resolverlo
