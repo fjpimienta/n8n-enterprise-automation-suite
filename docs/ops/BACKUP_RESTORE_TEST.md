@@ -104,10 +104,11 @@ Delete the server-side copy only after you have checked it is not the only copy 
 
 | Date | Dump source | Dump size | Restore time | Result | Notes / differences |
 |---|---|---|---|---|---|
-| (not run yet) | | | | | |
+| 2026-12-26 | Daily job run by hand (`hosting3m_db_20261227T031818Z`), pulled to the laptop | 0.9 MB encrypted | 52.9 s (71.9 s for the whole script) | **PASS** | `restore_test.sh` exit 0: every historical row of the checked hotel tables identical to production, normalized schema identical, 0 suspicious. `n8n_db` was not tested |
 
 ## What this test does not prove
 
 - That the n8n workflows and credentials are recoverable (they live in the n8n database `n8n_db` and the n8n encryption key; test that separately with the same steps on `n8n_db`).
-- That files in the Media Server volume (`upload-file`, guest ID photos) are backed up.
+- That files in the Media Server volume (`upload-file`, guest ID photos) are backed up: they travel in `uploads_<ts>.tar.gz.gpg` since 2026-12-26; compare its file count with the server's folder (91 = 91 on 2026-12-26).
+- That the passphrase prompt is visible: if gpg says "timeout" ("Vida máxima" in Spanish), decrypt once with `gpg --pinentry-mode loopback` in the same terminal and run the script again.
 - Restore time on the VPS itself: measure on the laptop, expect the VPS to differ.

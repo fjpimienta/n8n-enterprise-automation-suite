@@ -19,11 +19,8 @@ success and `fail` pings; the URL is read from `/root/.hosting3m-monitor.env` (`
 [`../restore_test/restore_test_n8n.sh`](../restore_test/restore_test_n8n.sh).
 For CFDI: `gpg -d cfdi_<ts>.tar.gz.gpg | tar -tzf - | wc -l` must list the files of `infrastructure/data/cfdi`.
 
-> ⚠️ **Out of sync (checked 2026-12-21):** the installed script and cron entry on the VPS do not match the copies here
-> (SHA-256 prefixes: script `5a319c30b157` on the VPS vs `c9bb584538bc` here; cron `23b966a6f785` vs `6995f8ad9c94`).
-> Diff of 2026-12-21: only comments differ, and `CFDI_PARENT` is set in another place with the same value (the default of
-> `COMPOSE_DIR` is the path the VPS copy writes out). They are functionally equivalent; installing this copy with the steps
-> below makes the checksums match.
+> **State (2026-12-26):** the script here is installed on the VPS (SHA-256 `24331c5e8eb1`) and ran without errors. The cron entry on the VPS
+> differs from the copy here only in comments.
 
 For uploads: `gpg -d uploads_<ts>.tar.gz.gpg | tar -tzf - | wc -l` must list the files of the `upload-file` container's folder.
 
