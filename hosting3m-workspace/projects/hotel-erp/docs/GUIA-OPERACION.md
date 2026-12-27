@@ -144,7 +144,10 @@ check-out ni cobros.
 1. Elige el **Día a capturar**.
 2. Registra ahí las estancias que ya terminaron, la salida real de las que siguen «en casa» en el sistema y las reservas cuya llegada no se
    capturó.
-3. Cada cobro queda con la fecha en que ocurrió. Si el mes está cerrado, primero hay que reabrirlo (sección 10).
+3. Si el huésped de una reserva pasada no vino, pulsa **No llegó** (o **Ninguna llegó** para cerrar juntas todas las que no tienen pagos). La
+   reserva queda cancelada con la nota «No llegó» y no cuenta como estancia. Si dejó un pago, el botón dice **No llegó, conservar pago**: el hotel lo
+   conserva como penalización, el dinero sigue en la caja y lo que faltaba deja de cobrarse. Esas se cierran una por una.
+4. Cada cobro queda con la fecha en que ocurrió. Si el mes está cerrado, primero hay que reabrirlo (sección 10).
 
 ## 7. Limpieza
 

@@ -87,7 +87,7 @@ export function activityDays(rows: ActivityRows): Set<string> {
   const days = new Set<string>();
   for (const b of rows.bookings) {
     const status = String(b?.status ?? '').toLowerCase().trim();
-    if (status === 'cancelled' || status === 'pending' || status === 'confirmed') continue; // future reservations are not capture
+    if (status === 'cancelled' || status === 'no_show' || status === 'pending' || status === 'confirmed') continue; // future reservations and no-shows are not capture
     const inDay = bookingDay(b?.check_in);
     if (inDay) days.add(inDay);
     if (status === 'checked_out') {

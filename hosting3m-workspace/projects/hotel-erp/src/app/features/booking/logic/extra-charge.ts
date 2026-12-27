@@ -25,7 +25,7 @@ export const MIN_REASON_LENGTH = 5;
 export const MAX_REASON_LENGTH = 200;
 
 /** Booking states that can no longer be charged. */
-const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'checked_out']);
+const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'checked_out', 'no_show']);
 
 const toCents = (v: unknown): number => Math.round((Number(v) || 0) * 100);
 

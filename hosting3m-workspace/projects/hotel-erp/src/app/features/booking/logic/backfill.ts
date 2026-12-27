@@ -6,7 +6,7 @@ import { isKnownMethod, hasTenant, parseAmount } from './payment-form';
 import { formatLocal, localToMs, toStoredTimestamp } from './stay-capture';
 import { isDateOnlyCheckIn } from '../../finance/logic/hotel-kpis';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
-import { addDays, bookingDay } from '../../finance/logic/cash-ledger';
+import { addDays, bookingDay, collectedBefore } from '../../finance/logic/cash-ledger';
 import { atHour } from './backdate';
 import { onlyTenant } from './tenant-rows';
 
@@ -126,4 +126,43 @@ export function pendingBookings(rows: readonly any[], today: string, tenantId: u
     inHouse: own.filter(r => status(r) === 'checked_in'),
     missedArrivals: own.filter(r => ['confirmed', 'pending'].includes(status(r)) && bookingDay(r.check_in) !== '' && bookingDay(r.check_in) < today)
   };
+}
+
+/** Status of a reservation whose guest never arrived and whose payment the hotel keeps. Unlike `cancelled`, its payments still count. */
+export const NO_SHOW_STATUS = 'no_show';
+
+/** Why a reservation cannot be closed as "No llegó"; '' when it can. */
+export function noShowRefusal(booking: any, today: string): string {
+  const status = String(booking?.status ?? '').toLowerCase().trim();
+  if (!['confirmed', 'pending'].includes(status)) return 'La reserva ya cambió de estado. Actualice la pantalla.';
+  const day = bookingDay(booking.check_in);
+  if (!day || day >= today) return 'La fecha de llegada de esta reserva todavía no pasa.';
+  return '';
+}
+
+export type NoShowClose = { ok: true; fields: Record<string, unknown> } | { ok: false; error: string };
+
+/**
+ * What to store when the guest never arrived (owner decision, 2026-12-27: the hotel keeps the payment as a penalty).
+ *  - Nothing paid: `cancelled`. No cash is involved.
+ *  - Paid: `no_show`, because the ledger and the shift cut read the payments of a cancelled booking as returned. The total becomes what
+ *    was kept, so no screen asks for the rest; the original total stays in the note.
+ * `payments` are the ledger rows of the booking and `shown` the amount the person saw: any difference is refused.
+ */
+export function noShowClose(booking: any, payments: readonly any[], shown: number, today: string): NoShowClose {
+  const error = noShowRefusal(booking, today);
+  if (error) return { ok: false, error };
+  const cents = (v: unknown): number => Math.round((Number(v) || 0) * 100);
+  const kept = cents(collectedBefore(booking));
+  if (kept !== cents(shown)) return { ok: false, error: 'El pago de la reserva cambió. Actualice la pantalla y revísela.' };
+  if (payments.reduce((sum, p) => sum + cents(p?.amount), 0) !== kept) {
+    return { ok: false, error: 'Lo pagado en la reserva no coincide con los cobros de la caja. Corrija el pago en Caja y gastos antes de cerrarla.' };
+  }
+  const prev = typeof booking.notes === 'string' ? booking.notes.trimEnd() : '';
+  const line = kept > 0
+    ? `[No llegó: cerrada el ${today}. Total reservado $${(cents(booking.total_amount) / 100).toFixed(2)}; el hotel conserva $${(kept / 100).toFixed(2)} como penalización]`
+    : `[No llegó: cerrada el ${today}]`;
+  const notes = prev ? `${prev}\n${line}` : line;
+  if (kept <= 0) return { ok: true, fields: { status: 'cancelled', notes } };
+  return { ok: true, fields: { status: NO_SHOW_STATUS, total_amount: kept / 100, amount_paid: kept / 100, payment_status: 'paid', notes } };
 }

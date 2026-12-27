@@ -654,6 +654,60 @@ describe('BookingService', () => {
     await assertion;
   });
 
+  describe('closeNoShow', () => {
+    const past = (o: Record<string, unknown> = {}) => booking({ status: 'pending', check_in: '2026-01-01', check_out: '2026-01-03', notes: 'Nota', ...o });
+
+    it('closes a past reservation without payments and leaves a note', async () => {
+      const p = service.closeNoShow(70, 0);
+      await respond('/hotel_bookings', 'getone', { data: [past()] });
+      const read = await respond('/hotel_booking_payments', 'getall', { data: [{}] });
+      const upd = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+      await p;
+      expect(read.filters).toEqual({ booking_id: 70 });
+      expect(upd).toMatchObject({ id: 70, fields: { status: 'cancelled', notes: `Nota\n[No llegó: cerrada el ${today}]` } });
+    });
+
+    it('keeps the payment of a paid one as `no_show`', async () => {
+      const p = service.closeNoShow(70, 300);
+      await respond('/hotel_bookings', 'getone', { data: [past({ status: 'confirmed', payment_status: 'partial', amount_paid: '300' })] });
+      await respond('/hotel_booking_payments', 'getall', { data: [{ id: 1, booking_id: 70, amount: '300' }] });
+      const upd = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+      await p;
+      expect(upd).toMatchObject({ id: 70, fields: { status: 'no_show', total_amount: 300, amount_paid: 300, payment_status: 'paid' } });
+    });
+
+    const refused: Array<[string, any, any, RegExp]> = [
+      ['somebody paid meanwhile', past({ amount_paid: '300' }), { data: [{ id: 1, booking_id: 70, amount: '300' }] }, /pago de la reserva cambió/],
+      ['only the ledger has the payment', past(), { data: [{ id: 1, booking_id: 70, amount: '300' }] }, /no coincide/],
+      ['the payments cannot be read', past(), null, /leer los cobros/],
+      ['the payments belong to another booking', past(), { data: [{ id: 1, booking_id: 71, amount: '0' }] }, /leer los cobros/],
+      ['it was checked in meanwhile', past({ status: 'checked_in' }), { data: [{}] }, /cambió de estado/]
+    ];
+    for (const [name, current, payments, error] of refused) {
+      it(`writes nothing when ${name}`, async () => {
+        const assertion = expect(service.closeNoShow(70, 0)).rejects.toThrow(error);
+        await respond('/hotel_bookings', 'getone', { data: [current] });
+        await respond('/hotel_booking_payments', 'getall', payments);
+        await assertion;
+        http.expectNone(r => (r.body as any)?.operation === 'update');
+      });
+    }
+
+    it('is refused to an EDITOR before any request', async () => {
+      role = 'EDITOR';
+      await expect(service.closeNoShow(70, 0)).rejects.toThrow(/administrador/);
+      http.expectNone(() => true);
+    });
+
+    it('rejects when the write answers empty', async () => {
+      const assertion = expect(service.closeNoShow(70, 0)).rejects.toThrow(/No se pudo cerrar/);
+      await respond('/hotel_bookings', 'getone', { data: [past()] });
+      await respond('/hotel_booking_payments', 'getall', { data: [{}] });
+      await respond('/hotel_bookings', 'update', null);
+      await assertion;
+    });
+  });
+
   // --- Move: only room_id / check_in / check_out, for pending and confirmed ---
   describe('moveReservation', () => {
     const FUT = { check_in: '2999-03-10', check_out: '2999-03-12' };
