@@ -79,7 +79,6 @@ export class DailyReportModalComponent implements OnInit {
     const src = this.ledgerSource();
     return Array.isArray(src.payments) ? paymentDrift(src.bookings, src.payments) : [];
   });
-  driftIds = computed(() => this.driftRows().slice(0, 10).map(d => '#' + d.bookingId).join(', ') + (this.driftRows().length > 10 ? '…' : ''));
 
   // Deposit / withdrawal form
   readonly accountingStart = ACCOUNTING_START;
