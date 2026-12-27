@@ -29,14 +29,14 @@ nunca se conecta directo a la base de datos.
 
 | Archivo | Qué contiene |
 |---|---|
-| `src/index.html` | Título, descripción, Open Graph, datos estructurados (`Hotel`), Google Fonts y Google Analytics |
-| `src/app/app.ts` | Único componente: interruptores (`chatEnabled`, `bookingEnabled`, `reviewsEnabled`), menú, reserva y reseñas |
+| `src/index.html` | Título, descripción, Open Graph, datos estructurados (`Hotel`) y Google Analytics |
+| `src/app/app.ts` | Único componente: interruptores (`chatEnabled`, `bookingEnabled`, `reviewsEnabled`), tarifas (`ROOM_TYPES`), reserva y reseñas |
 | `src/app/app.html` | Toda la página |
 | `src/app/app.config.ts` | `HttpClient` sin interceptores, hidratación y configuración del chat |
 | `src/app/app.config.server.ts`, `app.routes.server.ts`, `src/main.server.ts` | Prerender al compilar |
 | `src/app/app.spec.ts` | Pruebas (Vitest) |
-| `src/styles.css`, `tailwind.config.js`, `.postcssrc.json` | Estilos |
-| `public/` | Fotos, íconos, `robots.txt`, `sitemap.xml` y favicon |
+| `src/styles.css`, `.postcssrc.json` | Estilos |
+| `public/` | Fotos, íconos, fuente, `robots.txt`, `sitemap.xml` y favicon |
 
 No hay rutas (`app.routes.ts` exporta `[]`); la navegación usa anclas. `app.scss` no se usa.
 
@@ -114,6 +114,10 @@ botón de WhatsApp y nunca llama a n8n.
   se guarda sin importe y Hotel ERP permite confirmarla sin pago.
 - **Total:** noches × (tarifa + $100 por persona extra). El sitio lo muestra (`stayTotal`) y n8n lo calcula por su cuenta con la tarifa de
   Hotel ERP; nunca usa el importe que manda el navegador. La regla está en los dos lados: cámbiala en ambos.
+- **Personas incluidas:** `baseGuests` en `ROOM_TYPES` (2, 3, 4 y 6) debe ser igual a la base de `Upsert Guest & Book`. `maxGuests` agrega a
+  las que pagan extra. Con «¿Cuántos viajan?», el sitio sugiere la más barata sin cargo extra y oculta aquellas donde no caben.
+- **IVA:** todos los importes son sin IVA, y el sitio lo dice junto a cada uno.
+- **Nombre:** la «Sencilla» de Hotel ERP y n8n se muestra como «Matrimonial». El correo de n8n todavía dice el nombre de Hotel ERP.
 - **No aparta la habitación:** la solicitud nace `pending` y varias pueden pedir la misma. Se aparta cuando el hotel registra un pago.
 - **Un correo ya registrado** no modifica al huésped: si el nombre o el teléfono son otros, quedan en las notas de la reserva.
 
@@ -128,27 +132,20 @@ botón de WhatsApp y nunca llama a n8n.
 
 ## 6. Estilos y recursos
 
-### Tailwind y Tabler
+### Tailwind
 
-- Tailwind v4 corre con `@tailwindcss/postcss`. `styles.css` usa `source(none)` y declara a mano dos fuentes: este proyecto y
-  `ui-chat/src`. Una clase usada en otra carpeta no se genera.
-- Los tokens `eco` (verdes) y `tierra` (terracota) están en `tailwind.config.js`. Una capa pequeña conserva el borde y la sombra
-  de Tailwind v3.
-- Solo existen los tonos `eco` 50, 100, 500, 700 y 900, y `tierra` 100, 500 y 900. Otra clase, como `bg-eco-600` o
-  `bg-tierra-50`, **no genera estilo**, y la plantilla todavía usa algunas.
-- Tabler (`@tabler/core@1.7.5`) llega por jsDelivr en la capa más baja, `vendor`. La usan clases como `avatar` y el encabezado del
-  chat. ⛔ **No subir a 1.8.0 o posterior:** agrega `.grid-cols-*` con `!important` y rompe las rejillas de Tailwind. La versión de
-  `@tabler/core` en `package.json` es de otras apps y no afecta a este sitio.
+- Tailwind v4 corre con `@tailwindcss/postcss`, sin `tailwind.config.js`. `styles.css` usa `source(none)` y declara a mano dos fuentes:
+  este proyecto y `ui-chat/src`. Una clase usada en otra carpeta no se genera.
+- Los colores `eco` y la fuente están en `@theme static`, en `styles.css`. `static` es necesario: sin él, Tailwind no escribe las variables
+  que usan las clases propias (`.btn`, `.field`...) y los botones salen sin fondo.
+- Solo existen los tonos `eco` 50, 100, 200, 300, 500, 600, 700, 800 y 900. Otra clase, como `bg-eco-400`, **no genera estilo**.
+- El diseño usa un solo verde (`eco-700`), líneas finas, esquinas rectas y ninguna sombra.
+- Tabler ya no se carga. El chat oculto (`ui-chat`) usaba su encabezado: si se reactiva, necesita estilos propios.
 
 ### Recursos externos
 
-| Recurso | Origen |
-|---|---|
-| Tabler CSS 1.7.5 | jsDelivr, sin hash de integridad (SRI) |
-| Fuente Inter | Google Fonts |
-| Google Analytics (`gtag`) | Google |
-
-Los títulos usan Georgia, una fuente del sistema. Justifica cualquier recurso nuevo contra la meta de LCP menor a 1.2 s.
+El único es Google Analytics (`gtag`). La fuente Albert Sans (licencia OFL) se sirve desde `public/fonts/`, con `preload` en `index.html`.
+Justifica cualquier recurso nuevo contra la meta de LCP menor a 1.2 s.
 
 ### Íconos
 
@@ -165,9 +162,8 @@ sigue en `package.json`, pero este sitio no lo usa. El ícono de WhatsApp va dir
 
 | Archivo | Uso | Original |
 |---|---|---|
-| `hero-1920.webp` (1920×864, 208 kB) | Portada | `IMG20260128091822.jpg` |
-| `hero-portrait-900.webp` (900×1200, 110 kB) | Portada en pantallas verticales | El mismo |
-| `mural-1280.webp` y `mural-720.webp` | Sección «Nuestra Esencia» | `IMG20260226143327.jpg` |
+| `pescador-1120.webp` y `pescador-720.webp` | Portada: detalle del mural | `IMG20260226143327.jpg` |
+| `entrada-1120.webp` y `entrada-720.webp` | Tarifas, mientras no haya fotos de las habitaciones | `IMG20260128091822.jpg` |
 | `og-fachada-1200x630.jpg` (184 kB) | Vista previa al compartir el enlace | `IMG20260128091822.jpg` |
 
 `IMG20260226143342.jpg` no se usa en la página.
@@ -176,8 +172,8 @@ sigue en `package.json`, pero este sitio no lo usa. El ícono de WhatsApp va dir
 
 Reglas que mantienen el 100 de accesibilidad:
 
-- Sobre `tierra-500` el texto va en `eco-900` (6.6:1), nunca en blanco (2.3:1).
-- Un botón que solo tiene un ícono necesita `aria-label`; el del menú también anuncia si está abierto (`aria-expanded`).
+- El texto usa `eco-500` o un tono más oscuro sobre `eco-50` y `eco-100`; `eco-300` es solo para líneas.
+- Un botón que solo tiene un ícono necesita `aria-label`; los de «¿Cuántos viajan?» anuncian cuál está elegido (`aria-pressed`).
 - Los íconos decorativos llevan `aria-hidden="true"`, y las animaciones continuas, `motion-reduce:animate-none`.
 - Se conservan el enlace «Saltar al contenido», el `<main id="contenido">` y el orden de los títulos.
 
@@ -187,6 +183,6 @@ menciona la tarifa base y el número de habitaciones, así que cambia junto con 
 
 ## 8. Pruebas
 
-`app.spec.ts` cubre los estados de `submitForm()` y de `searchAvailability()`, el total de la estancia, que las anclas existan, el formulario y su apagador, los íconos por tipo de habitación y que la confirmación no muestre datos bancarios.
+`app.spec.ts` cubre los estados de `submitForm()` y de `searchAvailability()`, el total de la estancia, la habitación sugerida para 1 a 6 personas, que las anclas existan, el formulario y su apagador, los íconos por tipo de habitación y que la confirmación no muestre datos bancarios.
 
-No cubre el chat, las reseñas ni la vista móvil: revísalos a mano. `should render title` está desactualizada.
+No cubre el chat, las reseñas ni la vista móvil: revísalos a mano.

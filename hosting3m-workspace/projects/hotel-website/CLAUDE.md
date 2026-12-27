@@ -14,7 +14,7 @@
 - **Online booking:** On since the owner's approval of 2026-12-26. `bookingEnabled` in `app.ts` is its off switch. The extra-person rule ($100 per night above the base of each room type) lives in `app.ts` **and** in the n8n node `Upsert Guest & Book`: change both in the same PR. Test bookings end to end outside production only.
 - **Disabled features:** Do not enable reviews (`reviewsEnabled`) without the owner's approval and an end-to-end test outside production. Requirements: `ARCHITECTURE.md`, section 5.
 - **Tenant:** The site has no login and never sets an active company. If a change affects data or the company used by the chat, bookings or reviews, stop and ask the owner.
-- **Tabler:** Keep `@tabler/core` in `src/styles.css` below 1.8.0; later versions break the Tailwind grids.
+- **Rates are before IVA** (owner, 2026-12-27): every amount on the page says so. Do not remove it without changing the amounts in n8n too.
 
 ## 📚 Documentation
 Documents and on-screen texts are in Mexican Spanish. A change of behavior updates its document in the same PR:
@@ -25,8 +25,8 @@ Documents and on-screen texts are in Mexican Spanish. A change of behavior updat
 
 ## 💻 Tech Stack & Architectural Constraints
 - **Core Framework:** Angular 21 Single Page Application (SPA) inside the monorepo workspace.
-- **Design System:** Biophilic "Eco-Boutique" styling powered natively by Tailwind CSS v4 using custom design tokens (`eco`, `tierra`).
-- **Visual Pattern:** Immersive layouts utilizing fluid responsive scaling, "Fat-Finger Design" rules for forms, and Glassmorphism layers via backdrop filters (`backdrop-filter`).
+- **Design System:** Minimalist ("versión fina", approved by the owner on 2026-12-27) with Tailwind CSS v4 and the `eco` tokens of `src/styles.css`: one green, thin lines, square corners, no shadows, no Tabler.
+- **Visual Pattern:** Mobile first, fluid scaling, and 56px targets ("Fat-Finger Design"). The visitor is a driver who found the hotel on Google Maps and stops for one night.
 - **State Management:** Strict lifecycle management tracking explicit asynchronous UI states (`isSubmitting`, `success`, `error`) for interactive user feedback.
   - **Explicit success (#1061):** `submitForm()` in `src/app/app.ts` sets `formStatus` to `success` only when the response carries `status: 'success'` and a `booking_id`. A failed n8n execution can return HTTP 200 with an empty body, so any other 2xx response must be shown as an error. Do not relax this check.
 - **Shared Modules Integration:** `ui-chat` (AI Concierge): Configured via `CHAT_CONFIG_TOKEN`. It is shared with other apps: check which ones a change affects. Hidden on this site (`chatEnabled = false`): it is obsolete and will be replaced. Do not enable it, and never fix it by sending a company from the browser.
@@ -36,12 +36,12 @@ Documents and on-screen texts are in Mexican Spanish. A change of behavior updat
 Always execute these scripts from the workspace root:
 - **Local development server:** `npx ng serve hotel-website`
 - **Production build (required before every PR):** `npx ng build hotel-website --configuration production`
-- **Tests:** `npx ng test hotel-website --watch=false`. One outdated test (`should render title`) is expected to fail: report it, do not disable it.
+- **Tests:** `npx ng test hotel-website --watch=false`. All must pass.
 - `ui-chat` does not need a previous build. Both environment files are required; see `README.md`.
 
 ## 📝 Code Style & UI Optimization Checklist
 - **AI Chat Provisioning:** Never instantiate `<lib-ai-chat>` without checking its `CHAT_CONFIG_TOKEN` token definition providing `apiUrl_ai`, `title: 'Asistente Hotel San José'`, `logoUrl`, and `primaryColor: '#6c9a40'` (values as defined in `src/app/app.config.ts`).
-- **SEO & Semantics:** All content structures must maintain high HTML5 semantic readability, layout hierarchy (Inter font for body / Georgia for headings), and dynamic metadata binding.
+- **SEO & Semantics:** All content structures must maintain high HTML5 semantic readability, layout hierarchy (Albert Sans, served from `public/fonts/`), and dynamic metadata binding.
 - **Lead Capture Pattern:** Form handlers must interact via Angular's `HttpClient` forwarding reactive data models straight to the n8n orchestrator webhooks.
 
 ## 🗺️ Roadmap Awareness & Future Readiness

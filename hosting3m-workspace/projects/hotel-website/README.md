@@ -19,12 +19,12 @@ servidor Node.
 
 ## Estado de cada función
 
-Revisado en el código el 2026-12-25 (hora UTC).
+Revisado en el código el 2026-12-27 (hora UTC).
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Página informativa | Activa | Secciones `#esencia`, `#amenidades`, `#habitaciones` y `#contacto` |
-| Contacto por WhatsApp y teléfono | Activo | Botón «Consultar por WhatsApp», enlace para llamar y botón flotante |
+| Página informativa | Activa | Secciones `#cotiza` (cuántos viajan), `#contacto` (reserva), `#tarifas` y `#servicios` |
+| Contacto por WhatsApp y teléfono | Activo | Botón «Preguntar por WhatsApp», con la habitación y las personas ya escritas, y enlaces para llamar |
 | Chat de atención (`ui-chat`) | Oculto | `chatEnabled = false`. Es obsoleto y se va a sustituir; ver [Pendientes](#pendientes), punto 1 |
 | Reserva en línea | Activa | Consulta fechas y envía una solicitud pendiente de pago. Se apaga con `bookingEnabled = false` |
 | Reseñas | Deshabilitadas | `reviewsEnabled = false` |
@@ -85,8 +85,7 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 
 - **Build:** termina bien, con un aviso porque el CSS del chat pasa de 4 kB (4.16 kB, en `ui-chat`). El resultado queda en
   `dist/hotel-website/browser`.
-- **Pruebas:** 23 de 24 pasan. Falla `should render title`, que busca el texto de ejemplo `Hello, hotel-website`. Es una
-  prueba desactualizada; no la desactives, corrígela (pendiente 2). El CI compila este sitio, pero **no corre sus pruebas**.
+- **Pruebas:** pasan las 28. El CI compila este sitio, pero **no corre sus pruebas**.
 
 ## Cómo se trabaja un cambio
 
@@ -101,8 +100,10 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 1. **Sustituir el chat.** El actual es obsoleto y está oculto. No podía enviar mensajes, porque `AiService` de `ui-chat` exige
    una empresa activa y este sitio, que no tiene inicio de sesión, nunca la define. El nuevo debe fijar la empresa en n8n, no en
    el navegador, y atender a visitantes anónimos sin acceso a datos de huéspedes.
-2. **Prueba desactualizada:** `should render title` falla siempre y puede ocultar una falla real.
-3. **Saltos de diseño (CLS):** 0.113 en PageSpeed móvil; lo recomendado es 0.1 o menos.
+2. **IVA en la reserva:** las tarifas son más IVA (dueño, 2026-12-27) y así lo dice el sitio, pero el correo de n8n llama «Total a pagar»
+   a un importe sin IVA. Falta decidir si se muestran con IVA incluido. Toca `app.ts`, `Upsert Guest & Book` y `Send Email`.
+3. **Medir el diseño nuevo en PageSpeed** después de publicarlo. El CLS anterior era 0.113; lo recomendado es 0.1 o menos.
+   Faltan también las fotos de las habitaciones: mientras, la sección de tarifas muestra la entrada.
 4. **Contraste del título del chat:** 3.6:1; el mínimo es 4.5:1. Ya no se ve en este sitio; sigue en `ui-chat`, que usan otras
    apps.
 5. **Límite de memoria para la publicación automática:** un build pesado todavía puede dejar sin memoria al servidor. Toca el

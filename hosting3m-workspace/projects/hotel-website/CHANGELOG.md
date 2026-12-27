@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+* New minimalist design, approved by the owner on 2026-12-27. The page asks how many people travel, suggests the cheapest room and goes on
+  to the online booking or WhatsApp with the room already written. The booking flow, its messages and `bookingEnabled` stay the same.
+* Facts from the owner (2026-12-27): rates are plus IVA, invoices, covered parking with limited spaces, arrivals 24 hours, check-in at
+  3 pm, check-out at 11 am, 1.5 km from the highway, and the Google Maps link.
+* "Sencilla" is shown as "Matrimonial". The search shows only the rooms where the party fits, with the extra people in the price.
+* Removed: Tabler, Google Fonts, `tailwind.config.js`, the phone menu, the floating WhatsApp button and the number of rooms of each type.
+  Albert Sans is served from the site.
+
 ### Added
 
 * Online booking is on (`bookingEnabled`), approved by the owner on 2026-12-26: dates, free rooms, total of the whole stay and a request
