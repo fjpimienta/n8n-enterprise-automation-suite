@@ -439,7 +439,10 @@ body.theme-hotel .h-agenda__toggle:focus-visible { outline: 3px solid var(--h-fo
   body.theme-hotel .h-kpis--filters .h-kpi--zero .h-kpi__value { font-size: var(--h-fs-md); }
   body.theme-hotel .h-kpis--filters .h-kpi__hint { margin-top: 0; white-space: nowrap; }
   body.theme-hotel .h-search { flex-basis: 140px; }
+  /* Reservations: while rows are selected, their actions stay in view under the top bar. */
+  body.theme-hotel .res-list-header--pinned { position: sticky; top: var(--h-topbar-h); z-index: 5; background: var(--h-surface); }
 }
+@media (max-width: 359.98px) { body.theme-hotel .res-list-header .btn-success .ti, body.theme-hotel .res-list-header .btn-outline-danger .ti { display: none; } }
 body.theme-hotel .h-agenda__more { margin-top: var(--h-space-2); width: 100%; justify-content: center; }
 
 /* ---------- Housekeeping ("Limpieza") ---------- */

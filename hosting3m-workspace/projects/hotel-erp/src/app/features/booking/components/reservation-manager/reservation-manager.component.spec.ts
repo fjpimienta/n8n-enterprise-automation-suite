@@ -309,6 +309,19 @@ describe('ReservationManagerComponent list actions and group payment', () => {
     expect(generate.mock.lastCall![0].amountPaid).toBeUndefined();
   });
 
+  it('keeps the actions for selected rows in the list header, enabled and pinned only with a selection', async () => {
+    const t = await build([row(1), row(2)]);
+    const header = t.el.querySelector<HTMLElement>('#res-list .card-header')!;
+    const buttons = () => [...header.querySelectorAll<HTMLButtonElement>('[data-test="bulk-pay"], [data-test="bulk-pdf"]')];
+    expect(buttons().map(b => b.disabled)).toEqual([true, true]);
+    expect(header.classList).not.toContain('res-list-header--pinned');
+    t.c.selectedIds.set(new Set([1, 2]));
+    t.f.detectChanges();
+    expect(buttons().map(b => b.disabled)).toEqual([false, false]);
+    expect(buttons()[0].textContent).toContain('(2)');
+    expect(header.classList).toContain('res-list-header--pinned');
+  });
+
   it('searches the list, shows the count and clears the filter; statuses are in Spanish', async () => {
     const t = await build([row(1), row(2, { status: 'pending' }), row(3, { status: 'checked_in' })]);
     expect(t.el.textContent).not.toMatch(/checked_in|confirmed|pending/);
