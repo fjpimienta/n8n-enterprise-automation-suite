@@ -3,27 +3,43 @@
 @source "../../ui-chat/src";
 
 /* `static` always writes the variables, because the component classes below read them.
-   One green (700) over greenish neutrals. 500 and 600 are text colors: 5.4:1 or more on 50 and 100. */
+   The greens come from the hotel front and its gate, the yellow from the sunrise in the mural.
+   500 and 600 are text colors on 50 and 100; 150 is the secondary text on 750, 800 and 850. */
 @theme static {
-    --font-sans: "Albert Sans", system-ui, sans-serif;
-    --color-eco-50: #fafbfa;
-    --color-eco-100: #edf1ef;
-    --color-eco-200: #d3dad6;
-    --color-eco-300: #8fa8a1;
-    --color-eco-500: #56635d;
-    --color-eco-600: #3d4a44;
-    --color-eco-700: #0e4a41;
-    --color-eco-800: #0e2b26;
-    --color-eco-900: #14201c;
+    --font-sans: "Nunito Sans", system-ui, sans-serif;
+    --font-display: "Young Serif", Georgia, serif;
+    --color-eco-50: #ffffff;
+    --color-eco-100: #eaf4f0;
+    --color-eco-150: #dbeae5;
+    --color-eco-200: #c4d6cf;
+    --color-eco-300: #6c9c93;
+    --color-eco-500: #546a63;
+    --color-eco-600: #47625b;
+    --color-eco-700: #08655d;
+    --color-eco-750: #0c514b;
+    --color-eco-800: #073f3a;
+    --color-eco-850: #063530;
+    --color-eco-900: #14322c;
+    --color-sol: #ffcf40;
+    --color-sol-light: #ffdf80;
+    --color-night: #06202f;
 }
 
-/* Served from this site: no request to Google Fonts. License in public/fonts/. */
+/* Served from this site: no request to Google Fonts. Licenses in public/fonts/. */
 @font-face {
-    font-family: "Albert Sans";
+    font-family: "Nunito Sans";
     font-style: normal;
-    font-weight: 100 900;
+    font-weight: 400 700;
     font-display: swap;
-    src: url("/fonts/albert-sans-latin.woff2") format("woff2");
+    src: url("/fonts/nunito-sans-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Young Serif";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/young-serif-latin.woff2") format("woff2");
 }
 
 @layer base {
@@ -34,6 +50,10 @@
     :focus-visible {
         outline: 2px solid var(--color-eco-700);
         outline-offset: 3px;
+    }
+
+    .bg-eco-800 :focus-visible, .bg-eco-850 :focus-visible {
+        outline-color: var(--color-sol);
     }
 }
 
@@ -70,18 +90,46 @@ body {
     }
 
     .title-xl {
-        font-weight: 300;
-        font-size: clamp(50px, 5.6vw, 82px);
-        line-height: 1.02;
-        letter-spacing: -0.04em;
+        font-family: var(--font-display);
+        font-size: clamp(40px, 4.9vw, 72px);
+        line-height: 1.06;
     }
 
     .title-lg {
-        font-weight: 300;
-        font-size: clamp(32px, 3.6vw, 52px);
+        font-family: var(--font-display);
+        font-size: clamp(32px, 3.6vw, 50px);
         line-height: 1.1;
-        letter-spacing: -0.025em;
         text-wrap: balance;
+    }
+
+    /* Arched like the windows of the hotel front. */
+    .window {
+        width: 100%;
+        max-width: 640px;
+        padding: 14px;
+        border-radius: 50% 50% 22px 22px / 13% 13% 22px 22px;
+        background-color: #fff;
+    }
+
+    .window-pane {
+        position: relative;
+        overflow: hidden;
+        border-radius: 50% 50% 12px 12px / 12% 12% 12px 12px;
+    }
+
+    .service {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 34px 24px 24px;
+        border-radius: 90px 90px 18px 18px / 34px 34px 18px 18px;
+        background-color: var(--color-eco-750);
+    }
+
+    .service-sun {
+        background-color: var(--color-sol);
+        color: var(--color-eco-900);
     }
 
     .btn {
@@ -91,8 +139,9 @@ body {
         min-height: 56px;
         padding-inline: 28px;
         border: 1px solid currentColor;
+        border-radius: 14px;
         font-size: 17px;
-        font-weight: 500;
+        font-weight: 700;
         text-align: center;
         cursor: pointer;
         transition: background-color 150ms, color 150ms;
@@ -109,14 +158,17 @@ body {
         cursor: not-allowed;
     }
 
-    .btn-primary {
-        background-color: var(--color-eco-700);
-        border-color: var(--color-eco-700);
-        color: #fff;
+    .btn-primary, .btn-primary:hover:not(:disabled) {
+        background-color: var(--color-sol);
+        border-color: var(--color-sol);
+        color: var(--color-eco-900);
     }
 
-    /* For the dark footer. */
-    .btn-light {
+    .btn-primary:hover:not(:disabled) {
+        background-color: var(--color-sol-light);
+    }
+
+    .btn-on-dark:hover:not(:disabled) {
         background-color: #fff;
         border-color: #fff;
         color: var(--color-eco-800);
@@ -143,7 +195,7 @@ body {
         height: 56px;
         padding-inline: 16px;
         border: 1px solid var(--color-eco-500);
-        border-radius: 0;
+        border-radius: 14px;
         background-color: #fff;
         font-size: 17px;
         text-align: left;
@@ -151,7 +203,8 @@ body {
 
     .notice {
         padding: 16px;
-        border-left: 3px solid currentColor;
+        border: 1px solid currentColor;
+        border-radius: 14px;
         background-color: #fff;
         font-size: 16px;
         line-height: 1.5;
@@ -160,6 +213,11 @@ body {
     .notice-error {
         color: #8c1d18;
     }
+}
+
+/* Young Serif draws old-style digits by default, where "11:00" reads as "II:oo". */
+.font-display {
+    font-variant-numeric: lining-nums;
 }
 
 /* The in-page anchors scroll smoothly only for visitors who have not asked for less motion. */
