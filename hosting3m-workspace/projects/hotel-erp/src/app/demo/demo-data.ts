@@ -124,6 +124,14 @@ export function buildDemoBookings(base: Date = new Date()): DemoBooking[] {
   }));
 }
 
+/** One payment per paid booking, except the first: it is marked paid without money, so Caja y gastos shows the case that "Corregir pago" solves. */
+export function buildDemoPayments(base: Date = new Date()): Record<string, unknown>[] {
+  return buildDemoBookings(base).filter(b => b.payment_status === 'paid').slice(1).map((b, i) => ({
+    id: i + 1, id_company: DEMO_COMPANY_ID, booking_id: b.id, paid_at: mexicoCityDateKey(base), amount: b.total_amount,
+    method: ['cash', 'credit_card', 'transfer'][i % 3], reason: null, corrected_total: null
+  }));
+}
+
 /** Guests of the demo bookings (ids 101 to 115) plus two repeated records. Initials only; phones start with 0, so they are never a real number. */
 export function buildDemoGuests(): Record<string, unknown>[] {
   const cities = ['Villahermosa', 'Cárdenas', 'Mérida', ''];

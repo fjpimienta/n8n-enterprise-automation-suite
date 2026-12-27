@@ -7,6 +7,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Agregado
 
+* **Corregir pago (solo ADMIN):** en Caja y gastos, el administrador dice cuánto se cobró de verdad por una reserva y el motivo. La pantalla muestra antes de
+  guardar qué cambia en la caja y en la reserva; queda en la Bitácora con el usuario. Sirve para reservas marcadas como pagadas sin dinero, cobros
+  que no se registraron y cobros repetidos. Respeta los meses cerrados. Requiere la propuesta H018; sin ella los botones no aparecen. Sin cambios en n8n.
 * **Recordatorio de llegada:** el Panel avisa cuántos huéspedes llegan mañana y cuánto falta por cobrar. Al tocarlo abre Reservas con esas llegadas
   y un botón que deja el recordatorio escrito en WhatsApp, con folio y saldo. No envía nada por su cuenta. Sin cambios de base de datos ni de n8n.
 * **Corte de caja:** al terminar el turno, recepción captura el efectivo contado y el sistema muestra cuánto debía haber y la diferencia. Con

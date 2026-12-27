@@ -42,6 +42,7 @@ const FIELD_LABELS: Record<string, string> = {
   amount: 'Monto', method: 'Método', paid_at: 'Fecha de cobro', booking_id: 'Reserva', movement_date: 'Fecha', type: 'Tipo', account: 'Cuenta', note: 'Nota',
   description: 'Descripción', category: 'Categoría', expense_date: 'Fecha del gasto', status: 'Estado', payment_status: 'Estado de pago',
   amount_paid: 'Pagado', total_amount: 'Total', payment_method: 'Método de pago', closed_through: 'Cerrado hasta',
+  reason: 'Motivo', corrected_total: 'Total cobrado correcto',
 };
 
 export const tableLabel = (t: string): string => AUDIT_TABLES.find(x => x.value === t)?.label ?? t;

@@ -171,6 +171,18 @@ panel, la acción rápida se llama **Marcar limpia**).
 - 🔒 **Registrar depósito / retiro**: cuando llevas efectivo al banco o retiras del banco a la caja chica.
 - Cambiar el método de pago de un gasto ya guardado exige un motivo (queda registrado).
 
+### Corregir un pago 🔒
+
+Para una reserva marcada como pagada sin que entrara dinero, un cobro que no se registró o uno registrado dos veces.
+
+1. En **Caja y gastos** toca **Corregir** en el aviso de la reserva, o **Corregir un pago** y busca por folio, huésped o habitación.
+2. Escribe **cuánto se cobró de verdad, en total** (0 si no se cobró nada). El recuadro azul dice qué cambia en la caja y cómo queda la reserva.
+3. Si la caja cambia, elige la forma de pago y la fecha. Si se quita dinero de dos formas de pago, corrige primero una y después la otra.
+4. Escribe el **motivo** y guarda. Queda en la **Bitácora** con tu usuario.
+
+Un mes cerrado no acepta correcciones: usa una fecha del mes abierto. En efectivo y con fecha de hoy, cuenta en el corte del turno abierto; si ese dinero ya se
+había contado en un corte de hoy, explícalo en la nota del siguiente. Las reservas canceladas no se corrigen.
+
 ### Corte de caja (al terminar el turno)
 
 1. Antes de contar, registra los cobros y gastos en efectivo que falten.
