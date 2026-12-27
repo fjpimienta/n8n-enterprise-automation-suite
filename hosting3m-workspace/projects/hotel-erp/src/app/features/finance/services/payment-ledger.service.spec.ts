@@ -38,6 +38,14 @@ describe('PaymentLedgerService', () => {
     expect(await p).toBe('recorded');
   });
 
+  it('rejects when the gateway answers with an empty body (failed run)', async () => {
+    const p = service.recordPayment({ bookingId: 5, amount: 100, method: 'cash' });
+    const assertion = expect(p).rejects.toThrow('No se pudo registrar el cobro.');
+    await Promise.resolve();
+    http.expectOne(() => true).flush(null);
+    await assertion;
+  });
+
   it('does nothing for a zero amount', async () => {
     expect(await service.recordPayment({ bookingId: 1, amount: 0, method: 'cash' })).toBe('recorded');
     http.expectNone(() => true);

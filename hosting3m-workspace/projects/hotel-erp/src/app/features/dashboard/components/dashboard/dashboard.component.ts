@@ -316,7 +316,7 @@ export class DashboardComponent {
 
   /* Registra un abono con su método de pago (el ledger lo manda a Caja: efectivo -> caja, tarjeta/transferencia -> banco) */
   async submitPayment(v: PaymentSubmit) {
-    const booking = this.paymentBooking();
+    let booking = this.paymentBooking();
     if (!booking || this.paymentSubmitting()) return;
     // Re-validate right before the write: the tenant can change while the modal is open.
     const check = validatePayment({ amount: v.amount, balance: this.paymentBalance(), method: v.method, tenantId: this.tenantService.activeTenantId() });
@@ -325,6 +325,22 @@ export class DashboardComponent {
     this.paymentSubmitting.set(true);
     this.paymentError.set('');
     try {
+      // The screen's copy can be old (another device, another tab): the new amount_paid is always added to the saved one.
+      let fresh: any;
+      try {
+        [fresh] = await this.bookingService.readBookings([booking.id]);
+      } catch (e) {
+        console.error(e);
+        this.paymentError.set('No se pudo verificar el saldo actual. No se registró ningún cobro; intente de nuevo.');
+        return;
+      }
+      const previousBalance = this.paymentBalance();
+      booking = { ...booking, total_amount: fresh.total_amount, amount_paid: fresh.amount_paid, payment_status: fresh.payment_status, status: fresh.status };
+      if (balanceOf(booking) !== previousBalance) {
+        this.paymentBooking.set(booking);
+        this.paymentError.set('El saldo cambió desde que abrió esta ventana. No se registró ningún cobro; revise el monto y confirme de nuevo.');
+        return;
+      }
       await this.bookingService.registerPayment(booking, check.value.amount, check.value.method, v.paidAt);
 
       const newPaid = (Number(booking.amount_paid) || 0) + check.value.amount;

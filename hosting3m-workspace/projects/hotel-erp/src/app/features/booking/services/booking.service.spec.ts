@@ -128,6 +128,17 @@ describe('BookingService', () => {
     expect(ledger.recordPayment).toHaveBeenNthCalledWith(2, { bookingId: 9, amount: -5, method: 'cash', paidAt: today });
   });
 
+  it('registerPayment treats an empty answer as a failure and compensates the payment row', async () => {
+    const ledger = TestBed.inject(PaymentLedgerService) as any;
+    ledger.recordPayment.mockClear();
+    const p = service.registerPayment({ id: 9, amount_paid: 0, total_amount: 10, status: 'confirmed', payment_method: 'cash' }, 5);
+    const assertion = expect(p).rejects.toThrow('No se pudo registrar el abono.');
+    await Promise.resolve(); await Promise.resolve();
+    http.expectOne(r => r.url.endsWith('/hotel_bookings')).flush(null);
+    await assertion;
+    expect(ledger.recordPayment).toHaveBeenNthCalledWith(2, { bookingId: 9, amount: -5, method: 'cash', paidAt: today });
+  });
+
   // --- One-step check-out / idempotency (feat/hotel-erp-checkin-checkout) ---
   const room = { id: 5, room_number: '105' } as any;
   const stayRow = (o: Record<string, unknown> = {}) => ({ id: 70, id_company: 1, room_id: 5, status: 'checked_in', total_amount: '1000', amount_paid: '400', ...o });
@@ -388,6 +399,20 @@ describe('BookingService', () => {
   it('updateReservation writes when dates are valid and the room is free (ignoring itself and cancelled ones)', async () => {
     const err = await runUpdate(edit(), booking(), [booking(), booking({ id: 71, status: 'cancelled', check_out: '2026-12-25' })], true);
     expect(err).toBeNull();
+  });
+
+  it.each([
+    ['a payment made after the screen was opened counts', { payment_status: 'partial', amount_paid: '400' }, { payment_status: 'partial', total_amount: 900 }, false],
+    ['a discount on a legacy row marked paid without an amount keeps what was collected', { payment_status: 'paid', amount_paid: '0' }, { payment_status: 'paid', total_amount: 900, amount_paid: 1000 }, true],
+  ])('updateReservation: %s', async (_name, saved, expected, writesPaid) => {
+    const current = booking(saved);
+    const p = service.updateReservation(edit({ total_amount: 900 })); // the screen still says amount_paid 0
+    await respond('/hotel_bookings', 'getone', { data: [current] });
+    await respond('/hotel_bookings', 'getall', { data: [current] });
+    const sent = await respond('/hotel_bookings', 'update', { data: [{ id: 70 }] });
+    await p;
+    expect(sent.fields).toMatchObject(expected);
+    expect('amount_paid' in sent.fields).toBe(writesPaid);
   });
 
   it('updateReservation keeps the mark of a request made on the public site', async () => {

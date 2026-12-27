@@ -210,6 +210,18 @@ export function bookingCollected(b: any): number {
   return 0;
 }
 
+/** Money collected so far for a booking row. Legacy rows marked paid may carry no amount_paid: their whole total was collected. */
+export function collectedBefore(b: any): number {
+  const paid = Number(b?.amount_paid) || 0;
+  return paid > 0 ? paid : norm(b?.payment_status) === 'paid' ? Number(b?.total_amount) || 0 : 0;
+}
+
+/** For a write that changes the total: stores the amount that a legacy paid row only implied, so the new total does not change it. */
+export function explicitCollected(b: any): { amount_paid?: number } {
+  const collected = collectedBefore(b);
+  return collected > 0 && !(Number(b?.amount_paid) > 0) ? { amount_paid: collected } : {};
+}
+
 /** Still to collect: partial = total - amount_paid; pending counts in full; paid/cancelled = 0. */
 export function bookingPending(b: any): number {
   if (isCancelled(b)) return 0;

@@ -14,10 +14,10 @@ import { fetchAllPages } from '../../admin/logic/paged-fetch';
 import { hasMergeNote, planMerge } from '../../admin/logic/guest-directory';
 import { StayRow, findConflicts } from '../logic/overlap';
 import { canModifyReservation, previousDayOf, validateReservationDates } from '../logic/reservation-rules';
-import { throwIfGatewayError } from '../../finance/logic/gateway-error';
+import { assertWritten, throwIfGatewayError } from '../../finance/logic/gateway-error';
 import { statusForPayment } from '../logic/reservation-stage';
 import { keepWebNote } from '../logic/web-request';
-import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
+import { bookingDay, collectedBefore, explicitCollected, todayInMexico } from '../../finance/logic/cash-ledger';
 import { checkBackdate, dayOfInput } from '../logic/backdate';
 import { CompletedStayValue, paymentStatusOf } from '../logic/backfill';
 import { toStoredTimestamp } from '../logic/stay-capture';
@@ -443,7 +443,7 @@ export class BookingService {
       const backfill = formData.backfill === true;
       if (backfill && !can(this.auth?.currentUser()?.role, 'backdateCapture')) throw new Error('Solo un administrador puede registrar estancias pasadas.');
       const totalAmount = Number(formData.total_amount) || 0;
-      const amountPaid = Number(formData.amount_paid) || 0;
+      let amountPaid = Number(formData.amount_paid) || 0;
       let paymentStatus = 'pending';
 
       if (amountPaid >= totalAmount && totalAmount > 0) paymentStatus = 'paid';
@@ -460,7 +460,9 @@ export class BookingService {
         if (!alreadyIn && !['pending', 'confirmed'].includes(currentStatus)) throw new Error(`La reserva no se puede registrar: su estado es «${currentStatus || 'desconocido'}».`);
         // A reservation already marked paid stays paid (legacy rows can carry amount_paid < total_amount).
         if (String(current.payment_status ?? '').toLowerCase().trim() === 'paid') paymentStatus = 'paid';
-        const paidBefore = Number(current.amount_paid) || 0;
+        const paidBefore = collectedBefore(current);
+        // Legacy row marked paid without an amount: what it collected is made explicit, never refunded.
+        if (paidBefore > 0 && !(Number(current.amount_paid) > 0)) amountPaid = Math.max(amountPaid, paidBefore);
         const delta = alreadyIn ? 0 : Math.round((amountPaid - paidBefore) * 100) / 100;
         const recorded = delta !== 0
           && (await this.paymentLedger.recordPayment({ bookingId: existingBookingId, amount: delta, method: formData.payment_method, paidAt: eventDay })) === 'recorded';
@@ -482,7 +484,7 @@ export class BookingService {
           }, { headers: this.adminService.getAuthHeaders() })
         );
         // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-        if (resUpd?.error) throw new Error(resUpd.message || 'Fallo DB: Update Reserva');
+        assertWritten(resUpd, 'No se pudo actualizar la reserva.');
         });
       }
       // --- ESCENARIO B: WALK-IN ---
@@ -846,7 +848,8 @@ export class BookingService {
       }
 
       // 🧠 LÓGICA DE EVOLUCIÓN FINANCIERA PARA EXTENSIONES
-      const currentPaid = Number(formData.amount_paid) || 0;
+      // The money already collected comes from the row just read, never from the screen's copy: a payment made meanwhile counts.
+      const currentPaid = collectedBefore(current);
       const newTotal = Number(formData.total_amount) || 0;
       let newPaymentStatus = formData.payment_status || 'pending';
 
@@ -868,6 +871,7 @@ export class BookingService {
             check_in: checkIn,
             check_out: checkOut,
             total_amount: newTotal,
+            ...explicitCollected(current),
             payment_status: newPaymentStatus, // 🛠️ INYECTAMOS EL NUEVO ESTADO FINANCIERO
             status: statusForPayment(current.status, currentPaid),
             notes: keepWebNote(current.notes, formData.notes),
@@ -959,7 +963,7 @@ export class BookingService {
       if (!row || row.id === undefined || String(row.id) !== String(bookingId)) throw new Error('No se encontró la reserva.');
       if (!isChargeable(row.status)) throw new Error('La reserva ya está cerrada o cancelada: no admite cargos.');
 
-      const paid = Number(row.amount_paid) || 0;
+      const paid = collectedBefore(row);
       const newTotal = newTotalAfter(row.total_amount, charge.amount);
       const payment_status = paymentStatusFor(newTotal, paid);
       const notes = appendChargeNote(row.notes, charge);
@@ -968,7 +972,7 @@ export class BookingService {
         this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
           operation: 'update',
           id: row.id, // PK at the root of the payload
-          fields: { total_amount: newTotal, payment_status, notes }
+          fields: { total_amount: newTotal, ...explicitCollected(row), payment_status, notes }
         }, { headers: this.adminService.getAuthHeaders() })
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
@@ -1019,7 +1023,7 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-      if (res?.error) throw new Error(res.message || 'Fallo DB: Registrar Abono');
+      assertWritten(res, 'No se pudo registrar el abono.');
       });
     } catch (error) {
       console.error("Error al registrar abono:", error);
