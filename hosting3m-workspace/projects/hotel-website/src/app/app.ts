@@ -14,7 +14,7 @@ interface RoomType {
   name: string;
   bed: string;
   icon: string;
-  /** MXN per night, taxes included. The booking flow uses the rate that n8n sends, taxes included too. */
+  /** MXN per night, taxes included. The booking flow uses the rate of Hotel ERP, taxes included too. */
   price: number;
   minGuests: number;
   /** People the rate includes. Same number as the base of "Upsert Guest & Book" in n8n: change both. */
@@ -23,17 +23,16 @@ interface RoomType {
   maxGuests: number;
 }
 
-// 100 plus taxes. n8n computes it from the 100 in "Upsert Guest & Book": change both.
-const EXTRA_PERSON = 118;
+// Also in "Upsert Guest & Book" in n8n: change both.
+const EXTRA_PERSON = 100;
 
-// People and rates given by the owner (500, 600, 700 and 900 plus taxes), shown since 2026-12-27 with the 18% included:
-// IVA 16% and lodging tax (ISH) 2%.
-// Hotel ERP keeps the rates before taxes and n8n adds them.
+// People and rates given by the owner. Every amount, here and in Hotel ERP, already includes IVA 16% and lodging tax (ISH) 2%
+// (owner, 2026-12-27): never add taxes on top, with or without an invoice.
 export const ROOM_TYPES: readonly RoomType[] = [
-  { key: 'sencilla', name: 'Matrimonial', bed: 'Una cama matrimonial', icon: 'user', price: 590, minGuests: 1, baseGuests: 2, maxGuests: 3 },
-  { key: 'king', name: 'King Size', bed: 'Una cama King Size', icon: 'crown', price: 708, minGuests: 1, baseGuests: 3, maxGuests: 4 },
-  { key: 'doble', name: 'Doble', bed: 'Dos camas matrimoniales', icon: 'users', price: 826, minGuests: 2, baseGuests: 4, maxGuests: 6 },
-  { key: 'triple', name: 'Triple', bed: 'La de mayor capacidad', icon: 'bed-double', price: 1062, minGuests: 3, baseGuests: 6, maxGuests: 8 },
+  { key: 'sencilla', name: 'Matrimonial', bed: 'Una cama matrimonial', icon: 'user', price: 500, minGuests: 1, baseGuests: 2, maxGuests: 3 },
+  { key: 'king', name: 'King Size', bed: 'Una cama King Size', icon: 'crown', price: 600, minGuests: 1, baseGuests: 3, maxGuests: 4 },
+  { key: 'doble', name: 'Doble', bed: 'Dos camas matrimoniales', icon: 'users', price: 700, minGuests: 2, baseGuests: 4, maxGuests: 6 },
+  { key: 'triple', name: 'Triple', bed: 'La de mayor capacidad', icon: 'bed-double', price: 900, minGuests: 3, baseGuests: 6, maxGuests: 8 },
 ];
 
 @Component({

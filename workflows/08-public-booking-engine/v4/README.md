@@ -218,12 +218,8 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
   de disponibilidad (`id: room.type`), así que no necesita coincidencias parciales.
 * **Notas de la reserva:** `Web Lead: <huéspedes>`. Si el correo ya era de un huésped con otro nombre o teléfono, se agregan los que
   escribió el visitante: ` | Nombre en la web: …` y ` | Teléfono en la web: …`.
-* **Impuestos incluidos (18%: IVA 16% e ISH 2%):** Hotel ERP guarda `price_night` sin impuestos. `Check Availability SQL` y
-  `Upsert Guest & Book` los suman, así que el precio, el total y los correos ya los incluyen. Si `price_night` pasa a incluirlos, quita el
-  `* 1.18` de los dos nodos o se cobrarían dos veces.
-  Aplicación: [`RUNBOOK_taxes-included.md`](RUNBOOK_taxes-included.md).
 * **Total de la reserva:** `Upsert Guest & Book` guarda `total_amount` = noches × (`price_night` + $100 por cada persona arriba de la base
-  del tipo: sencilla 2, king 3, doble 4, triple 6) × 1.18. Ignora el importe que mande el navegador. La misma regla está en `app.ts` de
+  del tipo: sencilla 2, king 3, doble 4, triple 6). Ignora el importe que mande el navegador. La misma regla está en `app.ts` de
   `hotel-website`: cámbiala en los dos. El correo lleva folio, habitación, noches y total.
   Aplicación: [`RUNBOOK_web-booking-total.md`](RUNBOOK_web-booking-total.md).
 * **Aviso al hotel:** `Notify Hotel` manda un correo a `notify_email` (en `Site Config`; varios, separados por comas) por cada solicitud

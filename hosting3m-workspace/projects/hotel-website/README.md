@@ -100,8 +100,7 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 1. **Sustituir el chat.** El actual es obsoleto y está oculto. No podía enviar mensajes, porque `AiService` de `ui-chat` exige
    una empresa activa y este sitio, que no tiene inicio de sesión, nunca la define. El nuevo debe fijar la empresa en n8n, no en
    el navegador, y atender a visitantes anónimos sin acceso a datos de huéspedes.
-2. **Tarifas en recepción:** desde el 1 de enero de 2027 el sitio cobra $590, $708, $826 y $1,062, pida o no factura el huésped (dueño,
-   2026-12-27). Hotel ERP sigue proponiendo $500, $600, $700 y $900. Si se suben ahí, hay que quitar la suma de n8n en el mismo cambio.
+2. **Nombre en el correo:** el sitio dice «Matrimonial» y el correo de n8n dice «Sencilla», como Hotel ERP.
 3. **Medir el diseño nuevo en PageSpeed** después de publicarlo. El CLS anterior era 0.113; lo recomendado es 0.1 o menos.
    Faltan también las fotos de las habitaciones: mientras, la sección de tarifas muestra la entrada.
 4. **Contraste del título del chat:** 3.6:1; el mínimo es 4.5:1. Ya no se ve en este sitio; sigue en `ui-chat`, que usan otras
