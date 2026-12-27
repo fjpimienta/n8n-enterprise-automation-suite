@@ -1,6 +1,9 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (n8n, verificada con `TODO BIEN`).
 > Un merge a `main` publica el sitio con impuestos incluidos: sin la parte 1, la reserva mostraría y guardaría el total sin impuestos. No toca la base de datos.
 
+> 📅 **Aplicar el 1 de enero de 2027, no antes** (decisión del dueño, 2026-12-27): hasta el 31 de diciembre se cobran $500, $600, $700 y $900 con
+> impuestos ya incluidos. El PR #1669 tampoco se integra a `develop` antes, para que otro release no lo publique.
+
 # Runbook: precios con impuestos incluidos en la reserva web
 
 **Qué cambia** en `v4/Public Booking Engine (B2C)`. Conexiones, credenciales y datos bancarios quedan igual.
