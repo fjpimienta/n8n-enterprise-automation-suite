@@ -7,12 +7,12 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { Guest } from '@core/models/hotel.types';
 import { GuestPickerComponent } from '../guest-picker/guest-picker.component';
 import { BookingService } from '../../services/booking.service';
-import { addDays, bookingDay, todayInMexico } from '../../../finance/logic/cash-ledger';
+import { addDays, bookingDay, collectedBefore, todayInMexico } from '../../../finance/logic/cash-ledger';
 import { can } from '../../../../next/logic/permissions';
-import { formatMoney } from '../../../../next/logic/balance-due';
+import { balanceOf, formatMoney } from '../../../../next/logic/balance-due';
 import { atHour, isValidDay } from '../../logic/backdate';
-import { BACKFILL_DEFAULT_ARRIVAL_HOUR, arrivalOf, defaultDeparture, defaultTimes, pendingBookings, validateCompletedStay } from '../../logic/backfill';
-import { PAYMENT_METHOD_OPTIONS, DEFAULT_PAYMENT_METHOD, pendingBalance } from '../../logic/payment-form';
+import { BACKFILL_DEFAULT_ARRIVAL_HOUR, arrivalOf, defaultDeparture, defaultTimes, noShowRefusal, pendingBookings, validateCompletedStay } from '../../logic/backfill';
+import { PAYMENT_METHOD_OPTIONS, DEFAULT_PAYMENT_METHOD } from '../../logic/payment-form';
 import { localToMs, nowInMexico, toStoredTimestamp } from '../../logic/stay-capture';
 import { CollectionMethod } from '../../../finance/services/payment-ledger.service';
 
@@ -134,13 +134,22 @@ interface BookingRow {
     <div class="card mb-4">
       <div class="card-header px-3 py-2"><h3 class="card-title">3. Reservas con llegada pasada y sin check-in ({{ pending().missedArrivals.length }})</h3></div>
       <div class="card-body p-3">
+        @if (closable().length > 0) {
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <div class="text-secondary small me-auto">Si el huésped no vino, pulsa «No llegó»: la reserva se cierra sin contar como estancia. Solo para las que no tienen pagos.</div>
+            @if (closable().length > 1) {
+              <button type="button" class="btn btn-sm btn-outline-danger" data-test="no-show-all" [disabled]="busy()" (click)="closeAllNoShows()">Ninguna llegó: cerrar las {{ closable().length }} sin pagos</button>
+            }
+          </div>
+        }
+        @if (noShowResult()) { <div class="small mb-3" role="status" data-test="no-show-result">{{ noShowResult() }}</div> }
         @if (loading()) { <div class="text-secondary">Cargando…</div> }
         @else if (pending().missedArrivals.length === 0) { <div class="text-secondary">Ninguna reserva pendiente.</div> }
         @for (b of pending().missedArrivals; track b.id) {
           <div class="border rounded p-2 mb-2" [class.border-success]="st(b).state === 'saved'" [class.border-danger]="st(b).state === 'error'">
             <div class="d-flex flex-wrap gap-3 align-items-end">
               <div class="me-auto"><strong>Hab. {{ roomNumber(b) }}</strong> · {{ guestOf(b) }}
-                <div class="text-secondary small">Reservada para {{ dayOf(b.check_in) }} · saldo {{ money(balance(b)) }}</div></div>
+                <div class="text-secondary small">Reservada para {{ dayOf(b.check_in) }} · {{ paid(b) > 0 ? 'pagado ' + money(paid(b)) : 'sin pagos' }} · saldo {{ money(balance(b)) }}</div></div>
               <div><label class="form-label small mb-0">Llegada real</label>
                 <input type="datetime-local" class="form-control" [max]="nowLocal" [ngModel]="st(b).arrival" (ngModelChange)="patchBooking(b, { arrival: $event })" [disabled]="locked(st(b))"></div>
               <div><label class="form-label small mb-0">Salida real</label>
@@ -154,7 +163,10 @@ interface BookingRow {
                     </select></div>
                 }
               }
-              <button type="button" class="btn btn-primary" [disabled]="locked(st(b))" (click)="completeReservation(b)">Registrar llegada y salida</button>
+              @if (canCloseNoShow(b)) {
+                <button type="button" class="btn btn-outline-danger" data-test="no-show" [disabled]="busy() || locked(st(b))" (click)="closeNoShow(b)">No llegó</button>
+              }
+              <button type="button" class="btn btn-primary" [disabled]="busy() || locked(st(b))" (click)="completeReservation(b)">Registrar llegada y salida</button>
             </div>
             @if (st(b).message) { <div class="small mt-1" [class.text-success]="st(b).state === 'saved'" [class.text-danger]="st(b).state === 'error'">{{ st(b).message }}</div> }
           </div>
@@ -187,6 +199,9 @@ export class BackfillCaptureComponent implements OnInit {
 
   /** Fail-closed on the active company; only open stays and past reservations are offered. */
   readonly pending = computed(() => pendingBookings(this.admin.reservations(), this.today, this.tenant.activeTenantId()));
+  /** Missed arrivals without any payment: the ones that can be closed as "No llegó". */
+  readonly closable = computed(() => this.pending().missedArrivals.filter(b => this.canCloseNoShow(b)));
+  readonly noShowResult = signal('');
   readonly pendingRows = computed(() => this.rows().filter(r => r.state !== 'saved').length);
 
   async ngOnInit(): Promise<void> {
@@ -280,7 +295,9 @@ export class BackfillCaptureComponent implements OnInit {
   roomOf(b: any) { return this.rooms().find(r => Number(r.id) === Number(b.room_id)); }
   roomNumber(b: any): string { return this.roomOf(b)?.room_number ?? String(b.room_id ?? '—'); }
   guestOf(b: any): string { const n = b?.hotel_guests_data?.full_name; return typeof n === 'string' && n.trim() ? n.trim() : '—'; }
-  balance(b: any): number { return pendingBalance(b.total_amount, b.amount_paid); }
+  balance(b: any): number { return balanceOf(b); }
+  paid(b: any): number { return collectedBefore(b); }
+  canCloseNoShow(b: any): boolean { return noShowRefusal(b, this.today) === ''; }
   dayOf(v: unknown): string { return bookingDay(v) || '—'; }
 
   private departureError(b: any, st: BookingRow, arrivalMs: number): string {
@@ -309,6 +326,40 @@ export class BackfillCaptureComponent implements OnInit {
     } catch (e) {
       this.setBooking(b, { state: 'error', message: (e instanceof Error && e.message) || 'No se pudo registrar la salida.' });
     }
+  }
+
+  async closeNoShow(b: any): Promise<void> {
+    if (!window.confirm(`¿Cerrar la reserva de ${this.guestOf(b)} (${this.dayOf(b.check_in)}) porque no llegó? No contará como estancia.`)) return;
+    await this.closeNoShows([b]);
+  }
+
+  async closeAllNoShows(): Promise<void> {
+    const list = this.closable();
+    if (!window.confirm(`¿Cerrar ${list.length} reservas porque sus huéspedes no llegaron? No contarán como estancias.\n\nSi alguno sí vino, cancela y regístralo primero.`)) return;
+    await this.closeNoShows(list);
+  }
+
+  /** One after another; a reservation that fails stays in the list with its message and the rest continue. */
+  private async closeNoShows(list: readonly any[]): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.noShowResult.set('');
+    let closed = 0;
+    try {
+      for (const b of list) {
+        this.setBooking(b, { state: 'saving', message: '' });
+        try {
+          await this.booking.closeNoShow(Number(b.id));
+          this.setBooking(b, { state: 'saved', message: 'Cerrada: no llegó.' });
+          closed++;
+        } catch (e) {
+          this.setBooking(b, { state: 'error', message: (e instanceof Error && e.message) || 'No se pudo cerrar la reserva.' });
+        }
+      }
+      const failed = list.length - closed;
+      this.noShowResult.set(`Cerradas porque no llegaron: ${closed}.${failed ? ` No se pudieron cerrar: ${failed}; revisa el mensaje de cada una.` : ''}`);
+      await this.admin.loadReservations();
+    } finally { this.busy.set(false); }
   }
 
   async completeReservation(b: any): Promise<void> {

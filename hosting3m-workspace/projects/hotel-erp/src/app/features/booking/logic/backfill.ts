@@ -6,7 +6,7 @@ import { isKnownMethod, hasTenant, parseAmount } from './payment-form';
 import { formatLocal, localToMs, toStoredTimestamp } from './stay-capture';
 import { isDateOnlyCheckIn } from '../../finance/logic/hotel-kpis';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
-import { addDays, bookingDay } from '../../finance/logic/cash-ledger';
+import { addDays, bookingDay, collectedBefore } from '../../finance/logic/cash-ledger';
 import { atHour } from './backdate';
 import { onlyTenant } from './tenant-rows';
 
@@ -126,4 +126,28 @@ export function pendingBookings(rows: readonly any[], today: string, tenantId: u
     inHouse: own.filter(r => status(r) === 'checked_in'),
     missedArrivals: own.filter(r => ['confirmed', 'pending'].includes(status(r)) && bookingDay(r.check_in) !== '' && bookingDay(r.check_in) < today)
   };
+}
+
+/**
+ * Why a reservation cannot be closed as "No llegó"; '' when it can. Closing stores `cancelled`, and the ledger and the shift cut
+ * read the payments of a cancelled booking as money returned, so a reservation with any payment is refused.
+ * `payments` are its ledger rows, when they were read: they count even if the booking says nothing was paid.
+ */
+export function noShowRefusal(booking: any, today: string, payments: readonly any[] = []): string {
+  const status = String(booking?.status ?? '').toLowerCase().trim();
+  if (!['confirmed', 'pending'].includes(status)) return 'La reserva ya cambió de estado. Actualice la pantalla.';
+  const day = bookingDay(booking.check_in);
+  if (!day || day >= today) return 'La fecha de llegada de esta reserva todavía no pasa.';
+  const partial = String(booking.payment_status ?? '').toLowerCase().trim() === 'partial';
+  if (collectedBefore(booking) > 0 || partial || payments.some(p => Number(p?.amount) !== 0)) {
+    return 'La reserva tiene pagos registrados: cerrarla los contaría como dinero devuelto en la caja.';
+  }
+  return '';
+}
+
+/** Adds the reason to the notes, so a guest who never arrived can be told apart from a cancellation. */
+export function appendNoShowNote(existing: unknown, today: string): string {
+  const prev = typeof existing === 'string' ? existing.trimEnd() : '';
+  const line = `[No llegó: cerrada el ${today}]`;
+  return prev ? `${prev}\n${line}` : line;
 }

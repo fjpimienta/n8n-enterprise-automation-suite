@@ -14,12 +14,12 @@ import { fetchAllPages } from '../../admin/logic/paged-fetch';
 import { hasMergeNote, planMerge } from '../../admin/logic/guest-directory';
 import { StayRow, findConflicts } from '../logic/overlap';
 import { canModifyReservation, previousDayOf, validateReservationDates } from '../logic/reservation-rules';
-import { assertWritten, throwIfGatewayError } from '../../finance/logic/gateway-error';
+import { assertWritten, readRows, throwIfGatewayError } from '../../finance/logic/gateway-error';
 import { statusForPayment } from '../logic/reservation-stage';
 import { keepWebNote } from '../logic/web-request';
 import { bookingDay, collectedBefore, explicitCollected, todayInMexico } from '../../finance/logic/cash-ledger';
 import { checkBackdate, dayOfInput } from '../logic/backdate';
-import { CompletedStayValue, paymentStatusOf } from '../logic/backfill';
+import { CompletedStayValue, appendNoShowNote, noShowRefusal, paymentStatusOf } from '../logic/backfill';
 import { toStoredTimestamp } from '../logic/stay-capture';
 import { validateMove } from '../logic/move-rules';
 import { can } from '../../../next/logic/permissions';
@@ -1258,6 +1258,28 @@ export class BookingService {
     } finally {
       this.isProcessing.set(false);
     }
+  }
+
+  /**
+   * Closes a reservation whose guest never arrived (ADMIN): status `cancelled` plus a note. The booking and its ledger rows are read
+   * again first, and nothing is written when there is any payment, the arrival day has not passed or a read fails.
+   */
+  public async closeNoShow(bookingId: number): Promise<void> {
+    if (!hasTenant(this.tenantService.activeTenantId())) throw new Error('No hay una empresa activa. Cierre sesión e ingrese de nuevo.');
+    if (!can(this.auth?.currentUser()?.role, 'backdateCapture')) throw new Error('Solo un administrador puede cerrar reservas pasadas.');
+    const headers = { headers: this.adminService.getAuthHeaders() };
+    const current = await this.fetchBooking(bookingId);
+    const payments = readRows<any>(await lastValueFrom(this.http.post<any>(`${this.apiUrl_crud}/hotel_booking_payments`, {
+      operation: 'getall', filters: { booking_id: bookingId }, sort_by: 'id'
+    }, headers)), 'No se pudieron leer los cobros de la reserva. Intente de nuevo.');
+    if (payments.some(p => Number(p.booking_id) !== Number(bookingId))) throw new Error('No se pudieron leer los cobros de la reserva. Intente de nuevo.');
+    const today = todayInMexico();
+    const refusal = noShowRefusal(current, today, payments);
+    if (refusal) throw new Error(refusal);
+    const res: any = await lastValueFrom(this.http.post(`${this.apiUrl_crud}/hotel_bookings`, {
+      operation: 'update', id: bookingId, fields: { status: 'cancelled', notes: appendNoShowNote(current.notes, today) }
+    }, headers));
+    assertWritten(res, 'No se pudo cerrar la reserva.');
   }
 
   /**
