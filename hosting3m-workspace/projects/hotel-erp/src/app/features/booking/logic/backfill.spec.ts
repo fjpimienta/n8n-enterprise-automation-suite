@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalOf, defaultDeparture, defaultTimes, paymentStatusOf, pendingBookings, validateCompletedStay } from './backfill';
+import { appendNoShowNote, arrivalOf, defaultDeparture, defaultTimes, noShowRefusal, paymentStatusOf, pendingBookings, validateCompletedStay } from './backfill';
 
 const ok = {
   roomId: 5, guestName: 'Descanso', arrival: '2026-12-20T15:00', departure: '2026-12-21T12:00', total: '800', paid: '800',
@@ -85,5 +85,27 @@ describe('pendingBookings', () => {
     const r = pendingBookings(rows, '2026-12-24', 1);
     expect(r.inHouse.map(x => x.id)).toEqual([1]);
     expect(r.missedArrivals.map(x => x.id)).toEqual([2]);
+  });
+});
+
+describe('noShowRefusal', () => {
+  const b = { id: 2, status: 'pending', check_in: '2026-12-19', payment_status: 'pending', amount_paid: '0', total_amount: '900' };
+  it('allows a past arrival without payments, confirmed or pending', () => {
+    expect(noShowRefusal(b, '2026-12-27')).toBe('');
+    expect(noShowRefusal({ ...b, status: 'confirmed' }, '2026-12-27', [])).toBe('');
+  });
+  it('refuses any sign of money: amount, payment status or ledger rows', () => {
+    for (const o of [{ amount_paid: '100' }, { payment_status: 'paid' }, { payment_status: 'partial' }]) {
+      expect(noShowRefusal({ ...b, ...o }, '2026-12-27')).toMatch(/pagos registrados/);
+    }
+    expect(noShowRefusal(b, '2026-12-27', [{ amount: '50' }])).toMatch(/pagos registrados/);
+  });
+  it('refuses today, the future, an unreadable date and other statuses', () => {
+    for (const check_in of ['2026-12-27', '2026-12-28', null]) expect(noShowRefusal({ ...b, check_in }, '2026-12-27')).toMatch(/todavía no pasa/);
+    for (const status of ['checked_in', 'checked_out', 'cancelled', '']) expect(noShowRefusal({ ...b, status }, '2026-12-27')).toMatch(/cambió de estado/);
+  });
+  it('keeps the previous notes', () => {
+    expect(appendNoShowNote('Llega tarde', '2026-12-27')).toBe('Llega tarde\n[No llegó: cerrada el 2026-12-27]');
+    expect(appendNoShowNote(null, '2026-12-27')).toBe('[No llegó: cerrada el 2026-12-27]');
   });
 });
