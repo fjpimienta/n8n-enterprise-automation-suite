@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AiService, CHAT_CONFIG_TOKEN } from 'ui-chat';
-import { App } from './app';
+import { App, ROOM_TYPES } from './app';
 
 // The chat widget in the template needs its configuration (fictional values).
 const CHAT_PROVIDERS = [
@@ -28,7 +28,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, hotel-website');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Descansa hoy.');
   });
 });
 
@@ -180,6 +180,27 @@ describe('App.searchAvailability', () => {
     expect(app.searchError()).toBe('');
   });
 
+  it('names the rooms as the page does', () => {
+    search({ status: 'success', data: [
+      { type: 'Sencilla', available_count: '3', price: '500.00' },
+      { type: 'Suite', available_count: '1', price: '1500.00' },
+    ] });
+    expect(app.availableRoomTypes()[0]).toMatchObject({ id: 'Sencilla', name: 'Matrimonial', baseGuests: 2, maxGuests: 3 });
+    expect(app.availableRoomTypes()[1]).toMatchObject({ id: 'Suite', name: 'Suite', maxGuests: 2 });
+  });
+
+  it('offers only the rooms where the party fits, and carries its size to the form', () => {
+    search({ status: 'success', data: ['Sencilla', 'Kingsize', 'Doble', 'Triple'].map((type) => ({ type, available_count: '1', price: '1' })) });
+    app.travelers.set(4);
+    expect(app.fittingRooms().map((room) => [room.name, app.extraFor(room)])).toEqual([['Doble', 0], ['Triple', 0], ['King Size', 1]]);
+    app.selectRoom(app.fittingRooms()[0]);
+    expect(app.guest.guests).toBe(4);
+    expect(app.extraGuestsCount).toBe(0);
+    expect(app.guestOptions).toEqual([1, 2, 3, 4, 5, 6]);
+    app.selectRoom(app.fittingRooms()[2]);
+    expect(app.extraGuestsCount).toBe(1);
+  });
+
   it('tells "no rooms" from a failed search', () => {
     search({ status: 'success', data: [] });
     expect(app.searchError()).toContain('No hay habitaciones disponibles');
@@ -250,6 +271,32 @@ describe('App page content', () => {
 
   it('does not promise online booking when it is switched off', () => {
     expect(render(false).textContent).not.toMatch(/tiempo real|\d+ Disp\.|Consulta las habitaciones libres/i);
+  });
+});
+
+describe('App room suggestion', () => {
+  it('suggests the cheapest room for each party size, with its rate in the WhatsApp message', () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const suggested = [...el.querySelectorAll<HTMLButtonElement>('#cotiza button')].map((button) => {
+      button.click();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      return el.querySelector('[data-test=suggestion]')!.textContent!.match(/la (.+?) *\$(\d+)/)!.slice(1).join(' ');
+    });
+    expect(suggested).toEqual(['Matrimonial 500', 'Matrimonial 500', 'King Size 600', 'Doble 700', 'Triple 900', 'Triple 900']);
+    const message = decodeURIComponent(el.querySelector('#cotiza a[href*="Triple"]')!.getAttribute('href')!);
+    expect(message).toContain('Triple para 6 personas? Vi la tarifa de $900 MXN por noche');
+  });
+
+  it('includes in the rate the same people as n8n', () => {
+    // Same numbers as the CASE of "Upsert Guest & Book".
+    expect(ROOM_TYPES.map((room) => [room.key, room.baseGuests])).toEqual([['sencilla', 2], ['king', 3], ['doble', 4], ['triple', 6]]);
   });
 });
 

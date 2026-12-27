@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, HostListener, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -6,6 +6,34 @@ import { AiChatComponent } from 'ui-chat';
 import { environment } from '../environments/environment';
 
 const SEARCH_FAILED = 'No pudimos consultar la disponibilidad. Intenta de nuevo o escríbenos por WhatsApp.';
+const PHONE = '529931092457';
+
+interface RoomType {
+  /** Text that identifies the type in `hotel_rooms.type`, in lower case. */
+  key: string;
+  name: string;
+  bed: string;
+  icon: string;
+  /** MXN per night, taxes included. The booking flow uses the rate of Hotel ERP, taxes included too. */
+  price: number;
+  minGuests: number;
+  /** People the rate includes. Same number as the base of "Upsert Guest & Book" in n8n: change both. */
+  baseGuests: number;
+  /** People that fit when the extra ones are paid. */
+  maxGuests: number;
+}
+
+// Also in "Upsert Guest & Book" in n8n: change both.
+const EXTRA_PERSON = 100;
+
+// People and rates given by the owner. Every amount, here and in Hotel ERP, already includes IVA 16% and lodging tax (ISH) 2%
+// (owner, 2026-12-27): never add taxes on top, with or without an invoice.
+export const ROOM_TYPES: readonly RoomType[] = [
+  { key: 'sencilla', name: 'Matrimonial', bed: 'Una cama matrimonial', icon: 'user', price: 500, minGuests: 1, baseGuests: 2, maxGuests: 3 },
+  { key: 'king', name: 'King Size', bed: 'Una cama King Size', icon: 'crown', price: 600, minGuests: 1, baseGuests: 3, maxGuests: 4 },
+  { key: 'doble', name: 'Doble', bed: 'Dos camas matrimoniales', icon: 'users', price: 700, minGuests: 2, baseGuests: 4, maxGuests: 6 },
+  { key: 'triple', name: 'Triple', bed: 'La de mayor capacidad', icon: 'bed-double', price: 900, minGuests: 3, baseGuests: 6, maxGuests: 8 },
+];
 
 @Component({
   selector: 'app-root',
@@ -26,8 +54,18 @@ export class App implements OnInit {
   private apiUrl_public = environment.apiUrl_public;
   private apiUrl_crud = environment.apiUrl_crud; // Agregado para el MetaCRUD
 
-  isMenuOpen = signal(false);
-  isScrolled = signal(false);
+  readonly roomTypes = ROOM_TYPES;
+  readonly partySizes = [1, 2, 3, 4, 5, 6];
+  readonly extraPerson = EXTRA_PERSON;
+  // The hotel's Google listing.
+  readonly directionsUrl = 'https://share.google/VupNFqDvG3w8TllGU';
+
+  // How many people travel: suggests a room and hides the ones where they do not fit.
+  travelers = signal(2);
+  /** The cheapest room for the party. */
+  suggestedRoom = computed(() => ROOM_TYPES
+    .filter((room) => this.travelers() >= room.minGuests && this.travelers() <= room.baseGuests)
+    .reduce((best, room) => (room.price < best.price ? room : best)));
 
   bookingStep = signal<1 | 2 | 3>(1);
   isSearching = signal(false);
@@ -45,6 +83,10 @@ export class App implements OnInit {
 
   availableRoomTypes = signal<any[]>([]);
   selectedRoomType = signal<any | null>(null);
+  /** Free rooms where the whole party fits: first the ones without extra people, then by rate. */
+  fittingRooms = computed(() => this.availableRoomTypes()
+    .filter((room) => !(room.maxGuests < this.travelers()))
+    .sort((a, b) => this.extraFor(a) - this.extraFor(b) || a.price - b.price));
 
   // --- RESEÑAS DINÁMICAS (n8n DB) ---
   dbReviews = signal<any[]>([]);
@@ -151,7 +193,7 @@ export class App implements OnInit {
   get currentTotalPerNight(): number {
     const room = this.selectedRoomType();
     if (!room) return 0;
-    return room.price + (this.extraGuestsCount * 100);
+    return room.price + (this.extraGuestsCount * EXTRA_PERSON);
   }
 
   get nights(): number {
@@ -164,6 +206,29 @@ export class App implements OnInit {
     return this.nights * this.currentTotalPerNight;
   }
 
+  /** People above the ones the rate of `room` includes, for the party being asked about. */
+  extraFor(room: any): number {
+    return Math.max(0, this.travelers() - room.baseGuests) || 0;
+  }
+
+  /** `1200` as `$1,200`. */
+  money(amount: number): string {
+    return '$' + Number(amount).toLocaleString('en-US');
+  }
+
+  people(count: number): string {
+    return `${count} ${count === 1 ? 'persona' : 'personas'}`;
+  }
+
+  whatsapp(message: string): string {
+    return `https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`;
+  }
+
+  get askForRoomUrl(): string {
+    const room = this.suggestedRoom();
+    return this.whatsapp(`Hola, voy de paso. ¿Tienen una habitación ${room.name} para ${this.people(this.travelers())}? Vi la tarifa de ${this.money(room.price)} MXN por noche.`);
+  }
+
   /** `2027-01-31` as `31/01/2027`. */
   showDay(day: string): string {
     return day.split('-').reverse().join('/');
@@ -174,15 +239,6 @@ export class App implements OnInit {
     if (this.reviewsEnabled && this.isBrowser) {
       this.loadDbReviews();
     }
-  }
-
-  @HostListener('window:scroll', [])
-  onWindowScroll() {
-    this.isScrolled.set(window.scrollY > 20);
-  }
-
-  toggleMenu() {
-    this.isMenuOpen.update(val => !val);
   }
 
   searchAvailability() {
@@ -209,33 +265,16 @@ export class App implements OnInit {
         if (res?.status === 'success' && Array.isArray(res.data)) {
 
           const mappedRooms = res.data.map((room: any) => {
-            const typeKey = room.type.toLowerCase();
-            let icon = 'bed', desc = '', name = room.type;
-            let baseGuests = 2, maxGuests = 2;
-
-            if (typeKey.includes('sencilla')) {
-              icon = 'user'; desc = '1 Cama Matrimonial'; name = 'Sencilla';
-              baseGuests = 2; maxGuests = 3;
-            } else if (typeKey.includes('king')) {
-              icon = 'crown'; desc = '1 Cama King Size'; name = 'King Size';
-              baseGuests = 3; maxGuests = 4;
-            } else if (typeKey.includes('doble')) {
-              icon = 'users'; desc = '2 Camas Matrimoniales'; name = 'Doble';
-              baseGuests = 4; maxGuests = 6;
-            } else if (typeKey.includes('triple')) {
-              icon = 'bed-double'; desc = 'Máxima Capacidad'; name = 'Triple';
-              baseGuests = 6; maxGuests = 8;
-            }
-
+            const known = ROOM_TYPES.find((type) => room.type.toLowerCase().includes(type.key));
             return {
               id: room.type,
-              name: name,
-              desc: desc,
+              name: known?.name ?? room.type,
+              desc: known?.bed ?? '',
               price: parseFloat(room.price),
-              icon: icon,
+              icon: known?.icon ?? 'bed',
               availableCount: parseInt(room.available_count, 10),
-              baseGuests: baseGuests,
-              maxGuests: maxGuests
+              baseGuests: known?.baseGuests ?? 2,
+              maxGuests: known?.maxGuests ?? 2
             };
           });
 
@@ -263,7 +302,7 @@ export class App implements OnInit {
 
   selectRoom(roomType: any) {
     this.selectedRoomType.set(roomType);
-    this.guest.guests = roomType.baseGuests;
+    this.guest.guests = Math.min(this.travelers(), roomType.maxGuests);
     this.clearFormResult();
     this.bookingStep.set(3);
   }
@@ -336,6 +375,4 @@ export class App implements OnInit {
     this.dates = { checkin: '', checkout: '' };
     this.guest = { name: '', email: '', phone: '', guests: 2 };
   }
-
-
 }

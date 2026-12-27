@@ -88,9 +88,10 @@ curl -s "https://sanjose.hosting3m.com/?v=$(date +%s)" | grep -c "Consultar Disp
 **Revisión en el celular**, después de cada publicación:
 
 - [ ] La portada, las fotos y los íconos se ven.
-- [ ] El menú abre, cierra y lleva a cada sección.
+- [ ] «¿Cuántos viajan?» cambia la habitación y el precio.
+- [ ] «Cómo llegar» abre el hotel en Google Maps.
 - [ ] «Consultar Disponibilidad» muestra las habitaciones libres. No envíes la solicitud: guardaría una reserva real.
-- [ ] «Escríbenos por WhatsApp» y el botón flotante abren el chat del hotel con el mensaje escrito.
+- [ ] «Preguntar por WhatsApp» abre el chat del hotel con el mensaje escrito.
 - [ ] El enlace del teléfono marca al hotel.
 - [ ] El chat no aparece: está oculto hasta que se sustituya ([pendiente 1](../README.md#pendientes)).
 
@@ -135,17 +136,18 @@ Todo el contenido está en el código: cada cambio requiere PR y release. Las ru
 | Dato | Dónde se cambia |
 |---|---|
 | Apagar la reserva en línea | `bookingEnabled = false` en `src/app/app.ts` |
-| Tarifa por tipo ($500, $600, $700 y $900) | Tarjetas de `#habitaciones` en `src/app/app.html` |
-| Tarifa base «desde $500 MXN» | `src/index.html`, en `description` y `og:description` |
-| Habitaciones por tipo (6 Sencilla, 4 King Size, 7 Doble y 1 Triple) | Tarjetas de `#habitaciones` en `src/app/app.html` |
-| Total de 18 habitaciones | `src/app/app.html` (`#amenidades`) y `src/index.html` (dos descripciones) |
-| Teléfono y WhatsApp | `src/app/app.html` (enlaces `wa.me` y `tel:`, y sus textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
-| Mensaje inicial de WhatsApp | Los enlaces `wa.me` de `src/app/app.html` |
+| Tarifa por tipo ($500, $600, $700 y $900, impuestos incluidos) | `ROOM_TYPES` en `src/app/app.ts` |
+| Tarifa base «desde $500 MXN» | `src/index.html` (`description`, `og:description` y `priceRange`) y la portada en `src/app/app.html` |
+| Total de 18 habitaciones | `src/app/app.html` (`#servicios`) y `src/index.html` (dos descripciones) |
+| Teléfono y WhatsApp | `PHONE` en `src/app/app.ts`, `src/app/app.html` (enlaces `tel:` y textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
+| Mensaje inicial de WhatsApp | `askForRoomUrl` en `src/app/app.ts` |
+| Enlace de Google Maps | `directionsUrl` en `src/app/app.ts` y `hasMap` en `src/index.html` |
+| Horarios, estacionamiento, factura y demás servicios | `#servicios` en `src/app/app.html`; los horarios también en `src/index.html` |
 | Nombre, logo y color del chat (oculto) | `src/app/app.config.ts` |
-| Cargo por persona extra ($100) y capacidad por tipo | `src/app/app.ts` **y** el nodo `Upsert Guest & Book` de n8n |
+| Cargo por persona extra ($100, `EXTRA_PERSON`) y personas incluidas por tipo (`baseGuests`) | `src/app/app.ts` **y** el nodo `Upsert Guest & Book` de n8n |
 | Fotos | `public/images/`; tamaños en [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#fotos) |
 
-Las tarjetas de tarifas **no** se leen de Hotel ERP: si cambian ahí, hay que cambiarlas también aquí. La reserva en línea sí usa las de
+Las tarifas de la página **no** se leen de Hotel ERP: si cambian ahí, hay que cambiarlas también aquí. La reserva en línea sí usa las de
 Hotel ERP.
 
 Para no dejar un dato viejo, busca el valor anterior antes de abrir el PR. Por ejemplo, desde `projects/hotel-website/`:
@@ -156,7 +158,7 @@ grep -rnF -e "52993" -e "109 2457" src
 
 **Al cambiar una foto,** genera de nuevo todas sus versiones con las mismas medidas y un peso parecido, y dale al archivo un
 **nombre nuevo**: con el mismo nombre, el navegador o Cloudflare podrían seguir mostrando la anterior. Actualiza ese nombre en
-`src/styles.css` (portada), `src/app/app.html` (mural) o `src/index.html` (compartir).
+`src/app/app.html` (página) o `src/index.html` (compartir).
 
 Si el contenido cambia de forma importante, actualiza `lastmod` en `public/sitemap.xml`.
 
@@ -171,8 +173,8 @@ Si el contenido cambia de forma importante, actualiza `lastmod` en `public/sitem
 | `Unit hosting3m-panel-deploy.service not found` | Corriste el comando en la laptop | Córrelo en el servidor |
 | `Could not resolve host: github.com` en el registro | El servidor no pudo consultar GitHub | Se reintenta solo en 5 minutos |
 | `No commits between main and develop` | El release ya estaba integrado | Nada: no queda nada por publicar |
-| Error de Tailwind o PostCSS en el build | Cambio en `.postcssrc.json` o `src/styles.css` | Compáralos con [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#tailwind-y-tabler) |
-| Las tarjetas salen en una sola columna en escritorio | Tabler 1.8.0 o posterior | Regresa a `@tabler/core@1.7.5` en `src/styles.css` |
+| Error de Tailwind o PostCSS en el build | Cambio en `.postcssrc.json` o `src/styles.css` | Compáralos con [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#tailwind) |
+| Los botones salen sin color | Se quitó `static` de `@theme` en `src/styles.css` | Regrésalo |
 
 ### Leer el registro **[servidor]**
 
