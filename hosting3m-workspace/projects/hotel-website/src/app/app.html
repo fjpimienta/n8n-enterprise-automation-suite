@@ -1,725 +1,368 @@
 <a href="#contenido"
-  class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:bg-white focus:text-eco-900 focus:px-4 focus:py-3 focus:rounded-lg focus:shadow-xl font-medium">
+  class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-white focus:px-4 focus:py-3 font-medium">
   Saltar al contenido
 </a>
 
-<nav class="fixed w-full z-50 transition-all duration-300 glass-effect border-b border-gray-200"
-  [class.shadow-md]="isScrolled()">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex justify-between h-20 items-center">
-      <div class="flex-shrink-0 flex items-center gap-2">
-        <div class="avatar avatar-xl mx-auto w-18 h-18 rounded bg-transparent">
-          <img src="images/logo_hotel_san_jose.png" alt="Logo Hotel San Jose"
-            style="width: 80%; height: 80%; object-fit: contain;">
-        </div>
-        <span class="font-serif font-bold text-2xl tracking-tight text-eco-900">Hotel San José</span>
-      </div>
-      <div class="hidden md:flex space-x-8 items-center">
-        <a href="#esencia" class="text-gray-600 hover:text-eco-500 font-medium transition-colors">Nuestra Esencia</a>
-        <a href="#amenidades" class="text-gray-600 hover:text-eco-500 font-medium transition-colors">Amenidades</a>
-        <a href="#habitaciones" class="text-gray-600 hover:text-eco-500 font-medium transition-colors">Habitaciones</a>
-        <a href="#contacto"
-          class="bg-eco-500 text-white px-5 py-2 rounded-full hover:bg-eco-700 transition-colors shadow-md">Reserva
-          Directa</a>
-      </div>
-      <div class="md:hidden flex items-center">
-        <button type="button" (click)="toggleMenu()" aria-controls="menu-movil" [attr.aria-expanded]="isMenuOpen()"
-          [attr.aria-label]="isMenuOpen() ? 'Cerrar menú' : 'Abrir menú'"
-          class="p-3 -m-3 rounded-lg text-gray-600 hover:text-eco-500 focus-visible:outline-2 focus-visible:outline-eco-500">
-          <svg class="site-icon w-6 h-6" aria-hidden="true"><use href="images/icons.svg#menu" /></svg>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div id="menu-movil" [class.hidden]="!isMenuOpen()"
-    class="md:hidden bg-white border-t border-gray-100 shadow-lg absolute w-full left-0">
-    <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-      <a href="#esencia" (click)="toggleMenu()"
-        class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-eco-500 hover:bg-eco-50">Nuestra
-        Esencia</a>
-      <a href="#amenidades" (click)="toggleMenu()"
-        class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-eco-500 hover:bg-eco-50">Amenidades</a>
-      <a href="#habitaciones" (click)="toggleMenu()"
-        class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-eco-500 hover:bg-eco-50">Habitaciones</a>
-      <a href="#contacto" (click)="toggleMenu()"
-        class="block px-3 py-2 mt-4 text-center rounded-md text-base font-medium bg-eco-500 text-white hover:bg-eco-700">Reserva
-        Directa</a>
-    </div>
-  </div>
+<nav aria-label="Principal" class="page-x py-5 flex justify-between items-center gap-6">
+  <a href="#contenido" class="min-h-11 flex items-center text-[19px] font-medium tracking-tight">Hotel San José</a>
+  <a href="tel:+529931092457" class="min-h-11 flex items-center text-[17px] hover:text-eco-700"
+    aria-label="Llamar al 993 109 2457">993 109 2457</a>
 </nav>
 
 <main id="contenido" tabindex="-1" class="outline-none">
-<header class="h-screen bg-hero flex items-center justify-center relative overflow-hidden">
-  <div class="text-center px-4 max-w-4xl mx-auto mt-16 relative z-10">
-    <span
-      class="bg-tierra-500/90 text-eco-900 px-4 py-1.5 rounded-full font-semibold tracking-wider uppercase text-xs mb-6 inline-flex justify-center items-center gap-2 shadow-sm">
-      <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#map-pin" /></svg> A unos pasos de la Laguna de Catazajá
-    </span>
-    <h1 class="text-4xl md:text-6xl font-serif text-white font-bold mb-6 leading-tight drop-shadow-lg">
-      Tu Descanso Seguro y Confortable en Chiapas
-    </h1>
-    <p class="text-lg md:text-xl text-gray-100 mb-10 font-medium max-w-2xl mx-auto drop-shadow-md">
-      Instalaciones impecables, aire acondicionado y la tranquilidad que necesitas para recargar energía tras un día de
-      trabajo o turismo.
-    </p>
-    <div class="flex flex-col sm:flex-row gap-4 justify-center">
-      <a href="#contacto"
-        class="bg-eco-500 text-white px-8 py-4 rounded-full hover:bg-eco-600 transition-all font-bold text-lg shadow-xl hover:scale-105 transform">
-        Consultar Disponibilidad
-      </a>
+<header class="page-x split items-center pt-[clamp(28px,5vw,72px)] pb-[clamp(56px,7vw,112px)]">
+  <div class="flex flex-col gap-7">
+    <h1 class="title-xl">Descansa hoy.<br>Mañana sigues.</h1>
+    <p class="text-[19px] leading-[1.55] text-eco-600 max-w-[440px]">Hotel en Playas de Catazajá, Chiapas, a 1.5&nbsp;km de la
+      carretera Villahermosa-Escárcega. Desde $500 MXN la noche, impuestos incluidos.</p>
+    <div class="flex flex-wrap gap-3 max-w-[460px]">
+      <a [href]="directionsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary flex-[1_1_180px]">Cómo llegar</a>
+      <a href="#cotiza" class="btn flex-[1_1_180px]">Ver habitación</a>
     </div>
   </div>
-  <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce motion-reduce:animate-none">
-    <svg class="site-icon text-white w-8 h-8 opacity-70" aria-hidden="true"><use href="images/icons.svg#chevron-down" /></svg>
-  </div>
+  <img src="images/pescador-1120.webp" srcset="images/pescador-720.webp 720w, images/pescador-1120.webp 1120w"
+    sizes="(min-width: 860px) 43vw, 90vw" width="1120" height="896" fetchpriority="high"
+    alt="Detalle del mural del hotel: un pescador en su cayuco sobre la laguna de Catazajá" class="w-full h-auto">
 </header>
 
-<section id="esencia" class="py-20 bg-eco-900 text-white relative">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-    <div class="order-2 lg:order-1 relative">
-      <img src="images/mural-1280.webp" srcset="images/mural-720.webp 720w, images/mural-1280.webp 1280w"
-        sizes="(min-width: 1024px) 600px, 100vw" width="1280" height="576" loading="lazy" decoding="async"
-        alt="Mural del Hotel San José"
-        class="rounded-2xl shadow-2xl border-4 border-eco-700/50 object-cover w-full h-auto">
-      <div
-        class="absolute -bottom-5 -right-5 bg-tierra-500 text-eco-900 p-4 rounded-xl shadow-lg hidden sm:block">
-        <svg class="site-icon w-6 h-6 mb-1 mx-auto" aria-hidden="true"><use href="images/icons.svg#camera" /></svg>
-        <span class="text-xs font-bold uppercase block text-center">Arte Local</span>
-      </div>
+<section id="cotiza" class="page-x bg-eco-100 pt-[clamp(56px,7vw,104px)] pb-[clamp(48px,5vw,72px)]">
+  <h2 id="viajeros" class="title-lg">¿Cuántos viajan?</h2>
+  <div role="group" aria-labelledby="viajeros" class="grid grid-cols-3 md:grid-cols-6 gap-2 mt-8 mb-2">
+    @for (size of partySizes; track size) {
+    <button type="button" (click)="travelers.set(size)" [attr.aria-pressed]="travelers() === size" [attr.aria-label]="people(size)"
+      class="h-16 text-[22px] border border-eco-500 cursor-pointer transition-colors aria-pressed:bg-eco-900 aria-pressed:border-eco-900 aria-pressed:text-white">
+      {{ size }}
+    </button>
+    }
+  </div>
+  <p class="mb-8"><a [href]="whatsapp('Hola, voy de paso. Somos 7 o más personas, ¿qué habitaciones tienen?')" target="_blank"
+      rel="noopener noreferrer" class="text-link min-h-11 inline-flex items-center">¿Son 7 o más? Escríbenos</a></p>
+
+  <div class="flex flex-wrap justify-between items-end gap-x-12 gap-y-7">
+    <div aria-live="polite" data-test="suggestion" class="flex-[1_1_280px] text-[17px] text-eco-600">
+      <p class="mb-2">Te conviene la {{ suggestedRoom().name }}</p>
+      <p class="text-eco-900 font-light text-[clamp(56px,7vw,96px)] leading-none tracking-[-0.04em]">{{ money(suggestedRoom().price) }}</p>
+      <p class="mt-2.5">MXN por noche, impuestos incluidos. {{ suggestedRoom().bed }}.</p>
     </div>
-    <div class="order-1 lg:order-2">
-      <span class="text-tierra-500 font-semibold tracking-wider uppercase text-sm mb-2 block">Ubicación
-        Estratégica</span>
-      <h2 class="text-3xl font-serif font-bold text-white mb-6">Comodidad y Cultura en un Solo Lugar</h2>
-      <p class="text-gray-300 mb-6 leading-relaxed">No solo te ofrecemos una cama, te ofrecemos un espacio seguro.
-        Nuestras instalaciones están diseñadas para garantizar una noche de sueño reparador, rodeados de arte local que
-        rinde homenaje a la majestuosa fauna de nuestra laguna.</p>
-      <div class="md:w-5/12 bg-tierra-500 p-8 text-eco-900 flex flex-col justify-between mb-8 rounded-lg">
-        <h3 class="text-2xl font-serif font-bold text-eco-900 mb-2">Contacto Directo</h3>
-        <div class="space-y-4 mt-4">
-          <div class="flex items-center gap-3"><svg
-              class="site-icon w-5 h-5 text-eco-900 flex-shrink-0" aria-hidden="true"><use href="images/icons.svg#map-pin" /></svg><span class="text-base">Playas de Catazajá,
-              Chiapas</span></div>
-          <div class="flex items-center gap-3">
-            <!-- Icono oficial de WhatsApp usando Tabler Icons -->
-            <svg class="fs-2 text-eco-900 flex-shrink-0 animate-pulse motion-reduce:animate-none" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" /><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" /></svg>
-            <a href="https://wa.me/529931092457?text=Hola,%20me%20gustaría%20consultar%20la%20disponibilidad%20de%20una%20habitación%20en%20el%20Hotel%20San%20José."
-              target="_blank" rel="noopener noreferrer"
-              class="text-base text-eco-900 hover:underline font-semibold tracking-wide">
-              +52 (993) 109 2457
-            </a>
-          </div>
-        </div>
-      </div>
-      <a href="#amenidades"
-        class="inline-flex items-center gap-2 text-tierra-500 hover:text-white transition-colors font-medium">Conoce
-        nuestras instalaciones <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#arrow-right" /></svg></a>
+    <div class="flex flex-wrap gap-3 flex-[0_1_520px]">
+      @if (bookingEnabled) {
+      <a href="#contacto" class="btn btn-primary flex-[1_1_220px]">Elegir fechas</a>
+      }
+      <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="btn flex-[1_1_220px]"
+        [class.btn-primary]="!bookingEnabled">Preguntar por WhatsApp</a>
     </div>
   </div>
 </section>
 
-<section id="amenidades" class="py-20 bg-white">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="text-center mb-16">
-      <h2 class="text-3xl font-serif font-bold text-eco-900 mb-4">Lo que Ofrecemos</h2>
-      <p class="text-gray-600 max-w-2xl mx-auto text-lg font-light">En Hotel San José, Catazajá nos enfocamos en lo
-        esencial para garantizar tu descanso.</p>
-    </div>
-    <div class="grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-12 max-w-5xl mx-auto">
-      <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg class="site-icon w-8 h-8" aria-hidden="true"><use href="images/icons.svg#concierge-bell" /></svg>
-        </div>
-        <h3 class="font-bold text-gray-900 leading-5 mb-1">Recepción</h3>
-      </div>
-      <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg class="site-icon w-8 h-8" aria-hidden="true"><use href="images/icons.svg#snowflake" /></svg></div>
-        <h3 class="font-bold text-gray-900 leading-5 mb-1">Climatización</h3>
-      </div>
-      <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg class="site-icon w-8 h-8" aria-hidden="true"><use href="images/icons.svg#droplets" /></svg></div>
-        <h3 class="font-bold text-gray-900 leading-5 mb-1">Agua a tu Medida</h3>
-      </div>
-      <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg class="site-icon w-8 h-8" aria-hidden="true"><use href="images/icons.svg#sparkles" /></svg></div>
-        <h3 class="font-bold text-gray-900 leading-5 mb-1">Limpieza Diaria</h3>
-      </div>
-      <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg class="site-icon w-8 h-8" aria-hidden="true"><use href="images/icons.svg#waves" /></svg></div>
-        <h3 class="font-bold text-gray-900 leading-5 mb-1">Laguna de Catazajá</h3>
-      </div>
-      <div class="flex flex-col items-center text-center">
-        <div class="bg-eco-50 p-4 rounded-2xl mb-4 text-eco-500"><svg class="site-icon w-8 h-8" aria-hidden="true"><use href="images/icons.svg#door-open" /></svg></div>
-        <h3 class="font-bold text-gray-900 leading-5 mb-1">18 Habitaciones</h3>
-      </div>
-    </div>
-  </div>
-</section>
-
-@if (reviewsEnabled) {
-<section class="py-16 bg-tierra-50 border-y border-tierra-100 animate-fade-in">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-    <div class="text-center mb-10 flex flex-col items-center">
-      <h2 class="text-2xl font-serif font-bold text-gray-900 mb-1">Lo que dicen nuestros huéspedes</h2>
-      <div class="flex items-center justify-center gap-4 mt-2">
-        <span class="flex items-center gap-1 text-xs text-gray-500 font-medium uppercase tracking-wider">
-          <svg class="site-icon w-4 h-4 text-green-600" aria-hidden="true"><use href="images/icons.svg#circle-check-big" /></svg> Reseñas verificadas
-        </span>
-        <button (click)="openReviewModal()"
-          class="text-xs font-bold text-tierra-500 hover:text-tierra-700 underline transition-colors">
-          Escribir una reseña
-        </button>
-      </div>
-    </div>
-
-    @if (dbReviews().length > 0) {
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      @for (review of dbReviews(); track review.id) {
-      <div
-        class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col hover:shadow-md transition-shadow">
-
-        <div class="flex gap-1 mb-3">
-          @for (star of [1,2,3,4,5]; track star) {
-          <svg class="site-icon text-sm" width="1em" height="1em"
-            [ngClass]="star <= review.rating ? 'fill-current text-yellow-500' : 'text-gray-200'" aria-hidden="true"><use href="images/icons.svg#star" /></svg>
-          }
-        </div>
-
-        <p class="text-gray-600 italic mb-4 text-sm flex-grow">"{{ review.review_text }}"</p>
-        <div class="mt-auto pt-4 border-t border-gray-50">
-          <p class="font-bold text-sm text-gray-900">- {{ review.guest_name }}</p>
-        </div>
-      </div>
+<section id="contacto" class="page-x bg-eco-100 pb-[clamp(56px,7vw,104px)]">
+  <div class="split items-start border-t border-eco-300 pt-[clamp(48px,5vw,72px)]">
+    <div>
+      @if (bookingEnabled) {
+      <h2 class="title-lg">Reserva en línea</h2>
+      <p class="mt-5 text-[17px] leading-normal text-eco-600 max-w-[420px]">Consulta las habitaciones libres en tus fechas y envía
+        tu solicitud.</p>
+      <ol class="mt-8 max-w-[420px]">
+        @for (step of ['Fechas', 'Habitación', 'Tus datos']; track step; let i = $index) {
+        <li class="flex gap-4 border-t border-eco-200 py-3 text-eco-600" [class.text-eco-900]="bookingStep() === i + 1"
+          [class.font-medium]="bookingStep() === i + 1" [attr.aria-current]="bookingStep() === i + 1 ? 'step' : null">
+          <span class="w-3">{{ i + 1 }}</span>{{ step }}
+        </li>
+        }
+      </ol>
+      } @else {
+      <h2 class="title-lg">Consulta tus fechas</h2>
+      <p class="mt-5 text-[17px] leading-normal text-eco-600 max-w-[420px]">La reserva en línea no está disponible por ahora.
+        Escríbenos por WhatsApp.</p>
       }
     </div>
-    } @else {
-    <div class="text-center p-8 bg-white rounded-2xl border border-gray-200 border-dashed shadow-sm">
-      <div class="bg-gray-50 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
-        <svg class="site-icon w-6 h-6 text-gray-400" aria-hidden="true"><use href="images/icons.svg#message-square" /></svg>
-      </div>
-      <p class="text-gray-500 mb-3">Aún no hay reseñas publicadas para mostrar.</p>
-      <button (click)="openReviewModal()" class="text-eco-600 font-medium hover:text-eco-800 transition-colors">
-        ¡Sé el primero en calificar tu estancia!
-      </button>
-    </div>
-    }
 
-  </div>
-</section>
-}
-
-<section id="habitaciones" class="py-20 bg-eco-50">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="text-center mb-16">
-      <h2 class="text-3xl font-serif font-bold text-eco-900 mb-4">Nuestras Tarifas</h2>
-      <p class="text-gray-600 max-w-2xl mx-auto text-lg font-light">Selecciona el espacio ideal para tu descanso.</p>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <div
-        class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 flex flex-col">
-        <div class="bg-eco-900 p-6 text-center relative">
-          <div
-            class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
-            6 habitaciones</div>
-          <svg class="site-icon w-12 h-12 text-tierra-500 mx-auto mb-2" aria-hidden="true"><use href="images/icons.svg#user" /></svg>
-          <h3 class="text-xl font-bold text-white font-serif">Sencilla</h3>
-        </div>
-        <div class="p-6 flex flex-col flex-grow">
-          <p class="text-gray-500 text-lg font-light mb-6 flex-grow">Una cama matrimonial. Espacio perfecto para un
-            descanso individual o en pareja, con todos los servicios base incluidos.</p>
-          <div class="pt-4 border-t border-gray-100">
-            <div class="flex justify-between items-end">
-              <span class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Tarifa Base</span>
-              <div class="text-right">
-                <span class="block font-bold text-2xl text-eco-700">$500 <span class="text-sm">MXN</span></span>
-                <span class="text-[10px] text-gray-400"></span>
-              </div>
-            </div>
+    <div>
+      @if (bookingStep() === 1) {
+      @if (bookingEnabled) {
+      <h3 class="sr-only">Fechas</h3>
+      <form (ngSubmit)="searchAvailability()" #step1Form="ngForm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="checkin" class="field-label">Llegada</label>
+            <input type="date" id="checkin" name="checkin" [(ngModel)]="dates.checkin" [min]="minDate" required class="field">
+          </div>
+          <div>
+            <label for="checkout" class="field-label">Salida</label>
+            <input type="date" id="checkout" name="checkout" [(ngModel)]="dates.checkout" [min]="minCheckout" required
+              class="field">
           </div>
         </div>
-      </div>
-
-      <div
-        class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 flex flex-col relative">
-        <div
-          class="absolute top-0 left-0 bg-tierra-500 text-eco-900 text-[10px] font-bold px-3 py-1 rounded-br-lg z-10 uppercase tracking-wider">
-          Premium</div>
-        <div class="bg-eco-900 p-6 text-center relative">
-          <div
-            class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
-            4 habitaciones</div>
-          <svg class="site-icon w-12 h-12 text-tierra-500 mx-auto mb-2" aria-hidden="true"><use href="images/icons.svg#crown" /></svg>
-          <h3 class="text-xl font-bold text-white font-serif">King Size</h3>
-        </div>
-        <div class="p-6 flex flex-col flex-grow">
-          <p class="text-gray-500 text-lg font-light mb-6 flex-grow">Amplitud garantizada con una cama King Size. Ideal
-            para quienes buscan el máximo confort y espacio para relajarse.</p>
-          <div class="pt-4 border-t border-gray-100">
-            <div class="flex justify-between items-end">
-              <span class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Tarifa Base</span>
-              <div class="text-right">
-                <span class="block font-bold text-2xl text-eco-700">$600 <span class="text-sm">MXN</span></span>
-                <span class="text-[10px] text-gray-400"></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 flex flex-col">
-        <div class="bg-eco-900 p-6 text-center relative">
-          <div
-            class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
-            7 habitaciones</div>
-          <svg class="site-icon w-12 h-12 text-tierra-500 mx-auto mb-2" aria-hidden="true"><use href="images/icons.svg#users" /></svg>
-          <h3 class="text-xl font-bold text-white font-serif">Doble</h3>
-        </div>
-        <div class="p-6 flex flex-col flex-grow">
-          <p class="text-gray-500 text-lg font-light mb-6 flex-grow">Equipada con dos camas matrimoniales. La opción
-            estratégica para viajes familiares o de negocios en equipo.</p>
-          <div class="pt-4 border-t border-gray-100">
-            <div class="flex justify-between items-end">
-              <span class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Tarifa Base</span>
-              <div class="text-right">
-                <span class="block font-bold text-2xl text-eco-700">$700 <span class="text-sm">MXN</span></span>
-                <span class="text-[10px] text-gray-400"></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 flex flex-col">
-        <div class="bg-eco-900 p-6 text-center relative">
-          <div
-            class="absolute top-2 right-2 bg-white/20 px-2 py-1 rounded text-[10px] font-bold text-white tracking-widest uppercase">
-            1 habitación</div>
-          <svg class="site-icon w-12 h-12 text-tierra-500 mx-auto mb-2" aria-hidden="true"><use href="images/icons.svg#bed-double" /></svg>
-          <h3 class="text-xl font-bold text-white font-serif">Triple</h3>
-        </div>
-        <div class="p-6 flex flex-col flex-grow">
-          <p class="text-gray-500 text-lg font-light mb-6 flex-grow">Nuestra habitación de mayor capacidad.
-            Especialmente configurada para grupos que requieren optimizar espacio y presupuesto.</p>
-          <div class="pt-4 border-t border-gray-100">
-            <div class="flex justify-between items-end">
-              <span class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Tarifa Base</span>
-              <div class="text-right">
-                <span class="block font-bold text-2xl text-eco-700">$900 <span class="text-sm">MXN</span></span>
-                <span class="text-[10px] text-gray-400"></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="contacto" class="py-20 bg-eco-900 relative overflow-hidden">
-  <div class="absolute top-0 right-0 -mr-20 -mt-20 opacity-10 pointer-events-none">
-    <svg class="site-icon w-96 h-96 text-white" aria-hidden="true"><use href="images/icons.svg#leaf" /></svg>
-  </div>
-  <div class="absolute bottom-0 left-0 -ml-20 -mb-20 opacity-5 pointer-events-none transform rotate-180">
-    <svg class="site-icon w-96 h-96 text-white" aria-hidden="true"><use href="images/icons.svg#leaf" /></svg>
-  </div>
-
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-
-    <div class="text-center mb-12">
-      <span
-        class="text-tierra-500 font-semibold tracking-wider uppercase text-sm mb-3 flex justify-center items-center gap-2">
-        <svg class="site-icon w-5 h-5" aria-hidden="true"><use href="images/icons.svg#calendar-check" /></svg> {{ bookingEnabled ? 'Reserva en línea' : 'Disponibilidad por WhatsApp' }}
-      </span>
-      <h2 class="text-4xl md:text-5xl font-serif font-bold text-white mb-4">
-        Asegura tu Descanso
-      </h2>
-      <p class="text-gray-300 max-w-2xl mx-auto text-lg font-light">
-        @if (bookingEnabled) { Consulta las habitaciones libres en tus fechas y envía tu solicitud. } @else {
-        La reserva en línea no está disponible por ahora. Escríbenos por WhatsApp. }
-        Reserva directamente con nosotros para obtener la mejor tarifa garantizada, <span
-          class="text-tierra-500 font-medium">sin intermediarios ni comisiones ocultas.</span>
+        <button type="submit" [disabled]="isSearching() || step1Form.invalid" class="btn btn-primary w-full mt-5">
+          {{ isSearching() ? 'Buscando...' : 'Consultar Disponibilidad' }}
+        </button>
+        @if (searchError()) {
+        <p role="alert" class="notice notice-error mt-5">{{ searchError() }}</p>
+        }
+      </form>
+      <p class="mt-5 text-eco-600">¿Prefieres que te atendamos?
+        <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer"
+          class="text-link inline-block py-2 text-eco-900">Escríbenos por WhatsApp</a>
+        o llama al <a href="tel:+529931092457" class="text-link inline-block py-2 text-eco-900">993 109 2457</a>.
       </p>
-    </div>
+      } @else {
+      <p class="text-[17px] leading-normal text-eco-600 mb-6">Envíanos tus fechas de llegada y salida, el número de personas y el
+        tipo de habitación que buscas.</p>
+      <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Consultar por WhatsApp</a>
+      <p class="mt-5 text-eco-600">¿Prefieres llamar?
+        <a href="tel:+529931092457" class="text-link inline-block py-2 text-eco-900">993 109 2457</a>
+      </p>
+      }
+      }
 
-    <div class="bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-[500px]">
+      @if (bookingStep() === 2) {
+      <button type="button" (click)="goBack(1)" class="text-link min-h-11 inline-flex items-center gap-2 mb-4 cursor-pointer">
+        <svg class="site-icon w-5 h-5" aria-hidden="true"><use href="images/icons.svg#arrow-left" /></svg> Volver a fechas
+      </button>
+      <h3 class="text-[24px] font-light tracking-tight">Habitaciones libres para {{ people(travelers()) }}</h3>
+      <p class="mt-1 mb-6 text-eco-600">Del {{ showDay(dates.checkin) }} al {{ showDay(dates.checkout) }} · {{ nights }}
+        {{ nights === 1 ? 'noche' : 'noches' }}</p>
 
-      <div
-        class="md:w-5/12 bg-tierra-500 p-10 text-eco-900 flex flex-col justify-center items-center text-center relative">
-        <div class="text-center mb-4 w-full">
-          <div class="avatar avatar-xl mx-auto w-24 h-24 rounded bg-transparent">
-            <img src="images/logo_hotel_san_jose.png" alt="Logo Hotel San Jose"
-              style="width: 80%; height: 80%; object-fit: contain;">
-          </div>
-          <h2 class="h2 text-3xl font-serif font-bold text-eco-900 text-center mt-3 mb-1">Hotel San José</h2>
-          <div class="text-eco-900 text-sm uppercase tracking-widest mt-2">Catazajá, Chiapas</div>
-        </div>
-
-        @if (bookingEnabled) {
-        <div class="w-full pt-6 border-t border-eco-900/30">
-          <h3 class="font-serif font-bold text-eco-900 mb-2 text-lg">Proceso de Reserva</h3>
-
-          <div class="flex flex-col items-center gap-2 mt-4">
-            <div class="flex items-center gap-2 text-sm"
-              [class.font-bold]="bookingStep() === 1" [attr.aria-current]="bookingStep() === 1 ? 'step' : null">
-              <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#calendar" /></svg> 1. Fechas
-            </div>
-            <div class="w-px h-4 bg-eco-900/40"></div>
-            <div class="flex items-center gap-2 text-sm"
-              [class.font-bold]="bookingStep() === 2" [attr.aria-current]="bookingStep() === 2 ? 'step' : null">
-              <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#bed" /></svg> 2. Habitación
-            </div>
-            <div class="w-px h-4 bg-eco-900/40"></div>
-            <div class="flex items-center gap-2 text-sm"
-              [class.font-bold]="bookingStep() === 3" [attr.aria-current]="bookingStep() === 3 ? 'step' : null">
-              <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#user" /></svg> 3. Tus Datos
-            </div>
-          </div>
-        </div>
+      <div data-test="rooms" class="border-b border-eco-300">
+        @for (room of fittingRooms(); track room.id) {
+        <button type="button" (click)="selectRoom(room)"
+          class="w-full min-h-20 py-4 text-left flex justify-between items-center gap-4 border-t border-eco-300 cursor-pointer hover:text-eco-700 group">
+          <span class="flex items-center gap-4">
+            <svg class="site-icon w-6 h-6 shrink-0 text-eco-700" aria-hidden="true"><use [attr.href]="'images/icons.svg#' + room.icon" /></svg>
+            <span class="block">
+              <span class="block text-[20px] font-medium group-hover:underline underline-offset-4 decoration-1">{{ room.name }}</span>
+              <span class="block text-eco-600">{{ room.desc }}@if (extraFor(room) > 0) {, más {{ extraFor(room) === 1 ? 'una persona extra' : extraFor(room) + ' personas extra' }}}</span>
+            </span>
+          </span>
+          <span class="block text-right whitespace-nowrap">
+            <span class="block text-[20px] tabular-nums">{{ money(room.price + extraFor(room) * extraPerson) }}</span>
+            <span class="block text-eco-600">por noche</span>
+          </span>
+        </button>
+        } @empty {
+        <p role="status" class="border-t border-eco-300 py-5 leading-normal">No queda una habitación libre para
+          {{ people(travelers()) }} en esas fechas. Prueba con otras o
+          <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="text-link">escríbenos por WhatsApp</a>.</p>
         }
       </div>
+      }
 
-      <div class="md:w-7/12 p-8 flex flex-col justify-center">
+      @if (bookingStep() === 3) {
+      <button type="button" (click)="goBack(2)" class="text-link min-h-11 inline-flex items-center gap-2 mb-4 cursor-pointer">
+        <svg class="site-icon w-5 h-5" aria-hidden="true"><use href="images/icons.svg#arrow-left" /></svg> Volver a habitaciones
+      </button>
 
-        @if (bookingStep() === 1) {
-        <div class="animate-fade-in">
-          <h3 class="text-xl font-bold text-eco-900 mb-2">¿Cuándo nos visitas?</h3>
-          @if (bookingEnabled) {
-          <p class="text-gray-500 text-sm mb-6">Selecciona tus fechas para consultar la disponibilidad.</p>
+      <dl class="border-y border-eco-300 divide-y divide-eco-200 mb-7">
+        <div class="flex justify-between items-baseline gap-4 py-4">
+          <dt class="text-[20px] font-medium">{{ selectedRoomType()?.name }}</dt>
+          <dd class="tabular-nums">{{ money(selectedRoomType()?.price) }} por noche</dd>
+        </div>
+        @if (extraGuestsCount > 0) {
+        <div class="flex justify-between items-baseline gap-4 py-4">
+          <dt>Personas extra ({{ extraGuestsCount }})</dt>
+          <dd class="tabular-nums">+{{ money(extraGuestsCount * extraPerson) }} por noche</dd>
+        </div>
+        }
+        <div class="flex justify-between items-end gap-4 py-4">
+          <dt>Total de tu estancia, impuestos incluidos
+            <span class="block text-eco-600">{{ nights }} {{ nights === 1 ? 'noche' : 'noches' }}, del {{ showDay(dates.checkin) }}
+              al {{ showDay(dates.checkout) }}</span>
+          </dt>
+          <dd class="text-[32px] leading-none font-light tracking-tight whitespace-nowrap">{{ money(stayTotal) }}
+            <span class="text-base tracking-normal">MXN</span></dd>
+        </div>
+      </dl>
 
-          <form (ngSubmit)="searchAvailability()" #step1Form="ngForm" class="space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label for="checkin" class="block text-sm font-medium text-gray-700 mb-1">Llegada</label>
-                <input type="date" id="checkin" name="checkin" [(ngModel)]="dates.checkin" [min]="minDate" required
-                  class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-eco-500 focus:border-eco-500 outline-none transition-all">
-              </div>
-              <div>
-                <label for="checkout" class="block text-sm font-medium text-gray-700 mb-1">Salida</label>
-                <input type="date" id="checkout" name="checkout" [(ngModel)]="dates.checkout"
-                  [min]="minCheckout" required
-                  class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-eco-500 focus:border-eco-500 outline-none transition-all">
-              </div>
-            </div>
-
-            <button type="submit" [disabled]="isSearching() || step1Form.invalid"
-              class="w-full bg-eco-900 text-white font-medium py-3 px-4 rounded-xl hover:bg-eco-700 transition-colors flex justify-center items-center gap-2 mt-4 disabled:opacity-70">
-              @if(isSearching()) {
-              <span>Buscando...</span>
-              } @else {
-              <span>Consultar Disponibilidad</span>
-              <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#search" /></svg>
+      <form (ngSubmit)="submitForm()" #step3Form="ngForm" class="space-y-5">
+        <div>
+          <label for="reserva-nombre" class="field-label">Nombre completo</label>
+          <input type="text" id="reserva-nombre" name="nombre" [(ngModel)]="guest.name" required autocomplete="name" class="field">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="reserva-telefono" class="field-label">WhatsApp, 10 dígitos</label>
+            <input type="tel" id="reserva-telefono" name="telefono" [(ngModel)]="guest.phone" required autocomplete="tel"
+              class="field">
+          </div>
+          <div>
+            <label for="reserva-email" class="field-label">Correo electrónico</label>
+            <input type="email" id="reserva-email" name="email" [(ngModel)]="guest.email" required autocomplete="email"
+              class="field">
+          </div>
+        </div>
+        <div>
+          <label for="reserva-guests" class="field-label">Número de huéspedes</label>
+          <div class="relative">
+            <select id="reserva-guests" name="guests" [(ngModel)]="guest.guests" required [disabled]="!!bookingId()" class="field">
+              @for (num of guestOptions; track num) {
+              <option [ngValue]="num">{{ people(num) }}@if (num > selectedRoomType()?.baseGuests) { (+{{ money((num - selectedRoomType()?.baseGuests) * extraPerson) }} MXN)}</option>
               }
-            </button>
-
-            @if (searchError()) {
-            <div role="alert"
-              class="text-center p-3 rounded-lg text-sm font-medium bg-red-50 text-red-800 border border-red-200">
-              {{ searchError() }}
-            </div>
-            }
-          </form>
-          <p class="text-gray-600 text-sm text-center mt-6 mb-0">¿Prefieres que te atendamos?
-            <a href="https://wa.me/529931092457?text=Hola,%20me%20gustaría%20consultar%20la%20disponibilidad%20de%20una%20habitación%20en%20el%20Hotel%20San%20José."
-              target="_blank" rel="noopener noreferrer" class="inline-block py-2 text-eco-700 font-medium underline">Escríbenos por WhatsApp</a>
-            o llama al <a href="tel:+529931092457" class="inline-block py-2 text-eco-700 font-medium underline">+52 (993) 109 2457</a>
-          </p>
-          } @else {
-          <p class="text-gray-600 mb-6">Envíanos por WhatsApp tus fechas de llegada y salida, el número de personas y el tipo de
-            habitación que buscas.</p>
-
-          <a href="https://wa.me/529931092457?text=Hola,%20me%20gustaría%20consultar%20la%20disponibilidad%20de%20una%20habitación%20en%20el%20Hotel%20San%20José."
-            target="_blank" rel="noopener noreferrer"
-            class="w-full bg-eco-900 text-white font-medium py-4 px-4 rounded-xl hover:bg-eco-700 hover:text-white transition-colors flex justify-center items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eco-500">
-            <svg class="text-2xl" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" /><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" /></svg>
-            <span>Consultar por WhatsApp</span>
-          </a>
-          <p class="text-gray-600 text-sm text-center mt-4 mb-0">¿Prefieres llamar?
-            <a href="tel:+529931092457" class="inline-block py-2 text-eco-700 font-medium underline">+52 (993) 109 2457</a>
-          </p>
-          }
-        </div>
-        }
-
-        @if (bookingStep() === 2) {
-        <div class="animate-fade-in">
-          <button (click)="goBack(1)"
-            class="text-eco-700 bg-eco-50 hover:bg-eco-100 border border-eco-200 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-2 mb-5 transition-all w-fit shadow-sm">
-            <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#arrow-left" /></svg> Volver a fechas
-          </button>
-
-          <h3 class="text-xl font-bold text-eco-900 mb-1">Opciones Disponibles</h3>
-          <p
-            class="text-eco-700 text-xs font-medium bg-eco-50 inline-block px-2 py-1 rounded mb-4 border border-eco-100">
-            Del {{ showDay(dates.checkin) }} al {{ showDay(dates.checkout) }} · {{ nights }} {{ nights === 1 ? 'noche' : 'noches' }}
-          </p>
-
-          <div class="space-y-3" data-test="rooms">
-            @for (room of availableRoomTypes(); track room.id) {
-            <button type="button" (click)="selectRoom(room)"
-              class="w-full text-left focus-visible:outline-2 focus-visible:outline-eco-500 border border-gray-200 rounded-xl p-4 flex justify-between items-center cursor-pointer hover:border-tierra-500 hover:shadow-md transition-all group bg-white">
-              <span class="flex items-center gap-4">
-                <span
-                  class="bg-eco-50 p-3 rounded-lg text-eco-500 transition-colors">
-                  <svg class="site-icon w-6 h-6" aria-hidden="true"><use [attr.href]="'images/icons.svg#' + room.icon" /></svg>
-                </span>
-                <span class="block">
-                  <span class="block font-bold text-gray-900">{{ room.name }}</span>
-                  <span class="block text-xs text-gray-600">{{ room.desc }}</span>
-                </span>
-              </span>
-              <span class="block text-right">
-                <span class="block font-bold text-lg text-eco-700">${{ room.price }}</span>
-                <span class="text-xs text-gray-600">/noche base</span>
-              </span>
-            </button>
-            }
+            </select>
+            <svg class="site-icon w-5 h-5 absolute right-4 top-[18px] pointer-events-none" aria-hidden="true"><use href="images/icons.svg#chevron-down" /></svg>
           </div>
         </div>
+
+        @if (!bookingId()) {
+        <button type="submit" [disabled]="isSubmitting() || step3Form.invalid" class="btn btn-primary w-full">
+          {{ isSubmitting() ? 'Procesando...' : 'Confirmar Pre-Reserva' }}
+        </button>
         }
 
-        @if (bookingStep() === 3) {
-        <div class="animate-fade-in">
-          <button (click)="goBack(2)"
-            class="text-eco-700 bg-eco-50 hover:bg-eco-100 border border-eco-200 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-2 mb-5 transition-all w-fit shadow-sm">
-            <svg class="site-icon w-4 h-4" aria-hidden="true"><use href="images/icons.svg#arrow-left" /></svg> Volver a habitaciones
-          </button>
-
-          <div class="bg-eco-50 p-4 rounded-xl border border-eco-100 mb-5">
-            <div class="flex justify-between items-center mb-2">
-              <div>
-                <span class="text-xs text-gray-500 uppercase tracking-wider block font-medium">Selección</span>
-                <span class="font-bold text-eco-900">{{ selectedRoomType()?.name }}</span>
-              </div>
-              <div class="text-right">
-                <span class="font-bold text-gray-600">${{ selectedRoomType()?.price }}</span>
-                <span class="text-xs text-gray-500">/noche base</span>
-              </div>
-            </div>
-
-            @if(extraGuestsCount > 0) {
-            <div class="flex justify-between items-center mb-2 border-t border-eco-200/50 pt-2 animate-fade-in">
-              <div>
-                <span class="text-sm font-medium text-tierra-900">Personas Extra ({{ extraGuestsCount }})</span>
-              </div>
-              <div class="text-right">
-                <span class="font-bold text-tierra-900">+${{ extraGuestsCount * 100 }}</span>
-                <span class="text-xs text-gray-500">/noche</span>
-              </div>
-            </div>
-            }
-
-            <div class="flex justify-between items-center border-t border-eco-200 pt-2 mt-2">
-              <div>
-                <span class="text-xs text-gray-600 uppercase tracking-wider block font-medium">Total de tu estancia</span>
-                <span class="text-xs text-gray-600">{{ nights }} {{ nights === 1 ? 'noche' : 'noches' }} × ${{ currentTotalPerNight }}, del {{ showDay(dates.checkin) }} al {{ showDay(dates.checkout) }}</span>
-              </div>
-              <div class="text-right">
-                <span class="font-bold text-2xl text-eco-900">${{ stayTotal }}</span>
-                <span class="text-xs text-gray-600">MXN</span>
-              </div>
-            </div>
-          </div>
-
-          <form (ngSubmit)="submitForm()" #step3Form="ngForm" class="space-y-4">
-
-            <div>
-              <label for="reserva-nombre" class="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
-                <svg class="site-icon w-4 h-4 text-eco-500" aria-hidden="true"><use href="images/icons.svg#user" /></svg> Nombre Completo
-              </label>
-              <input type="text" id="reserva-nombre" name="nombre" [(ngModel)]="guest.name" required placeholder="Ej. Juan Pérez"
-                class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none transition-all">
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label for="reserva-telefono" class="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
-                  <svg class="site-icon w-4 h-4 text-eco-500" aria-hidden="true"><use href="images/icons.svg#phone" /></svg> WhatsApp
-                </label>
-                <input type="tel" id="reserva-telefono" name="telefono" [(ngModel)]="guest.phone" required placeholder="10 dígitos con Lada"
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none transition-all">
-              </div>
-
-              <div>
-                <label for="reserva-email" class="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
-                  <svg class="site-icon w-4 h-4 text-eco-500" aria-hidden="true"><use href="images/icons.svg#mail" /></svg> Correo Electrónico
-                </label>
-                <input type="email" id="reserva-email" name="email" [(ngModel)]="guest.email" required placeholder="ejemplo@correo.com"
-                  class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none transition-all">
-              </div>
-            </div>
-
-            <div>
-              <label for="reserva-guests" class="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
-                <svg class="site-icon w-4 h-4 text-eco-500" aria-hidden="true"><use href="images/icons.svg#users" /></svg> Número de Huéspedes
-              </label>
-              <select id="reserva-guests" name="guests" [(ngModel)]="guest.guests" required [disabled]="!!bookingId()"
-                class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none bg-white transition-all">
-                @for(num of guestOptions; track num) {
-                <option [value]="num">
-                  {{ num }} {{ num === 1 ? 'Persona' : 'Personas' }}
-                  @if(num > selectedRoomType()?.baseGuests) { (+${{ (num - selectedRoomType()?.baseGuests) * 100 }} MXN)
-                  }
-                </option>
-                }
-              </select>
-            </div>
-
-            @if (!bookingId()) {
-            <button type="submit" [disabled]="isSubmitting() || step3Form.invalid"
-              class="w-full bg-tierra-500 text-eco-900 font-medium py-3 px-4 rounded-xl hover:bg-tierra-900 hover:text-white transition-colors flex justify-center items-center gap-2 mt-2 disabled:opacity-50">
-              <span>{{ isSubmitting() ? 'Procesando...' : 'Confirmar Pre-Reserva' }}</span>
-            </button>
-            }
-
-            @if (formStatus() === 'success') {
-            <div role="status"
-              class="text-center p-5 rounded-xl mt-4 bg-green-50 text-green-900 border border-green-200 shadow-inner animate-fade-in">
-              <div class="bg-green-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
-                <svg class="site-icon w-6 h-6 text-green-600" aria-hidden="true"><use href="images/icons.svg#check" /></svg>
-              </div>
-              <h4 class="font-serif font-bold text-xl mb-2">¡Pre-reserva Exitosa!</h4>
-              <p class="text-sm mb-4 text-green-800">
-                Recibimos tu solicitud con el folio <strong>{{ bookingId() }}</strong>, por <strong>${{ stayTotal }} MXN</strong>. La habitación se aparta cuando el hotel registra tu pago. Las instrucciones de pago se envían junto con la confirmación de tu reserva.
-              </p>
-
-              <div class="bg-green-100/50 p-3 rounded text-xs text-green-900 font-medium border border-green-200/50">
-                <svg class="site-icon w-4 h-4 inline align-text-bottom mr-1 text-green-600" aria-hidden="true"><use href="images/icons.svg#mail" /></svg>
-                Te hemos enviado estas instrucciones a <strong>{{ guest.email }}</strong>. Responde a ese correo con tu
-                comprobante adjunto.
-              </div>
-            </div>
-            }
-
-            @if (formStatus() === 'invalid') {
-            <div role="alert"
-              class="text-center p-3 rounded-lg text-sm font-medium mt-3 bg-yellow-50 text-yellow-800 border border-yellow-200 animate-shake">
-              <svg class="site-icon w-4 h-4 inline align-text-bottom mr-1" aria-hidden="true"><use href="images/icons.svg#triangle-alert" /></svg>
-              {{ formMessage() }}
-            </div>
-            }
-
-            @if (formStatus() === 'sold_out') {
-            <div role="alert"
-              class="text-center p-3 rounded-lg text-sm font-medium mt-3 bg-red-50 text-red-800 border border-red-200">
-              <svg class="site-icon w-4 h-4 inline align-text-bottom mr-1" aria-hidden="true"><use href="images/icons.svg#circle-x" /></svg>
-              Lo sentimos, alguien acaba de reservar la última habitación de este tipo en tus fechas. Por favor
-              selecciona otra opción.
-            </div>
-            }
-
-            @if (formStatus() === 'email_not_sent') {
-            <div role="alert"
-              class="text-center p-3 rounded-lg text-sm font-medium mt-3 bg-red-50 text-red-800 border border-red-200 animate-shake">
-              <svg class="site-icon w-4 h-4 inline align-text-bottom mr-1" aria-hidden="true"><use href="images/icons.svg#mail-warning" /></svg>
-              Guardamos tu solicitud con el folio <strong>{{ bookingId() }}</strong>, pero no pudimos enviar las instrucciones de
-              pago a <strong>{{ guest.email }}</strong>. No la envíes de nuevo:
-              <a class="underline" target="_blank" rel="noopener noreferrer"
-                [href]="'https://wa.me/529931092457?text=Hola,%20mi%20solicitud%20de%20reserva%20tiene%20el%20folio%20' + bookingId()">escríbenos
-                por WhatsApp</a> para recibirlas.
-            </div>
-            }
-
-            @if (formStatus() === 'error') {
-            <div role="alert"
-              class="text-center p-3 rounded-lg text-sm font-medium mt-3 bg-red-50 text-red-700 border border-red-200">
-              <svg class="site-icon w-4 h-4 inline align-text-bottom mr-1" aria-hidden="true"><use href="images/icons.svg#wifi-off" /></svg> No pudimos
-              registrar tu solicitud. Intenta de nuevo o escríbenos por WhatsApp.
-            </div>
-            }
-          </form>
+        @if (formStatus() === 'success') {
+        <div role="status" class="notice text-eco-700 space-y-3">
+          <h4 class="text-[22px] font-light">Recibimos tu solicitud</h4>
+          <p class="text-eco-900">Tu folio es <strong class="font-medium">{{ bookingId() }}</strong>, por
+            <strong class="font-medium">{{ money(stayTotal) }} MXN</strong>. La habitación se aparta cuando el hotel registra tu pago.
+            Las instrucciones de pago se envían junto con la confirmación de tu reserva.</p>
+          <p class="text-eco-900 break-words">Te las enviamos a <strong class="font-medium">{{ guest.email }}</strong>. Responde a ese
+            correo con tu comprobante adjunto.</p>
         </div>
         }
-      </div>
+        @if (formStatus() === 'invalid') {
+        <p role="alert" class="notice notice-error">{{ formMessage() }}</p>
+        }
+        @if (formStatus() === 'sold_out') {
+        <p role="alert" class="notice notice-error">Lo sentimos, alguien acaba de reservar la última habitación de este tipo en tus
+          fechas. Por favor selecciona otra opción.</p>
+        }
+        @if (formStatus() === 'email_not_sent') {
+        <p role="alert" class="notice notice-error break-words">Guardamos tu solicitud con el folio
+          <strong class="font-medium">{{ bookingId() }}</strong>, pero no pudimos enviar las instrucciones de pago a
+          <strong class="font-medium">{{ guest.email }}</strong>. No la envíes de nuevo:
+          <a class="text-link" target="_blank" rel="noopener noreferrer"
+            [href]="whatsapp('Hola, mi solicitud de reserva tiene el folio ' + bookingId())">escríbenos por WhatsApp</a> para
+          recibirlas.</p>
+        }
+        @if (formStatus() === 'error') {
+        <p role="alert" class="notice notice-error">No pudimos registrar tu solicitud. Intenta de nuevo o
+          <a class="text-link" target="_blank" rel="noopener noreferrer" [href]="askForRoomUrl">escríbenos por WhatsApp</a>.</p>
+        }
+      </form>
+      }
     </div>
   </div>
 </section>
 
-</main>
-
-<footer class="bg-gray-900 text-gray-400 py-12 border-t border-gray-800">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
-    <div class="flex items-center gap-3">
-      <img src="images/logo_hotel_san_jose.png" alt="Logo Hotel San José" class="w-8 h-8 object-contain">
-      <span class="font-serif font-bold text-xl text-white">Hotel San José, Catazajá</span>
-    </div>
-    <p class="text-sm text-center md:text-left">© 2026 Hotel San José Catazajá, Chiapas, México.</p>
+<section id="tarifas" class="page-x section-y split items-start">
+  <!-- Until the hotel has photos of the painted rooms: the entrance also helps drivers recognize the place. -->
+  <figure>
+    <img src="images/entrada-1120.webp" srcset="images/entrada-720.webp 720w, images/entrada-1120.webp 1120w"
+      sizes="(min-width: 860px) 43vw, 90vw" width="1120" height="896" loading="lazy" decoding="async"
+      alt="Entrada del Hotel San José, con su portón verde" class="w-full h-auto">
+    <figcaption class="mt-3 text-eco-500">Así reconoces la entrada.</figcaption>
+  </figure>
+  <div>
+    <h2 class="title-lg pb-7">Tarifas</h2>
+    <ul data-test="rates">
+      @for (room of roomTypes; track room.key) {
+      <li class="flex justify-between items-baseline gap-5 py-5 border-t border-eco-200">
+        <div class="flex flex-wrap items-baseline gap-x-7 gap-y-0.5">
+          <h3 class="text-[20px] font-medium min-w-[130px]">{{ room.name }}</h3>
+          <p class="text-eco-500">{{ room.bed }}, {{ room.minGuests }} a {{ room.baseGuests }} personas</p>
+        </div>
+        <p class="text-[20px] whitespace-nowrap tabular-nums">{{ money(room.price) }}</p>
+      </li>
+      }
+    </ul>
+    <p class="pt-5 border-t border-eco-200 leading-normal text-eco-500">Precios en MXN por habitación y noche, con impuestos incluidos (IVA e impuesto sobre hospedaje). Cada persona
+      adicional paga {{ money(extraPerson) }} por noche.</p>
   </div>
-</footer>
+</section>
+
+<section id="servicios" class="page-x pb-[clamp(56px,7vw,112px)]">
+  <h2 class="title-lg pb-9">Lo que necesitas para una noche</h2>
+  <ul class="grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-8">
+    <li class="border-t border-eco-200 pt-4">
+      <h3 class="text-[18px] font-medium">Llega a cualquier hora</h3>
+      <p class="mt-1 leading-normal text-eco-500">Recibimos huéspedes las 24 horas</p>
+    </li>
+    <li class="border-t border-eco-200 pt-4">
+      <h3 class="text-[18px] font-medium">Estacionamiento techado</h3>
+      <p class="mt-1 leading-normal text-eco-500">Con lugares limitados</p>
+    </li>
+    <li class="border-t border-eco-200 pt-4">
+      <h3 class="text-[18px] font-medium">Aire acondicionado</h3>
+      <p class="mt-1 leading-normal text-eco-500">En las 18 habitaciones</p>
+    </li>
+    <li class="border-t border-eco-200 pt-4">
+      <h3 class="text-[18px] font-medium">Limpieza diaria</h3>
+      <p class="mt-1 leading-normal text-eco-500">Y atención en recepción</p>
+    </li>
+    <li class="border-t border-eco-200 pt-4">
+      <h3 class="text-[18px] font-medium">Factura</h3>
+      <p class="mt-1 leading-normal text-eco-500">Sin costo extra</p>
+    </li>
+    <li class="border-t border-eco-200 pt-4">
+      <h3 class="text-[18px] font-medium">Energía solar</h3>
+      <p class="mt-1 leading-normal text-eco-500">Cubre parte de nuestro consumo</p>
+    </li>
+  </ul>
+  <p class="mt-9 leading-normal text-eco-600 max-w-[620px]">Entrada desde las 3:00 p. m. y salida a las 11:00 a. m. Fuera de ese
+    horario puede haber un cargo por uso de las instalaciones.</p>
+</section>
 
 @if (reviewsEnabled) {
-@if (showReviewModal()) {
-<div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+<section id="resenas" class="page-x pb-[clamp(56px,7vw,112px)]">
+  <h2 class="title-lg pb-9">Lo que dicen nuestros huéspedes</h2>
+  <ul class="grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-8">
+    @for (review of dbReviews(); track review.id) {
+    <li class="border-t border-eco-200 pt-4">
+      <p class="text-eco-500">{{ review.rating }} de 5</p>
+      <p class="mt-2 leading-normal">{{ review.review_text }}</p>
+      <p class="mt-3 font-medium">{{ review.guest_name }}</p>
+    </li>
+    } @empty {
+    <li class="border-t border-eco-200 pt-4 text-eco-500">Aún no hay reseñas publicadas.</li>
+    }
+  </ul>
+  <button type="button" (click)="openReviewModal()" class="btn mt-9">Escribir una reseña</button>
+</section>
+}
+</main>
 
-    <div class="bg-eco-900 p-4 flex justify-between items-center text-white">
-      <h3 class="font-serif font-bold text-lg">Califica tu estancia</h3>
-      <button type="button" (click)="closeReviewModal()" class="text-white/70 hover:text-white transition-colors">
-        <svg class="site-icon w-6 h-6" aria-hidden="true"><use href="images/icons.svg#x" /></svg>
-      </button>
+<footer class="page-x bg-eco-800 text-white pt-[clamp(56px,7vw,104px)] pb-10">
+  <div class="flex flex-wrap justify-between items-end gap-x-12 gap-y-8">
+    <h2 class="title-lg flex-[1_1_280px] max-w-[620px]">Rumbo a la península o de regreso, te queda de paso.</h2>
+    <div class="flex flex-wrap gap-3 flex-[0_1_420px]">
+      <a [href]="directionsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-light flex-[1_1_170px]">Cómo llegar</a>
+      <a href="tel:+529931092457" class="btn flex-[1_1_170px]">Llamar</a>
     </div>
+  </div>
+  <p class="mt-[clamp(48px,6vw,88px)] pt-6 border-t border-white/25 leading-normal text-[#c4d2cd]">Hotel San José, Playas de Catazajá,
+    Chiapas. <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="text-link inline-block py-2">WhatsApp</a> y
+    teléfono: 993 109 2457</p>
+</footer>
 
-    <form (ngSubmit)="submitReview()" #reviewFormCtrl="ngForm" class="p-6 space-y-5">
-
-      <div class="text-center">
-        <label class="block text-sm font-medium text-gray-700 mb-2">¿Cómo calificarías tu experiencia?</label>
-
-        <div class="flex justify-center gap-2 cursor-pointer">
-          @for (star of [1,2,3,4,5]; track star) {
-          <svg class="site-icon text-4xl transition-transform hover:scale-110" width="1em" height="1em"
-            [ngClass]="star <= reviewForm.rating ? 'fill-current text-yellow-500' : 'text-gray-300'"
-            (click)="setRating(star)" aria-hidden="true"><use href="images/icons.svg#star" /></svg>
-          }
-        </div>
+@if (reviewsEnabled && showReviewModal()) {
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-eco-900/60">
+  <div role="dialog" aria-modal="true" aria-labelledby="resena-titulo" class="bg-eco-50 w-full max-w-md p-7">
+    <h3 id="resena-titulo" class="text-[24px] font-light mb-6">Califica tu estancia</h3>
+    <form (ngSubmit)="submitReview()" #reviewFormCtrl="ngForm" class="space-y-5">
+      <div role="group" aria-label="Calificación" class="flex gap-2">
+        @for (star of [1,2,3,4,5]; track star) {
+        <button type="button" (click)="setRating(star)" [attr.aria-pressed]="star === reviewForm.rating" [attr.aria-label]="star + ' de 5'"
+          class="flex-1 h-12 border border-eco-500 cursor-pointer aria-pressed:bg-eco-900 aria-pressed:text-white">{{ star }}</button>
+        }
       </div>
-
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Tu Nombre (o Familia)</label>
-        <input type="text" name="guest_name" [(ngModel)]="reviewForm.guest_name" required
-          placeholder="Ej. Familia Pérez"
-          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none transition-all">
+        <label for="resena-nombre" class="field-label">Tu nombre o familia</label>
+        <input type="text" id="resena-nombre" name="guest_name" [(ngModel)]="reviewForm.guest_name" required class="field">
       </div>
-
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Cuéntanos sobre tu descanso</label>
-        <textarea name="review_text" [(ngModel)]="reviewForm.review_text" required rows="3"
-          placeholder="El clima funcionó perfecto, la cama muy cómoda..."
-          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-500 outline-none transition-all resize-none"></textarea>
+        <label for="resena-texto" class="field-label">Cuéntanos sobre tu descanso</label>
+        <textarea id="resena-texto" name="review_text" [(ngModel)]="reviewForm.review_text" required rows="3"
+          class="field h-auto py-3 resize-none"></textarea>
       </div>
-
-      <div class="flex gap-3 mt-2">
-        <button type="button" (click)="closeReviewModal()"
-          class="w-full bg-gray-100 text-gray-700 font-medium py-3 px-4 rounded-xl hover:bg-gray-200 transition-colors">
-          Cancelar
-        </button>
-        <button type="submit" [disabled]="isSubmittingReview() || reviewFormCtrl.invalid"
-          class="w-full bg-tierra-500 text-eco-900 font-medium py-3 px-4 rounded-xl hover:bg-tierra-900 hover:text-white transition-colors flex justify-center items-center gap-2 disabled:opacity-50">
-          <span>{{ isSubmittingReview() ? 'Enviando...' : 'Enviar Reseña' }}</span>
+      <div class="flex gap-3">
+        <button type="button" (click)="closeReviewModal()" class="btn flex-1">Cancelar</button>
+        <button type="submit" [disabled]="isSubmittingReview() || reviewFormCtrl.invalid" class="btn btn-primary flex-1">
+          {{ isSubmittingReview() ? 'Enviando...' : 'Enviar' }}
         </button>
       </div>
-
-      <p class="text-[10px] text-center text-gray-400 mt-2">Tu reseña será revisada por nuestro equipo antes de
-        publicarse para evitar spam.</p>
+      <p class="text-eco-500">Tu reseña será revisada por nuestro equipo antes de publicarse.</p>
     </form>
   </div>
 </div>
 }
-}
-
-<div class="fixed bottom-6 left-6 z-[9999] animate-bounce motion-reduce:animate-none d-print-none">
-  <a href="https://wa.me/529931092457?text=Hola,%20me%20gustaría%20consultar%20la%20disponibilidad%20de%20una%20habitación%20en%20el%20Hotel%20San%20José."
-    target="_blank" rel="noopener noreferrer"
-    class="w-14 h-14 md:w-16 md:h-16 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-2xl hover:bg-[#20ba56] hover:scale-110 transition-all duration-300 group"
-    title="Chat de Ventas WhatsApp" aria-label="Escríbenos por WhatsApp (se abre en otra pestaña)">
-
-    <svg class="text-3xl md:text-4xl group-hover:rotate-12 transition-transform" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" /><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" /></svg>
-
-    <span class="absolute inset-0 rounded-full bg-[#25D366] opacity-40 animate-ping motion-reduce:animate-none pointer-events-none"></span>
-  </a>
-</div>
 
 <!-- Loaded after the main content, and never during the build: ui-chat needs a browser. -->
 @if (chatEnabled) {
