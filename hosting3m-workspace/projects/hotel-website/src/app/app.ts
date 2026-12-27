@@ -26,6 +26,8 @@ interface RoomType {
 // Also in "Upsert Guest & Book" in n8n: change both.
 const EXTRA_PERSON = 100;
 
+const CHECKIN_HOUR = 15;
+
 // People and rates given by the owner. Every amount, here and in Hotel ERP, already includes IVA 16% and lodging tax (ISH) 2%
 // (owner, 2026-12-27): never add taxes on top, with or without an invoice.
 export const ROOM_TYPES: readonly RoomType[] = [
@@ -66,6 +68,28 @@ export class App implements OnInit {
   suggestedRoom = computed(() => ROOM_TYPES
     .filter((room) => this.travelers() >= room.minGuests && this.travelers() <= room.baseGuests)
     .reduce((best, room) => (room.price < best.price ? room : best)));
+
+  readonly services = [
+    { icon: 'moon', name: 'Llega a cualquier hora', detail: 'Recibimos huéspedes las 24 horas' },
+    { icon: 'car', name: 'Estacionamiento techado', detail: 'Con lugares limitados' },
+    { icon: 'snowflake', name: 'Aire acondicionado', detail: 'En las 18 habitaciones' },
+    { icon: 'sparkles', name: 'Limpieza diaria', detail: 'Y atención en recepción' },
+    { icon: 'receipt', name: 'Factura', detail: 'Sin costo extra' },
+  ];
+
+  // From 6 (6:00 a. m.) to 29 (5:00 a. m. of the next day): sets the light of the mural. Not part of the booking.
+  arrivalHour = signal(17);
+  private arrivalChosen = signal(false);
+  arrivalClock = computed(() => {
+    const hour = this.arrivalHour() % 24;
+    return `${hour % 12 || 12}:00 ${hour < 12 ? 'a. m.' : 'p. m.'}`;
+  });
+  beforeCheckin = computed(() => this.arrivalHour() < CHECKIN_HOUR);
+  /** 0 with full daylight, 0.6 at night. */
+  nightOpacity = computed(() => {
+    const daylight = Math.max(0, Math.sin(((this.arrivalHour() - 5.5) / 13.5) * Math.PI));
+    return Number((0.6 * (1 - Math.min(1, daylight * 1.6))).toFixed(2));
+  });
 
   bookingStep = signal<1 | 2 | 3>(1);
   isSearching = signal(false);
@@ -211,6 +235,11 @@ export class App implements OnInit {
     return Math.max(0, this.travelers() - room.baseGuests) || 0;
   }
 
+  setArrivalHour(hour: string) {
+    this.arrivalHour.set(Number(hour));
+    this.arrivalChosen.set(true);
+  }
+
   /** `1200` as `$1,200`. */
   money(amount: number): string {
     return '$' + Number(amount).toLocaleString('en-US');
@@ -226,7 +255,8 @@ export class App implements OnInit {
 
   get askForRoomUrl(): string {
     const room = this.suggestedRoom();
-    return this.whatsapp(`Hola, voy de paso. ¿Tienen una habitación ${room.name} para ${this.people(this.travelers())}? Vi la tarifa de ${this.money(room.price)} MXN por noche.`);
+    const arrival = this.arrivalChosen() ? ` Llegaría alrededor de ${this.arrivalClock().startsWith('1:') ? 'la' : 'las'} ${this.arrivalClock()}` : '';
+    return this.whatsapp(`Hola, voy de paso. ¿Tienen una habitación ${room.name} para ${this.people(this.travelers())}? Vi la tarifa de ${this.money(room.price)} MXN por noche.${arrival}`);
   }
 
   /** `2027-01-31` as `31/01/2027`. */

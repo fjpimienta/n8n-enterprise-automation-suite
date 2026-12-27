@@ -1,61 +1,83 @@
 <a href="#contenido"
-  class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-white focus:px-4 focus:py-3 font-medium">
+  class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-white focus:px-4 focus:py-3 font-bold">
   Saltar al contenido
 </a>
 
-<nav aria-label="Principal" class="page-x py-5 flex justify-between items-center gap-6">
-  <a href="#contenido" class="min-h-11 flex items-center text-[19px] font-medium tracking-tight">Hotel San José</a>
-  <a href="tel:+529931092457" class="min-h-11 flex items-center text-[17px] hover:text-eco-700"
+<nav aria-label="Principal" class="page-x bg-eco-800 text-white py-5 flex justify-between items-center gap-4">
+  <a href="#contenido" class="min-h-11 flex items-center font-display text-[22px] text-sol">Hotel San José</a>
+  <a href="tel:+529931092457" class="min-h-11 px-[18px] flex items-center rounded-full bg-sol text-eco-900 font-bold whitespace-nowrap hover:bg-sol-light"
     aria-label="Llamar al 993 109 2457">993 109 2457</a>
 </nav>
 
 <main id="contenido" tabindex="-1" class="outline-none">
-<header class="page-x split items-center pt-[clamp(28px,5vw,72px)] pb-[clamp(56px,7vw,112px)]">
-  <div class="flex flex-col gap-7">
-    <h1 class="title-xl">Descansa hoy.<br>Mañana sigues.</h1>
-    <p class="text-[19px] leading-[1.55] text-eco-600 max-w-[440px]">Hotel en Playas de Catazajá, Chiapas, a 1.5&nbsp;km de la
-      carretera Villahermosa-Escárcega. Desde $500 MXN la noche, impuestos incluidos.</p>
-    <div class="flex flex-wrap gap-3 max-w-[460px]">
-      <a [href]="directionsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary flex-[1_1_180px]">Cómo llegar</a>
-      <a href="#cotiza" class="btn flex-[1_1_180px]">Ver habitación</a>
+<header class="page-x bg-eco-800 text-white pt-3 pb-[clamp(48px,5vw,76px)] flex flex-wrap items-center gap-x-[clamp(32px,5vw,76px)] gap-y-8">
+  <div class="flex-[1_1_340px] max-w-full flex justify-center">
+    <div class="window">
+      <div class="window-pane">
+        <img src="images/mural-1120.webp" srcset="images/mural-720.webp 720w, images/mural-1120.webp 1120w"
+          sizes="(min-width: 860px) 40vw, 84vw" width="1120" height="1246" fetchpriority="high"
+          alt="Mural del hotel: San José con el Niño, un pescador en su cayuco, manatíes, robalos y tortugas en la laguna"
+          class="block w-full aspect-square md:aspect-[1120/1246] object-cover object-top">
+        <!-- The light of the mural follows the arrival time. -->
+        <div aria-hidden="true" data-test="night" class="absolute inset-0 bg-night transition-opacity duration-300 motion-reduce:transition-none" [style.opacity]="nightOpacity()"></div>
+      </div>
     </div>
   </div>
-  <img src="images/pescador-1120.webp" srcset="images/pescador-720.webp 720w, images/pescador-1120.webp 1120w"
-    sizes="(min-width: 860px) 43vw, 90vw" width="1120" height="896" fetchpriority="high"
-    alt="Detalle del mural del hotel: un pescador en su cayuco sobre la laguna de Catazajá" class="w-full h-auto">
+
+  <div class="flex-[1_1_380px] min-w-0">
+    <h1 class="title-xl">De sol a sol,<br>estás en casa</h1>
+    <p class="mt-[18px] mb-[26px] text-[19px] leading-normal text-eco-150 max-w-[480px]">Un hotel pequeño y acogedor en Playas de Catazajá, Chiapas,
+      a 1.5&nbsp;km de la carretera Villahermosa-Escárcega.</p>
+
+    <section id="cotiza" aria-label="Cotiza tu noche" class="rounded-3xl bg-eco-750 p-[clamp(20px,2.2vw,30px)] flex flex-col gap-5">
+      <div>
+        <div class="flex justify-between items-baseline gap-3">
+          <label for="llegada-hora" class="font-bold">¿A qué hora llegas?</label>
+          <output for="llegada-hora" class="font-display text-[clamp(23px,2.1vw,30px)] text-sol whitespace-nowrap">{{ arrivalClock() }}</output>
+        </div>
+        <input type="range" id="llegada-hora" #hour min="6" max="29" step="1" [value]="arrivalHour()" (input)="setArrivalHour(hour.value)"
+          [attr.aria-valuetext]="arrivalClock()" class="block w-full h-11 cursor-pointer accent-sol">
+        <p aria-live="polite" data-test="arrival" class="leading-normal text-eco-150 min-h-[3em]">
+          @if (beforeCheckin()) {Hay quien te reciba. Antes de las 3:00 p. m. puede haber un cargo por uso de las instalaciones.}
+          @else {Hay quien te reciba. La entrada es desde las 3:00 p. m.}</p>
+      </div>
+
+      <div>
+        <h2 id="viajeros" class="font-bold mb-3">¿Cuántos vienen?</h2>
+        <div role="group" aria-labelledby="viajeros" class="grid grid-cols-6 gap-2">
+          @for (size of partySizes; track size) {
+          <button type="button" (click)="travelers.set(size)" [attr.aria-pressed]="travelers() === size" [attr.aria-label]="people(size)"
+            class="h-[52px] text-[19px] rounded-[14px] border border-eco-200/70 cursor-pointer transition-colors aria-pressed:bg-sol aria-pressed:border-sol aria-pressed:text-eco-900">
+            {{ size }}
+          </button>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-[22px] gap-y-4">
+        <p aria-live="polite" data-test="suggestion" class="flex items-center gap-4">
+          <span class="font-display text-[50px] leading-none">{{ money(suggestedRoom().price) }}</span>
+          <span class="text-eco-150 leading-normal"><strong class="block font-bold text-white">{{ suggestedRoom().name }}</strong> por noche, con impuestos</span>
+        </p>
+        @if (bookingEnabled) {
+        <a href="#contacto" class="btn btn-primary flex-[1_1_170px]">Elegir fechas</a>
+        } @else {
+        <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary flex-[1_1_170px]">Preguntar por WhatsApp</a>
+        }
+      </div>
+      <p class="flex flex-wrap gap-x-6">
+        @if (bookingEnabled) {
+        <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="text-link min-h-11 inline-flex items-center">Preguntar por WhatsApp</a>
+        }
+        <a [href]="whatsapp('Hola, voy de paso. Somos 7 o más personas, ¿qué habitaciones tienen?')" target="_blank"
+          rel="noopener noreferrer" class="text-link min-h-11 inline-flex items-center">¿Son 7 o más? Escríbenos</a>
+      </p>
+    </section>
+  </div>
 </header>
 
-<section id="cotiza" class="page-x bg-eco-100 pt-[clamp(56px,7vw,104px)] pb-[clamp(48px,5vw,72px)]">
-  <h2 id="viajeros" class="title-lg">¿Cuántos viajan?</h2>
-  <div role="group" aria-labelledby="viajeros" class="grid grid-cols-3 md:grid-cols-6 gap-2 mt-8 mb-2">
-    @for (size of partySizes; track size) {
-    <button type="button" (click)="travelers.set(size)" [attr.aria-pressed]="travelers() === size" [attr.aria-label]="people(size)"
-      class="h-16 text-[22px] border border-eco-500 cursor-pointer transition-colors aria-pressed:bg-eco-900 aria-pressed:border-eco-900 aria-pressed:text-white">
-      {{ size }}
-    </button>
-    }
-  </div>
-  <p class="mb-8"><a [href]="whatsapp('Hola, voy de paso. Somos 7 o más personas, ¿qué habitaciones tienen?')" target="_blank"
-      rel="noopener noreferrer" class="text-link min-h-11 inline-flex items-center">¿Son 7 o más? Escríbenos</a></p>
-
-  <div class="flex flex-wrap justify-between items-end gap-x-12 gap-y-7">
-    <div aria-live="polite" data-test="suggestion" class="flex-[1_1_280px] text-[17px] text-eco-600">
-      <p class="mb-2">Te conviene la {{ suggestedRoom().name }}</p>
-      <p class="text-eco-900 font-light text-[clamp(56px,7vw,96px)] leading-none tracking-[-0.04em]">{{ money(suggestedRoom().price) }}</p>
-      <p class="mt-2.5">MXN por noche, impuestos incluidos. {{ suggestedRoom().bed }}.</p>
-    </div>
-    <div class="flex flex-wrap gap-3 flex-[0_1_520px]">
-      @if (bookingEnabled) {
-      <a href="#contacto" class="btn btn-primary flex-[1_1_220px]">Elegir fechas</a>
-      }
-      <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="btn flex-[1_1_220px]"
-        [class.btn-primary]="!bookingEnabled">Preguntar por WhatsApp</a>
-    </div>
-  </div>
-</section>
-
-<section id="contacto" class="page-x bg-eco-100 pb-[clamp(56px,7vw,104px)]">
-  <div class="split items-start border-t border-eco-300 pt-[clamp(48px,5vw,72px)]">
+<section id="contacto" class="page-x section-y bg-eco-100">
+  <div class="split items-start">
     <div>
       @if (bookingEnabled) {
       <h2 class="title-lg">Reserva en línea</h2>
@@ -64,7 +86,7 @@
       <ol class="mt-8 max-w-[420px]">
         @for (step of ['Fechas', 'Habitación', 'Tus datos']; track step; let i = $index) {
         <li class="flex gap-4 border-t border-eco-200 py-3 text-eco-600" [class.text-eco-900]="bookingStep() === i + 1"
-          [class.font-medium]="bookingStep() === i + 1" [attr.aria-current]="bookingStep() === i + 1 ? 'step' : null">
+          [class.font-bold]="bookingStep() === i + 1" [attr.aria-current]="bookingStep() === i + 1 ? 'step' : null">
           <span class="w-3">{{ i + 1 }}</span>{{ step }}
         </li>
         }
@@ -118,7 +140,7 @@
       <button type="button" (click)="goBack(1)" class="text-link min-h-11 inline-flex items-center gap-2 mb-4 cursor-pointer">
         <svg class="site-icon w-5 h-5" aria-hidden="true"><use href="images/icons.svg#arrow-left" /></svg> Volver a fechas
       </button>
-      <h3 class="text-[24px] font-light tracking-tight">Habitaciones libres para {{ people(travelers()) }}</h3>
+      <h3 class="font-display text-[25px]">Habitaciones libres para {{ people(travelers()) }}</h3>
       <p class="mt-1 mb-6 text-eco-600">Del {{ showDay(dates.checkin) }} al {{ showDay(dates.checkout) }} · {{ nights }}
         {{ nights === 1 ? 'noche' : 'noches' }}</p>
 
@@ -129,12 +151,12 @@
           <span class="flex items-center gap-4">
             <svg class="site-icon w-6 h-6 shrink-0 text-eco-700" aria-hidden="true"><use [attr.href]="'images/icons.svg#' + room.icon" /></svg>
             <span class="block">
-              <span class="block text-[20px] font-medium group-hover:underline underline-offset-4 decoration-1">{{ room.name }}</span>
+              <span class="block text-[20px] font-bold group-hover:underline underline-offset-4 decoration-1">{{ room.name }}</span>
               <span class="block text-eco-600">{{ room.desc }}@if (extraFor(room) > 0) {, más {{ extraFor(room) === 1 ? 'una persona extra' : extraFor(room) + ' personas extra' }}}</span>
             </span>
           </span>
           <span class="block text-right whitespace-nowrap">
-            <span class="block text-[20px] tabular-nums">{{ money(room.price + extraFor(room) * extraPerson) }}</span>
+            <span class="block font-display text-[23px]">{{ money(room.price + extraFor(room) * extraPerson) }}</span>
             <span class="block text-eco-600">por noche</span>
           </span>
         </button>
@@ -153,7 +175,7 @@
 
       <dl class="border-y border-eco-300 divide-y divide-eco-200 mb-7">
         <div class="flex justify-between items-baseline gap-4 py-4">
-          <dt class="text-[20px] font-medium">{{ selectedRoomType()?.name }}</dt>
+          <dt class="text-[20px] font-bold">{{ selectedRoomType()?.name }}</dt>
           <dd class="tabular-nums">{{ money(selectedRoomType()?.price) }} por noche</dd>
         </div>
         @if (extraGuestsCount > 0) {
@@ -167,8 +189,8 @@
             <span class="block text-eco-600">{{ nights }} {{ nights === 1 ? 'noche' : 'noches' }}, del {{ showDay(dates.checkin) }}
               al {{ showDay(dates.checkout) }}</span>
           </dt>
-          <dd class="text-[32px] leading-none font-light tracking-tight whitespace-nowrap">{{ money(stayTotal) }}
-            <span class="text-base tracking-normal">MXN</span></dd>
+          <dd class="font-display text-[32px] leading-none whitespace-nowrap">{{ money(stayTotal) }}
+            <span class="font-sans text-base">MXN</span></dd>
         </div>
       </dl>
 
@@ -209,11 +231,11 @@
 
         @if (formStatus() === 'success') {
         <div role="status" class="notice text-eco-700 space-y-3">
-          <h4 class="text-[22px] font-light">Recibimos tu solicitud</h4>
-          <p class="text-eco-900">Tu folio es <strong class="font-medium">{{ bookingId() }}</strong>, por
-            <strong class="font-medium">{{ money(stayTotal) }} MXN</strong>. La habitación se aparta cuando el hotel registra tu pago.
+          <h4 class="font-display text-[22px]">Recibimos tu solicitud</h4>
+          <p class="text-eco-900">Tu folio es <strong class="font-bold">{{ bookingId() }}</strong>, por
+            <strong class="font-bold">{{ money(stayTotal) }} MXN</strong>. La habitación se aparta cuando el hotel registra tu pago.
             Las instrucciones de pago se envían junto con la confirmación de tu reserva.</p>
-          <p class="text-eco-900 break-words">Te las enviamos a <strong class="font-medium">{{ guest.email }}</strong>. Responde a ese
+          <p class="text-eco-900 break-words">Te las enviamos a <strong class="font-bold">{{ guest.email }}</strong>. Responde a ese
             correo con tu comprobante adjunto.</p>
         </div>
         }
@@ -226,8 +248,8 @@
         }
         @if (formStatus() === 'email_not_sent') {
         <p role="alert" class="notice notice-error break-words">Guardamos tu solicitud con el folio
-          <strong class="font-medium">{{ bookingId() }}</strong>, pero no pudimos enviar las instrucciones de pago a
-          <strong class="font-medium">{{ guest.email }}</strong>. No la envíes de nuevo:
+          <strong class="font-bold">{{ bookingId() }}</strong>, pero no pudimos enviar las instrucciones de pago a
+          <strong class="font-bold">{{ guest.email }}</strong>. No la envíes de nuevo:
           <a class="text-link" target="_blank" rel="noopener noreferrer"
             [href]="whatsapp('Hola, mi solicitud de reserva tiene el folio ' + bookingId())">escríbenos por WhatsApp</a> para
           recibirlas.</p>
@@ -242,61 +264,50 @@
   </div>
 </section>
 
-<section id="tarifas" class="page-x section-y split items-start">
-  <!-- Until the hotel has photos of the painted rooms: the entrance also helps drivers recognize the place. -->
-  <figure>
-    <img src="images/entrada-1120.webp" srcset="images/entrada-720.webp 720w, images/entrada-1120.webp 1120w"
-      sizes="(min-width: 860px) 43vw, 90vw" width="1120" height="896" loading="lazy" decoding="async"
-      alt="Entrada del Hotel San José, con su portón verde" class="w-full h-auto">
-    <figcaption class="mt-3 text-eco-500">Así reconoces la entrada.</figcaption>
-  </figure>
-  <div>
-    <h2 class="title-lg pb-7">Tarifas</h2>
-    <ul data-test="rates">
-      @for (room of roomTypes; track room.key) {
-      <li class="flex justify-between items-baseline gap-5 py-5 border-t border-eco-200">
-        <div class="flex flex-wrap items-baseline gap-x-7 gap-y-0.5">
-          <h3 class="text-[20px] font-medium min-w-[130px]">{{ room.name }}</h3>
-          <p class="text-eco-500">{{ room.bed }}, {{ room.minGuests }} a {{ room.baseGuests }} personas</p>
-        </div>
-        <p class="text-[20px] whitespace-nowrap tabular-nums">{{ money(room.price) }}</p>
-      </li>
-      }
-    </ul>
-    <p class="pt-5 border-t border-eco-200 leading-normal text-eco-500">Precios en MXN por habitación y noche, con impuestos incluidos (IVA e impuesto sobre hospedaje). Cada persona
-      adicional paga {{ money(extraPerson) }} por noche.</p>
+<section id="tarifas" class="page-x section-y flex flex-wrap gap-x-[clamp(32px,6vw,88px)] gap-y-9">
+  <div class="flex-[1_1_280px]">
+    <svg aria-hidden="true" width="150" height="34" viewBox="0 0 150 34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="text-eco-700"><path d="M75 4v26M75 17C62 17 60 4 49 4a7.5 7.5 0 1 0 6 12M75 17c13 0 15-13 26-13a7.5 7.5 0 1 1-6 12M75 17c-13 0-20 13-36 13a8 8 0 1 1 5-14M75 17c13 0 20 13 36 13a8 8 0 1 0-5-14M4 17h20M126 17h20" /></svg>
+    <h2 class="title-lg mt-[18px]">Elige tu cuarto</h2>
+    <p class="mt-[18px] mb-[26px] leading-normal text-eco-600 max-w-[400px]">Precios en MXN por habitación y noche, con impuestos incluidos (IVA e
+      impuesto sobre hospedaje). Cada persona adicional paga {{ money(extraPerson) }} por noche.</p>
+    <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="btn text-eco-700 max-w-[280px]">Preguntar por WhatsApp</a>
   </div>
+  <ul data-test="rates" class="flex-[2_1_440px] min-w-0">
+    @for (room of roomTypes; track room.key) {
+    <li class="grid grid-cols-[minmax(122px,1.1fr)_minmax(0,1.5fr)_auto] items-center gap-x-3.5 py-[22px] border-t border-eco-200">
+      <h3 class="font-display text-[clamp(20px,2.1vw,30px)]">{{ room.name }}</h3>
+      <p class="leading-normal text-eco-600">{{ room.bed }}<br>{{ room.minGuests }} a {{ room.baseGuests }} personas</p>
+      <p class="font-display text-[clamp(27px,3vw,44px)]">{{ money(room.price) }}</p>
+    </li>
+    }
+  </ul>
 </section>
 
-<section id="servicios" class="page-x pb-[clamp(56px,7vw,112px)]">
-  <h2 class="title-lg pb-9">Lo que necesitas para una noche</h2>
-  <ul class="grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-8">
-    <li class="border-t border-eco-200 pt-4">
-      <h3 class="text-[18px] font-medium">Llega a cualquier hora</h3>
-      <p class="mt-1 leading-normal text-eco-500">Recibimos huéspedes las 24 horas</p>
+<img src="images/laguna-1790.webp" srcset="images/laguna-900.webp 900w, images/laguna-1790.webp 1790w" sizes="100vw" width="1790" height="1070"
+  loading="lazy" decoding="async" alt="Detalle del mural: una familia de manatíes, robalos y tortugas en la laguna"
+  class="block w-full h-[clamp(300px,50vw,720px)] object-cover object-[26%_60%]">
+
+<section id="servicios" class="page-x section-y bg-eco-800 text-white">
+  <h2 class="title-lg mb-8">Aquí te cuidamos</h2>
+  <ul class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    @for (service of services; track service.name) {
+    <li class="service">
+      <svg class="site-icon w-8 h-8 text-sol" aria-hidden="true"><use [attr.href]="'images/icons.svg#' + service.icon" /></svg>
+      <div>
+        <h3 class="text-[18px] font-bold">{{ service.name }}</h3>
+        <p class="mt-1 leading-normal text-eco-150">{{ service.detail }}</p>
+      </div>
     </li>
-    <li class="border-t border-eco-200 pt-4">
-      <h3 class="text-[18px] font-medium">Estacionamiento techado</h3>
-      <p class="mt-1 leading-normal text-eco-500">Con lugares limitados</p>
-    </li>
-    <li class="border-t border-eco-200 pt-4">
-      <h3 class="text-[18px] font-medium">Aire acondicionado</h3>
-      <p class="mt-1 leading-normal text-eco-500">En las 18 habitaciones</p>
-    </li>
-    <li class="border-t border-eco-200 pt-4">
-      <h3 class="text-[18px] font-medium">Limpieza diaria</h3>
-      <p class="mt-1 leading-normal text-eco-500">Y atención en recepción</p>
-    </li>
-    <li class="border-t border-eco-200 pt-4">
-      <h3 class="text-[18px] font-medium">Factura</h3>
-      <p class="mt-1 leading-normal text-eco-500">Sin costo extra</p>
-    </li>
-    <li class="border-t border-eco-200 pt-4">
-      <h3 class="text-[18px] font-medium">Energía solar</h3>
-      <p class="mt-1 leading-normal text-eco-500">Cubre parte de nuestro consumo</p>
+    }
+    <li class="service service-sun">
+      <svg class="site-icon w-8 h-8" aria-hidden="true"><use href="images/icons.svg#sun" /></svg>
+      <div>
+        <h3 class="text-[18px] font-bold">Energía solar</h3>
+        <p class="mt-1 leading-normal">Los paneles cubren parte de nuestro consumo</p>
+      </div>
     </li>
   </ul>
-  <p class="mt-9 leading-normal text-eco-600 max-w-[620px]">Entrada desde las 3:00 p. m. y salida a las 11:00 a. m. Fuera de ese
+  <p class="mt-7 leading-normal text-eco-150 max-w-[640px]">Entrada desde las 3:00 p. m. y salida a las 11:00 a. m. Fuera de ese
     horario puede haber un cargo por uso de las instalaciones.</p>
 </section>
 
@@ -308,7 +319,7 @@
     <li class="border-t border-eco-200 pt-4">
       <p class="text-eco-500">{{ review.rating }} de 5</p>
       <p class="mt-2 leading-normal">{{ review.review_text }}</p>
-      <p class="mt-3 font-medium">{{ review.guest_name }}</p>
+      <p class="mt-3 font-bold">{{ review.guest_name }}</p>
     </li>
     } @empty {
     <li class="border-t border-eco-200 pt-4 text-eco-500">Aún no hay reseñas publicadas.</li>
@@ -319,23 +330,27 @@
 }
 </main>
 
-<footer class="page-x bg-eco-800 text-white pt-[clamp(56px,7vw,104px)] pb-10">
-  <div class="flex flex-wrap justify-between items-end gap-x-12 gap-y-8">
-    <h2 class="title-lg flex-[1_1_280px] max-w-[620px]">Rumbo a la península o de regreso, te queda de paso.</h2>
-    <div class="flex flex-wrap gap-3 flex-[0_1_420px]">
-      <a [href]="directionsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-light flex-[1_1_170px]">Cómo llegar</a>
-      <a href="tel:+529931092457" class="btn flex-[1_1_170px]">Llamar</a>
+<footer class="bg-eco-850 text-white">
+  <img src="images/fachada-1600.webp" srcset="images/fachada-900.webp 900w, images/fachada-1600.webp 1600w" sizes="100vw" width="1600" height="720"
+    loading="lazy" decoding="async" alt="Fachada del Hotel San José, con su letrero y su portón verde"
+    class="block w-full h-[clamp(230px,34vw,500px)] object-cover object-[50%_30%]">
+  <div class="page-x py-[clamp(40px,5vw,68px)] flex flex-wrap justify-between items-center gap-x-12 gap-y-7">
+    <div class="flex-[1_1_320px]">
+      <h2 class="title-lg">Busca el portón verde</h2>
+      <p class="mt-3 leading-normal text-eco-150">Hotel San José, Playas de Catazajá, Chiapas<br>
+        <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="text-link inline-block py-2">WhatsApp</a> y teléfono: 993 109 2457</p>
+    </div>
+    <div class="flex flex-wrap gap-3 flex-[0_1_380px]">
+      <a [href]="directionsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary flex-[1_1_160px]">Cómo llegar</a>
+      <a href="tel:+529931092457" class="btn btn-on-dark flex-[1_1_120px]">Llamar</a>
     </div>
   </div>
-  <p class="mt-[clamp(48px,6vw,88px)] pt-6 border-t border-white/25 leading-normal text-[#c4d2cd]">Hotel San José, Playas de Catazajá,
-    Chiapas. <a [href]="askForRoomUrl" target="_blank" rel="noopener noreferrer" class="text-link inline-block py-2">WhatsApp</a> y
-    teléfono: 993 109 2457</p>
 </footer>
 
 @if (reviewsEnabled && showReviewModal()) {
 <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-eco-900/60">
   <div role="dialog" aria-modal="true" aria-labelledby="resena-titulo" class="bg-eco-50 w-full max-w-md p-7">
-    <h3 id="resena-titulo" class="text-[24px] font-light mb-6">Califica tu estancia</h3>
+    <h3 id="resena-titulo" class="font-display text-[24px] mb-6">Califica tu estancia</h3>
     <form (ngSubmit)="submitReview()" #reviewFormCtrl="ngForm" class="space-y-5">
       <div role="group" aria-label="Calificación" class="flex gap-2">
         @for (star of [1,2,3,4,5]; track star) {
