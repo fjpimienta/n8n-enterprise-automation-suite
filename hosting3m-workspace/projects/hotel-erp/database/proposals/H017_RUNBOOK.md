@@ -4,8 +4,8 @@
 # H017: corte de caja por turno y revisión del acceso en cada petición
 
 Qué instala: la tabla `hotel_shift_cuts`, la función `hotel_shift_state`, la vista `vw_hotel_shift_open` y dos modelos del gateway `v5`
-(`hotel_shift_cuts` y `hotel_shift_open`). Las reglas del cálculo están al inicio de `H017_shift_cash_cuts.sql`. **Nada de esto se ha ejecutado en
-producción**: se probó en un PostgreSQL 16 desechable (`H017_tests.sql`) y con los nodos reales del gateway (`npm test` en
+(`hotel_shift_cuts` y `hotel_shift_open`). Las reglas del cálculo están al inicio de `H017_shift_cash_cuts.sql`. **Aplicado en producción
+el 2026-12-26** (partes 1 y 2, verificadas). Antes se probó en un PostgreSQL 16 desechable (`H017_tests.sql`) y con los nodos reales del gateway (`npm test` en
 `workflows/06-dynamic-crud-engine/v5/tests`) y con el flujo `v5` completo en un n8n 2.29.0 temporal.
 
 El mismo archivo de n8n trae otro cambio, que no depende de H017: `v5` consulta en cada petición si la persona sigue activa en la empresa y con qué rol
