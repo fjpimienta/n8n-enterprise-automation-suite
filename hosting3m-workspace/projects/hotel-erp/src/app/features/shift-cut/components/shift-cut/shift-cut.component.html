@@ -1,9 +1,4 @@
-<div class="container-fluid p-3 p-md-4">
-  <div class="mb-3">
-    <h2 class="page-title mb-0">Corte de caja</h2>
-    <div class="text-muted small mt-1">Al terminar tu turno, cuenta el efectivo de la caja y compáralo con lo que se registró.</div>
-  </div>
-
+<div class="container-fluid p-0 p-md-4">
   @switch (state()) {
     @case ('loading') { <div class="text-muted">Cargando…</div> }
     @case ('no_tenant') { <div class="alert alert-danger" data-test="no-tenant">No hay una empresa activa verificada. Vuelve a iniciar sesión.</div> }
@@ -20,20 +15,20 @@
   @if (state() === 'ok' && shift(); as s) {
     <div class="row g-3">
       <div class="col-12 col-lg-6">
-        <div class="card"><div class="card-body">
+        <div class="card"><div class="card-body p-3">
           @if (isFirst()) {
             <div class="alert alert-info" data-test="first">Este es el primer corte. Solo registra con cuánto efectivo empieza la caja; la diferencia se calcula desde el siguiente.</div>
           } @else {
             <div class="text-muted small mb-3" data-test="opened">Último corte: {{ stamp(s.openedAt) }}, con {{ money(s.opening) }} en la caja.</div>
           }
-          <div class="row g-3">
-            <div class="col-12 col-sm-6">
+          <div class="row g-2">
+            <div class="col-6">
               <label class="form-label" for="cut-counted">Efectivo contado</label>
               <input id="cut-counted" type="number" inputmode="decimal" min="0" step="0.01" class="form-control form-control-lg" placeholder="0.00" [disabled]="busy()"
                      [ngModel]="counted()" (ngModelChange)="edit('counted', $event)" (keyup.enter)="compare()" data-test="counted">
               <div class="form-hint">Todo lo que hay en la caja, con el fondo.</div>
             </div>
-            <div class="col-12 col-sm-6">
+            <div class="col-6">
               <label class="form-label" for="cut-withdrawn">Se retira (opcional)</label>
               <input id="cut-withdrawn" type="number" inputmode="decimal" min="0" step="0.01" class="form-control form-control-lg" placeholder="0.00" [disabled]="busy()"
                      [ngModel]="withdrawn()" (ngModelChange)="edit('withdrawn', $event)" (keyup.enter)="compare()" data-test="withdrawn">
@@ -82,10 +77,10 @@
 
       <div class="col-12 col-lg-6">
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Cortes anteriores</h3></div>
+          <div class="card-header px-3 py-2"><h3 class="card-title">Cortes anteriores</h3></div>
           <div class="list-group list-group-flush" data-test="history">
             @for (c of cuts(); track c.id) {
-              <div class="list-group-item">
+              <div class="list-group-item px-3">
                 <div class="d-flex justify-content-between align-items-start gap-2">
                   <div>
                     <div class="fw-bold">{{ stamp(c.createdAt) }}</div>

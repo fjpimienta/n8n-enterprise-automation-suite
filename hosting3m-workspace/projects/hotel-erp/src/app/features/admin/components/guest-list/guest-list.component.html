@@ -1,10 +1,13 @@
-<div class="container-fluid p-2 p-md-4">
-  <div class="d-flex justify-content-between align-items-center mb-3 gap-3">
-    <div>
-      <h2 class="page-title mb-0">Huéspedes</h2>
-      <div class="text-muted small mt-1">Busca, consulta su historial y vuelve a reservarles.</div>
+<div class="container-fluid p-0 p-md-4">
+  <div class="d-flex align-items-center mb-2 gap-2">
+    @if (directory().length) {
+    <div class="flex-fill" role="search">
+      <label class="visually-hidden" for="guest-search">Buscar huésped</label>
+      <input id="guest-search" type="search" class="form-control" autocomplete="off" placeholder="Nombre, teléfono o ciudad"
+        [value]="text()" (input)="show({ text: $any($event.target).value })">
     </div>
-    <button type="button" class="btn btn-primary flex-shrink-0" data-test="new" (click)="openForm()">
+    }
+    <button type="button" class="btn btn-primary flex-shrink-0 ms-auto" data-test="new" (click)="openForm()">
       <i class="ti ti-plus me-2"></i> Nuevo
     </button>
   </div>
@@ -25,10 +28,7 @@
   @if (!directory().length && adminService.loadingGuests()) {
   <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span> Cargando huéspedes...</div>
   } @else if (directory().length) {
-  <div class="mb-3" role="search">
-    <label class="visually-hidden" for="guest-search">Buscar huésped</label>
-    <input id="guest-search" type="search" class="form-control mb-2" autocomplete="off" placeholder="Nombre, teléfono o ciudad"
-      [value]="text()" (input)="show({ text: $any($event.target).value })">
+  <div class="mb-3">
     <div class="guest-views mb-2" role="group" aria-label="Filtrar huéspedes">
       @for (v of views(); track v.value) {
       <button type="button" class="btn btn-pill btn-sm" [class.btn-primary]="view() === v.value" [attr.aria-pressed]="view() === v.value"
