@@ -7,6 +7,8 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Agregado
 
+* **Recordatorio de llegada:** el Panel avisa cuántos huéspedes llegan mañana y cuánto falta por cobrar. Al tocarlo abre Reservas con esas llegadas
+  y un botón que deja el recordatorio escrito en WhatsApp, con folio y saldo. No envía nada por su cuenta. Sin cambios de base de datos ni de n8n.
 * **Corte de caja:** al terminar el turno, recepción captura el efectivo contado y el sistema muestra cuánto debía haber y la diferencia. Con
   diferencia pide una nota. Cada corte guarda quién lo hizo, lo que se retiró y lo que quedó para el siguiente turno, y no se puede editar ni
   borrar. Requiere la propuesta H017 y el cambio de `v5` en n8n; mientras tanto, la pantalla avisa que no está habilitada.

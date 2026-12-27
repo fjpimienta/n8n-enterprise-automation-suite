@@ -27,12 +27,13 @@ import { PageRefresh, ShellStateService } from '../shell/shell-state.service';
 import { RackFilter, RackSection, RoomView, filterCounts, rackSections, toRoomViews } from '../logic/room-view';
 import { computeKpis, kpiText, occupiedCardHint } from '../logic/kpis';
 import { CardCounts, INITIAL_ORDER_STATE, OrderState, advanceOrder, unlockOrder } from '../logic/card-order';
-import { balanceByRoom, receivableHint, withBalances } from '../logic/balance-due';
+import { balanceByRoom, formatMoney, receivableHint, withBalances } from '../logic/balance-due';
 import { formatDayMonth, oldestRead } from '../logic/es-mx';
 import { DEFAULT_FILTER, loadFilter, loadFolded, saveFilter, saveFolded } from '../logic/filter-memory';
 import { RoomAction, quickAction } from '../logic/room-actions';
 import { can, DENIED_CLEANING_TEXT } from '../logic/permissions';
 import { onlyTenant } from '@features/booking/logic/tenant-rows';
+import { tomorrowSummary } from '@features/booking/logic/reservation-list';
 import { webRequestSummary } from '@features/booking/logic/web-request';
 import { checkoutTimeLabel } from '@features/booking/logic/stay-account';
 import { departuresTomorrow, roomGuests, todayAgenda, validReservations } from '../logic/today';
@@ -81,6 +82,12 @@ export class HomeNextComponent extends DashboardComponent {
     if (!s) return null;
     const title = s.count === 1 ? '1 solicitud web por atender' : `${s.count} solicitudes web por atender`;
     return { title, hint: s.nextArrival ? `${s.count === 1 ? 'Llega' : 'La más próxima llega'} el ${formatDayMonth(s.nextArrival)}` : '' };
+  });
+  /** Guests who arrive tomorrow, to send them a reminder; hidden when there are none. */
+  readonly tomorrow = computed(() => {
+    const s = tomorrowSummary(this.reservationRows());
+    if (!s) return null;
+    return { title: s.count === 1 ? '1 llegada mañana' : `${s.count} llegadas mañana`, hint: s.owed > 0 ? `Faltan ${formatMoney(s.owed)} por cobrar` : 'Todo pagado' };
   });
   /** Debts of guests who left owing money (ADMIN-authorised check-out) stay in "Por cobrar" until they are paid. */
   readonly roomViews = computed(() => withBalances(

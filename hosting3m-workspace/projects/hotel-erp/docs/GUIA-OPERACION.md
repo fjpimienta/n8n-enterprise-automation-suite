@@ -85,7 +85,10 @@ Menú **Reservas**.
    actualiza al entrar o con el botón de actualizar.
 8. **Enviar por WhatsApp**: abre el chat del huésped con los datos de la reserva ya escritos, según su estado (solicitud, prerreserva o
    confirmada). Revisa el texto y envíalo tú. El botón no aparece si el teléfono no tiene 10 dígitos o si el huésped ya llegó.
-9. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
+9. **Recordatorio de llegada**: el Panel avisa cuántas llegadas hay mañana y cuánto falta por cobrar. Toca **Recordar** para abrirlas en Reservas
+   (filtro **Llegan mañana**) y pulsa **Enviar recordatorio** (en la computadora, **Recordar**) en cada una: se abre WhatsApp con el texto escrito, con folio y saldo, y tú lo
+   envías. El botón cambia a **Recordatorio abierto** para no repetir; esa marca se borra al salir de la pantalla.
+10. Recepción puede editar reservas vigentes. Solo el administrador puede modificar una reserva cuya salida ya pasó.
 
 **Calendario**: muestra las reservas por habitación en una línea de tiempo. Con **Mover…** cambias habitación o fecha
 de una reserva **pendiente o confirmada**. No se puede mover una reserva que toca un mes cerrado.

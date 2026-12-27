@@ -1,4 +1,4 @@
-import { EMPTY_FILTER, filterReservations, isFiltering, isOverstay, statusLabel } from './reservation-list';
+import { EMPTY_FILTER, filterReservations, isFiltering, isOverstay, statusLabel, tomorrowSummary } from './reservation-list';
 
 const today = '2026-12-25';
 const rows = [
@@ -31,6 +31,14 @@ describe('reservations list', () => {
     expect(run({ status: 'overstay' })).toEqual([12]);
     expect(run({ from: '2026-12-25', to: '2026-12-25' })).toEqual([13]);
     expect(run({ from: '2026-12-30' })).toEqual([11]);
+  });
+
+  it('lists tomorrow arrivals with what they owe, without guests in the house', () => {
+    // 13 is stored as Dec 26 01:00 UTC: it arrived today and is in the house
+    expect(run({ status: 'tomorrow' })).toEqual([10]);
+    expect(tomorrowSummary(rows, today)).toEqual({ count: 1, owed: 800 });
+    expect(tomorrowSummary(rows, '2026-12-29')).toEqual({ count: 1, owed: 0 });
+    expect(tomorrowSummary(rows.map(r => ({ ...r, status: 'cancelled' })), today)).toBeNull();
   });
 
   it('knows when a filter is active', () => {

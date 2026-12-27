@@ -12,6 +12,13 @@
       <span class="h-web-requests__go">Ver</span>
     </a>
     }
+    @if (tomorrow(); as t) {
+    <a class="h-card h-web-requests" routerLink="/dashboard/reservas" [queryParams]="{ estado: 'tomorrow' }" data-test="tomorrow">
+      <app-h-icon name="login" [size]="20" />
+      <span class="h-web-requests__text"><strong>{{ t.title }}</strong> <span>{{ t.hint }}</span></span>
+      <span class="h-web-requests__go">Recordar</span>
+    </a>
+    }
 
     <div class="h-home">
       <section class="h-home__wide" aria-label="Indicadores del día. Cada tarjeta filtra las habitaciones.">

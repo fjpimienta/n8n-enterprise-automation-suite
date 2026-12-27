@@ -105,7 +105,10 @@ const BOOKING_SEEDS: BookingSeed[] = [
   // Same-day turnover: room 101 leaves today and receives this booking today (occupied, so no arrivals KPI change).
   [12, 1, 'confirmed', 0, 2, 'P. Q.', 'pending'],
   // Dirty room with an arrival today (urgent for housekeeping). Raises the demo's arrivals KPI from 2 to 3.
-  [13, 3, 'confirmed', 0, 1, 'S. T.', 'pending']
+  [13, 3, 'confirmed', 0, 1, 'S. T.', 'pending'],
+  // Tomorrow's arrivals (reminders): one owes money and one is paid.
+  [14, 7, 'confirmed', 1, 3, 'T. A.', 'pending'],
+  [15, 9, 'confirmed', 1, 2, 'B. C.', 'paid']
 ];
 
 export function buildDemoBookings(base: Date = new Date()): DemoBooking[] {
@@ -121,7 +124,7 @@ export function buildDemoBookings(base: Date = new Date()): DemoBooking[] {
   }));
 }
 
-/** Guests of the demo bookings (ids 101 to 113) plus two repeated records. Initials only; phones start with 0, so they are never a real number. */
+/** Guests of the demo bookings (ids 101 to 115) plus two repeated records. Initials only; phones start with 0, so they are never a real number. */
 export function buildDemoGuests(): Record<string, unknown>[] {
   const cities = ['Villahermosa', 'Cárdenas', 'Mérida', ''];
   const guest = (id: number, full_name: string, n: number) => ({
