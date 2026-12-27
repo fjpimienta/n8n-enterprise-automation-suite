@@ -115,7 +115,7 @@ botón de WhatsApp y nunca llama a n8n.
 - **Total:** noches × (tarifa + $100 por persona extra). El sitio lo muestra (`stayTotal`) y n8n lo calcula por su cuenta con la tarifa de
   Hotel ERP; nunca usa el importe que manda el navegador. La regla está en los dos lados: cámbiala en ambos.
 - **Personas incluidas:** `baseGuests` en `ROOM_TYPES` (2, 3, 4 y 6) debe ser igual a la base de `Upsert Guest & Book`. `maxGuests` agrega a
-  las que pagan extra. Con «¿Cuántos viajan?», el sitio sugiere la más barata sin cargo extra y oculta aquellas donde no caben.
+  las que pagan extra. Con «¿Cuántos vienen?», el sitio sugiere la más barata sin cargo extra y oculta aquellas donde no caben.
 - **Impuestos:** todos los importes, también los de Hotel ERP, ya incluyen IVA 16% e ISH 2% (dueño, 2026-12-27). ⛔ No los sumes encima, ni
   cuando piden factura.
 - **Nombre:** la «Sencilla» de Hotel ERP y n8n se muestra como «Matrimonial». El correo de n8n todavía dice «Sencilla».
@@ -139,13 +139,17 @@ botón de WhatsApp y nunca llama a n8n.
   este proyecto y `ui-chat/src`. Una clase usada en otra carpeta no se genera.
 - Los colores `eco` y la fuente están en `@theme static`, en `styles.css`. `static` es necesario: sin él, Tailwind no escribe las variables
   que usan las clases propias (`.btn`, `.field`...) y los botones salen sin fondo.
-- Solo existen los tonos `eco` 50, 100, 200, 300, 500, 600, 700, 800 y 900. Otra clase, como `bg-eco-400`, **no genera estilo**.
-- El diseño usa un solo verde (`eco-700`), líneas finas, esquinas rectas y ninguna sombra.
+- Solo existen los tonos `eco` 50, 100, 150, 200, 300, 500, 600, 700, 750, 800, 850 y 900, más `sol`, `sol-light` y `night`. Otra clase, como `bg-eco-400`, **no genera estilo**.
+- El verde sale de la fachada y el portón; el amarillo (`sol`), del amanecer del mural. `sol` es para el botón principal y los datos
+  que importan. El arco de `.window` y `.service` repite las ventanas del hotel.
+- La hora de llegada (`arrivalHour`) solo cambia la luz del mural, la nota del horario y el mensaje de WhatsApp. **No** se envía con la
+  reserva en línea.
 - Tabler ya no se carga. El chat oculto (`ui-chat`) usaba su encabezado: si se reactiva, necesita estilos propios.
 
 ### Recursos externos
 
-El único es Google Analytics (`gtag`). La fuente Albert Sans (licencia OFL) se sirve desde `public/fonts/`, con `preload` en `index.html`.
+El único es Google Analytics (`gtag`). Las fuentes Young Serif (títulos y cifras) y Nunito Sans (texto), con licencia OFL,
+se sirven desde `public/fonts/`, con `preload` en `index.html`.
 Justifica cualquier recurso nuevo contra la meta de LCP menor a 1.2 s.
 
 ### Íconos
@@ -163,18 +167,17 @@ sigue en `package.json`, pero este sitio no lo usa. El ícono de WhatsApp va dir
 
 | Archivo | Uso | Original |
 |---|---|---|
-| `pescador-1120.webp` y `pescador-720.webp` | Portada: detalle del mural | `IMG20260226143327.jpg` |
-| `entrada-1120.webp` y `entrada-720.webp` | Tarifas, mientras no haya fotos de las habitaciones | `IMG20260128091822.jpg` |
+| `mural-1120.webp` y `mural-720.webp` | Portada: el mural completo | `IMG20260226143342.jpg` |
+| `laguna-1790.webp` y `laguna-900.webp` | Franja de los manatíes | `IMG20260226143327.jpg` |
+| `fachada-1600.webp` y `fachada-900.webp` | Pie de página: letrero y portón verde | `IMG20260128091822.jpg` |
 | `og-fachada-1200x630.jpg` (184 kB) | Vista previa al compartir el enlace | `IMG20260128091822.jpg` |
-
-`IMG20260226143342.jpg` no se usa en la página.
 
 ## 7. Accesibilidad y SEO
 
 Reglas que mantienen el 100 de accesibilidad:
 
-- El texto usa `eco-500` o un tono más oscuro sobre `eco-50` y `eco-100`; `eco-300` es solo para líneas.
-- Un botón que solo tiene un ícono necesita `aria-label`; los de «¿Cuántos viajan?» anuncian cuál está elegido (`aria-pressed`).
+- El texto usa `eco-500` o un tono más oscuro sobre `eco-50` y `eco-100`; `eco-300` es solo para líneas. Sobre `eco-750`, `eco-800` y `eco-850` va blanco, `eco-150` o `sol`; sobre `sol`, `eco-900`.
+- Un botón que solo tiene un ícono necesita `aria-label`; los de «¿Cuántos vienen?» anuncian cuál está elegido (`aria-pressed`).
 - Los íconos decorativos llevan `aria-hidden="true"`, y las animaciones continuas, `motion-reduce:animate-none`.
 - Se conservan el enlace «Saltar al contenido», el `<main id="contenido">` y el orden de los títulos.
 

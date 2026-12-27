@@ -23,7 +23,7 @@ Revisado en el código el 2026-12-27 (hora UTC).
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Página informativa | Activa | Secciones `#cotiza` (cuántos viajan), `#contacto` (reserva), `#tarifas` y `#servicios` |
+| Página informativa | Activa | Secciones `#cotiza` (hora de llegada y cuántos vienen), `#contacto` (reserva), `#tarifas` y `#servicios` |
 | Contacto por WhatsApp y teléfono | Activo | Botón «Preguntar por WhatsApp», con la habitación y las personas ya escritas, y enlaces para llamar |
 | Chat de atención (`ui-chat`) | Oculto | `chatEnabled = false`. Es obsoleto y se va a sustituir; ver [Pendientes](#pendientes), punto 1 |
 | Reserva en línea | Activa | Consulta fechas y envía una solicitud pendiente de pago. Se apaga con `bookingEnabled = false` |
@@ -102,7 +102,7 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
    el navegador, y atender a visitantes anónimos sin acceso a datos de huéspedes.
 2. **Nombre en el correo:** el sitio dice «Matrimonial» y el correo de n8n dice «Sencilla», como Hotel ERP.
 3. **Medir el diseño nuevo en PageSpeed** después de publicarlo. El CLS anterior era 0.113; lo recomendado es 0.1 o menos.
-   Faltan también las fotos de las habitaciones: mientras, la sección de tarifas muestra la entrada.
+   Faltan también las fotos de las habitaciones: mientras, el sitio usa el mural y la fachada.
 4. **Contraste del título del chat:** 3.6:1; el mínimo es 4.5:1. Ya no se ve en este sitio; sigue en `ui-chat`, que usan otras
    apps.
 5. **Límite de memoria para la publicación automática:** un build pesado todavía puede dejar sin memoria al servidor. Toca el

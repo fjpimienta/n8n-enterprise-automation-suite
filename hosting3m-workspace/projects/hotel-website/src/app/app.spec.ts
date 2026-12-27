@@ -28,7 +28,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Descansa hoy.');
+    expect(compiled.querySelector('h1')?.textContent).toContain('De sol a sol');
   });
 });
 
@@ -287,11 +287,41 @@ describe('App room suggestion', () => {
       button.click();
       fixture.detectChanges();
       expect(button.getAttribute('aria-pressed')).toBe('true');
-      return el.querySelector('[data-test=suggestion]')!.textContent!.match(/la (.+?) *\$(\d+)/)!.slice(1).join(' ');
+      return el.querySelector('[data-test=suggestion]')!.textContent!.match(/\$(\d+) *(.+?) *por noche/)!.slice(1).reverse().join(' ');
     });
     expect(suggested).toEqual(['Matrimonial 500', 'Matrimonial 500', 'King Size 600', 'Doble 700', 'Triple 900', 'Triple 900']);
     const message = decodeURIComponent(el.querySelector('#cotiza a[href*="Triple"]')!.getAttribute('href')!);
     expect(message).toContain('Triple para 6 personas? Vi la tarifa de $900 MXN por noche');
+  });
+
+  it('changes the light, the note and the WhatsApp message with the arrival time', () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...CHAT_PROVIDERS],
+    });
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const note = () => el.querySelector('[data-test=arrival]')!.textContent;
+    expect(note()).not.toContain('cargo');
+    expect(app.askForRoomUrl).not.toContain(encodeURIComponent('Llegaría'));
+
+    const slider = el.querySelector<HTMLInputElement>('#llegada-hora')!;
+    const arriveAt = (hour: number) => {
+      slider.value = String(hour);
+      slider.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return [app.arrivalClock(), Number(el.querySelector<HTMLElement>('[data-test=night]')!.style.opacity)];
+    };
+    expect(arriveAt(12)).toEqual(['12:00 p. m.', 0]);
+    expect(note()).toContain('puede haber un cargo');
+    expect(arriveAt(15)[0]).toBe('3:00 p. m.');
+    expect(note()).not.toContain('cargo');
+    expect(arriveAt(24)).toEqual(['12:00 a. m.', 0.6]);
+    expect(decodeURIComponent(app.askForRoomUrl)).toContain('Llegaría alrededor de las 12:00 a. m.');
+    arriveAt(25);
+    expect(decodeURIComponent(app.askForRoomUrl)).toContain('Llegaría alrededor de la 1:00 a. m.');
   });
 
   it('includes in the rate the same people as n8n', () => {

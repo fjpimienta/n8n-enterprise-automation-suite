@@ -88,7 +88,8 @@ curl -s "https://sanjose.hosting3m.com/?v=$(date +%s)" | grep -c "Consultar Disp
 **Revisión en el celular**, después de cada publicación:
 
 - [ ] La portada, las fotos y los íconos se ven.
-- [ ] «¿Cuántos viajan?» cambia la habitación y el precio.
+- [ ] «¿A qué hora llegas?» cambia la luz del mural y la nota del horario.
+- [ ] «¿Cuántos vienen?» cambia la habitación y el precio.
 - [ ] «Cómo llegar» abre el hotel en Google Maps.
 - [ ] «Consultar Disponibilidad» muestra las habitaciones libres. No envíes la solicitud: guardaría una reserva real.
 - [ ] «Preguntar por WhatsApp» abre el chat del hotel con el mensaje escrito.
@@ -137,12 +138,12 @@ Todo el contenido está en el código: cada cambio requiere PR y release. Las ru
 |---|---|
 | Apagar la reserva en línea | `bookingEnabled = false` en `src/app/app.ts` |
 | Tarifa por tipo ($500, $600, $700 y $900, impuestos incluidos) | `ROOM_TYPES` en `src/app/app.ts` |
-| Tarifa base «desde $500 MXN» | `src/index.html` (`description`, `og:description` y `priceRange`) y la portada en `src/app/app.html` |
-| Total de 18 habitaciones | `src/app/app.html` (`#servicios`) y `src/index.html` (dos descripciones) |
+| Tarifa base «desde $500 MXN» | `src/index.html` (`description`, `og:description` y `priceRange`) |
+| Total de 18 habitaciones | `services` en `src/app/app.ts` y `src/index.html` (dos descripciones) |
 | Teléfono y WhatsApp | `PHONE` en `src/app/app.ts`, `src/app/app.html` (enlaces `tel:` y textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
 | Mensaje inicial de WhatsApp | `askForRoomUrl` en `src/app/app.ts` |
 | Enlace de Google Maps | `directionsUrl` en `src/app/app.ts` y `hasMap` en `src/index.html` |
-| Horarios, estacionamiento, factura y demás servicios | `#servicios` en `src/app/app.html`; los horarios también en `src/index.html` |
+| Horarios, estacionamiento, factura y demás servicios | `services` en `src/app/app.ts`; los horarios, en `src/app/app.html`, `CHECKIN_HOUR` en `src/app/app.ts` y `src/index.html` |
 | Nombre, logo y color del chat (oculto) | `src/app/app.config.ts` |
 | Cargo por persona extra ($100, `EXTRA_PERSON`) y personas incluidas por tipo (`baseGuests`) | `src/app/app.ts` **y** el nodo `Upsert Guest & Book` de n8n |
 | Fotos | `public/images/`; tamaños en [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#fotos) |
