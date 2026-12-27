@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { AdminService } from '@features/admin/services/admin.service';
 import { lastValueFrom } from 'rxjs';
-import { throwIfGatewayError } from '../logic/gateway-error';
+import { assertWritten, throwIfGatewayError } from '../logic/gateway-error';
 import { ACCOUNTING_START, plainDay, todayInMexico } from '../logic/cash-ledger';
 
 export type CollectionMethod = 'cash' | 'transfer' | 'credit_card';
@@ -72,6 +72,8 @@ export class PaymentLedgerService {
         if (gatewayErrorCode(res) === 'MODEL_NOT_ALLOWED') return 'unavailable';
         throwIfGatewayError(res, 'No se pudo registrar el cobro.');
       }
+      // A failed gateway run answers 200 with no body: the payment was not saved, so amount_paid must not move.
+      assertWritten(res, 'No se pudo registrar el cobro.');
       return 'recorded';
     } catch (error) {
       if (isModelUnavailable(error)) return 'unavailable';

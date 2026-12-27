@@ -384,8 +384,17 @@
             @if (driftRows().length > 0) {
             <div class="alert alert-warning mt-2 mb-0 py-2" role="alert">
               <i class="ti ti-alert-triangle me-1"></i>
-              {{ driftRows().length }} reserva(s) tienen un abono registrado que no coincide con la suma de sus cobros en caja
-              (reservas: {{ driftIds() }}). Revise esas reservas: un cobro o su actualización no se completó.
+              {{ driftRows().length }} reserva(s) tienen un «Pagado» distinto de la suma de sus cobros en caja:
+              <ul class="mb-1 mt-1 ps-3">
+                @for (d of driftRows().slice(0, 10); track d.bookingId) {
+                <li>
+                  <strong>#{{ d.bookingId }}</strong>: pagado en la reserva ${{ d.expected | number:'1.2-2' }}, cobros en caja ${{ d.paymentsSum | number:'1.2-2' }}.
+                  {{ d.difference > 0 ? 'En caja sobran' : 'En caja faltan' }} <strong>${{ (d.difference < 0 ? -d.difference : d.difference) | number:'1.2-2' }}</strong>.
+                </li>
+                }
+              </ul>
+              @if (driftRows().length > 10) { <div>Y {{ driftRows().length - 10 }} más.</div> }
+              Vea los movimientos de cada reserva en la Bitácora antes de corregir; no registre otro cobro para cuadrar.
             </div>
             }
             @if (paymentsLedgerActive()) {
