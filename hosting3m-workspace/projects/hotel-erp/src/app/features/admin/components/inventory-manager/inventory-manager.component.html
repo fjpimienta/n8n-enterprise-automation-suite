@@ -1,23 +1,4 @@
-<div class="container-fluid p-3 p-md-4 animate__animated animate__fadeIn">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div class="d-flex align-items-center gap-3">
-            <div class="d-none d-md-block">
-                <span class="bg-blue-lt p-2 rounded-3"><i class="ti ti-box fs-2"></i></span>
-            </div>
-            <div>
-                <h2 class="page-title mb-0">Inventario Centralizado</h2>
-                <div class="text-muted small mt-1">Logística y control de activos del hotel</div>
-            </div>
-        </div>
-        <div>
-            <button class="btn btn-primary shadow-sm" (click)="openModal()">
-                <i class="ti ti-plus me-2"></i>
-                <span class="d-none d-sm-inline">Nuevo Activo</span>
-                <span class="d-inline d-sm-none">Nuevo</span>
-            </button>
-        </div>
-    </div>
+<div class="container-fluid p-0 p-md-4 animate__animated animate__fadeIn">
 
     @if (loadError()) {
     <div class="alert alert-danger d-flex justify-content-between align-items-center gap-3" role="alert">
@@ -25,39 +6,39 @@
         <button type="button" class="btn btn-sm" (click)="loadData()">Reintentar</button>
     </div>
     } @else {
-    <div class="row row-cards mb-4">
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-3 d-flex align-items-center">
-                    <span class="bg-primary text-white avatar me-3 rounded-3 shadow-sm"><i
+    <div class="row g-2 g-md-3 mb-3">
+        <div class="col-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-2 p-md-3 d-flex align-items-start align-items-md-center">
+                    <span class="bg-primary text-white avatar d-none d-md-inline-flex me-3 rounded-3 shadow-sm"><i
                             class="ti ti-box fs-2"></i></span>
                     <div>
-                        <div class="font-weight-medium fs-3">{{ totalAssets() }} Activos</div>
-                        <div class="text-muted fs-5">Total Registrados</div>
+                        <div class="fw-bold fs-3">{{ totalAssets() }}</div>
+                        <div class="text-muted fs-5 lh-sm">Activos</div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-3 d-flex align-items-center">
-                    <span class="bg-green text-white avatar me-3 rounded-3 shadow-sm"><i
+        <div class="col-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-2 p-md-3 d-flex align-items-start align-items-md-center">
+                    <span class="bg-green text-white avatar d-none d-md-inline-flex me-3 rounded-3 shadow-sm"><i
                             class="ti ti-currency-dollar fs-2"></i></span>
                     <div>
-                        <div class="font-weight-medium fs-3">${{ totalValue() | number:'1.2-2' }}</div>
-                        <div class="text-muted fs-5">Valor Estimado</div>
+                        <div class="fw-bold fs-3">${{ totalValue() | number:'1.0-0' }}</div>
+                        <div class="text-muted fs-5 lh-sm">Valor estimado</div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-12 col-xl-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-3 d-flex align-items-center">
-                    <span class="bg-red text-white avatar me-3 rounded-3 shadow-sm"><i
+        <div class="col-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-2 p-md-3 d-flex align-items-start align-items-md-center">
+                    <span class="bg-red text-white avatar d-none d-md-inline-flex me-3 rounded-3 shadow-sm"><i
                             class="ti ti-alert-triangle fs-2"></i></span>
                     <div>
-                        <div class="font-weight-medium fs-3">{{ damagedAssets() }} Alertas</div>
-                        <div class="text-muted fs-5">Dañados o Perdidos</div>
+                        <div class="fw-bold fs-3">{{ damagedAssets() }}</div>
+                        <div class="text-muted fs-5 lh-sm">Dañados o perdidos</div>
                     </div>
                 </div>
             </div>
@@ -66,23 +47,27 @@
 
     <div class="card shadow-sm border-0">
 
-        <div class="card-body border-bottom py-3">
-            <div class="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="text-muted fs-5">Mostrar:</span>
-                    <select class="form-select w-auto" [(ngModel)]="filterStatus">
-                        <option value="ALL">Todos</option>
+        <div class="card-body border-bottom p-3">
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-md">
+                    <div class="input-icon">
+                        <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+                        <input type="search" class="form-control" [(ngModel)]="searchTerm" aria-label="Buscar activo"
+                            placeholder="Buscar por nombre o serie">
+                    </div>
+                </div>
+                <div class="col col-md-auto">
+                    <select class="form-select" [(ngModel)]="filterStatus" aria-label="Filtrar por estado">
+                        <option value="ALL">Todos los estados</option>
                         <option value="GOOD">Buenos</option>
                         <option value="DAMAGED">Dañados</option>
                         <option value="MISSING">Perdidos</option>
                     </select>
                 </div>
-                <div class="d-flex align-items-center gap-2 w-100" style="max-width: 300px;">
-                    <div class="input-icon w-100">
-                        <span class="input-icon-addon"><i class="ti ti-search"></i></span>
-                        <input type="text" class="form-control" [(ngModel)]="searchTerm"
-                            placeholder="Buscar por Nombre o Serie...">
-                    </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-primary" data-test="new" (click)="openModal()">
+                        <i class="ti ti-plus me-2"></i> Nuevo<span class="d-none d-md-inline">&nbsp;activo</span>
+                    </button>
                 </div>
             </div>
         </div>

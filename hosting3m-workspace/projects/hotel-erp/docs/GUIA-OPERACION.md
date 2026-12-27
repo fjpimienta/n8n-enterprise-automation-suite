@@ -163,7 +163,7 @@ panel, la acción rápida se llama **Marcar limpia**).
 
 - **Registrar gasto** (botón + abajo, visible para todos, o desde la habitación): tipo, concepto, monto, fecha, categoría, método de pago
   (Efectivo, Transferencia o Tarjeta Corp) y, si aplica, habitación o ticket de mantenimiento.
-- 🔒 **Caja y gastos**: ingresos, gastos y saldo por Día, Semana, Mes, Trimestre, Año o Personalizado; pestañas de
+- 🔒 **Caja y gastos**: ingresos, gastos y saldo por Día, Semana, Mes, Trimestre, Año o Rango; pestañas de
   Ingresos, Gastos y Por habitación; **Descargar PDF**.
 - 🔒 **Registrar depósito / retiro**: cuando llevas efectivo al banco o retiras del banco a la caja chica.
 - Cambiar el método de pago de un gasto ya guardado exige un motivo (queda registrado).

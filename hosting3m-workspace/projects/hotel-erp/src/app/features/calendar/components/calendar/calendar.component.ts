@@ -27,16 +27,15 @@ interface MoveDraft { bar: Bar; roomId: number; day: string }
   imports: [CommonModule, FormsModule],
   styleUrls: ['./calendar.component.scss', './calendar-grid.scss', './calendar-dialog.scss'],
   template: `
-<div class="cal-page container-fluid p-2 p-md-4">
-  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <h2 class="page-title mb-0 me-auto">Calendario</h2>
+<div class="cal-page container-fluid p-0 p-md-4">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <div class="btn-group" role="group" aria-label="Navegación del calendario">
       <button type="button" class="btn btn-outline-secondary btn-sm" (click)="shift(-step())" aria-label="Periodo anterior">‹</button>
       <button type="button" class="btn btn-outline-secondary btn-sm" (click)="goToday()">Hoy</button>
       <button type="button" class="btn btn-outline-secondary btn-sm" (click)="shift(step())" aria-label="Periodo siguiente">›</button>
     </div>
     <label class="visually-hidden" for="cal-from">Desde</label>
-    <input id="cal-from" type="date" class="form-control form-control-sm cal-from" [ngModel]="start()" (ngModelChange)="jump($event)">
+    <input id="cal-from" type="date" class="form-control form-control-sm cal-from flex-fill flex-md-grow-0" [ngModel]="start()" (ngModelChange)="jump($event)">
     <label class="visually-hidden" for="cal-days">Días</label>
     <select id="cal-days" class="form-select form-select-sm cal-days-select" [ngModel]="days()" (ngModelChange)="setDays($event)">
       <option [ngValue]="7">7 días</option><option [ngValue]="14">14 días</option><option [ngValue]="21">21 días</option><option [ngValue]="31">31 días</option>

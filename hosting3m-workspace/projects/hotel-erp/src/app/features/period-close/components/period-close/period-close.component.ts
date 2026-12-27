@@ -20,11 +20,8 @@ type State = 'loading' | 'ok' | 'no_tenant' | 'unavailable' | 'forbidden' | 'mix
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-<div class="container-fluid p-3 p-md-4">
-  <div class="mb-4">
-    <h2 class="page-title mb-0">Cierre de periodos</h2>
-    <div class="text-muted small mt-1">Cierra los meses ya conciliados para que nadie modifique cobros, caja ni gastos. Reabrir exige un motivo y queda en la bitácora.</div>
-  </div>
+<div class="container-fluid p-0 p-md-4">
+  <div class="text-muted small mb-2">Cierra los meses ya conciliados para que nadie modifique cobros, caja ni gastos. Reabrir exige un motivo y queda en la bitácora.</div>
 
   @if (state() === 'loading') { <div class="text-muted">Cargando…</div> }
   @if (state() === 'no_tenant') { <div class="alert alert-danger" data-test="no-tenant">No hay una empresa activa verificada. Vuelve a iniciar sesión.</div> }
@@ -34,7 +31,7 @@ type State = 'loading' | 'ok' | 'no_tenant' | 'unavailable' | 'forbidden' | 'mix
   @if (state() === 'error') { <div class="alert alert-danger" data-test="error">No se pudo leer el historial de cierres. {{ errorMessage() }}</div> }
 
   @if (state() === 'ok') {
-    <div class="card mb-3"><div class="card-body">
+    <div class="card mb-3"><div class="card-body p-3">
       <div class="text-muted small">Empresa activa</div>
       <div class="fw-bold mb-2" data-test="company">{{ companyName() }} <span class="text-muted small">(id {{ companyId() }})</span></div>
       <div class="text-muted small">Periodo cerrado hasta</div>
@@ -46,7 +43,7 @@ type State = 'loading' | 'ok' | 'no_tenant' | 'unavailable' | 'forbidden' | 'mix
       }
     </div></div>
 
-    <div class="card mb-3"><div class="card-body">
+    <div class="card mb-3"><div class="card-body p-3">
       <div class="btn-group mb-3" role="group">
         <button type="button" class="btn" [class.btn-primary]="mode() === 'CLOSE'" [class.btn-outline-primary]="mode() !== 'CLOSE'" (click)="setMode('CLOSE')" data-test="mode-close">Cerrar mes</button>
         <button type="button" class="btn" [class.btn-danger]="mode() === 'REOPEN'" [class.btn-outline-danger]="mode() !== 'REOPEN'"

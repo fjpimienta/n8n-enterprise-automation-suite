@@ -29,11 +29,8 @@ interface ExpenseRow { id: number | string; description: string; dateText: strin
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-<div class="container-fluid p-3 p-md-4">
-  <div class="mb-4">
-    <h2 class="page-title mb-0">Conciliación banco y efectivo</h2>
-    <div class="text-muted small mt-1">Saldos calculados con lo que el sistema captura (no hay conexión con el banco). El efectivo es la caja chica.</div>
-  </div>
+<div class="container-fluid p-0 p-md-4">
+  <div class="text-muted small mb-2">Saldos calculados con lo que el sistema captura (no hay conexión con el banco). El efectivo es la caja chica.</div>
 
   @if (view() === 'loading') { <div class="text-muted" data-test="loading">Cargando…</div> }
   @if (view() === 'no_tenant') { <div class="alert alert-danger" data-test="no-tenant">No hay una empresa activa verificada. Vuelve a iniciar sesión.</div> }
@@ -44,7 +41,7 @@ interface ExpenseRow { id: number | string; description: string; dateText: strin
   @if (view() === 'error') { <div class="alert alert-danger" data-test="error">No se pudo cargar la conciliación. {{ loadError() }}</div> }
 
   @if (view() === 'ok') {
-    <div class="card mb-3"><div class="card-body">
+    <div class="card mb-3"><div class="card-body p-3">
       <div class="text-muted small">Empresa activa</div>
       <div class="fw-bold" data-test="company">{{ companyName() }} <span class="text-muted small">(id {{ companyId() }})</span></div>
       <div class="text-muted small mt-2">Seguimiento desde <strong data-test="start">{{ day(start()) }}</strong>. Lo anterior no se considera.</div>
@@ -60,7 +57,7 @@ interface ExpenseRow { id: number | string; description: string; dateText: strin
         <div class="row g-3 mb-3">
           @for (a of accounts; track a) {
             <div class="col-12 col-md-4">
-              <div class="card h-100"><div class="card-body">
+              <div class="card h-100"><div class="card-body p-3">
                 <div class="text-muted small">{{ label(a) }}</div>
                 <div class="h2 mb-1" [attr.data-test]="'balance-' + a">{{ money(s.balances[a].closing) }}</div>
                 <div class="small text-muted">Inicial {{ money(s.balances[a].opening + s.balances[a].adjustments) }} · Entradas {{ money(s.flows[a].inflow) }} · Salidas {{ money(s.flows[a].outflow) }} · Traspasos {{ money(s.balances[a].transfers) }}</div>
@@ -68,7 +65,7 @@ interface ExpenseRow { id: number | string; description: string; dateText: strin
             </div>
           }
           <div class="col-12 col-md-4">
-            <div class="card h-100"><div class="card-body">
+            <div class="card h-100"><div class="card-body p-3">
               <div class="text-muted small">Total</div>
               <div class="h2 mb-1" data-test="balance-TOTAL">{{ money(s.closing) }}</div>
               @if (s.unmappedCount > 0) { <div class="small text-danger" data-test="unmapped">{{ s.unmappedCount }} movimiento(s) con método de pago desconocido.</div> }
