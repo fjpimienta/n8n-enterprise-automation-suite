@@ -1,3 +1,4 @@
+import { addDays, todayInMexico } from '@features/finance/logic/cash-ledger';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
@@ -351,11 +352,11 @@ describe('ReservationManagerComponent: requests of the public site and WhatsApp'
     { ...base, id: 3, status: 'confirmed', hotel_guests_data: { full_name: 'Luis', phone: '123' } },
     { ...base, id: 4, status: 'checked_in', hotel_guests_data: { full_name: 'Sol', phone: '0000000004' } }
   ];
-  async function build(estado: string | null) {
+  async function build(estado: string | null, list: any[] = rows) {
     TestBed.configureTestingModule({
       imports: [ReservationManagerComponent],
       providers: [
-        { provide: AdminService, useValue: { guestToBook: signal(null), guests: signal([]), loadGuests: vi.fn(), reservations: signal(rows), reservationsError: signal(false), loadReservations: vi.fn(async () => undefined) } },
+        { provide: AdminService, useValue: { guestToBook: signal(null), guests: signal([]), loadGuests: vi.fn(), reservations: signal(list), reservationsError: signal(false), loadReservations: vi.fn(async () => undefined) } },
         { provide: HotelService, useValue: { selectedRoom: signal(null), selectRoom: vi.fn(), clearSelection: vi.fn() } },
         { provide: BookingService, useValue: { rooms: () => [{ id: 5, room_number: '105', type: 'DOBLE' }], loadRooms: vi.fn() } },
         { provide: PdfExportService, useValue: {} },
@@ -386,5 +387,22 @@ describe('ReservationManagerComponent: requests of the public site and WhatsApp'
     expect(decodeURIComponent(c.whatsapp(rows[1]))).toContain('*Habitación:* doble');
     expect(c.whatsapp(rows[2])).toBe('');
     expect(c.whatsapp(rows[3])).toBe('');
+  });
+
+  it('sends reminders from the list of tomorrow arrivals and marks the ones already opened', async () => {
+    const today = todayInMexico();
+    const mine = [
+      { ...rows[1], id: 21, check_in: addDays(today, 1), check_out: addDays(today, 2) },
+      { ...rows[0], id: 22, check_in: addDays(today, 1), check_out: addDays(today, 2) },
+      { ...rows[1], id: 23, check_in: addDays(today, 2), check_out: addDays(today, 3) }
+    ];
+    const f = await build('tomorrow', mine);
+    const c = f.componentInstance;
+    expect(c.visibleReservations().map((r: any) => r.id)).toEqual([21, 22]);
+    expect(decodeURIComponent(c.whatsapp(mine[0]))).toContain('Le recordamos su reserva para mañana');
+    expect(c.isReminder(mine[1])).toBe(false); // a web request nobody has attended keeps its own message
+    expect(c.whatsappLabel(mine[0])).toBe('Enviar recordatorio');
+    c.onWhatsapp(mine[0]);
+    expect(c.whatsappLabel(mine[0])).toBe('Recordatorio abierto');
   });
 });

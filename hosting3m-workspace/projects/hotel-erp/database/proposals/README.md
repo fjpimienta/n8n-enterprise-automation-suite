@@ -41,6 +41,7 @@ Los runbooks se escribieron en inglés y se conservan así. Los comandos llevan 
 | H015 | Conciliación: `hotel_cash_tracking` (inicio 2027-01-01 para la empresa real), saldos iniciales y `hotel_payment_method_corrections` | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`) |
 | H016 | Motivo obligatorio al corregir el método de pago de un gasto: `hotel_expense_method_corrections` | **Verificada** con `state_check` en producción el 2026-12-18 (`applied`) |
 | H017 | Corte de caja por turno: `hotel_shift_cuts`, vista `vw_hotel_shift_open` y sus modelos (solo inserción) | **Verificada** con `state_check` en producción el 2026-12-26 (`applied`) |
+| H018 | Corrección de pagos con motivo: columnas `reason` y `corrected_total` en `hotel_booking_payments` y dos triggers; solo ADMIN. Sin cambios en n8n ni Cloudflare | **Verificada** con `state_check` en producción el 2026-12-26 (`applied`) |
 
 Pendiente fuera de H016: en `v5` el `insert` funciona como upsert, así que un EDITOR puede sobrescribir monto,
 descripción o estado de un gasto existente insertando con su `id`. Decisión del dueño (2026-12-13): resolverlo

@@ -30,8 +30,8 @@ permitidos) **y** en la regla de Cloudflare de `crud/v5/`. Los tres deben coinci
 | `hotel_assets` | inventario | |
 | `hotel_expenses` | caja y gastos | `insert` como upsert (ver deuda en `CLAUDE.md`) |
 | `hotel_capital` | caja y gastos | aportes y tanda |
-| `hotel_booking_payments` | cobros, caja | H010; solo inserción |
-| `hotel_cash_movements` | caja, conciliación | H010; solo inserción |
+| `hotel_booking_payments` | cobros, caja | H010; solo inserción. Con H018 (aplicada el 2026-12-26) acepta `reason` y `corrected_total`: ver 4.6 |
+| `hotel_cash_movements` | caja, conciliación | H010; solo inserción. Con H018 (aplicada el 2026-12-26) acepta `reason` y `corrected_total`: ver 4.6 |
 | `hotel_audit_log` | bitácora | H013; solo lectura, solo ADMIN |
 | `hotel_period_closes` | cierres, calendario, bitácora | H014; cerrar y reabrir solo ADMIN (lo exige la base) |
 | `hotel_cash_tracking` | conciliación | H015 |
@@ -123,6 +123,13 @@ El cliente envía `counted_cash`, `withdrawn_cash`, `note` y lo que tenía en pa
 | `SHIFT_WITHDRAWN_INVALID` | "El efectivo retirado no puede ser mayor que el contado." |
 | `SHIFT_ROLE_NOT_ALLOWED` | "Tu usuario no puede hacer cortes de caja." |
 | `SHIFT_ACTOR_REQUIRED`, `SHIFT_COMPANY_MISMATCH` | Sin mensaje propio: llegan como `DB_ERROR` |
+
+### 4.6 Corrección de pagos (H018)
+
+`insert` en `hotel_booking_payments` con `booking_id`, `paid_at`, `method`, `reason` y `corrected_total` (lo cobrado de verdad, en total). No se envía `amount`: la base
+lo calcula, revisa que sea ADMIN y actualiza `amount_paid` y `payment_status` de la reserva en la misma transacción. La respuesta trae `corrected_total`; si no, no se aplicó.
+Los rechazos (`PAYFIX_*`) no tienen mensaje propio en el gateway y llegan como `DB_ERROR`, para no cambiar n8n: la pantalla revisa antes las mismas reglas
+(`finance/logic/payment-correction.ts`). `PERIOD_CLOSED` conserva su mensaje.
 
 Al agregar un código nuevo en una propuesta, agrégalo a `Normalize Data` y a estas tablas en el mismo PR.
 

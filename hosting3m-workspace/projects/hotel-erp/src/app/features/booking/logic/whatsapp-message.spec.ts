@@ -39,6 +39,19 @@ describe('reservationMessage', () => {
     expect(t).not.toContain('Abonado');
   });
 
+  it('reminds of tomorrow arrival with the stage and what is owed', () => {
+    const remind = (over: object = {}) => reservationMessage(row(over), { hotel: 'Hotel Prueba', roomType: 'DOBLE', reminder: true });
+    const owes = remind({ amount_paid: '500', payment_status: 'partial' });
+    expect(owes).toContain('Le recordamos su prerreserva para mañana, lunes 28 de diciembre de 2026, en Hotel Prueba.');
+    expect(owes).toContain('*Saldo pendiente:* $1,200.00');
+    expect(owes).toContain('Quedará confirmada al cubrir el saldo pendiente.');
+    expect(owes).not.toContain('*Entrada:*');
+    expect(remind()).toContain('Le recordamos su reserva para mañana');
+    expect(remind()).toContain('*Pagado en su totalidad*');
+    expect(remind({ status: 'pending', amount_paid: '0', payment_status: 'pending' })).toContain('su solicitud de reserva para mañana');
+    expect(remind({ status: 'cancelled' })).toBe('');
+  });
+
   it('leaves out the amounts without a price, the name when unknown and the nights of a stay by the hour', () => {
     const t = text({ total_amount: null, amount_paid: null, payment_status: 'pending', hotel_guests_data: null, check_out: '2026-12-28T00:00:00.000Z' });
     expect(t.startsWith('Hola:\n')).toBe(true);

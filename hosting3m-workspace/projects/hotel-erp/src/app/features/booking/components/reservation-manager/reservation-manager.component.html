@@ -164,8 +164,15 @@
                     </button>
                     }
                     @if (whatsapp(res); as link) {
+                    @if (isReminder(res)) {
+                    <a class="btn btn-sm me-1" data-test="reminder" [class.btn-success]="!remindersOpened().has(res.id)" [class.btn-outline-secondary]="remindersOpened().has(res.id)"
+                      [href]="link" target="_blank" rel="noopener noreferrer" (click)="onWhatsapp(res)" [title]="whatsappLabel(res)" [attr.aria-label]="whatsappLabel(res)"><i class="ti ti-brand-whatsapp me-1"></i> {{ remindersOpened().has(res.id) ? 'Abierto' : 'Recordar' }}</a>
+                    } @else {
                     <a class="btn btn-icon btn-ghost-success" data-test="whatsapp" [href]="link" target="_blank" rel="noopener noreferrer"
                       title="Enviar la reserva por WhatsApp" aria-label="Enviar la reserva por WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>
+                    }
+                    } @else if (isReminder(res)) {
+                    <span class="small text-muted me-1">Sin celular</span>
                     }
                     <button class="btn btn-icon btn-ghost-secondary" (click)="editReservation(res)" [title]="modifyTitle(res)" [disabled]="!canModify(res)">
                       <i class="ti ti-edit"></i>
@@ -265,9 +272,12 @@
                 </button>
                 }
                 @if (whatsapp(res); as link) {
-                <a class="btn btn-outline-success w-100 mt-2" [href]="link" target="_blank" rel="noopener noreferrer">
-                  <i class="ti ti-brand-whatsapp me-2"></i> Enviar por WhatsApp
+                <a class="btn w-100 mt-2" [class.btn-outline-success]="!remindersOpened().has(res.id)" [class.btn-outline-secondary]="remindersOpened().has(res.id)"
+                  [href]="link" target="_blank" rel="noopener noreferrer" (click)="onWhatsapp(res)">
+                  <i class="ti ti-brand-whatsapp me-2"></i> {{ whatsappLabel(res) }}
                 </a>
+                } @else if (isReminder(res)) {
+                <div class="text-muted fs-5">Sin celular para enviarle el recordatorio</div>
                 }
               </div>
 

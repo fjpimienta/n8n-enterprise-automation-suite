@@ -22,8 +22,9 @@ function longDay(day: string): string {
 /**
  * Text for the guest, worded by the stage of the booking: only one paid in full is called a confirmed reservation.
  * '' when the booking is not ahead (in house, finished or cancelled) or has no dates.
+ * `reminder`: the text for a guest who arrives tomorrow; the caller checks the day.
  */
-export function reservationMessage(row: any, context: { hotel: string; roomType?: string }): string {
+export function reservationMessage(row: any, context: { hotel: string; roomType?: string; reminder?: boolean }): string {
   const stage = reservationStage(row);
   const checkIn = bookingDay(row?.check_in), checkOut = bookingDay(row?.check_out);
   if ((stage !== 'pending' && stage !== 'prereservation' && stage !== 'confirmed') || !checkIn || !checkOut) return '';
@@ -34,6 +35,7 @@ export function reservationMessage(row: any, context: { hotel: string; roomType?
     prereservation: `Le compartimos los datos de su prerreserva en ${context.hotel}.`,
     confirmed: `Su reserva en ${context.hotel} está confirmada.`
   }[stage];
+  const named = { pending: 'solicitud de reserva', prereservation: 'prerreserva', confirmed: 'reserva' }[stage];
   const closing = {
     pending: 'Para confirmarla, responda a este mensaje y le indicamos cómo realizar su pago.',
     prereservation: 'Quedará confirmada al cubrir el saldo pendiente.',
@@ -46,16 +48,17 @@ export function reservationMessage(row: any, context: { hotel: string; roomType?
   const balance = balanceOf(row);
   return [
     name ? `Hola, ${name}:` : 'Hola:',
-    opening,
+    context.reminder ? `Le recordamos su ${named} para mañana, ${longDay(checkIn)}, en ${context.hotel}.` : opening,
     '',
     `*Folio:* ${row.id}`,
     ...(type ? [`*Habitación:* ${type}`] : []),
-    `*Entrada:* ${longDay(checkIn)}`,
+    ...(context.reminder ? [] : [`*Entrada:* ${longDay(checkIn)}`]),
     `*Salida:* ${longDay(checkOut)}${nights > 0 ? ` (${nights} ${nights === 1 ? 'noche' : 'noches'})` : ''}`,
     ...(total > 0 ? [`*Total:* ${formatMoney(total)}`] : []),
     ...(total > 0 && paid > 0 && balance > 0 ? [`*Abonado:* ${formatMoney(paid)}`] : []),
     ...(total > 0 ? [balance > 0 ? `*Saldo pendiente:* ${formatMoney(balance)}` : '*Pagado en su totalidad*'] : []),
     '',
-    closing
+    closing,
+    ...(context.reminder && stage !== 'pending' ? ['Si ya sabe a qué hora llega o cambió algo, responda a este mensaje.'] : [])
   ].join('\n');
 }

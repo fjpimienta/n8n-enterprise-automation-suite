@@ -2,7 +2,7 @@ import { HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/ht
 import { delay, of } from 'rxjs';
 import { environment } from '@env/environment';
 import { crudV6Url } from '@features/admin/logic/crud-v6-url';
-import { DEMO_COMPANY_ID, buildDemoBookings, buildDemoGuests, buildDemoRooms, buildDemoShiftCuts, buildDemoShiftOpen, buildDemoTickets } from './demo-data';
+import { DEMO_COMPANY_ID, buildDemoBookings, buildDemoGuests, buildDemoPayments, buildDemoRooms, buildDemoShiftCuts, buildDemoShiftOpen, buildDemoTickets } from './demo-data';
 import { applyRoomUpdate, applyTicketUpdate, withRoomOverrides, withTicketOverrides } from './demo-store';
 
 /**
@@ -58,6 +58,10 @@ function loginResponse(body: any, now: Date): unknown {
 
 function crudResponse(table: string, body: any, scenario: DemoScenario, now: Date): unknown {
   const operation = String(body?.operation ?? '');
+  if (operation === 'getone' && table === 'hotel_bookings' && scenario === 'normal') {
+    const row = buildDemoBookings(now).find(b => b.id === Number(body?.id));
+    return row ? { error: false, operation, data: row, message: 'ok' } : { error: true, operation, data: null, message: 'Registro no encontrado.' };
+  }
   if (operation !== 'getall') {
     // The in-memory writes of the demo: room cleaning/status and ticket resolution (see demo-store.ts). Everything else is refused.
     if (operation === 'update' && scenario === 'normal' && (table === 'hotel_rooms' || table === 'hotel_maintenance_tickets')) {
@@ -78,6 +82,10 @@ function crudResponse(table: string, body: any, scenario: DemoScenario, now: Dat
   if (table === 'hotel_rooms') data = withRoomOverrides(buildDemoRooms());
   else if (table === 'hotel_bookings') data = buildDemoBookings(now);
   else if (table === 'hotel_guests') data = buildDemoGuests();
+  else if (table === 'hotel_booking_payments') {
+    const bookingId = Number(body?.filters?.booking_id);
+    data = buildDemoPayments(now).filter(p => !(bookingId > 0) || p['booking_id'] === bookingId);
+  }
   else if (table === 'hotel_shift_open') data = buildDemoShiftOpen(now);
   else if (table === 'hotel_shift_cuts') data = buildDemoShiftCuts(now);
   else if (table === 'hotel_maintenance_tickets') {
