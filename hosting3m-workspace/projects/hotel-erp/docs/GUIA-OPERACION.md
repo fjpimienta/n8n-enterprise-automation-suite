@@ -71,7 +71,7 @@ Menú **Reservas**.
 
    Si editas una reserva pagada y el total sube, vuelve a prerreserva. Las reservas de la página web suelen llegar sin
    precio; edítalas para capturarlo. El botón **Confirmar** solo aparece cuando no hay saldo (por ejemplo, una cortesía).
-3. **Imprimir PDF** genera el presupuesto (sin pago), la prerreserva (con lo abonado y lo que falta) o el comprobante (pagada). Si la reserva requiere factura, el PDF desglosa IVA (16 %) e
+3. **Imprimir PDF** (en el encabezado de la lista; actúa sobre las reservas marcadas) genera el presupuesto (sin pago), la prerreserva (con lo abonado y lo que falta) o el comprobante (pagada). Si la reserva requiere factura, el PDF desglosa IVA (16 %) e
    ISH (2 %); si no, muestra el total sin desglose.
 4. **Abono Grupal** (junto a Imprimir PDF): selecciona varias habitaciones de un mismo cliente y registra un solo pago; el sistema lo reparte
    entre ellas. Si el pago falla a la mitad, la ventana indica qué habitaciones quedaron cobradas y cuánto falta; al
