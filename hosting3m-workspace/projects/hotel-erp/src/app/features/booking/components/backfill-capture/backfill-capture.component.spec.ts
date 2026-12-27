@@ -130,6 +130,13 @@ describe('BackfillCaptureComponent: guests who never arrived', () => {
     expect(fixture.nativeElement.textContent).toContain('pagado $900.00');
   });
 
+  it('a booking marked paid owes nothing, even when the amount was never recorded', () => {
+    const legacy = row(4, { payment_status: 'paid', amount_paid: '0' });
+    expect(fixture.componentInstance.balance(legacy)).toBe(0);
+    expect(fixture.componentInstance.paid(legacy)).toBe(900);
+    expect(fixture.componentInstance.canCloseNoShow(legacy)).toBe(false);
+  });
+
   it('writes nothing when the confirmation is declined', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false);
     all('no-show')[0].click();

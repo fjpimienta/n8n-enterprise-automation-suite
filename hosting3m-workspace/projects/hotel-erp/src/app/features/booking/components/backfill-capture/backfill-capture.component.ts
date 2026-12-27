@@ -9,10 +9,10 @@ import { GuestPickerComponent } from '../guest-picker/guest-picker.component';
 import { BookingService } from '../../services/booking.service';
 import { addDays, bookingDay, collectedBefore, todayInMexico } from '../../../finance/logic/cash-ledger';
 import { can } from '../../../../next/logic/permissions';
-import { formatMoney } from '../../../../next/logic/balance-due';
+import { balanceOf, formatMoney } from '../../../../next/logic/balance-due';
 import { atHour, isValidDay } from '../../logic/backdate';
 import { BACKFILL_DEFAULT_ARRIVAL_HOUR, arrivalOf, defaultDeparture, defaultTimes, noShowRefusal, pendingBookings, validateCompletedStay } from '../../logic/backfill';
-import { PAYMENT_METHOD_OPTIONS, DEFAULT_PAYMENT_METHOD, pendingBalance } from '../../logic/payment-form';
+import { PAYMENT_METHOD_OPTIONS, DEFAULT_PAYMENT_METHOD } from '../../logic/payment-form';
 import { localToMs, nowInMexico, toStoredTimestamp } from '../../logic/stay-capture';
 import { CollectionMethod } from '../../../finance/services/payment-ledger.service';
 
@@ -295,7 +295,7 @@ export class BackfillCaptureComponent implements OnInit {
   roomOf(b: any) { return this.rooms().find(r => Number(r.id) === Number(b.room_id)); }
   roomNumber(b: any): string { return this.roomOf(b)?.room_number ?? String(b.room_id ?? '—'); }
   guestOf(b: any): string { const n = b?.hotel_guests_data?.full_name; return typeof n === 'string' && n.trim() ? n.trim() : '—'; }
-  balance(b: any): number { return pendingBalance(b.total_amount, b.amount_paid); }
+  balance(b: any): number { return balanceOf(b); }
   paid(b: any): number { return collectedBefore(b); }
   canCloseNoShow(b: any): boolean { return noShowRefusal(b, this.today) === ''; }
   dayOf(v: unknown): string { return bookingDay(v) || '—'; }
