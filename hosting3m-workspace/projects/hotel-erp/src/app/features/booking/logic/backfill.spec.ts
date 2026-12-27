@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { appendNoShowNote, arrivalOf, defaultDeparture, defaultTimes, noShowRefusal, paymentStatusOf, pendingBookings, validateCompletedStay } from './backfill';
+import { balanceOf } from '../../../next/logic/balance-due';
+import { bookingCollected, bookingPending, buildMovements } from '../../finance/logic/cash-ledger';
+import { computeHotelKpis } from '../../finance/logic/hotel-kpis';
+import { blocksRoom } from './overlap';
+import { arrivalOf, defaultDeparture, defaultTimes, noShowClose, noShowRefusal, paymentStatusOf, pendingBookings, validateCompletedStay } from './backfill';
 
 const ok = {
   roomId: 5, guestName: 'Descanso', arrival: '2026-12-20T15:00', departure: '2026-12-21T12:00', total: '800', paid: '800',
@@ -88,24 +92,37 @@ describe('pendingBookings', () => {
   });
 });
 
-describe('noShowRefusal', () => {
-  const b = { id: 2, status: 'pending', check_in: '2026-12-19', payment_status: 'pending', amount_paid: '0', total_amount: '900' };
-  it('allows a past arrival without payments, confirmed or pending', () => {
-    expect(noShowRefusal(b, '2026-12-27')).toBe('');
-    expect(noShowRefusal({ ...b, status: 'confirmed' }, '2026-12-27', [])).toBe('');
+describe('closing a reservation whose guest never arrived', () => {
+  const b = { id: 2, status: 'pending', check_in: '2026-12-19', payment_status: 'pending', amount_paid: '0', total_amount: '900', notes: 'Llega tarde' };
+  const today = '2026-12-27';
+  it('allows a past arrival, confirmed or pending, and nothing else', () => {
+    expect(noShowRefusal(b, today)).toBe('');
+    expect(noShowRefusal({ ...b, status: 'confirmed' }, today)).toBe('');
+    for (const check_in of [today, '2026-12-28', null]) expect(noShowRefusal({ ...b, check_in }, today)).toMatch(/todavía no pasa/);
+    for (const status of ['checked_in', 'checked_out', 'cancelled', 'no_show', '']) expect(noShowRefusal({ ...b, status }, today)).toMatch(/cambió de estado/);
   });
-  it('refuses any sign of money: amount, payment status or ledger rows', () => {
-    for (const o of [{ amount_paid: '100' }, { payment_status: 'paid' }, { payment_status: 'partial' }]) {
-      expect(noShowRefusal({ ...b, ...o }, '2026-12-27')).toMatch(/pagos registrados/);
-    }
-    expect(noShowRefusal(b, '2026-12-27', [{ amount: '50' }])).toMatch(/pagos registrados/);
+  it('cancels an unpaid one and keeps its notes', () => {
+    expect(noShowClose(b, [], 0, today)).toEqual({ ok: true, fields: { status: 'cancelled', notes: 'Llega tarde\n[No llegó: cerrada el 2026-12-27]' } });
   });
-  it('refuses today, the future, an unreadable date and other statuses', () => {
-    for (const check_in of ['2026-12-27', '2026-12-28', null]) expect(noShowRefusal({ ...b, check_in }, '2026-12-27')).toMatch(/todavía no pasa/);
-    for (const status of ['checked_in', 'checked_out', 'cancelled', '']) expect(noShowRefusal({ ...b, status }, '2026-12-27')).toMatch(/cambió de estado/);
+  it('keeps a partial payment: the money still counts, nothing is owed and it is not a sold night', () => {
+    const partial = { ...b, status: 'confirmed', payment_status: 'partial', amount_paid: '300', check_out: '2026-12-20', room_id: 5 };
+    const r = noShowClose(partial, [{ amount: '100' }, { amount: '200' }], 300, today);
+    expect(r).toMatchObject({ ok: true, fields: { status: 'no_show', total_amount: 300, amount_paid: 300, payment_status: 'paid', notes: expect.stringMatching(/reservado \$900\.00; el hotel conserva \$300\.00/) } });
+    const saved = { ...partial, ...(r as any).fields };
+    expect(balanceOf(saved)).toBe(0);
+    expect(bookingPending(saved)).toBe(0);
+    expect(bookingCollected(saved)).toBe(300);
+    expect(blocksRoom(saved.status)).toBe(false);
+    expect(computeHotelKpis([saved], 18, { start: '2026-12-01', end: '2026-12-31' }).soldNights).toBe(0);
+    const movements = buildMovements({ bookings: [saved], expenses: [], capital: [], payments: [{ id: 1, booking_id: 2, amount: '300', method: 'cash', paid_at: '2026-12-10' }] });
+    expect(movements.map(m => m.amount)).toEqual([300]);
   });
-  it('keeps the previous notes', () => {
-    expect(appendNoShowNote('Llega tarde', '2026-12-27')).toBe('Llega tarde\n[No llegó: cerrada el 2026-12-27]');
-    expect(appendNoShowNote(null, '2026-12-27')).toBe('[No llegó: cerrada el 2026-12-27]');
+  it('keeps the whole total of an old booking marked paid without an amount', () => {
+    expect(noShowClose({ ...b, payment_status: 'paid' }, [{ amount: '900' }], 900, today)).toMatchObject({ ok: true, fields: { status: 'no_show', amount_paid: 900 } });
+  });
+  it('refuses when the payment changed or the ledger does not match', () => {
+    expect(noShowClose({ ...b, amount_paid: '300' }, [{ amount: '300' }], 0, today)).toMatchObject({ ok: false, error: expect.stringMatching(/cambió/) });
+    expect(noShowClose(b, [{ amount: '50' }], 0, today)).toMatchObject({ ok: false, error: expect.stringMatching(/no coincide/) });
+    expect(noShowClose({ ...b, amount_paid: '300' }, [], 300, today)).toMatchObject({ ok: false, error: expect.stringMatching(/no coincide/) });
   });
 });

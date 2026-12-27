@@ -134,11 +134,11 @@ interface BookingRow {
     <div class="card mb-4">
       <div class="card-header px-3 py-2"><h3 class="card-title">3. Reservas con llegada pasada y sin check-in ({{ pending().missedArrivals.length }})</h3></div>
       <div class="card-body p-3">
-        @if (closable().length > 0) {
+        @if (pending().missedArrivals.length > 0) {
           <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <div class="text-secondary small me-auto">Si el huésped no vino, pulsa «No llegó»: la reserva se cierra sin contar como estancia. Solo para las que no tienen pagos.</div>
-            @if (closable().length > 1) {
-              <button type="button" class="btn btn-sm btn-outline-danger" data-test="no-show-all" [disabled]="busy()" (click)="closeAllNoShows()">Ninguna llegó: cerrar las {{ closable().length }} sin pagos</button>
+            <div class="text-secondary small me-auto">Si el huésped no vino, pulsa «No llegó»: la reserva se cierra sin contar como estancia. Si dejó un pago, el hotel lo conserva como penalización.</div>
+            @if (unpaid().length > 1) {
+              <button type="button" class="btn btn-sm btn-outline-danger" data-test="no-show-all" [disabled]="busy()" (click)="closeAllNoShows()">Ninguna llegó: cerrar las {{ unpaid().length }} sin pagos</button>
             }
           </div>
         }
@@ -164,7 +164,7 @@ interface BookingRow {
                 }
               }
               @if (canCloseNoShow(b)) {
-                <button type="button" class="btn btn-outline-danger" data-test="no-show" [disabled]="busy() || locked(st(b))" (click)="closeNoShow(b)">No llegó</button>
+                <button type="button" class="btn btn-outline-danger" data-test="no-show" [disabled]="busy() || locked(st(b))" (click)="closeNoShow(b)">{{ paid(b) > 0 ? 'No llegó, conservar pago' : 'No llegó' }}</button>
               }
               <button type="button" class="btn btn-primary" [disabled]="busy() || locked(st(b))" (click)="completeReservation(b)">Registrar llegada y salida</button>
             </div>
@@ -199,8 +199,8 @@ export class BackfillCaptureComponent implements OnInit {
 
   /** Fail-closed on the active company; only open stays and past reservations are offered. */
   readonly pending = computed(() => pendingBookings(this.admin.reservations(), this.today, this.tenant.activeTenantId()));
-  /** Missed arrivals without any payment: the ones that can be closed as "No llegó". */
-  readonly closable = computed(() => this.pending().missedArrivals.filter(b => this.canCloseNoShow(b)));
+  /** Missed arrivals without any payment: the ones that can be closed together. */
+  readonly unpaid = computed(() => this.pending().missedArrivals.filter(b => this.canCloseNoShow(b) && this.paid(b) === 0));
   readonly noShowResult = signal('');
   readonly pendingRows = computed(() => this.rows().filter(r => r.state !== 'saved').length);
 
@@ -329,12 +329,13 @@ export class BackfillCaptureComponent implements OnInit {
   }
 
   async closeNoShow(b: any): Promise<void> {
-    if (!window.confirm(`¿Cerrar la reserva de ${this.guestOf(b)} (${this.dayOf(b.check_in)}) porque no llegó? No contará como estancia.`)) return;
+    const money = this.paid(b) > 0 ? `\n\nEl hotel conserva ${formatMoney(this.paid(b))} como penalización y el saldo deja de cobrarse.` : '';
+    if (!window.confirm(`¿Cerrar la reserva de ${this.guestOf(b)} (${this.dayOf(b.check_in)}) porque no llegó? No contará como estancia.${money}`)) return;
     await this.closeNoShows([b]);
   }
 
   async closeAllNoShows(): Promise<void> {
-    const list = this.closable();
+    const list = this.unpaid();
     if (!window.confirm(`¿Cerrar ${list.length} reservas porque sus huéspedes no llegaron? No contarán como estancias.\n\nSi alguno sí vino, cancela y regístralo primero.`)) return;
     await this.closeNoShows(list);
   }
@@ -349,7 +350,7 @@ export class BackfillCaptureComponent implements OnInit {
       for (const b of list) {
         this.setBooking(b, { state: 'saving', message: '' });
         try {
-          await this.booking.closeNoShow(Number(b.id));
+          await this.booking.closeNoShow(Number(b.id), this.paid(b));
           this.setBooking(b, { state: 'saved', message: 'Cerrada: no llegó.' });
           closed++;
         } catch (e) {

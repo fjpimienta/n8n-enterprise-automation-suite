@@ -12,7 +12,7 @@ const cents = (v: unknown): number => Math.round((Number(v) || 0) * 100);
 
 /** Cancelled and closed stays take no part in a group payment. */
 export function payable<T extends GroupRow>(rows: readonly T[]): T[] {
-  return rows.filter(r => r.status !== 'cancelled' && r.status !== 'checked_out');
+  return rows.filter(r => r.status !== 'cancelled' && r.status !== 'checked_out' && r.status !== 'no_show');
 }
 
 export function groupTotals(rows: readonly GroupRow[]): GroupTotals {
