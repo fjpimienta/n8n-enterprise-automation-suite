@@ -30,8 +30,8 @@ permitidos) **y** en la regla de Cloudflare de `crud/v5/`. Los tres deben coinci
 | `hotel_assets` | inventario | |
 | `hotel_expenses` | caja y gastos | `insert` como upsert (ver deuda en `CLAUDE.md`) |
 | `hotel_capital` | caja y gastos | aportes y tanda |
-| `hotel_booking_payments` | cobros, caja | H010; solo inserción. Con H018 (sin aplicar) acepta `reason` y `corrected_total`: ver 4.6 |
-| `hotel_cash_movements` | caja, conciliación | H010; solo inserción. Con H018 (sin aplicar) acepta `reason` y `corrected_total`: ver 4.6 |
+| `hotel_booking_payments` | cobros, caja | H010; solo inserción. Con H018 (aplicada el 2026-12-26) acepta `reason` y `corrected_total`: ver 4.6 |
+| `hotel_cash_movements` | caja, conciliación | H010; solo inserción. Con H018 (aplicada el 2026-12-26) acepta `reason` y `corrected_total`: ver 4.6 |
 | `hotel_audit_log` | bitácora | H013; solo lectura, solo ADMIN |
 | `hotel_period_closes` | cierres, calendario, bitácora | H014; cerrar y reabrir solo ADMIN (lo exige la base) |
 | `hotel_cash_tracking` | conciliación | H015 |

@@ -6,7 +6,7 @@
 Un ADMIN dice cuánto se cobró de verdad por una reserva y por qué. La base calcula la diferencia contra los cobros en caja, guarda esa diferencia como un
 renglón más de `hotel_booking_payments` y corrige la reserva en la misma transacción. Las reglas están al inicio de `H018_payment_corrections.sql`.
 
-**Estado: propuesta, sin aplicar.** Probada en un PostgreSQL 16 desechable (`H018_tests.sql`) y con los nodos reales del gateway `v5` (`npm test` en
+**Estado: aplicada en producción el 2026-12-26** (parte 1, verificada con `state_check`). Antes se probó en un PostgreSQL 16 desechable (`H018_tests.sql`) y con los nodos reales del gateway `v5` (`npm test` en
 `workflows/06-dynamic-crud-engine/v5/tests`).
 
 - **No cambia ninguna fila existente.** Agrega dos columnas vacías y dos triggers, y cambia la regla «monto distinto de cero» para admitir una corrección que no mueve dinero.
