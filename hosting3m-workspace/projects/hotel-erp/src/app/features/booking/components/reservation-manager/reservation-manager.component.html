@@ -1,30 +1,7 @@
-<div class="container-fluid p-4 animate__animated animate__fadeIn">
-
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h2 class="page-title mb-0">Gestión de Reservas</h2>
-      <div class="text-muted small mt-1">Administra el calendario y las estancias</div>
-    </div>
-
-    <div class="d-flex gap-2">
-      <button class="btn btn-success shadow-sm" (click)="bulkPayment()" [disabled]="selectedIds().size === 0 || isLoading() || loadFailed()"
-        title="Abonar a reservas seleccionadas">
-        <i class="ti ti-cash me-2"></i>
-        <span class="d-none d-sm-inline">Abono Grupal</span>
-        <span class="d-inline d-sm-none">Abono</span>
-        @if(selectedIds().size > 0) { ({{ selectedIds().size }}) }
-      </button>
-
-      <button class="btn btn-outline-danger shadow-sm" (click)="printSelected()" [disabled]="selectedIds().size === 0 || isLoading() || loadFailed()">
-        <i class="ti ti-file-type-pdf me-2"></i>
-        <span class="d-none d-sm-inline">Imprimir PDF</span>
-        <span class="d-inline d-sm-none">PDF</span>
-      </button>
-    </div>
-  </div>
+<div class="container-fluid p-0 p-md-4 animate__animated animate__fadeIn">
 
   <div class="row">
-    <div class="col-12 col-xl-4 mb-4">
+    <div class="col-12 col-xl-4 mb-3 mb-md-4">
       <div class="sticky-top" style="top: 20px; z-index: 1;">
         <app-reservation-form [reservations]="adminService.reservations()" [room]="hotelService.selectedRoom()"
           [reservationToEdit]="selectedReservation()" (onClose)="clearFilters()" (saved)="onReservationSaved()">
@@ -34,18 +11,33 @@
 
     <div class="col-12 col-xl-8" id="res-list" style="scroll-margin-top: 72px;">
       <div class="card shadow-sm border-0">
-        <div class="card-header py-2 d-flex justify-content-between align-items-center">
-          <h3 class="card-title m-0">
-            {{ hotelService.selectedRoom()
-            ? 'Reservas: Habitación ' + hotelService.selectedRoom()?.room_number
-            : 'Panorama Global de Reservas' }}
+        <div class="card-header res-list-header px-3 py-2 d-flex gap-2 justify-content-between align-items-center"
+          [class.res-list-header--pinned]="selectedIds().size > 0">
+          <h3 class="card-title m-0 text-truncate">
+            @if (hotelService.selectedRoom(); as room) {
+            <span class="d-none d-md-inline">Reservas: Habitación {{ room.room_number }}</span>
+            <span class="d-md-none">Hab. {{ room.room_number }}</span>
+            } @else {
+            Panorama Global<span class="d-none d-md-inline"> de Reservas</span>
+            }
           </h3>
 
-          @if (hotelService.selectedRoom()) {
-          <button class="btn btn-sm btn-outline-secondary" (click)="clearFilters()">
-            <i class="ti ti-arrow-back-up me-1"></i> Ver todas
-          </button>
-          }
+          <div class="d-flex gap-2 flex-shrink-0">
+            @if (hotelService.selectedRoom()) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearFilters()" title="Ver todas" aria-label="Ver todas">
+              <i class="ti ti-arrow-back-up"></i><span class="d-none d-md-inline ms-1">Ver todas</span>
+            </button>
+            }
+            <button type="button" class="btn btn-sm btn-success" data-test="bulk-pay" (click)="bulkPayment()"
+              [disabled]="selectedIds().size === 0 || isLoading() || loadFailed()" title="Abonar a las reservas seleccionadas">
+              <i class="ti ti-cash me-1"></i> Abono<span class="d-none d-md-inline">&nbsp;Grupal</span>
+              @if (selectedIds().size > 0) { <span>&nbsp;({{ selectedIds().size }})</span> }
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-test="bulk-pdf" (click)="printSelected()"
+              [disabled]="selectedIds().size === 0 || isLoading() || loadFailed()" title="Imprimir en PDF las reservas seleccionadas">
+              <i class="ti ti-file-type-pdf me-1"></i> <span class="d-none d-md-inline">Imprimir&nbsp;</span>PDF
+            </button>
+          </div>
         </div>
 
         <div class="card-body p-0">

@@ -36,6 +36,16 @@ describe('ReservationFormComponent validation', () => {
     expect(f.componentInstance.dateError).toBe('');
   });
 
+  it('shows the divider only when a step follows the dates', () => {
+    const f = setup('ADMIN');
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[data-test="form-divider"]')).toBeNull();
+    f.componentInstance.availableRooms = [{ id: 5, room_number: '101', type: 'king', price_night: 1 }] as any;
+    f.componentRef.changeDetectorRef.markForCheck();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[data-test="form-divider"]')).not.toBeNull();
+  });
+
   it('a failed availability search shows an error in the form and stops searching', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const f = setup('ADMIN');

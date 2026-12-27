@@ -38,6 +38,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   detalle de la habitación, el check-in y la edición. Al ampliar o editar una estancia así, además se recorría la llegada; ahora se
   conserva la original con su hora.
 
+* **Reservas aprovecha mejor la pantalla:** sin el título repetido, con márgenes más chicos en el celular y con Entrada y Salida en la misma fila.
+  «Abono» y «PDF» están en el encabezado de la lista, porque actúan sobre las reservas marcadas; en el celular quedan a la vista al
+  bajar mientras haya alguna marcada.
 * **Resumen del día (solo ADMIN):** ocupación, cobros y gastos por método, llegadas, salidas y saldos por habitación, de hoy o de ayer, con un
   botón que abre WhatsApp con el texto escrito. No envía nada por su cuenta ni incluye datos de huéspedes. Sin cambios de base de datos ni de n8n.
 * **Disponibilidad:** habitaciones libres entre dos fechas, por tipo y con el total de la estancia. «Reservar» abre el formulario con las fechas y
