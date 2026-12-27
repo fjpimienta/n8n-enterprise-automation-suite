@@ -19,9 +19,9 @@ describe('ui variant seam', () => {
     expect(classic.uiProviders).toEqual([]);
   });
 
-  it('next: next mode, the two next routes, the theme initializer and NO interceptor', () => {
+  it('next: next mode, the next-only routes, the theme initializer and NO interceptor', () => {
     expect(next.UI_MODE).toBe('next');
-    expect(next.uiChildRoutes.map(r => r.path)).toEqual(['limpieza', 'mantenimiento']);
+    expect(next.uiChildRoutes.map(r => r.path)).toEqual(['limpieza', 'mantenimiento', 'disponibilidad', 'resumen']);
     expect(next.uiProviders).toHaveLength(1);
     expect(next.uiHttpInterceptors).toEqual([]);
   });

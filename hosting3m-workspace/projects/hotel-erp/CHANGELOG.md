@@ -38,6 +38,12 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   detalle de la habitación, el check-in y la edición. Al ampliar o editar una estancia así, además se recorría la llegada; ahora se
   conserva la original con su hora.
 
+* **Resumen del día (solo ADMIN):** ocupación, cobros y gastos por método, llegadas, salidas y saldos por habitación, de hoy o de ayer, con un
+  botón que abre WhatsApp con el texto escrito. No envía nada por su cuenta ni incluye datos de huéspedes. Sin cambios de base de datos ni de n8n.
+* **Disponibilidad:** habitaciones libres entre dos fechas, por tipo y con el total de la estancia. «Reservar» abre el formulario con las fechas y
+  la habitación elegidas. Usa la misma regla de traslapes que las reservas.
+* **Guía de operación** al día: Panel por tipos, Disponibilidad, Resumen del día, Captura atrasada y avisos de error.
+
 * **Captura atrasada (solo ADMIN).** Nueva pantalla `/dashboard/captura-atrasada` para registrar en una sola sesión lo
   que no se capturó en días pasados: estancias que ya terminaron, estancias que siguen «en casa» en el sistema y
   reservas con llegada pasada sin check-in. Los cobros quedan con la fecha en que ocurrieron y no se toca el estado de

@@ -2,7 +2,7 @@
 
 Para quien opera el hotel: administrador y recepción. Describe la interfaz que está en producción (interfaz
 "next", compilación `production-next`). Los nombres de botones y mensajes están copiados del código al
-2026-12-18; si una pantalla cambia, actualiza esta guía en el mismo PR.
+2026-12-26; si una pantalla cambia, actualiza esta guía en el mismo PR.
 
 > Las pantallas marcadas con 🔒 solo las ve el administrador (rol ADMIN). Recepción entra con su propia cuenta,
 > nunca con la del administrador.
@@ -35,12 +35,27 @@ sistema recuerda el último filtro que usaste.
   muestra lo que está "Por cobrar" y lo que "Sale mañana".
 - Cada habitación muestra una **acción rápida** según su estado: **Check-out** si está ocupada, **Marcar limpia** si
   está sucia, **Check-in** si está disponible. El icono de reporte abre "Reportar daño".
-- Puedes ver las habitaciones como mosaico o como lista, usar «Buscar habitación…» y **Actualizar** para recargar.
+- En el celular, **Para hoy** aparece en una sola línea; tócala para abrirla.
+- Las habitaciones van agrupadas por tipo y cada grupo dice cuántas hay libres, por ejemplo «2 libres de 6». Toca el nombre del tipo para plegarlo.
+  Las sucias y las que reciben una llegada hoy no cuentan como libres.
+- Puedes ver las habitaciones como mosaico o como lista y usar «Buscar habitación…». El botón de **actualizar** está arriba, junto al de modo
+  oscuro, con la hora de la última lectura; también está en Limpieza, Mantenimiento, Disponibilidad y Resumen del día.
 - El botón **+ / Registrar gasto** (abajo) abre el formulario de gasto desde cualquier pantalla.
 
 Al tocar una habitación se abre su detalle, con todas las acciones disponibles: Registrar Check-in (walk-in),
 Reservaciones, Realizar Check-out, Registrar Abono, Ampliar Estancia, Agregar cargo extra, Finalizar Limpieza,
 Reportar Falla, Realizar Rondín, Registrar Gasto en esta habitación y Cancelar Reserva.
+
+### Resumen del día 🔒
+
+Menú **Resumen del día**. Muestra la ocupación, las rentas por hora, los cobros y gastos por método, las llegadas, las salidas, lo que está por
+cobrar en cada habitación y lo que viene mañana. Con **Ayer** ves el día anterior.
+
+- **Enviar por WhatsApp** abre WhatsApp con el resumen escrito; tú eliges a quién mandarlo. **Copiar texto** sirve para pegarlo en otro lado.
+- El texto lleva números de habitación y montos, nunca nombres ni teléfonos de huéspedes.
+- **Cobros** es el dinero recibido ese día, aunque sea de una reserva futura. **Por cobrar** es siempre lo que se debe en este momento.
+- El resumen abarca el día completo; el **Corte de caja** abarca lo cobrado y pagado en efectivo desde el corte anterior. Por eso sus cantidades pueden ser distintas.
+- Si falta información, no se muestra un resumen a medias: aparece el botón **Reintentar**.
 
 ## 3. Reservas y cotizaciones
 
@@ -75,6 +90,13 @@ Menú **Reservas**.
 **Calendario**: muestra las reservas por habitación en una línea de tiempo. Con **Mover…** cambias habitación o fecha
 de una reserva **pendiente o confirmada**. No se puede mover una reserva que toca un mes cerrado.
 
+**Disponibilidad** (para contestar rápido una llamada): elige entrada y salida, y verás las habitaciones libres de cada tipo con el total de la
+estancia. **Reservar** abre el formulario con esas fechas y esa habitación.
+
+- Si la entrada es hoy, avisa cuáles están **Por limpiar** u **Ocupada ahora: confirma la salida**, y no ofrece las que están en mantenimiento.
+- Para otras fechas, una habitación con falla abierta sí aparece, con la nota **Hoy en mantenimiento**.
+- El total es el precio por noche multiplicado por las noches. Un descuento se captura en el formulario.
+
 ## 4. Check-in
 
 Desde la acción rápida **Check-in** o desde el detalle de la habitación:
@@ -106,9 +128,20 @@ En el formulario:
 1. Usa **Check-out** en la habitación ocupada.
 2. Revisa total de la estancia, pagado y saldo, y verifica la devolución de artículos: control de TV, control de A/C
    y llaves. Anota observaciones o daños.
+   El administrador también elige entre **Salida ahora** y **Salida en otra fecha**, por si se registra tarde.
 3. Si queda saldo, cóbralo antes de cerrar. Solo el administrador puede marcar **Salir con adeudo**; el saldo queda
    en "Por cobrar".
 4. Al terminar, la habitación queda **por limpiar**.
+
+### Captura atrasada 🔒
+
+Menú **Captura atrasada**, para lo que no se registró a tiempo. El Panel avisa al administrador cuando hay días recientes sin check-in,
+check-out ni cobros.
+
+1. Elige el **Día a capturar**.
+2. Registra ahí las estancias que ya terminaron, la salida real de las que siguen «en casa» en el sistema y las reservas cuya llegada no se
+   capturó.
+3. Cada cobro queda con la fecha en que ocurrió. Si el mes está cerrado, primero hay que reabrirlo (sección 10).
 
 ## 7. Limpieza
 
@@ -123,8 +156,8 @@ panel, la acción rápida se llama **Marcar limpia**).
   «Antiguo» las críticas desde 1 día y las demás desde 3 días. Las que tienen datos incompletos aparecen en
   «Revisar datos».
 - **Resolver falla** y ver el costo de reparación: solo el administrador. Recepción puede consultarlas.
-- Después de reportar una falla, revisa que aparezca en **Mantenimiento**. Hoy el sistema no avisa si el servidor la
-  rechaza; lo mismo pasa con el rondín y con el inventario.
+- Si el servidor rechaza un reporte, un rondín o un cambio de inventario, el sistema muestra el error: no quedó guardado. Si una lista no
+  carga, usa **Reintentar**.
 
 ## 9. Gastos y caja
 
@@ -167,7 +200,7 @@ panel, la acción rápida se llama **Marcar limpia**).
 | "El periodo hasta dd/mm/aaaa está cerrado. Reabre el mes para modificar." | La fecha cae en un mes cerrado | Cambia la fecha o pide al administrador reabrir el mes |
 | "… aún no está habilitada en el servidor." | Esa función necesita un cambio en el servidor que no se ha aplicado | Avisar al administrador del sistema |
 | "Solo un administrador puede …" | Tu rol no tiene ese permiso | Pedirlo al administrador |
-| "No hay habitaciones para mostrar. Si esperabas verlas, usa «Actualizar»." | No llegaron datos | Actualizar; si sigue, revisar la conexión |
+| "No hay habitaciones para mostrar. Si esperabas verlas, usa el botón Actualizar de arriba." | No llegaron datos | Actualizar; si sigue, revisar la conexión |
 | "La respuesta no corresponde a la empresa activa; no se muestra por seguridad." | Respuesta inesperada del servidor | Cerrar sesión y volver a entrar; si sigue, avisar |
 
 Si un guardado parece no reflejarse, usa **Actualizar** antes de capturarlo otra vez para no duplicarlo.
@@ -175,7 +208,7 @@ Si un guardado parece no reflejarse, usa **Actualizar** antes de capturarlo otra
 ## 12. Lo que el sistema no hace (hoy)
 
 - No factura (CFDI/SAT), no cobra con tarjeta en línea, no se conecta a Booking, Airbnb u otras agencias y no envía
-  WhatsApp al huésped.
+  mensajes de WhatsApp por su cuenta: los deja escritos y tú los envías.
 - Un empleado no puede cambiar su propia contraseña; la cambia un administrador en **Personal** (sección 13).
 
 ## 13. Personal y accesos (solo administrador)

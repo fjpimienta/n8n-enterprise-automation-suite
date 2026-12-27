@@ -6,6 +6,7 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { missingGuestData, realDoc, realEmail } from '@features/admin/logic/guest-directory';
 import { GuestPickerComponent } from '../guest-picker/guest-picker.component';
 import { BookingService } from '@features/booking/services/booking.service';
+import { StayDraftService } from '@features/booking/services/stay-draft.service';
 import { DateUtilsService } from '@shared/services/data-utils.service';
 import { AuthService } from 'core-auth';
 import { CHECKOUT_HINT, canModifyReservation, defaultCheckOutDay, validateReservationDates } from '../../logic/reservation-rules';
@@ -22,6 +23,7 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
   private bookingService = inject(BookingService);
   private adminService = inject(AdminService);
   private auth = inject(AuthService, { optional: true });
+  private stayDraft = inject(StayDraftService);
 
   reservations = input.required<any[]>();
   reservationToEdit = input<any | null>(null);
@@ -180,6 +182,12 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
     this.adminService.guestToBook.set(null);
     if (this.room()) {
       this.selectedRoomForRes = this.room();
+    }
+    const draft = this.stayDraft.dates();
+    this.stayDraft.dates.set(null);
+    if (draft && !this.reservationToEdit()) {
+      this.dates = { ...draft };
+      void this.searchRooms(); // keeps the chosen room selected and fills in the total
     }
   }
 
