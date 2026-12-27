@@ -14,7 +14,7 @@ import { ReservationStage, reservationStage } from '../../logic/reservation-stag
 import { balanceOf } from '../../../../next/logic/balance-due';
 import { GroupTotals, distributePayment, groupTotals, payable } from '../../logic/group-payment';
 import { EMPTY_FILTER, ListFilter, STATUS_FILTER_OPTIONS, StatusFilter, filterReservations, isFiltering, isOverstay, statusLabel } from '../../logic/reservation-list';
-import { WebRequestInfo, webRequestInfo } from '../../logic/web-request';
+import { WebRequestInfo, isWebRequest, webRequestInfo } from '../../logic/web-request';
 import { reservationMessage, whatsappUrl } from '../../logic/whatsapp-message';
 import { CollectionMethod } from '@features/finance/services/payment-ledger.service';
 import { bookingDay } from '@features/finance/logic/cash-ledger';
@@ -202,10 +202,23 @@ export class ReservationManagerComponent implements OnInit, OnDestroy {
     return found ? found.room_number : 'N/A';
   }
 
+  /** The list of tomorrow's arrivals sends reminders; a web request nobody has attended still gets its first message. */
+  isReminder(res: any): boolean { return this.filter().status === 'tomorrow' && !isWebRequest(res); }
+
+  /** Reminders opened on this visit, so the same guest is not written to twice. Whether it was sent is only known in WhatsApp. */
+  readonly remindersOpened = signal<ReadonlySet<number>>(new Set());
+  onWhatsapp(res: any): void {
+    if (this.isReminder(res)) this.remindersOpened.update(ids => new Set(ids).add(Number(res.id)));
+  }
+  whatsappLabel(res: any): string {
+    if (!this.isReminder(res)) return 'Enviar por WhatsApp';
+    return this.remindersOpened().has(Number(res.id)) ? 'Recordatorio abierto' : 'Enviar recordatorio';
+  }
+
   /** Chat with the message already written; '' without a usable phone or when the stay already started. */
   whatsapp(res: any): string {
     const roomType = this.bookingService.rooms().find((r: any) => Number(r.id) === Number(res.room_id))?.type;
-    const text = reservationMessage(res, { hotel: BRAND.hotelName, roomType });
+    const text = reservationMessage(res, { hotel: BRAND.hotelName, roomType, reminder: this.isReminder(res) });
     if (!text) return '';
     return whatsappUrl(webRequestInfo(res)?.phone, text) || whatsappUrl(res.hotel_guests_data?.phone || res.guest_phone, text);
   }
