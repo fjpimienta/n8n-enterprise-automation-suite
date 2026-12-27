@@ -440,6 +440,7 @@ export class DailyReportModalComponent implements OnInit {
       stats.transactions.forEach((t: any) => {
         let state = t.payment_status === 'paid' ? 'PAGADO' : 'PENDIENTE';
         if (t.status === 'cancelled') state = 'CANCELADO';
+        if (t.status === 'no_show') state = 'NO LLEGÓ, PAGO CONSERVADO';
         reportItems.push({
           concept: `[INGRESO] Hab. ${this.getRoomNumber(t.room_id)}`,
           description: `Ingreso: ${formatDay(bookingDay(t.check_in))} | Estado: ${state}`,
@@ -452,6 +453,7 @@ export class DailyReportModalComponent implements OnInit {
         g.items.forEach((t: any) => {
           let state = t.payment_status === 'paid' ? 'PAGADO' : 'PENDIENTE';
           if (t.status === 'cancelled') state = 'CANCELADO';
+        if (t.status === 'no_show') state = 'NO LLEGÓ, PAGO CONSERVADO';
           reportItems.push({
             concept: `   ↳ Hab. ${this.getRoomNumber(t.room_id)}`,
             description: `Ingreso: ${formatDay(bookingDay(t.check_in))} | Estado: ${state}`,

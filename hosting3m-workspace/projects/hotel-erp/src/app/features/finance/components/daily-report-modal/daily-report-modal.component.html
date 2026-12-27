@@ -540,6 +540,7 @@
                 <td class="text-muted">{{ getNights(t.check_in, t.check_out) }} noches</td>
                 <td>
                   @if (t.status === 'cancelled') { <span class="badge bg-danger-lt">CANCELADO</span> }
+                  @else if (t.status === 'no_show') { <span class="badge bg-secondary-lt">NO LLEGÓ · PAGADO</span> }
                   @else { <span class="badge" [class.bg-success-lt]="t.payment_status === 'paid'"
                     [class.bg-warning-lt]="t.payment_status !== 'paid'">{{ t.payment_status === 'paid' ? 'PAGADO' :
                     'PENDIENTE' }}</span> }
@@ -576,6 +577,7 @@
                 <td class="text-muted">{{ getNights(t.check_in, t.check_out) }} noches</td>
                 <td>
                   @if (t.status === 'cancelled') { <span class="badge bg-danger-lt">CANCELADO</span> }
+                  @else if (t.status === 'no_show') { <span class="badge bg-secondary-lt">NO LLEGÓ · PAGADO</span> }
                   @else { <span class="badge" [class.bg-success-lt]="t.payment_status === 'paid'"
                     [class.bg-warning-lt]="t.payment_status !== 'paid'">{{ t.payment_status === 'paid' ? 'PAGADO' :
                     'PENDIENTE' }}</span> }
