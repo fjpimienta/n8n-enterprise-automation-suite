@@ -90,3 +90,61 @@ describe('BackfillCaptureComponent: registered guests', () => {
     expect(capture.mock.calls[2][0].guestId).toBeNull();
   });
 });
+
+describe('BackfillCaptureComponent: guests who never arrived', () => {
+  const row = (id: number, o: Record<string, unknown> = {}) => ({
+    id, id_company: 1, room_id: 5, status: 'pending', payment_status: 'pending', check_in: '2026-01-10', check_out: '2026-01-11',
+    total_amount: '900', amount_paid: '0', hotel_guests_data: { full_name: `Huésped ${id}` }, ...o
+  });
+  let closeNoShow: ReturnType<typeof vi.fn>;
+  let loadReservations: ReturnType<typeof vi.fn>;
+  let fixture: any;
+  const all = (t: string): HTMLButtonElement[] => [...fixture.nativeElement.querySelectorAll(`[data-test="${t}"]`)];
+
+  beforeEach(async () => {
+    closeNoShow = vi.fn().mockResolvedValue(undefined);
+    loadReservations = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      imports: [BackfillCaptureComponent],
+      providers: [
+        { provide: AuthService, useValue: { currentUser: signal({ role: 'ADMIN' }) } },
+        { provide: TenantService, useValue: { activeTenantId: signal(1) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: AdminService, useValue: {
+          guests: signal([]), loadGuests: vi.fn(), loadReservations,
+          reservations: signal([row(1), row(2), row(3, { status: 'confirmed', payment_status: 'paid', amount_paid: '900' })])
+        } },
+        { provide: BookingService, useValue: { rooms: signal([{ id: 5, room_number: '5' }]), loadRooms: vi.fn(), closeNoShow } }
+      ]
+    });
+    fixture = TestBed.createComponent(BackfillCaptureComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    loadReservations.mockClear();
+  });
+
+  it('offers "No llegó" only without payments and shows what was paid', () => {
+    expect(all('no-show')).toHaveLength(2);
+    expect(all('no-show-all')[0].textContent).toContain('cerrar las 2 sin pagos');
+    expect(fixture.nativeElement.textContent).toContain('pagado $900.00');
+  });
+
+  it('writes nothing when the confirmation is declined', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    all('no-show')[0].click();
+    all('no-show-all')[0].click();
+    expect(closeNoShow).not.toHaveBeenCalled();
+  });
+
+  it('closes all the unpaid ones; a failure keeps its message and the rest continue', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    closeNoShow.mockRejectedValueOnce(new Error('falló'));
+    await fixture.componentInstance.closeAllNoShows();
+    fixture.detectChanges();
+    expect(closeNoShow.mock.calls.map((c: unknown[]) => c[0])).toEqual([1, 2]);
+    expect(fixture.nativeElement.textContent).toContain('falló');
+    expect(all('no-show-result')[0].textContent).toMatch(/no llegaron: 1\. No se pudieron cerrar: 1/);
+    expect(loadReservations).toHaveBeenCalledTimes(1);
+  });
+});
