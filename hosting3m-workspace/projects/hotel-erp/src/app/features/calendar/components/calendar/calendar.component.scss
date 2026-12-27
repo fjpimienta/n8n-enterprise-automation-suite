@@ -5,8 +5,8 @@
 :host-context([data-bs-theme='dark']){--cal-weekend:rgba(255,255,255,.05); --cal-today:rgba(91,192,141,.2); --st-pending-bg:#78350f; --st-pending-fg:#fef3c7; --st-prereservation-bg:#4c1d95; --st-prereservation-fg:#ede9fe; --st-confirmed-bg:#14532d; --st-confirmed-fg:#dcfce7;
   --st-checked_in-bg:#1e3a8a; --st-checked_in-fg:#dbeafe;
 }
-.cal-from{width:9.5rem;}
-.cal-days-select{width:6.5rem;}
+.cal-from{width:8.5rem;}
+.cal-days-select{width:6.25rem;}
 .cal-legend{display:flex; flex-wrap:wrap; gap:.25rem 1rem; color:var(--cal-muted);}
 .cal-dot{display:inline-block; width:.75rem; height:.75rem; border-radius:3px; margin-right:.35rem; vertical-align:-1px; border:1px solid var(--cal-border);}
 .st-pending{background:var(--st-pending-bg); color:var(--st-pending-fg);}

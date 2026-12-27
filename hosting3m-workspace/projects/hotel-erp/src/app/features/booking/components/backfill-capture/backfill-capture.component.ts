@@ -42,26 +42,23 @@ interface BookingRow {
   imports: [CommonModule, FormsModule, GuestPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-  <div class="container-xl py-3">
-    <h2 class="mb-1">Captura atrasada</h2>
-    <p class="text-secondary">Registra lo que pasó en días sin captura. Cada cobro queda con la fecha en que ocurrió. Solo administradores.</p>
-
+  <div class="container-xl px-0 px-md-3 py-0 py-md-3">
     @if (!allowed) {
       <div class="alert alert-danger" role="alert">Solo un administrador puede usar esta pantalla.</div>
     } @else {
-    <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-end gap-3">
+    <div class="card mb-3"><div class="card-body p-3 d-flex flex-wrap align-items-end gap-3">
       <div>
         <label class="form-label" for="bf-day">Día a capturar</label>
         <input id="bf-day" type="date" class="form-control" [max]="today" [ngModel]="day()" (ngModelChange)="setDay($event)">
       </div>
-      <div class="text-secondary small">Elige el día y captura abajo. Para varios días, repite con cada uno. Un mes cerrado rechaza los cobros: reábrelo antes en Cierre de periodos.</div>
+      <div class="text-secondary small">Elige el día y captura abajo; cada cobro queda con la fecha en que ocurrió. Para varios días, repite con cada uno. Un mes cerrado rechaza los cobros: reábrelo antes en Cierre de periodos.</div>
     </div></div>
 
     <!-- 1. Finished stays -->
     <div class="card mb-3">
-      <div class="card-header"><h3 class="card-title">1. Estancias que ya terminaron</h3>
+      <div class="card-header px-3 py-2"><h3 class="card-title">1. Estancias que ya terminaron</h3>
         <div class="card-actions"><button type="button" class="btn btn-sm btn-outline-primary" (click)="addRow()">+ Agregar estancia</button></div></div>
-      <div class="card-body">
+      <div class="card-body p-3">
         @if (rows().length === 0) { <div class="text-secondary">Sin estancias por capturar. Usa «Agregar estancia» por cada huésped que llegó y salió.</div> }
         @for (r of rows(); track r.key; let i = $index) {
           <div class="border rounded p-2 mb-2" [class.border-success]="r.state === 'saved'" [class.border-danger]="r.state === 'error'">
@@ -105,8 +102,8 @@ interface BookingRow {
 
     <!-- 2. Still in house -->
     <div class="card mb-3">
-      <div class="card-header"><h3 class="card-title">2. Siguen «en casa» en el sistema ({{ pending().inHouse.length }})</h3></div>
-      <div class="card-body">
+      <div class="card-header px-3 py-2"><h3 class="card-title">2. Siguen «en casa» en el sistema ({{ pending().inHouse.length }})</h3></div>
+      <div class="card-body p-3">
         @if (loading()) { <div class="text-secondary">Cargando…</div> }
         @else if (pending().inHouse.length === 0) { <div class="text-secondary">Ninguna estancia abierta.</div> }
         @for (b of pending().inHouse; track b.id) {
@@ -135,8 +132,8 @@ interface BookingRow {
 
     <!-- 3. Reservations whose arrival day passed -->
     <div class="card mb-4">
-      <div class="card-header"><h3 class="card-title">3. Reservas con llegada pasada y sin check-in ({{ pending().missedArrivals.length }})</h3></div>
-      <div class="card-body">
+      <div class="card-header px-3 py-2"><h3 class="card-title">3. Reservas con llegada pasada y sin check-in ({{ pending().missedArrivals.length }})</h3></div>
+      <div class="card-body p-3">
         @if (loading()) { <div class="text-secondary">Cargando…</div> }
         @else if (pending().missedArrivals.length === 0) { <div class="text-secondary">Ninguna reserva pendiente.</div> }
         @for (b of pending().missedArrivals; track b.id) {

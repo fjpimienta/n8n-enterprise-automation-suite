@@ -1,49 +1,43 @@
-<div class="page-header d-print-none mb-4 animate__animated animate__fadeIn">
-  <div class="container-xl">
-    <div class="row g-2 align-items-center">
-      <div class="col">
-        <div class="page-pretitle">Contabilidad</div>
-        <h2 class="page-title">
-          <span class="me-2">📊</span> Caja y Finanzas
-        </h2>
-      </div>
-      <div class="col-auto ms-auto d-print-none">
-        <button class="btn btn-outline-danger shadow-sm" (click)="printReport()" [disabled]="isLoading()">
-          <i class="ti ti-file-type-pdf me-2"></i> Descargar PDF
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+<div class="page-body my-0 my-md-3 animate__animated animate__fadeIn">
+  <div class="container-xl px-0 px-md-3">
 
-<div class="page-body animate__animated animate__fadeIn">
-  <div class="container-xl">
-
-    <div class="row row-cards mb-4">
-      <div class="d-flex justify-content-center justify-content-md-start mb-3 d-print-none">
-        <div class="btn-group shadow-sm" role="group">
-          <button type="button" class="btn px-3" [class.btn-primary]="currentFilter() === 'day'"
-            [class.btn-outline-secondary]="currentFilter() !== 'day'" (click)="setFilter('day')">Día</button>
-
-          <button type="button" class="btn px-3" [class.btn-primary]="currentFilter() === 'week'"
-            [class.btn-outline-secondary]="currentFilter() !== 'week'" (click)="setFilter('week')">Semana</button>
-
-          <button type="button" class="btn px-3" [class.btn-primary]="currentFilter() === 'month'"
-            [class.btn-outline-secondary]="currentFilter() !== 'month'" (click)="setFilter('month')">Mes</button>
-
-          <button type="button" class="btn px-3" [class.btn-primary]="currentFilter() === 'quarter'"
-            [class.btn-outline-secondary]="currentFilter() !== 'quarter'" (click)="setFilter('quarter')">Trimestre</button>
-
-          <button type="button" class="btn px-3" [class.btn-primary]="currentFilter() === 'year'"
-            [class.btn-outline-secondary]="currentFilter() !== 'year'" (click)="setFilter('year')">Año</button>
-
-          <button type="button" class="btn px-3" [class.btn-primary]="currentFilter() === 'custom'"
-            [class.btn-outline-secondary]="currentFilter() !== 'custom'"
-            (click)="setFilter('custom')">Personalizado</button>
+    <div class="row g-2 g-md-3 mb-3">
+      <div class="col-12 d-print-none">
+        <div class="row g-1 row-cols-4 row-cols-md-auto" role="group" aria-label="Periodo y descarga">
+          <div class="col">
+            <button type="button" class="btn w-100 px-1 px-md-3" [class.btn-primary]="currentFilter() === 'day'"
+              [attr.aria-pressed]="currentFilter() === 'day'" (click)="setFilter('day')">Día</button>
+          </div>
+          <div class="col">
+            <button type="button" class="btn w-100 px-1 px-md-3" [class.btn-primary]="currentFilter() === 'week'"
+              [attr.aria-pressed]="currentFilter() === 'week'" (click)="setFilter('week')">Semana</button>
+          </div>
+          <div class="col">
+            <button type="button" class="btn w-100 px-1 px-md-3" [class.btn-primary]="currentFilter() === 'month'"
+              [attr.aria-pressed]="currentFilter() === 'month'" (click)="setFilter('month')">Mes</button>
+          </div>
+          <div class="col">
+            <button type="button" class="btn w-100 px-1 px-md-3" [class.btn-primary]="currentFilter() === 'quarter'"
+              [attr.aria-pressed]="currentFilter() === 'quarter'" (click)="setFilter('quarter')">Trimestre</button>
+          </div>
+          <div class="col">
+            <button type="button" class="btn w-100 px-1 px-md-3" [class.btn-primary]="currentFilter() === 'year'"
+              [attr.aria-pressed]="currentFilter() === 'year'" (click)="setFilter('year')">Año</button>
+          </div>
+          <div class="col">
+            <button type="button" class="btn w-100 px-1 px-md-3" [class.btn-primary]="currentFilter() === 'custom'"
+              [attr.aria-pressed]="currentFilter() === 'custom'" (click)="setFilter('custom')">Rango</button>
+          </div>
+          <div class="col-6 col-md-auto ms-md-auto">
+            <button type="button" class="btn btn-outline-danger w-100 px-1 px-md-3" (click)="printReport()" [disabled]="isLoading()">
+              <i class="ti ti-file-type-pdf me-2"></i> Descargar PDF
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="row g-3 mb-4 animate__animated animate__fadeIn d-print-none">
+      <div class="col-12 d-print-none">
+      <div class="row g-2 g-md-3 animate__animated animate__fadeIn">
         <div class="col-12 col-md-6">
           <div class="p-3 bg-surface border rounded-3 shadow-sm h-100">
             <div class="text-success fw-bold text-uppercase mb-2" style="font-size: 0.75rem;">
@@ -99,7 +93,7 @@
               <i class="ti ti-arrow-up-right me-1"></i> Filtros de Gastos
             </div>
             <div class="row g-2">
-              <div class="col-12 col-sm-4">
+              <div class="col-6 col-sm-4">
                 <label class="form-label small text-muted mb-1" style="font-size: 0.7rem;">Categoría</label>
                 <select class="form-select form-select-sm" [ngModel]="expenseCategoryFilter()"
                   (ngModelChange)="onExpenseCategoryFilterChange($event)">
@@ -108,7 +102,7 @@
                   }
                 </select>
               </div>
-              <div class="col-12 col-sm-4">
+              <div class="col-6 col-sm-4">
                 <label class="form-label small text-muted mb-1" style="font-size: 0.7rem;">Método Pago</label>
                 <select class="form-select form-select-sm" [ngModel]="expensePaymentFilter()"
                   (ngModelChange)="onExpensePaymentFilterChange($event)">
@@ -127,9 +121,10 @@
           </div>
         </div>
       </div>
+      </div>
 
       @if (currentFilter() === 'quarter') {
-      <div class="d-flex justify-content-center justify-content-md-start mb-4 animate__animated animate__fadeIn">
+      <div class="d-flex justify-content-center justify-content-md-start animate__animated animate__fadeIn">
         <div class="d-flex flex-wrap gap-3 p-3 bg-surface border rounded-3 shadow-sm align-items-end">
           <div>
             <label class="form-label small text-muted mb-1 fw-bold text-uppercase" style="font-size: 0.7rem;">Año</label>
@@ -154,7 +149,7 @@
       }
 
       @if (currentFilter() === 'custom') {
-      <div class="d-flex justify-content-center justify-content-md-start mb-4 animate__animated animate__fadeIn">
+      <div class="d-flex justify-content-center justify-content-md-start animate__animated animate__fadeIn">
         <div class="d-flex flex-wrap gap-3 p-3 bg-surface border rounded-3 shadow-sm align-items-end">
           <div>
             <label class="form-label small text-muted mb-1 fw-bold text-uppercase" style="font-size: 0.7rem;">Fecha
@@ -184,12 +179,12 @@
       </div>
       } @else {
       <div class="col-12 mb-2">
-        <div class="row row-cols-1 row-cols-md-3 row-cols-xl-6 g-3">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-2 g-md-3">
 
           <div class="col">
             <div class="card card-sm border-0 shadow-sm p-3 bg-success-lt h-100">
               <div class="d-flex align-items-center">
-                <span class="bg-success text-white avatar me-3"><i class="ti ti-currency-dollar"></i></span>
+                <span class="bg-success text-white avatar d-none d-md-inline-flex me-3"><i class="ti ti-currency-dollar"></i></span>
                 <div class="me-auto">
                   <div class="text-success text-uppercase fw-bold small">Ingresos Cobrados</div>
                   <div class="h2 fw-bold text-success mb-0">${{ reportData().paid_in | number:'1.2-2' }}</div>
@@ -201,7 +196,7 @@
           <div class="col">
             <div class="card card-sm border-0 shadow-sm p-3 bg-danger-lt h-100">
               <div class="d-flex align-items-center">
-                <span class="bg-danger text-white avatar me-3"><i class="ti ti-shopping-cart"></i></span>
+                <span class="bg-danger text-white avatar d-none d-md-inline-flex me-3"><i class="ti ti-shopping-cart"></i></span>
                 <div class="me-auto">
                   <div class="text-danger text-uppercase fw-bold small">Gastos Totales</div>
                   <div class="h2 fw-bold text-danger mb-0">{{ reportData().total_expenses ? '-' : '' }}${{ reportData().total_expenses | number:'1.2-2' }}</div>
@@ -213,7 +208,7 @@
           <div class="col">
             <div class="card card-sm border-0 shadow-sm p-3 bg-primary-lt h-100">
               <div class="d-flex align-items-center">
-                <span class="bg-primary text-white avatar me-3"><i class="ti ti-scale"></i></span>
+                <span class="bg-primary text-white avatar d-none d-md-inline-flex me-3"><i class="ti ti-scale"></i></span>
                 <div class="me-auto">
                   <div class="text-primary text-uppercase fw-bold small">Utilidad Operativa</div>
                   <div class="h2 fw-bold text-primary mb-0">${{ reportData().balance | number:'1.2-2' }}</div>
@@ -225,7 +220,7 @@
           <div class="col">
             <div class="card card-sm border-0 shadow-sm p-3 bg-warning-lt h-100">
               <div class="d-flex align-items-center">
-                <span class="bg-warning text-white avatar me-3"><i class="ti ti-clock"></i></span>
+                <span class="bg-warning text-white avatar d-none d-md-inline-flex me-3"><i class="ti ti-clock"></i></span>
                 <div class="me-auto">
                   <div class="text-warning text-uppercase fw-bold small">Pendiente de Cobro</div>
                   <div class="h2 fw-bold text-warning mb-0">${{ reportData().pending | number:'1.2-2' }}</div>
@@ -237,7 +232,7 @@
           <div class="col">
             <div class="card card-sm border-0 shadow-sm p-3 bg-azure-lt h-100">
               <div class="d-flex align-items-center">
-                <span class="bg-azure text-white avatar me-3"><i class="ti ti-building-factory-2"></i></span>
+                <span class="bg-azure text-white avatar d-none d-md-inline-flex me-3"><i class="ti ti-building-factory-2"></i></span>
                 <div class="me-auto">
                   <div class="text-azure text-uppercase fw-bold small">Inversión (CAPEX)</div>
                   <div class="h2 fw-bold text-azure mb-0">{{ reportData().capex_expenses ? '-' : '' }}${{ reportData().capex_expenses | number:'1.2-2' }}</div>
@@ -251,7 +246,7 @@
           <div class="col">
             <div class="card card-sm border-0 shadow-sm p-3 bg-secondary-lt h-100">
               <div class="d-flex align-items-center">
-                <span class="bg-secondary text-white avatar me-3"><i class="ti ti-users"></i></span>
+                <span class="bg-secondary text-white avatar d-none d-md-inline-flex me-3"><i class="ti ti-users"></i></span>
                 <div class="me-auto">
                   <div class="text-secondary text-uppercase fw-bold small">Capital / Tanda</div>
                   <div class="small">Cobrado: <strong>${{ cs.tanda.cobrado | number:'1.2-2' }}</strong></div>
@@ -478,13 +473,13 @@
           </li>
         </ul>
 
-        <div class="d-flex align-items-center gap-2 bg-transparent px-3 py-1 rounded border opacity-75">
+        <div class="d-flex align-items-center gap-2 bg-transparent px-3 py-1 rounded border opacity-75 mw-100">
           <i class="ti ti-layers-linked text-muted"></i>
           <span class="small fw-bold text-muted text-uppercase" style="font-size: 0.7rem;">Agrupar por:</span>
 
           @if (activeTab() === 'ingresos') {
           <select class="form-select form-select-sm border-0 bg-transparent fw-bold"
-            style="width: auto; color-scheme: light dark;" [ngModel]="incomeGroup()"
+            style="width: auto; min-width: 0; color-scheme: light dark;" [ngModel]="incomeGroup()"
             (ngModelChange)="onIncomeGroupChange($event)">
             <option value="none">➖ Sin Agrupar</option>
             <option value="room" [disabled]="incomeRoomFilter() !== 'Todos'">🛏️ Habitación</option>
@@ -494,7 +489,7 @@
           </select>
           } @else {
           <select class="form-select form-select-sm border-0 bg-transparent fw-bold"
-            style="width: auto; color-scheme: light dark;" [ngModel]="expenseGroup()"
+            style="width: auto; min-width: 0; color-scheme: light dark;" [ngModel]="expenseGroup()"
             (ngModelChange)="onExpenseGroupChange($event)">
             <option value="none">➖ Sin Agrupar</option>
             <option value="category" [disabled]="expenseCategoryFilter() !== 'Todas'">📁 Categoría</option>

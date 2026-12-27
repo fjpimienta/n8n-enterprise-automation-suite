@@ -46,6 +46,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 * **Huéspedes, Inventario y Corte de caja aprovechan mejor la pantalla:** sin el título repetido y con márgenes más chicos en el celular. En
   Huéspedes, el buscador y «Nuevo» van en la misma fila. En Inventario, los tres totales van en una fila y «Nuevo» está junto a los filtros. En
   Corte de caja, «Efectivo contado» y «Se retira» van en la misma fila.
+* **Calendario, Captura atrasada, Caja y gastos, Indicadores, Conciliación, Cierre de periodos y Bitácora aprovechan mejor la pantalla:** sin
+  el título repetido y con márgenes más chicos en el celular. En Caja y gastos, los periodos ya no se salen de la pantalla (en el celular no se
+  alcanzaba «Día»), «Personalizado» ahora se llama «Rango», y los totales van de dos en dos, igual que los indicadores.
 * **Resumen del día (solo ADMIN):** ocupación, cobros y gastos por método, llegadas, salidas y saldos por habitación, de hoy o de ayer, con un
   botón que abre WhatsApp con el texto escrito. No envía nada por su cuenta ni incluye datos de huéspedes. Sin cambios de base de datos ni de n8n.
 * **Disponibilidad:** habitaciones libres entre dos fechas, por tipo y con el total de la estancia. «Reservar» abre el formulario con las fechas y

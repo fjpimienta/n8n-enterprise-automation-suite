@@ -13,9 +13,8 @@ type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="container-xl py-3">
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <h2 class="mb-0 me-auto">Indicadores hoteleros</h2>
+    <div class="container-xl px-0 px-md-3 py-0 py-md-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <div class="btn-group">
           @for (p of periods; track p.key) {
             <button type="button" class="btn" [class.btn-primary]="period() === p.key" (click)="period.set(p.key)">{{ p.label }}</button>
@@ -31,14 +30,14 @@ type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
       @if (isLoading()) { <div class="text-secondary">Cargando…</div> }
       @else if (!range()) { <div class="alert alert-warning">Selecciona un rango válido.</div> }
       @else if (result(); as r) {
-        <div class="text-secondary mb-3">
+        <div class="text-secondary small mb-2">
           {{ range()!.start }} → {{ range()!.end }} · comparado con {{ r.previousRange.start }} → {{ r.previousRange.end }}
           · {{ roomCount() }} habitaciones
         </div>
-        <div class="row row-cards">
+        <div class="row g-2 g-md-3">
           @for (c of cards(); track c.label) {
-            <div class="col-sm-6 col-lg-3">
-              <div class="card"><div class="card-body">
+            <div class="col-6 col-lg-3">
+              <div class="card h-100"><div class="card-body p-3">
                 <div class="subheader">{{ c.label }}</div>
                 <div class="h1 mb-1">{{ c.value }}</div>
                 <div class="small text-secondary">Anterior: {{ c.previous }}</div>
@@ -54,10 +53,10 @@ type KpiPeriod = Extract<PeriodFilter, 'day' | 'week' | 'month' | 'custom'>;
           · Periodo anterior: {{ r.previous.courtesyOnlyNights }}
         </p>
         <h3 class="h3 mt-4 mb-2">Rentas por hora</h3>
-        <div class="row row-cards">
+        <div class="row g-2 g-md-3">
           @for (c of hourlyCards(); track c.label) {
             <div class="col-6 col-lg-3">
-              <div class="card"><div class="card-body">
+              <div class="card h-100"><div class="card-body p-3">
                 <div class="subheader">{{ c.label }}</div>
                 <div class="h2 mb-1">{{ c.value }}</div>
                 <div class="small text-secondary">Anterior: {{ c.previous }}</div>
