@@ -37,6 +37,8 @@ permitidos) **y** en la regla de Cloudflare de `crud/v5/`. Los tres deben coinci
 | `hotel_cash_tracking` | conciliación | H015 |
 | `hotel_payment_method_corrections` | conciliación | H015; solo inserción, con motivo |
 | `hotel_expense_method_corrections` | caja y gastos | H016; solo inserción, con motivo |
+| `hotel_shift_cuts` | corte de caja | H017 (sin aplicar); solo inserción: la base calcula los montos |
+| `hotel_shift_open` | corte de caja | H017 (sin aplicar); solo lectura, un renglón con el turno abierto |
 | `hotel_reviews` | no lo usa esta app (sitio público) | sin aislamiento por empresa, decisión pendiente |
 | `users` | ninguna pantalla | bloqueado en `v5`; el personal usa `crud/v6`: `company_members` (lectura) y `access_add_user`, `access_update_member`, `access_set_active` (`call_sp`), con `x-tenant-id` |
 
@@ -65,6 +67,7 @@ ese `message` (si es corto y no parece SQL) o un texto genérico de la pantalla.
 
 | Código | Cuándo | Qué hace la app |
 |---|---|---|
+| `ACCESS_REVOKED` (HTTP 403) | La persona ya no tiene acceso activo a la empresa; `v5` lo consulta en cada petición, con el rol vigente | Cierra la sesión y lo explica en la entrada (`access-revoked.interceptor.ts`) |
 | `NO_TENANT` (HTTP 403) | El token no trae una empresa válida | Sin manejo propio |
 | `MODEL_NOT_ALLOWED` (o 403 "Operación no permitida") | El modelo no está en la lista permitida de `v5` | La pantalla pasa a "aún no está habilitada en el servidor" (`report.service.ts`, `payment-ledger.service.ts`, `expense.service.ts`, `reconciliation.service.ts`, `audit-log.service.ts`, `period-close.service.ts`) |
 | `MODEL_NOT_FOUND` | El modelo no existe en `crud_models` | Sin manejo propio |
@@ -107,6 +110,19 @@ ese `message` (si es corto y no parece SQL) o un texto genérico de la pantalla.
 | `EXPENSE_METHOD_DELETED` | "No se puede corregir un gasto eliminado." |
 | `EXPENSE_METHOD_NO_DATE` | "El gasto no tiene fecha y no se puede corregir." |
 | `EXPENSE_METHOD_ACTOR_REQUIRED`, `EXPENSE_METHOD_COMPANY_MISMATCH` | Sin mensaje propio: llegan como `DB_ERROR` (o `ACTOR_INVALID` si el texto menciona al actor) |
+
+### 4.5 Corte de caja (H017)
+
+El cliente envía `counted_cash`, `withdrawn_cash`, `note` y lo que tenía en pantalla (`previous_id`, `expected_cash`); la base calcula lo demás.
+
+| Código | Mensaje del gateway |
+|---|---|
+| `SHIFT_CHANGED` | "Hubo movimientos nuevos u otro corte mientras contabas. Revisa las cantidades y guarda de nuevo." |
+| `SHIFT_NOTE_REQUIRED` | "Hay una diferencia: escribe una nota que la explique (mínimo 5 caracteres)." |
+| `SHIFT_COUNT_INVALID` | "Escribe el efectivo contado (cero o más)." |
+| `SHIFT_WITHDRAWN_INVALID` | "El efectivo retirado no puede ser mayor que el contado." |
+| `SHIFT_ROLE_NOT_ALLOWED` | "Tu usuario no puede hacer cortes de caja." |
+| `SHIFT_ACTOR_REQUIRED`, `SHIFT_COMPANY_MISMATCH` | Sin mensaje propio: llegan como `DB_ERROR` |
 
 Al agregar un código nuevo en una propuesta, agrégalo a `Normalize Data` y a estas tablas en el mismo PR.
 

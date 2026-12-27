@@ -1,0 +1,106 @@
+<div class="container-fluid p-3 p-md-4">
+  <div class="mb-3">
+    <h2 class="page-title mb-0">Corte de caja</h2>
+    <div class="text-muted small mt-1">Al terminar tu turno, cuenta el efectivo de la caja y compáralo con lo que se registró.</div>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') { <div class="text-muted">Cargando…</div> }
+    @case ('no_tenant') { <div class="alert alert-danger" data-test="no-tenant">No hay una empresa activa verificada. Vuelve a iniciar sesión.</div> }
+    @case ('unavailable') { <div class="alert alert-warning" data-test="unavailable">El corte de caja aún no está habilitado en el servidor.</div> }
+    @case ('mixed_companies') { <div class="alert alert-danger" data-test="mixed">La respuesta no corresponde a la empresa activa; no se muestra por seguridad.</div> }
+    @case ('error') {
+      <div class="alert alert-danger" data-test="error">
+        <div>No se pudo leer el corte de caja. {{ errorMessage() }}</div>
+        <button type="button" class="btn btn-sm btn-outline-danger mt-2" (click)="reload()">Reintentar</button>
+      </div>
+    }
+  }
+
+  @if (state() === 'ok' && shift(); as s) {
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <div class="card"><div class="card-body">
+          @if (isFirst()) {
+            <div class="alert alert-info" data-test="first">Este es el primer corte. Solo registra con cuánto efectivo empieza la caja; la diferencia se calcula desde el siguiente.</div>
+          } @else {
+            <div class="text-muted small mb-3" data-test="opened">Último corte: {{ stamp(s.openedAt) }}, con {{ money(s.opening) }} en la caja.</div>
+          }
+          <div class="row g-3">
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cut-counted">Efectivo contado</label>
+              <input id="cut-counted" type="number" inputmode="decimal" min="0" step="0.01" class="form-control form-control-lg" placeholder="0.00" [disabled]="busy()"
+                     [ngModel]="counted()" (ngModelChange)="edit('counted', $event)" (keyup.enter)="compare()" data-test="counted">
+              <div class="form-hint">Todo lo que hay en la caja, con el fondo.</div>
+            </div>
+            <div class="col-12 col-sm-6">
+              <label class="form-label" for="cut-withdrawn">Se retira (opcional)</label>
+              <input id="cut-withdrawn" type="number" inputmode="decimal" min="0" step="0.01" class="form-control form-control-lg" placeholder="0.00" [disabled]="busy()"
+                     [ngModel]="withdrawn()" (ngModelChange)="edit('withdrawn', $event)" (keyup.enter)="compare()" data-test="withdrawn">
+              <div class="form-hint">Lo que entregas o llevas al banco. El resto queda para el siguiente turno.</div>
+            </div>
+          </div>
+
+          @if (review(); as r) {
+            @if (!isFirst()) {
+              <table class="table table-sm mt-3 mb-2" data-test="breakdown">
+                <tbody>
+                  <tr><td>Quedó en el corte anterior</td><td class="text-end">{{ money(s.opening) }}</td></tr>
+                  <tr><td>Cobros en efectivo ({{ s.cashInCount }})</td><td class="text-end">{{ money(s.cashIn) }}</td></tr>
+                  <tr><td>Gastos en efectivo ({{ s.cashOutCount }})</td><td class="text-end">{{ money(-s.cashOut) }}</td></tr>
+                  @if (s.cancelled !== 0) {
+                    <tr><td>Reservas canceladas ya cobradas<div class="text-muted small">Se cuentan como dinero devuelto.</div></td><td class="text-end">{{ money(s.cancelled) }}</td></tr>
+                  }
+                  <tr class="fw-bold"><td>Debe haber</td><td class="text-end" data-test="expected">{{ money(s.expected ?? 0) }}</td></tr>
+                  <tr class="fw-bold"><td>Contaste</td><td class="text-end">{{ money(r.counted) }}</td></tr>
+                </tbody>
+              </table>
+              <div class="alert mb-3" [class.alert-success]="kind(difference()) === 'even'" [class.alert-danger]="kind(difference()) === 'short'"
+                   [class.alert-warning]="kind(difference()) === 'over'" role="status" data-test="difference"><strong>{{ differenceText(difference()) }}</strong></div>
+              @if (s.late !== 0) {
+                <div class="text-muted small mb-3" data-test="late">Hay {{ money(s.late) }} en registros con fecha anterior al último corte. No se suman, porque ese efectivo ya estaba en la caja.</div>
+              }
+            }
+            <label class="form-label mt-3" for="cut-note">Nota {{ kind(difference()) === 'even' ? '(opcional)' : '(obligatoria: explica la diferencia)' }}</label>
+            <textarea id="cut-note" rows="2" class="form-control" [maxlength]="maxNote" [disabled]="busy()" [ngModel]="note()" (ngModelChange)="note.set($event)" data-test="note"></textarea>
+            <div class="mt-2 small">Quedan en la caja para el siguiente turno: <strong data-test="left">{{ money(r.counted - r.withdrawn) }}</strong></div>
+          }
+
+          @if (formError()) { <div class="text-danger mt-3" role="alert" data-test="form-error">{{ formError() }}</div> }
+          @if (notice()) { <div class="text-success mt-3" role="status" data-test="notice">{{ notice() }}</div> }
+
+          <div class="mt-3">
+            @if (review()) {
+              <button type="button" class="btn btn-primary w-100" [disabled]="busy()" (click)="save()" data-test="save">{{ busy() ? 'Guardando…' : 'Guardar corte' }}</button>
+              <div class="text-muted small mt-2">Un corte guardado no se puede editar ni borrar.</div>
+            } @else {
+              <button type="button" class="btn btn-primary w-100" [disabled]="busy()" (click)="compare()" data-test="compare">{{ busy() ? 'Revisando…' : 'Comparar' }}</button>
+            }
+          </div>
+        </div></div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Cortes anteriores</h3></div>
+          <div class="list-group list-group-flush" data-test="history">
+            @for (c of cuts(); track c.id) {
+              <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="fw-bold">{{ stamp(c.createdAt) }}</div>
+                    <div class="text-muted small text-break">{{ c.closedBy }}</div>
+                  </div>
+                  <span class="badge" [class.bg-green-lt]="kind(c.difference) === 'even'" [class.bg-red-lt]="kind(c.difference) === 'short'"
+                        [class.bg-yellow-lt]="kind(c.difference) === 'over'">{{ c.previousId === null ? 'Fondo inicial' : differenceText(c.difference) }}</span>
+                </div>
+                <div class="small mt-1">Contado {{ money(c.counted) }} · Se retiró {{ money(c.withdrawn) }} · Quedó {{ money(c.left) }}</div>
+                @if (c.note) { <div class="small text-muted text-break">{{ c.note }}</div> }
+              </div>
+            } @empty { <div class="list-group-item text-center text-muted py-4">Aún no hay cortes.</div> }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

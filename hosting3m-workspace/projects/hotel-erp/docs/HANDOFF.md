@@ -28,7 +28,7 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
 3. [`ARCHITECTURE.md`](../ARCHITECTURE.md) y [`contrato-backend.md`](contrato-backend.md): estructura y formato de respuestas y errores del gateway.
 4. [`GUIA-OPERACION.md`](GUIA-OPERACION.md): cómo lo usa el hotel cada día (aprobada por el dueño, 2026-12-19).
 5. [`deploy/produccion.md`](deploy/produccion.md): cómo llega a producción, verificación y rollback.
-6. [`database/proposals/README.md`](../database/proposals/README.md): cambios de base (H001 a H016) y cuáles están aplicados.
+6. [`database/proposals/README.md`](../database/proposals/README.md): cambios de base (H001 a H017) y cuáles están aplicados.
 7. [`CHANGELOG.md`](../CHANGELOG.md) y el índice [`docs/README.md`](README.md).
 8. Del repositorio raíz: `CONTRIBUTING.md` (commits, secretos) y las secciones "Despliegue" y "Deuda técnica" del `CLAUDE.md` raíz.
 

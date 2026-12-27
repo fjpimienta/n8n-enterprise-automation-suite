@@ -54,6 +54,7 @@ cobrar en cada habitación y lo que viene mañana. Con **Ayer** ves el día ante
 - **Enviar por WhatsApp** abre WhatsApp con el resumen escrito; tú eliges a quién mandarlo. **Copiar texto** sirve para pegarlo en otro lado.
 - El texto lleva números de habitación y montos, nunca nombres ni teléfonos de huéspedes.
 - **Cobros** es el dinero recibido ese día, aunque sea de una reserva futura. **Por cobrar** es siempre lo que se debe en este momento.
+- El resumen abarca el día completo; el **Corte de caja** abarca lo cobrado y pagado en efectivo desde el corte anterior. Por eso sus cantidades pueden ser distintas.
 - Si falta información, no se muestra un resumen a medias: aparece el botón **Reintentar**.
 
 ## 3. Reservas y cotizaciones
@@ -167,6 +168,19 @@ panel, la acción rápida se llama **Marcar limpia**).
 - 🔒 **Registrar depósito / retiro**: cuando llevas efectivo al banco o retiras del banco a la caja chica.
 - Cambiar el método de pago de un gasto ya guardado exige un motivo (queda registrado).
 
+### Corte de caja (al terminar el turno)
+
+1. Antes de contar, registra los cobros y gastos en efectivo que falten.
+2. Cuenta todo el efectivo de la caja, con el fondo, y abre **Corte de caja**. Escribe lo que contaste y, si aplica, lo que se retira.
+3. Toca **Comparar**. El sistema muestra lo que debe haber: lo que quedó en el corte anterior, más los cobros en efectivo, menos los gastos en
+   efectivo registrados desde entonces. Con diferencia, escribe una nota.
+4. Toca **Guardar corte**. No se puede editar ni borrar.
+
+- El primer corte solo registra con cuánto empieza la caja.
+- Cancelar una reserva que se cobró en efectivo cuenta como dinero devuelto. Si no lo devolviste, el corte marcará que sobra: explícalo en la nota.
+- Lo que se captura con fecha de días anteriores al último corte no se suma; el sistema lo avisa.
+- 🔒 El corte no mueve dinero al banco: si lo retirado se deposita, el administrador lo registra en **Registrar depósito / retiro**.
+
 ## 10. Fin de mes 🔒
 
 1. Revisa **Conciliación**: compara los saldos de banco y efectivo del sistema con tu estado de cuenta y tu caja. El
@@ -206,8 +220,8 @@ Menú **Personal**.
 2. **Roles**: **Recepcionista** (reservas, check-in, check-out, cobros, limpieza) y **Administrador** (además finanzas,
    personal y cierres).
 3. **Cambiar rol o contraseña**: pulsa **Editar**. Si la persona pertenece a otra empresa, aquí solo se cambia su rol y su acceso.
-4. **Quitar acceso**: no borra a la persona ni su historial, y se puede devolver con **Dar acceso**. Una sesión ya abierta puede
-   seguir activa hasta 8 horas.
+4. **Quitar acceso**: no borra a la persona ni su historial, y se puede devolver con **Dar acceso**. Si tenía la sesión abierta, el sistema la
+   cierra en cuanto intenta usarlo.
 
 Un administrador no puede quitarse el acceso ni cambiar su propio rol. Cada cambio queda registrado en la base.
 

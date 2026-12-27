@@ -40,6 +40,10 @@ flowchart TD
     
     %% Éxito
     DEF -->|false| RS[Respond Success 200]
+
+    %% Aviso al hotel, después de responder al visitante
+    RS --> NH[Notify Hotel]
+    REB --> NH
     
     %% Estilos (Basados en el estándar corporativo)
     style WA fill:#f9f,stroke:#333,stroke-width:4px;
@@ -56,6 +60,7 @@ flowchart TD
     style SE fill:#bbf,stroke:#333,stroke-width:4px;
     style DEF fill:#bbf,stroke:#333,stroke-width:4px;
     style RS fill:#bbf,stroke:#333,stroke-width:4px;
+    style NH fill:#bbf,stroke:#333,stroke-width:4px;
     
     %% Estados de Error (Rojo claro)
     style RBR fill:#fbb,stroke:#333,stroke-width:4px;
@@ -217,6 +222,10 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
   del tipo: sencilla 2, king 3, doble 4, triple 6). Ignora el importe que mande el navegador. La misma regla está en `app.ts` de
   `hotel-website`: cámbiala en los dos. El correo lleva folio, habitación, noches y total.
   Aplicación: [`RUNBOOK_web-booking-total.md`](RUNBOOK_web-booking-total.md).
+* **Aviso al hotel:** `Notify Hotel` manda un correo a `notify_email` (en `Site Config`; varios, separados por comas) por cada solicitud
+  guardada, con los datos de la estancia y si el correo del huésped no salió. Corre después de responder, así que no retrasa ni cambia la
+  respuesta del sitio. Responder al aviso le escribe al huésped. Reintenta 3 veces; si no sale, la ejecución termina en error y avisa el
+  Global Error Handler. Aplicación: [`RUNBOOK_hotel-notice.md`](RUNBOOK_hotel-notice.md).
 * **Vencimiento:** la reserva web no define `source` y [`v5/Clean Prereservas`](../v5/README.md) solo cancela las que no son `direct`. TODO(verify)
   en producción: que el valor por omisión de la columna sea `direct`; con otro valor se cancelarían a las 2 horas.
 * **Sin cambios:** las reservas web nacen `pending` y la disponibilidad solo cuenta `confirmed`/`checked_in`
@@ -353,7 +362,7 @@ cambio). Script de huellas: `node_fingerprints.py` con soporte de `queryReplacem
 
 `v4_public_booking_engine.json` is a **sanitized export of the LIVE active version** (exported by the owner on 2026-12-01); it is a reference for comparison and is **not imported or published from the repository**. Removed: the workflow `id`, version ids, every `webhookId`, `meta.instanceId` and `pinData`; credential references are `{"id": "REPLACE_ME", ...}`, `settings.errorWorkflow` is `REPLACE_ME` and `active` is `false`. No secret is embedded.
 
-**Intentional differences with the live version (the only ones), all in the node `Send Email`:** (1) `fromEmail` is `REPLACE_ME@example.invalid`; (2) in `html` the two bank account numbers of the payment instructions of the confirmation e-mail (a long account number and a shorter one) are replaced by the placeholders `<BANK_ACCOUNT_CLABE>` and `<BANK_ACCOUNT_NUMBER>`; (3) in the same `html` the account holder name is replaced by the placeholder `<ACCOUNT_HOLDER_NAME>`; nothing else in `html` changed. The payment details live in the HTML of the live workflow; moving them to a configuration node or a variable is a separate change of a live workflow, not part of this export.
+**Intentional differences with the live version (the only ones).** `Site Config.notify_email` and the `fromEmail` of `Notify Hotel` are `REPLACE_ME@example.invalid`; the rest are in the node `Send Email`: (1) `fromEmail` is `REPLACE_ME@example.invalid`; (2) in `html` the two bank account numbers of the payment instructions of the confirmation e-mail (a long account number and a shorter one) are replaced by the placeholders `<BANK_ACCOUNT_CLABE>` and `<BANK_ACCOUNT_NUMBER>`; (3) in the same `html` the account holder name is replaced by the placeholder `<ACCOUNT_HOLDER_NAME>`; nothing else in `html` changed. The payment details live in the HTML of the live workflow; moving them to a configuration node or a variable is a separate change of a live workflow, not part of this export.
 
 **Current design, recorded unchanged:** both webhooks (`Webhook Availability` and `Webhook Capture Lead`) accept any origin (`allowedOrigins` is a wildcard).
 

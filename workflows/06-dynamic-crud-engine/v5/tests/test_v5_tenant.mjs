@@ -121,14 +121,37 @@ rows = runBuild(patched, { table: 'hotel_guests', op: 'getall', body: { filters:
 ok(!/DROP/.test(rows.query) && rows.values.includes(2) && !rows.values.includes(3), 'injection-looking key and spoofed company never reach SQL/values');
 
 console.log('== Extract Auth Context');
-const ea = (code, { verify, model = 'hotel_guests' }) => { const nodes = { 'Get Model Name': node({ model_name: model }), 'Verify Token': verify === undefined ? { first: () => { throw new Error('not run'); } } : node(verify) }; return mk(code)((n) => nodes[n], require_, undefined)[0].json; };
+const ea = (code, { verify, model = 'hotel_guests', callerRole = 'ADMIN' }) => { const nodes = { 'Get Model Name': node({ model_name: model }), 'Get Model Config': node({ id: 1, caller_role: callerRole }), 'Verify Token': verify === undefined ? { first: () => { throw new Error('not run'); } } : node(verify) }; return mk(code)((n) => nodes[n], require_, undefined)[0].json; };
 const eaP = nodeCode('Extract Auth Context');
 const good = (c) => ({ status: 'success', data: { id_company: c, user: { role: 'admin', user: 'u@x' } } });
 let o = ea(eaP, { verify: good(2) }); ok(!o.error && o.id_company === 2 && o.user.role === 'ADMIN', 'valid token -> role + id_company 2');
 o = ea(eaP, { verify: good('3') }); ok(o.id_company === 3, 'string "3" from JWT -> 3');
 for (const bad of [undefined, null, 0, -1, 2.5, 'abc', '']) { o = ea(eaP, { verify: good(bad) }); ok(o.error && o.status === 403 && o.code === 'NO_TENANT', `token company ${JSON.stringify(bad)} -> NO_TENANT`); }
 o = ea(eaP, { verify: undefined, model: 'companys' }); ok(!o.error && o.user.role === 'CUSTOMER' && o.id_company === null, 'public companys path keeps working (no tenant)');
+o = ea(eaP, { verify: good(2), callerRole: 'EDITOR' }); ok(!o.error && o.user.role === 'EDITOR', 'the current role in the company wins over the role of the token');
+for (const none of [null, '']) { o = ea(eaP, { verify: good(2), callerRole: none }); ok(o.error && o.status === 403 && o.code === 'ACCESS_REVOKED' && !o.user, `no active access (${JSON.stringify(none)}) -> ACCESS_REVOKED with a valid token`); }
+const pub = { status: 'success', data: { id_company: 1, user: { role: 'PUBLIC', user: 'web_guest' } } };
+o = ea(eaP, { verify: pub, model: 'hotel_reviews', callerRole: null }); ok(!o.error && o.user.role === 'PUBLIC', 'the public reviews pass keeps working');
+o = ea(eaP, { verify: pub, model: 'hotel_guests', callerRole: null }); ok(o.code === 'ACCESS_REVOKED', 'the public pass opens no other model');
 o = ea(eaP, { verify: undefined, model: 'hotel_guests' }); ok(o.error && o.code === 'NO_ROLE', 'no token on a hotel model -> NO_ROLE (unchanged)');
+
+console.log('== Get Model Config (role of the caller on every request)');
+await db.exec(`CREATE TABLE user_companies (id serial PRIMARY KEY, email text, id_company int, role text, is_active boolean);
+INSERT INTO user_companies (email, id_company, role, is_active) VALUES ('Ana@x.test', 2, 'editor', true), ('ana@x.test', 3, 'ADMIN', false), ('ben@x.test', 3, 'ADMIN', true);
+CREATE TABLE crud_models (id serial PRIMARY KEY, model_name text, table_name text);
+INSERT INTO crud_models (model_name, table_name) VALUES ('hotel_guests', 'hotel_guests');`);
+const gmc = wf.nodes.find(n => n.name === 'Get Model Config').parameters;
+const gmcParams = (verify) => new Function('$', `return (${gmc.options.queryReplacement.match(/^={{\s*([\s\S]*?)\s*}}$/)[1]});`)((n) => n === 'Verify Token'
+  ? { isExecuted: verify !== undefined, first: () => { if (verify === undefined) throw new Error('not run'); return { json: verify }; } } : node({ model_name: 'hotel_guests' }));
+const callerRole = async (verify) => { const rows = (await db.query(gmc.query, gmcParams(verify))).rows; return rows.length === 1 && rows[0].table_name === 'hotel_guests' ? rows[0].caller_role : 'WRONG ROWS'; };
+const who = (user, c) => ({ status: 'success', data: { id_company: c, user: { user, role: 'ADMIN' } } });
+ok(await callerRole(who('ana@X.test', 2)) === 'EDITOR', 'active access -> current role, e-mail without case');
+ok(await callerRole(who('ana@x.test', 3)) === null, 'access switched off -> no role');
+ok(await callerRole(who('ben@x.test', 2)) === null, 'access to another company only -> no role');
+ok(await callerRole(who('nobody@x.test', 2)) === null && await callerRole(who(undefined, 2)) === null, 'unknown or missing user -> no role');
+ok(await callerRole(undefined) === null, 'no token (public path): the model is still read');
+const svOut = mk(nodeCode('Security Validation'))((n) => ({ WebhookCRUD: node({ body: { operation: 'getall' } }), 'Schema Validate': node({ allowed_ops: ['SELECT'], allowed_roles_select: 'ADMIN' }) })[n], require_, ea(eaP, { verify: good(2), callerRole: null }))[0].json;
+ok(svOut.code === 'ACCESS_REVOKED' && svOut.status === 403 && svOut.error === true, 'Security Validation keeps the ACCESS_REVOKED refusal');
 
 console.log('== Security Validation routing');
 const gate = wf.nodes.find(n => n.name === 'Security Validation Gate');

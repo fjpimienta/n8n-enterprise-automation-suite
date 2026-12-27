@@ -7,6 +7,11 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Agregado
 
+* **Corte de caja:** al terminar el turno, recepción captura el efectivo contado y el sistema muestra cuánto debía haber y la diferencia. Con
+  diferencia pide una nota. Cada corte guarda quién lo hizo, lo que se retiró y lo que quedó para el siguiente turno, y no se puede editar ni
+  borrar. Requiere la propuesta H017 y el cambio de `v5` en n8n; mientras tanto, la pantalla avisa que no está habilitada.
+* **Quitar un acceso surte efecto de inmediato:** antes, una sesión abierta seguía sirviendo hasta 8 horas. Ahora el servidor revisa el acceso y el rol
+  en cada petición, y la sesión se cierra con una explicación. Requiere el cambio de `v5` en n8n.
 * **Solicitudes web en el Panel:** un aviso con cuántas solicitudes de la página web siguen sin atender y cuándo llega la más próxima; al tocarlo
   abre Reservas con esas solicitudes. En la lista llevan la etiqueta «Web» con las personas y, si son distintos, el nombre y teléfono
   capturados en la página. Editar una solicitud ya no borra esos datos.
