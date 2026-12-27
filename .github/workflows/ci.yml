@@ -55,6 +55,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: >-
           shellcheck deploy.sh tests/deploy/test_deploy.sh docs/ops/daily_backup/hosting3m-backup.sh
+          docs/ops/daily_backup/hosting3m-backup-pull.sh
           hosting3m-workspace/projects/hosting3m-site/docs/deploy/deploy-site.sh
           hosting3m-workspace/projects/hosting3m-site/docs/deploy/auto-deploy.sh
           hosting3m-workspace/projects/hosting3m-site/scripts/verify-live.sh
