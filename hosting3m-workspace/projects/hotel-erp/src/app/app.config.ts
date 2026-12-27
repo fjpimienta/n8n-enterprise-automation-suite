@@ -9,6 +9,7 @@ import { AiService, CHAT_CONFIG_TOKEN } from 'ui-chat';
 // 🚀 IMPORTS ESTRICTOS DE LA LIBRERÍA
 import { AUTH_ENV_CONFIG, authInterceptor } from 'core-auth';
 import { uiHttpInterceptors, uiProviders } from './ui-variant/ui-variant';
+import { accessRevokedInterceptor } from '@core/auth/access-revoked.interceptor';
 import { BRAND } from './brand/brand';
 import './core/locale/date-locale'; // registers the es-MX locale data once (see that file)
 
@@ -16,7 +17,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor, ...uiHttpInterceptors])),
+    provideHttpClient(withInterceptors([authInterceptor, accessRevokedInterceptor, ...uiHttpInterceptors])),
 
     // 🚀 INYECCIÓN DE CONTEXTO MULTI-TENANT
     {

@@ -174,3 +174,26 @@ export function buildDemoTickets(base: Date = new Date()): DemoTicket[] {
     { id: 11, room_id: 2, status: 'RESOLVED', priority: 'LOW', issue_type: 'PLOMERIA', description: 'Cambio de empaque', created_at: at(12), id_company: C }
   ];
 }
+
+const hoursAgo = (hours: number, base: Date): string => new Date(base.getTime() - hours * 3600_000).toISOString();
+
+/** Saved shift cuts (newest last cut 8 hours ago); amounts follow the same arithmetic as the database. */
+export function buildDemoShiftCuts(base: Date = new Date()): Record<string, unknown>[] {
+  const cut = (id: number, hours: number, opening: number, cashIn: number, cashOut: number, counted: number, withdrawn: number, note: string | null = null) => {
+    const expected = opening + cashIn - cashOut;
+    return {
+      id, id_company: DEMO_COMPANY_ID, previous_id: id - 1, opened_at: hoursAgo(hours + 8, base), opening_cash: opening, cash_in: cashIn, cash_in_count: 3, cash_out: cashOut, cash_out_count: 1,
+      cancelled_cash: 0, late_cash: 0, expected_cash: expected, counted_cash: counted, difference: counted - expected, withdrawn_cash: withdrawn, left_cash: counted - withdrawn,
+      note, closed_by: 'recepcion@example.invalid', created_at: hoursAgo(hours, base)
+    };
+  };
+  return [cut(12, 8, 1000, 2450, 180, 3270, 2270), cut(11, 16, 1000, 1600, 0, 2550, 1550, 'Se dio cambio de más a un huésped'), cut(10, 24, 1000, 3100, 420, 3680, 2680)];
+}
+
+/** The shift that is open now. */
+export function buildDemoShiftOpen(base: Date = new Date()): Record<string, unknown>[] {
+  return [{
+    id_company: DEMO_COMPANY_ID, previous_id: 12, opened_at: hoursAgo(8, base), opening_cash: 1000, cash_in: 1850, cash_in_count: 2, cash_out: 250, cash_out_count: 1,
+    cancelled_cash: 0, late_cash: 0, expected_cash: 2600
+  }];
+}

@@ -27,11 +27,12 @@ npm test
 `POST crud/v5/:model`. It turns a JSON request into a parameterized SQL statement for the model named in the URL,
 using the model definition stored in `crud_models`. This section describes the export only, not what is deployed.
 
-The export has a model allowlist (`Model Allowlist` node) that serves only thirteen models: `hotel_guests`,
+The export has a model allowlist (`Model Allowlist` node) that serves only the hotel models (eighteen; the node is the source of truth). Among them: `hotel_guests`,
 `hotel_bookings`, `hotel_reviews`, `hotel_expenses`, `hotel_rooms`, `hotel_room_inspections`,
 `hotel_maintenance_tickets`, `hotel_assets`, `hotel_capital`, `hotel_booking_payments`,
 `hotel_cash_movements`, `hotel_audit_log` and `hotel_period_closes` (the last is the ADMIN-only period close history of migration H014: the database refuses closes and reopens from any other role; the second to last is the read-only ADMIN audit log of migration H013: `SELECT`, `GETALL`, `GETONE` only; every tenant-scoped write also passes the verified actor to the database through `hotel_set_actor()`, so H013 must be applied BEFORE this version of `Build Query` is published; the two before it are the cash ledger of migration H010; both are insert-only through the gateway: their `crud_models`
-rows allow only `SELECT`, `INSERT`, `GETALL` and `GETONE`, and the tenant always comes from the token). Any other model name is answered with `404` and
+rows allow only `SELECT`, `INSERT`, `GETALL` and `GETONE`, and the tenant always comes from the token). The models of H015, H016 and H017 (`hotel_cash_tracking`, `hotel_payment_method_corrections`,
+`hotel_expense_method_corrections`, `hotel_shift_cuts` and the read-only `hotel_shift_open`) follow the same rules. Any other model name is answered with `404` and
 code `MODEL_NOT_ALLOWED`.
 
 ### Request flow by node
@@ -45,6 +46,8 @@ code `MODEL_NOT_ALLOWED`.
 5. `Get Model Config` reads the `crud_models` row; `ModelExist` false goes to `Model Not Registered` (`404`,
    code `MODEL_NOT_FOUND`). The AI auto-registration chain (`Get`, `Aggregate`, `Message a model`, `Parse IA`,
    `Execute a SQL query`) stays in the export but is disconnected.
+   The access of the caller is read on every request: `Get Model Config` also returns `caller_role`, the role in `user_companies` for the token's
+   e-mail and company. Without an active row, `Extract Auth Context` refuses with `403 ACCESS_REVOKED`, even if the token is still valid.
 6. `Schema Validate` copies the config forward; `Extract Auth Context` takes the role and `id_company` from the
    verified token and rejects a token without a positive integer company with `403` and code `NO_TENANT`.
 7. `Security Validation` checks the operation against `allowed_ops` and the role against `allowed_roles_<op>`;

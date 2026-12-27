@@ -56,7 +56,7 @@ ok(allow('hotel_expense_method_corrections').model_allowed === true, 'the H016 m
 ok(allow('hotel_payment_method_corrections').model_allowed === true && allow('hotel_expenses').model_allowed === true, 'the H015 model and hotel_expenses are still served');
 ok(allow('users').code === 'MODEL_NOT_ALLOWED', 'users is still refused');
 const list = /ALLOWED_MODELS = new Set\(\[([^\]]*)\]/.exec(code('Model Allowlist'))[1].split(',').map((s) => s.trim().replace(/"/g, ''));
-ok(list.length === 16 && new Set(list).size === 16, 'sixteen models in the allowlist (keep the Cloudflare rule identical)', String(list.length));
+ok(list.length === 18 && new Set(list).size === 18, 'eighteen models in the allowlist (keep the Cloudflare rule identical)', String(list.length));
 
 console.log('== tenant scope of the corrections model');
 let rows = await exec(build('hotel_expense_method_corrections', 'getall', {}, 1));

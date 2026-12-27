@@ -2,7 +2,7 @@ import { HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/ht
 import { delay, of } from 'rxjs';
 import { environment } from '@env/environment';
 import { crudV6Url } from '@features/admin/logic/crud-v6-url';
-import { DEMO_COMPANY_ID, buildDemoBookings, buildDemoGuests, buildDemoRooms, buildDemoTickets } from './demo-data';
+import { DEMO_COMPANY_ID, buildDemoBookings, buildDemoGuests, buildDemoRooms, buildDemoShiftCuts, buildDemoShiftOpen, buildDemoTickets } from './demo-data';
 import { applyRoomUpdate, applyTicketUpdate, withRoomOverrides, withTicketOverrides } from './demo-store';
 
 /**
@@ -78,6 +78,8 @@ function crudResponse(table: string, body: any, scenario: DemoScenario, now: Dat
   if (table === 'hotel_rooms') data = withRoomOverrides(buildDemoRooms());
   else if (table === 'hotel_bookings') data = buildDemoBookings(now);
   else if (table === 'hotel_guests') data = buildDemoGuests();
+  else if (table === 'hotel_shift_open') data = buildDemoShiftOpen(now);
+  else if (table === 'hotel_shift_cuts') data = buildDemoShiftCuts(now);
   else if (table === 'hotel_maintenance_tickets') {
     const wanted = body?.fields?.status ?? body?.filters?.status;
     const roomId = Number(body?.filters?.room_id);
