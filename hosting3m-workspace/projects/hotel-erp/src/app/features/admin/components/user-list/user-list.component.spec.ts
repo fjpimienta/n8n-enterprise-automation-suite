@@ -24,6 +24,23 @@ describe('UserListComponent', () => {
     fixture.detectChanges();
   });
 
+  it('shows how many people there are, and the role next to the actions of each one', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-test="count"]')!.textContent!.trim()).toBe('1 persona');
+    const footer = el.querySelector('[data-test="member"] .card-footer')!;
+    expect(footer.querySelector('.badge')!.textContent).toBe(component.roleLabel('EDITOR'));
+    expect(footer.querySelectorAll('button')).toHaveLength(2);
+  });
+
+  it('keeps the role of the owner visible, without actions', () => {
+    service.members.set([{ ...ana, role: 'OWNER' }]);
+    fixture.detectChanges();
+    const footer = (fixture.nativeElement as HTMLElement).querySelector('[data-test="member"] .card-footer')!;
+    expect(footer.querySelector('.badge')).not.toBeNull();
+    expect(footer.querySelectorAll('button')).toHaveLength(0);
+    service.members.set([ana]);
+  });
+
   it('says that the captured password was not used when the account already existed', async () => {
     service.add.mockResolvedValue(false);
     component.open(null);
