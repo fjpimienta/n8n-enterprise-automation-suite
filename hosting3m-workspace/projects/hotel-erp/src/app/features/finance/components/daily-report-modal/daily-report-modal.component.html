@@ -390,6 +390,7 @@
                 <li>
                   <strong>#{{ d.bookingId }}</strong>: pagado en la reserva ${{ d.expected | number:'1.2-2' }}, cobros en caja ${{ d.paymentsSum | number:'1.2-2' }}.
                   {{ d.difference > 0 ? 'En caja sobran' : 'En caja faltan' }} <strong>${{ (d.difference < 0 ? -d.difference : d.difference) | number:'1.2-2' }}</strong>.
+                  @if (canCorrect()) { <button type="button" class="btn btn-sm btn-outline-primary d-print-none ms-1 my-1" (click)="openCorrection(+d.bookingId)" [attr.aria-label]="'Corregir el pago de la reserva ' + d.bookingId">Corregir</button> }
                 </li>
                 }
               </ul>
@@ -402,6 +403,11 @@
               <button type="button" class="btn btn-sm btn-outline-primary" (click)="movementFormOpen.set(!movementFormOpen())">
                 <i class="ti ti-arrows-exchange me-1"></i> Registrar depósito / retiro
               </button>
+              @if (canCorrect()) {
+              <button type="button" class="btn btn-sm btn-outline-primary ms-1" (click)="openCorrection(null)" data-test="correct-payment">
+                <i class="ti ti-pencil me-1"></i> Corregir un pago
+              </button>
+              }
             </div>
             @if (movementFormOpen()) {
             <form class="card border-0 shadow-sm mt-2" (ngSubmit)="submitMovement()">
@@ -734,3 +740,6 @@
 
   </div>
 </div>
+
+<app-payment-correction-modal [open]="correctionOpen()" [bookingId]="correctionBookingId()" [bookings]="rawBookings()" [roomNumber]="roomNumberOf"
+  (saved)="loadData()" (closed)="correctionOpen.set(false)" />

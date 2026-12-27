@@ -21,7 +21,7 @@ en inglés porque se escribieron antes de pasar la documentación a español (20
 | [deploy/production-next.md](deploy/production-next.md) | Desarrollo | Diferencias entre `production` y `production-next` |
 | [deploy/environment.md](deploy/environment.md) | Dueño y desarrollo | Claves de `environment.ts` |
 | [deploy/hotel-demo-publish.md](deploy/hotel-demo-publish.md) | Dueño | Publicación de la demo |
-| [Propuestas de base de datos](../database/proposals/README.md) | Dueño y desarrollo | H001 a H017: qué hace cada una y si está aplicada |
+| [Propuestas de base de datos](../database/proposals/README.md) | Dueño y desarrollo | H001 a H018: qué hace cada una y si está aplicada |
 
 ## Históricos: registros de cambios (`changes/`)
 

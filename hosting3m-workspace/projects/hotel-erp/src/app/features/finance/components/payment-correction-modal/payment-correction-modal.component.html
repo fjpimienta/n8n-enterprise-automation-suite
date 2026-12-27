@@ -1,0 +1,108 @@
+@if (open()) {
+<div class="modal modal-blur fade show d-block pc-backdrop" tabindex="-1" (click)="close()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable pc-dialog" (click)="$event.stopPropagation()">
+    <div #dialog class="modal-content shadow-lg" role="dialog" aria-modal="true" aria-labelledby="pc-title" tabindex="-1">
+      <form (ngSubmit)="submit()" novalidate class="d-flex flex-column pc-form">
+        <div class="modal-header">
+          <h5 class="modal-title" id="pc-title">Corregir pago</h5>
+          <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="saving()" (click)="close()"></button>
+        </div>
+
+        <div class="modal-body">
+          @if (done()) {
+          <div class="alert alert-success py-2 mb-0" role="status" data-test="done">{{ done() }}</div>
+          } @else if (!source()) {
+          @if (loading()) {
+          <div class="text-center text-muted py-4" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Leyendo la reserva…</div>
+          } @else {
+          <label class="form-label" for="pc-search">Busca la reserva</label>
+          <input id="pc-search" name="search" type="search" class="form-control form-control-lg mb-2" autocomplete="off" placeholder="Folio, huésped o habitación"
+            [ngModel]="query()" (ngModelChange)="query.set($event)">
+          @if (query().trim()) {
+          <div class="list-group">
+            @for (b of results(); track b.id) {
+            <button type="button" class="list-group-item list-group-item-action py-2" (click)="pick(b.id)" [attr.data-test]="'pick-' + b.id">
+              <strong>#{{ b.id }}</strong> · {{ b.hotel_guests_data?.full_name || 'Sin nombre' }}
+              <div class="small text-muted">Hab. {{ roomNumber()(b.room_id) }} · {{ stay(b) }}</div>
+            </button>
+            } @empty { <div class="text-muted small py-2">No hay reservas con ese dato. Las canceladas no se corrigen.</div> }
+          </div>
+          }
+          }
+          } @else {
+          <div class="fw-bold">Reserva #{{ booking()?.id }} · {{ booking()?.hotel_guests_data?.full_name || known()?.hotel_guests_data?.full_name || 'Sin nombre' }}</div>
+          <div class="small text-muted mb-2">Hab. {{ roomNumber()(booking()?.room_id) }} · {{ stay(booking()) }}</div>
+          <dl class="row small mb-2">
+            <dt class="col-7 fw-normal text-muted">Total de la reserva</dt><dd class="col-5 text-end mb-1">{{ source()!.total / 100 | currency }}</dd>
+            <dt class="col-7 fw-normal text-muted">Pagado según la reserva</dt><dd class="col-5 text-end mb-1">{{ shownPaid() | currency }}</dd>
+            <dt class="col-7 fw-normal text-muted">Cobros en caja</dt><dd class="col-5 text-end mb-0">{{ source()!.recorded / 100 | currency }}</dd>
+          </dl>
+          @if (payments().length) {
+          <ul class="list-unstyled small text-muted mb-3">
+            @for (p of payments(); track p.id) { <li class="d-flex justify-content-between"><span>{{ day(p.paid_at) }} · {{ methodName(p.method) }}</span><span>{{ +p.amount | currency }}</span></li> }
+          </ul>
+          }
+
+          <label class="form-label required" for="pc-total">¿Cuánto se cobró de verdad, en total?</label>
+          <div class="input-group mb-2">
+            <span class="input-group-text">$</span>
+            <input #totalInput id="pc-total" name="total" class="form-control form-control-lg" type="text" inputmode="decimal" autocomplete="off"
+              [ngModel]="collected()" (ngModelChange)="setCollected($event)" [disabled]="saving()" aria-describedby="pc-effect pc-feedback">
+          </div>
+
+          <div id="pc-effect" aria-live="polite">
+            @if (effect(); as e) {
+            @if (e.changes) {
+            <div class="alert alert-info py-2 mb-3" data-test="effect">
+              @if (e.delta === 0) { La caja no cambia. } @else if (e.delta > 0) { A la caja se agregan <strong>{{ e.delta | currency }}</strong>. } @else { De la caja se quitan <strong>{{ -e.delta | currency }}</strong>. }
+              La reserva queda {{ e.status === 'paid' ? 'pagada por completo' : e.status === 'partial' ? 'con abono' : 'sin pago' }}@if (e.balance > 0) {, con saldo de <strong>{{ e.balance | currency }}</strong>}.
+            </div>
+            }
+            }
+          </div>
+
+          @if (effect(); as e) {
+          @if (e.delta !== 0) {
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label required" for="pc-method">{{ e.delta > 0 ? 'Cómo se cobró' : 'De qué forma de pago' }}</label>
+              <select id="pc-method" name="method" class="form-select" [ngModel]="method()" (ngModelChange)="method.set($event); error.set('')" [disabled]="saving()">
+                <option value="">Elige…</option>
+                @for (m of methods; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label required" for="pc-date">{{ e.delta > 0 ? 'Fecha del cobro' : 'Fecha de la corrección' }}</label>
+              <input id="pc-date" name="date" type="date" class="form-control" [min]="minDate" [max]="today" [ngModel]="paidAt()" (ngModelChange)="paidAt.set($event); error.set('')" [disabled]="saving()">
+            </div>
+            <div class="col-12 form-hint">Un mes cerrado no acepta cambios.@if (method() === 'cash' && paidAt() === today) { Con fecha de hoy, cuenta en el corte de caja del turno abierto. }</div>
+          </div>
+          }
+          }
+
+          <label class="form-label required" for="pc-reason">Motivo</label>
+          <textarea id="pc-reason" name="reason" class="form-control mb-2" rows="2" [attr.maxlength]="maxReason" placeholder="Ej. Se marcó pagada por error"
+            [ngModel]="reason()" (ngModelChange)="reason.set($event); error.set('')" [disabled]="saving()"></textarea>
+          }
+          <div id="pc-feedback" aria-live="polite">
+            @if (error()) { <div class="alert alert-danger py-2 mb-0" role="alert" data-test="error">{{ error() }}</div> }
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          @if (done()) {
+          <button type="button" class="btn btn-primary ms-auto" (click)="close()">Listo</button>
+          } @else {
+          <button type="button" class="btn btn-link link-secondary" [disabled]="saving()" (click)="close()">Cancelar</button>
+          @if (source()) {
+          <button type="submit" class="btn btn-primary ms-auto" [disabled]="saving()" data-test="save">
+            @if (saving()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando… } @else { Guardar corrección }
+          </button>
+          }
+          }
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+}

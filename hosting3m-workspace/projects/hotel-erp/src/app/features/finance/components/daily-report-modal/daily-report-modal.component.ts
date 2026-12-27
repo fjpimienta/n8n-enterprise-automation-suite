@@ -11,11 +11,15 @@ import {
   paymentDrift, PeriodFilter, periodRange, plainDay, quarterOf, summarize, todayInMexico
 } from '../../logic/cash-ledger';
 import { formatDay } from '../../logic/gateway-error';
+import { correctionsServed } from '../../logic/payment-correction';
+import { PaymentCorrectionModalComponent } from '../payment-correction-modal/payment-correction-modal.component';
+import { AuthService } from 'core-auth';
+import { can } from '../../../../next/logic/permissions';
 
 @Component({
   selector: 'app-daily-report-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PaymentCorrectionModalComponent],
   templateUrl: './daily-report-modal.component.html',
   styleUrl: './daily-report-modal.component.css',
 })
@@ -27,7 +31,7 @@ export class DailyReportModalComponent implements OnInit {
 
   isLoading = signal(true);
 
-  private rawBookings = signal<any[]>([]);
+  readonly rawBookings = signal<any[]>([]);
   private rawExpenses = signal<any[]>([]);
 
   currentFilter = signal<PeriodFilter>('day');
@@ -79,6 +83,18 @@ export class DailyReportModalComponent implements OnInit {
     const src = this.ledgerSource();
     return Array.isArray(src.payments) ? paymentDrift(src.bookings, src.payments) : [];
   });
+
+  // Payment correction (H018): ADMIN only, and offered only when the server answers with its column.
+  private auth = inject(AuthService, { optional: true });
+  readonly canCorrect = computed(() => can(this.auth?.currentUser()?.role, 'correctPayment') && correctionsServed(this.ledgerSource().payments));
+  correctionOpen = signal(false);
+  correctionBookingId = signal<number | null>(null);
+  readonly roomNumberOf = (id: unknown): string => this.getRoomNumber(id);
+
+  openCorrection(bookingId: number | null) {
+    this.correctionBookingId.set(bookingId);
+    this.correctionOpen.set(true);
+  }
 
   // Deposit / withdrawal form
   readonly accountingStart = ACCOUNTING_START;
