@@ -165,10 +165,10 @@ describe('App.searchAvailability', () => {
   });
 
   it('adds up the whole stay, with the extra people of each night', () => {
-    app.selectRoom({ id: 'sencilla', baseGuests: 2, maxGuests: 3, price: 500 });
-    expect([app.nights, app.stayTotal]).toEqual([2, 1000]);
+    app.selectRoom({ id: 'sencilla', baseGuests: 2, maxGuests: 3, price: 590 });
+    expect([app.nights, app.stayTotal]).toEqual([2, 1180]);
     app.guest.guests = 3;
-    expect(app.stayTotal).toBe(1200);
+    expect(app.stayTotal).toBe(1416);
     app.dates.checkout = '';
     expect(app.stayTotal).toBe(0);
   });
@@ -287,11 +287,11 @@ describe('App room suggestion', () => {
       button.click();
       fixture.detectChanges();
       expect(button.getAttribute('aria-pressed')).toBe('true');
-      return el.querySelector('[data-test=suggestion]')!.textContent!.match(/la (.+?) *\$(\d+)/)!.slice(1).join(' ');
+      return el.querySelector('[data-test=suggestion]')!.textContent!.match(/la (.+?) *\$([\d,]+)/)!.slice(1).join(' ');
     });
-    expect(suggested).toEqual(['Matrimonial 500', 'Matrimonial 500', 'King Size 600', 'Doble 700', 'Triple 900', 'Triple 900']);
+    expect(suggested).toEqual(['Matrimonial 590', 'Matrimonial 590', 'King Size 708', 'Doble 826', 'Triple 1,062', 'Triple 1,062']);
     const message = decodeURIComponent(el.querySelector('#cotiza a[href*="Triple"]')!.getAttribute('href')!);
-    expect(message).toContain('Triple para 6 personas? Vi la tarifa de $900 MXN más IVA');
+    expect(message).toContain('Triple para 6 personas? Vi la tarifa de $1,062 MXN por noche');
   });
 
   it('includes in the rate the same people as n8n', () => {

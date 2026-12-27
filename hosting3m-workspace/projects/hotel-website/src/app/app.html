@@ -14,7 +14,7 @@
   <div class="flex flex-col gap-7">
     <h1 class="title-xl">Descansa hoy.<br>Mañana sigues.</h1>
     <p class="text-[19px] leading-[1.55] text-eco-600 max-w-[440px]">Hotel en Playas de Catazajá, Chiapas, a 1.5&nbsp;km de la
-      carretera Villahermosa-Escárcega. Desde $500 MXN más IVA la noche.</p>
+      carretera Villahermosa-Escárcega. Desde $590 MXN la noche, impuestos incluidos.</p>
     <div class="flex flex-wrap gap-3 max-w-[460px]">
       <a [href]="directionsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary flex-[1_1_180px]">Cómo llegar</a>
       <a href="#cotiza" class="btn flex-[1_1_180px]">Ver habitación</a>
@@ -42,7 +42,7 @@
     <div aria-live="polite" data-test="suggestion" class="flex-[1_1_280px] text-[17px] text-eco-600">
       <p class="mb-2">Te conviene la {{ suggestedRoom().name }}</p>
       <p class="text-eco-900 font-light text-[clamp(56px,7vw,96px)] leading-none tracking-[-0.04em]">{{ money(suggestedRoom().price) }}</p>
-      <p class="mt-2.5">MXN más IVA por noche. {{ suggestedRoom().bed }}.</p>
+      <p class="mt-2.5">MXN por noche, impuestos incluidos. {{ suggestedRoom().bed }}.</p>
     </div>
     <div class="flex flex-wrap gap-3 flex-[0_1_520px]">
       @if (bookingEnabled) {
@@ -135,7 +135,7 @@
           </span>
           <span class="block text-right whitespace-nowrap">
             <span class="block text-[20px] tabular-nums">{{ money(room.price + extraFor(room) * extraPerson) }}</span>
-            <span class="block text-eco-600">más IVA por noche</span>
+            <span class="block text-eco-600">por noche</span>
           </span>
         </button>
         } @empty {
@@ -163,12 +163,12 @@
         </div>
         }
         <div class="flex justify-between items-end gap-4 py-4">
-          <dt>Total de tu estancia
+          <dt>Total de tu estancia, impuestos incluidos
             <span class="block text-eco-600">{{ nights }} {{ nights === 1 ? 'noche' : 'noches' }}, del {{ showDay(dates.checkin) }}
               al {{ showDay(dates.checkout) }}</span>
           </dt>
           <dd class="text-[32px] leading-none font-light tracking-tight whitespace-nowrap">{{ money(stayTotal) }}
-            <span class="text-base tracking-normal">MXN más IVA</span></dd>
+            <span class="text-base tracking-normal">MXN</span></dd>
         </div>
       </dl>
 
@@ -211,7 +211,7 @@
         <div role="status" class="notice text-eco-700 space-y-3">
           <h4 class="text-[22px] font-light">Recibimos tu solicitud</h4>
           <p class="text-eco-900">Tu folio es <strong class="font-medium">{{ bookingId() }}</strong>, por
-            <strong class="font-medium">{{ money(stayTotal) }} MXN más IVA</strong>. La habitación se aparta cuando el hotel registra tu pago.
+            <strong class="font-medium">{{ money(stayTotal) }} MXN</strong>. La habitación se aparta cuando el hotel registra tu pago.
             Las instrucciones de pago se envían junto con la confirmación de tu reserva.</p>
           <p class="text-eco-900 break-words">Te las enviamos a <strong class="font-medium">{{ guest.email }}</strong>. Responde a ese
             correo con tu comprobante adjunto.</p>
@@ -263,7 +263,7 @@
       </li>
       }
     </ul>
-    <p class="pt-5 border-t border-eco-200 leading-normal text-eco-500">Precios en MXN por habitación y noche, más IVA. Cada persona
+    <p class="pt-5 border-t border-eco-200 leading-normal text-eco-500">Precios en MXN por habitación y noche, con impuestos incluidos (IVA e impuesto sobre hospedaje). Cada persona
       adicional paga {{ money(extraPerson) }} por noche.</p>
   </div>
 </section>

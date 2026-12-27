@@ -136,15 +136,15 @@ Todo el contenido está en el código: cada cambio requiere PR y release. Las ru
 | Dato | Dónde se cambia |
 |---|---|
 | Apagar la reserva en línea | `bookingEnabled = false` en `src/app/app.ts` |
-| Tarifa por tipo ($500, $600, $700 y $900) | `ROOM_TYPES` en `src/app/app.ts` |
-| Tarifa base «desde $500 MXN más IVA» | `src/index.html` (`description`, `og:description` y `priceRange`) y la portada en `src/app/app.html` |
+| Tarifa por tipo ($590, $708, $826 y $1,062, impuestos incluidos) | `ROOM_TYPES` en `src/app/app.ts`, y en Hotel ERP sin impuestos ($500, $600, $700 y $900) |
+| Tarifa base «desde $590 MXN» | `src/index.html` (`description`, `og:description` y `priceRange`) y la portada en `src/app/app.html` |
 | Total de 18 habitaciones | `src/app/app.html` (`#servicios`) y `src/index.html` (dos descripciones) |
 | Teléfono y WhatsApp | `PHONE` en `src/app/app.ts`, `src/app/app.html` (enlaces `tel:` y textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
 | Mensaje inicial de WhatsApp | `askForRoomUrl` en `src/app/app.ts` |
 | Enlace de Google Maps | `directionsUrl` en `src/app/app.ts` y `hasMap` en `src/index.html` |
 | Horarios, estacionamiento, factura y demás servicios | `#servicios` en `src/app/app.html`; los horarios también en `src/index.html` |
 | Nombre, logo y color del chat (oculto) | `src/app/app.config.ts` |
-| Cargo por persona extra ($100, `EXTRA_PERSON`) y personas incluidas por tipo (`baseGuests`) | `src/app/app.ts` **y** el nodo `Upsert Guest & Book` de n8n |
+| Cargo por persona extra ($118 con impuestos, `EXTRA_PERSON`; en n8n, $100 sin impuestos) y personas incluidas por tipo (`baseGuests`) | `src/app/app.ts` **y** el nodo `Upsert Guest & Book` de n8n |
 | Fotos | `public/images/`; tamaños en [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#fotos) |
 
 Las tarifas de la página **no** se leen de Hotel ERP: si cambian ahí, hay que cambiarlas también aquí. La reserva en línea sí usa las de

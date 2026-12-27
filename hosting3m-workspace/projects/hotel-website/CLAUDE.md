@@ -11,10 +11,10 @@
 - **CORS & Payload Sanitization:** Ensure HTTP requests directed to n8n webhooks strictly comply with structured payloads and include required safety headers to avoid CORS blocking or 500 errors during lead injection.
 
 - **Build memory:** The production build runs on the server (3.8 GB of RAM shared with n8n and the database) and peaks at about 1.7 GB. Measure it before adding a dependency, as described in `docs/OPERACION.md`. Never import `@lucide/angular`: on 2026-12-24 it raised the build to 5.4 GB and took every site down.
-- **Online booking:** On since the owner's approval of 2026-12-26. `bookingEnabled` in `app.ts` is its off switch. The extra-person rule ($100 per night above the base of each room type) lives in `app.ts` **and** in the n8n node `Upsert Guest & Book`: change both in the same PR. Test bookings end to end outside production only.
+- **Online booking:** On since the owner's approval of 2026-12-26. `bookingEnabled` in `app.ts` is its off switch. The extra-person rule ($100 plus taxes per night above the base of each room type) lives in `app.ts` **and** in the n8n node `Upsert Guest & Book`: change both in the same PR. Test bookings end to end outside production only.
 - **Disabled features:** Do not enable reviews (`reviewsEnabled`) without the owner's approval and an end-to-end test outside production. Requirements: `ARCHITECTURE.md`, section 5.
 - **Tenant:** The site has no login and never sets an active company. If a change affects data or the company used by the chat, bookings or reviews, stop and ask the owner.
-- **Rates are before IVA** (owner, 2026-12-27): every amount on the page says so. Do not remove it without changing the amounts in n8n too.
+- **Every amount on the page includes taxes, 18% (IVA 16% + ISH 2%)** (owner, 2026-12-27). Hotel ERP keeps the rates before taxes and n8n adds the 18% (`Check Availability SQL`, `Upsert Guest & Book`). Never add them in the site to an amount that n8n sent, and never raise the rates in Hotel ERP to include them without removing them from n8n: they would be charged twice.
 
 ## 📚 Documentation
 Documents and on-screen texts are in Mexican Spanish. A change of behavior updates its document in the same PR:

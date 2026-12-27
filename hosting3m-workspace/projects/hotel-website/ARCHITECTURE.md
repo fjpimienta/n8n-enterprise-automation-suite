@@ -112,12 +112,14 @@ botón de WhatsApp y nunca llama a n8n.
 - **Requisito en n8n:** los cambios de
   [`RUNBOOK_web-booking-total.md`](../../../workflows/08-public-booking-engine/v4/RUNBOOK_web-booking-total.md). Sin ellos, la solicitud
   se guarda sin importe y Hotel ERP permite confirmarla sin pago.
-- **Total:** noches × (tarifa + $100 por persona extra). El sitio lo muestra (`stayTotal`) y n8n lo calcula por su cuenta con la tarifa de
+- **Total:** noches × (tarifa + $118 por persona extra, impuestos incluidos). El sitio lo muestra (`stayTotal`) y n8n lo calcula por su cuenta con la tarifa de
   Hotel ERP; nunca usa el importe que manda el navegador. La regla está en los dos lados: cámbiala en ambos.
 - **Personas incluidas:** `baseGuests` en `ROOM_TYPES` (2, 3, 4 y 6) debe ser igual a la base de `Upsert Guest & Book`. `maxGuests` agrega a
   las que pagan extra. Con «¿Cuántos viajan?», el sitio sugiere la más barata sin cargo extra y oculta aquellas donde no caben.
-- **IVA:** todos los importes son sin IVA, y el sitio lo dice junto a cada uno.
-- **Nombre:** la «Sencilla» de Hotel ERP y n8n se muestra como «Matrimonial». El correo de n8n todavía dice el nombre de Hotel ERP.
+- **Impuestos (18%: IVA 16% e ISH 2%):** todos los importes del sitio los incluyen. Hotel ERP guarda la tarifa sin impuestos; n8n los suma en la disponibilidad y en el total
+  ([runbook](../../../workflows/08-public-booking-engine/v4/RUNBOOK_taxes-included.md)). El sitio no los suma. ⛔ Si algún día las tarifas de Hotel ERP ya
+  incluyen impuestos, quítalos de n8n en el mismo cambio o se cobrarían dos veces.
+- **Nombre:** la «Sencilla» de Hotel ERP y n8n se muestra como «Matrimonial». El correo al huésped también dice «Matrimonial»; el aviso al hotel conserva el nombre de Hotel ERP.
 - **No aparta la habitación:** la solicitud nace `pending` y varias pueden pedir la misma. Se aparta cuando el hotel registra un pago.
 - **Un correo ya registrado** no modifica al huésped: si el nombre o el teléfono son otros, quedan en las notas de la reserva.
 
