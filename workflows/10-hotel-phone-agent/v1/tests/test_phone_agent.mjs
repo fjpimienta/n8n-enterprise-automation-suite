@@ -57,7 +57,7 @@ for (const [name, args] of Object.entries({
 ok((await tool('consultar_disponibilidad', { entrada: '2099-01-01', salida: '2099-03-01' })).reply?.estado === 'tomar_recado', 'more than 30 nights');
 
 // Numbers come as strings, as PostgreSQL sends them.
-const RATES = [{ type: 'Sencilla', available_count: '6', price: '500.00' }, { type: 'King', available_count: '4', price: '600.00' },
+const RATES = [{ type: 'Sencilla', available_count: '6', price: '500.00' }, { type: 'Kingsize', available_count: '4', price: '600.00' },
   { type: 'Doble', available_count: '7', price: '700.00' }, { type: 'Triple', available_count: '1', price: '900.00' }];
 const availability = async (guests, response = { status: 'success', data: RATES }) => {
   const asked = (await tool('consultar_disponibilidad', { entrada: '2099-01-02', salida: '2099-01-04', personas: guests }));
@@ -68,7 +68,13 @@ ok(JSON.stringify(pick(await availability(2))) === '[["Matrimonial",500,1000],["
 ok(JSON.stringify(pick(await availability(3)).slice(0, 2)) === '[["Matrimonial",600,1200],["King Size",600,1200]]', 'third person pays 100 in a Matrimonial', await availability(3));
 ok(JSON.stringify(pick(await availability(8))) === '[["Triple",1100,2200]]', 'eight people only fit in a Triple', await availability(8));
 const group = await availability(12);
-ok(group.estado === 'varias_habitaciones' && JSON.stringify(pick(group)[0]) === '["Matrimonial",500,1000]', 'twelve people: price of each room without extras', group);
+const combo = (o) => [o.cuartos.map((c) => `${c.cuartos} ${c.tipo}`).join(' + '), o.total_por_noche, o.total_estancia].join(' | ');
+ok(group.estado === 'varias_habitaciones' && combo(group.combinaciones[0]) === '1 Triple + 1 Doble + 1 Matrimonial | 2100 | 4200', 'twelve people: cheapest split (owner, 2026-12-28)', group.combinaciones);
+ok(group.combinaciones.every((c, i, all) => !i || c.total_por_noche >= all[i - 1].total_por_noche), 'splits go from cheapest to dearest');
+ok(group.habitaciones.find((h) => h.tipo === 'Matrimonial').precio_por_noche === 500, 'twelve people: price of each room without extras');
+const scarce = await availability(12, { status: 'success', data: [{ type: 'doble', available_count: '1', price: '700' }, { type: 'sencilla', available_count: '4', price: '500' }] });
+ok(combo(scarce.combinaciones[0]) === '1 Doble + 4 Matrimonial | 2700 | 5400', 'never offers more rooms than there are', scarce);
+ok((await availability(200)).estado === 'tomar_recado', 'a group larger than the hotel');
 ok((await availability(undefined)).habitaciones.length === 4, 'without number of people');
 ok((await availability(2)).fechas === 'del viernes, 2 de enero de 2099 al domingo, 4 de enero de 2099', 'dates in words', (await availability(2)).fechas);
 ok((await availability(2, { status: 'success', data: [] })).estado === 'sin_lugar', 'sold out');

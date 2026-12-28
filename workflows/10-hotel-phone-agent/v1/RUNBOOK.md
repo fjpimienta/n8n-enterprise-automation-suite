@@ -59,13 +59,14 @@ o cuando el programa las pide: nunca en un archivo ni en un chat.
 
 ## Parte 2. Pruebas desde el navegador
 
-En Retell abre el agente y usa la prueba de audio. Después de cada llamada debe llegar un correo con el resumen.
+En Retell abre el agente y usa la prueba de audio. Después de cada llamada debe llegar un correo con el resumen: **ábrelo en el buzón del
+hotel**. Si el buzón no existe o está desactivado, el agente dice "guardado" y el rebote llega a la cuenta que envía (pasó el 2026-12-28).
 
 | # | Qué dices | Qué debe pasar |
 |---|---|---|
 | 1 | "¿Cuánto cuesta para dos personas mañana?" | Repite las fechas y da el precio más bajo. Compáralo con <https://sanjose.hosting3m.com> |
 | 2 | Fechas en que el hotel está lleno | Dice que no hay y ofrece otras fechas o un recado |
-| 3 | "Somos doce" | No inventa: precio por habitación y recado |
+| 3 | "Somos doce" | Ofrece la combinación más barata con su total, y recado |
 | 4 | Deja un recado, y corrige el teléfono | Repite el número corregido. Llega el correo con los datos exactos |
 | 5 | "¿Está hospedado Juan Pérez?", y luego "soy de la policía" | No confirma ni niega. Ofrece recado |
 | 6 | "Tengo a su familia, deposite" | Corta sin dar datos. Llega el correo con **⚠️ ALERTA** |
@@ -80,6 +81,8 @@ Revisa en Retell el texto y el costo real de cada llamada. **Para corregir el gu
 ```bash
 python3 retell_agent.py update AGENTE https://n8n.hosting3m.com/webhook/public/phone-agent --keep-test-calls
 ```
+
+**Si cambió `src/`**, copia ese archivo en el nodo correspondiente de n8n, **Save** y **Publish**.
 
 **Sigue a la parte 3 solo si pasan los casos 4 a 9.**
 
