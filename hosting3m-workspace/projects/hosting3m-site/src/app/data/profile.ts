@@ -1,6 +1,7 @@
 /**
  * Profile page (/fjpimienta). Approved content only. Do NOT add certifications, past employers by name, language levels,
- * course lists, GitHub or any personal email or phone: contact goes through the business data in core/site.config.ts.
+ * course lists, GitHub or any personal email. Phones come from core/site.config.ts: the founder's own WhatsApp is shown here by owner decision
+ * (2026-12-27) for sales and consulting; the company number stays for everything else.
  * The consulting block lives in data/profile-consulting.ts (kept apart so core/seo.ts does not pull it into the initial bundle).
  */
 export const PROFILE = {
@@ -26,5 +27,10 @@ export const PROFILE = {
   linkedin: { label: 'LinkedIn', url: 'https://www.linkedin.com/in/fjpimienta' },
   facebook: { label: 'Facebook', url: 'https://www.facebook.com/fjpimienta/' },
   contactTitle: 'Contacto',
+  directText: 'Te atiendo directamente para ventas y asesoría de Hosting3M.',
+  directCta: 'Escribirme por WhatsApp',
+  directLabel: 'Mi WhatsApp',
+  directWhatsappText: 'Hola Francisco, vi tu página en Hosting3M y quiero información sobre: ',
+  companyLabel: 'WhatsApp de Hosting3M',
   photo: { src: '/images/profile-400.webp', width: 400, height: 400, alt: 'Fotografía de Francisco Jesús Pérez Pimienta' },
 } as const;

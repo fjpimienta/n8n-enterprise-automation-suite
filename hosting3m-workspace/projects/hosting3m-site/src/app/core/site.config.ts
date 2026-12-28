@@ -5,6 +5,7 @@
 import { BUSINESS } from './business';
 
 const PHONE_DIGITS = BUSINESS.phone.replaceAll(' ', '');
+const FOUNDER_PHONE_DIGITS = BUSINESS.founderPhone.replaceAll(' ', '');
 
 export const SITE = {
   name: 'Hosting3M',
@@ -13,6 +14,8 @@ export const SITE = {
   phoneDisplay: `+52 ${BUSINESS.phone}`,
   phoneTel: `+52${PHONE_DIGITS}`,
   whatsappNumber: `521${PHONE_DIGITS}`,
+  founderPhoneDisplay: `+52 ${BUSINESS.founderPhone}`,
+  founderWhatsappNumber: `521${FOUNDER_PHONE_DIGITS}`,
   emails: {
     general: BUSINESS.email,
     projects: 'proyectos@hosting3m.com',
@@ -27,6 +30,7 @@ export const SITE = {
   },
 } as const;
 
-export function whatsappLink(message: string): string {
-  return `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent(message)}`;
+/** Links to the company number unless another one is given (only /fjpimienta passes the founder's). */
+export function whatsappLink(message: string, number: string = SITE.whatsappNumber): string {
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
