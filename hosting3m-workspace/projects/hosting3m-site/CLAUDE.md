@@ -23,6 +23,7 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - No third-party logos. Only the owner's own brand assets and photo are used.
 - Demo screens (`data/systems-demo.ts`) use fictitious data and are labeled **"Ejemplo ilustrativo"**; they never call an ERP API.
 - Contacts, legal entity, address and hours come only from `core/business.ts` (single source; `LEGAL_LAST_UPDATED` is the publication date of the legal texts).
+  Two WhatsApp numbers (owner decision, 2026-12-27): `phone` is the company's and is used everywhere; `founderPhone` is the owner's own, only on `/fjpimienta`, for sales and consulting.
 - The invoicing-claim section (`data/cfdi-claim.ts`) stays hidden until that service exists.
 - New or changed copy that the owner has not reviewed carries a `// MARKETING-REVIEW: <what>` comment in `data/*.ts` (or `app.routes.ts`). It is a plain comment: no guard checks it and it never
   reaches the build. Remove it only when the review is done. The owner reviewed all marked copy on 2026-12-24, so none remained in `src/app` that day.
