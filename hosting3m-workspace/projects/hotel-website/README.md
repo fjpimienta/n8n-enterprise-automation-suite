@@ -19,7 +19,7 @@ servidor Node.
 
 ## Estado de cada función
 
-Revisado en el código el 2026-12-27 (hora UTC).
+Revisado en el código el 2026-12-28 (hora UTC). El diseño con el mural está en línea desde el 2026-12-27 y lo aprobó el dueño.
 
 | Función | Estado | Detalle |
 |---|---|---|
@@ -101,7 +101,7 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
    una empresa activa y este sitio, que no tiene inicio de sesión, nunca la define. El nuevo debe fijar la empresa en n8n, no en
    el navegador, y atender a visitantes anónimos sin acceso a datos de huéspedes.
 2. **Nombre en el correo:** el sitio dice «Matrimonial» y el correo de n8n dice «Sencilla», como Hotel ERP.
-3. **Medir el diseño nuevo en PageSpeed** después de publicarlo. El CLS anterior era 0.113; lo recomendado es 0.1 o menos.
+3. **Medir el diseño nuevo en PageSpeed:** ya está publicado y falta la medición. El CLS anterior era 0.113; lo recomendado es 0.1 o menos.
    Faltan también las fotos de las habitaciones: mientras, el sitio usa el mural y la fachada.
 4. **Contraste del título del chat:** 3.6:1; el mínimo es 4.5:1. Ya no se ve en este sitio; sigue en `ui-chat`, que usan otras
    apps.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+> No version number was cut. Everything below is in production since 2026-12-27 (release #1679). Entries marked "still disabled" keep the text
+> of the day they were written: online booking is on since 2026-12-26.
+
 ### Changed
 
 * New design around the lobby mural, chosen by the owner on 2026-12-27 after seeing the minimalist version live, which it replaces. The

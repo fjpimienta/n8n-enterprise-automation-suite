@@ -1,7 +1,28 @@
-> ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (n8n, verificada con sus comprobaciones).
+> ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LA PARTE 1** (n8n, verificada con sus comprobaciones). ✅ Completada el 2026-12-28 (reportado por el dueño).
 > No toca la base de datos y ningún sitio depende de este cambio: si llegara antes a `main`, nada falla en producción.
 
 # Runbook: agente telefónico del hotel
+
+## Pausa y cómo retomarlo
+
+**En pausa por decisión del dueño (2026-12-28) hasta enero de 2027.** No contesta llamadas del público ni cuesta dinero fijo.
+
+| Parte | Estado al 2026-12-28 (reportado por el dueño) |
+|---|---|
+| 1. n8n y Retell | Hecha: flujo publicado; agente creado en Retell como borrador, sin publicar |
+| 2. Pruebas | Hechas: precio, grupo de doce, recado, privacidad, amenaza, "ignora tus reglas", tarjeta y mascotas. Sin reportar: 2, 10 y 11 |
+| 3. Número en Twilio | **Aquí se retoma.** Cuenta de prueba abierta, que vence cerca del 2027-01-27; sin plan ni número |
+| 4. Público | Pendiente |
+
+**Correo del hotel:** la dirección que recibe los recados no existía como buzón y los avisos rebotaban. Desde el 2026-12-28 es un alias del buzón de
+reservas, y ahí llegan los recados y los resúmenes. Si ese buzón cambia o se borra, el alias se pierde y los avisos vuelven a rebotar. El aviso de
+las reservas web usa el correo de `Site Config` (`notify_email`).
+
+Para retomarlo:
+
+1. En Twilio, pasa la cuenta a pago por uso, con la recarga automática apagada. Si el botón no responde en Firefox, prueba en Chrome.
+2. Repite el caso 1 de la parte 2, para confirmar que el flujo y el agente siguen funcionando.
+3. Sigue con la parte 3 desde el paso 2.
 
 | Parte | Qué logras | Costo |
 |---|---|---|

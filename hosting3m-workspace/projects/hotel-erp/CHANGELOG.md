@@ -9,12 +9,12 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 * **Corregir pago (solo ADMIN):** en Caja y gastos, el administrador dice cuánto se cobró de verdad por una reserva y el motivo. La pantalla muestra antes de
   guardar qué cambia en la caja y en la reserva; queda en la Bitácora con el usuario. Sirve para reservas marcadas como pagadas sin dinero, cobros
-  que no se registraron y cobros repetidos. Respeta los meses cerrados. Requiere la propuesta H018; sin ella los botones no aparecen. Sin cambios en n8n.
+  que no se registraron y cobros repetidos. Respeta los meses cerrados. Requiere la propuesta H018 (en producción desde el 2026-12-26); sin ella los botones no aparecen. Sin cambios en n8n.
 * **Recordatorio de llegada:** el Panel avisa cuántos huéspedes llegan mañana y cuánto falta por cobrar. Al tocarlo abre Reservas con esas llegadas
   y un botón que deja el recordatorio escrito en WhatsApp, con folio y saldo. No envía nada por su cuenta. Sin cambios de base de datos ni de n8n.
 * **Corte de caja:** al terminar el turno, recepción captura el efectivo contado y el sistema muestra cuánto debía haber y la diferencia. Con
   diferencia pide una nota. Cada corte guarda quién lo hizo, lo que se retiró y lo que quedó para el siguiente turno, y no se puede editar ni
-  borrar. Requiere la propuesta H017 y el cambio de `v5` en n8n; mientras tanto, la pantalla avisa que no está habilitada.
+  borrar. Requiere la propuesta H017 y el cambio de `v5` en n8n (en producción desde el 2026-12-26); sin ellos, la pantalla avisa que no está habilitada.
 * **Quitar un acceso surte efecto de inmediato:** antes, una sesión abierta seguía sirviendo hasta 8 horas. Ahora el servidor revisa el acceso y el rol
   en cada petición, y la sesión se cierra con una explicación. Requiere el cambio de `v5` en n8n.
 * **Solicitudes web en el Panel:** un aviso con cuántas solicitudes de la página web siguen sin atender y cuándo llega la más próxima; al tocarlo
