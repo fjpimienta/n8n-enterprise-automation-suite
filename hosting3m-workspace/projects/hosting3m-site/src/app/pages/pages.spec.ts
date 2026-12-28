@@ -46,7 +46,18 @@ describe('Profile page (/fjpimienta)', () => {
     expect(hrefs.some((h) => h.includes('github'))).toBe(false);
     expect(hrefs).toContain('mailto:contacto@hosting3m.com');
     expect(hrefs.some((h) => h.startsWith('tel:'))).toBe(false);
-    expect(el.querySelector('a[href^="https://wa.me/5219834711729"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="profile-company-whatsapp"]')?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5219834711729\?/);
+    expect(el.textContent).toContain('+52 983 471 1729');
+  });
+
+  it('sends sales and consulting to the founder WhatsApp, and labels both numbers', () => {
+    const el = render();
+    for (const id of ['profile-direct-whatsapp', 'profile-direct-number', 'profile-consulting-whatsapp']) {
+      expect(el.querySelector(`[data-testid="${id}"]`)?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5219932424002\?text=/);
+    }
+    const contact = el.querySelector('section[aria-labelledby="contacto-perfil-title"]')?.textContent ?? '';
+    expect(contact).toContain('Mi WhatsApp: +52 993 242 4002');
+    expect(contact).toContain('WhatsApp de Hosting3M: +52 983 471 1729');
   });
 
   it('offers consulting with its own WhatsApp text, links to the consulting page and to every service, with no price', () => {

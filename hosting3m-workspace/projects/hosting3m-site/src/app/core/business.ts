@@ -8,6 +8,8 @@ export const BUSINESS = {
   email: 'contacto@hosting3m.com',
   /** One number for messages and calls, both on WhatsApp: link it with `whatsappLink()`, not `tel:`. */
   phone: '983 471 1729',
+  /** The founder's own WhatsApp, for sales and consulting. Shown only on /fjpimienta: every other contact, support and legal text uses `phone`. */
+  founderPhone: '993 242 4002',
   address: {
     street: 'Calle 12D #895, Fracc. Solana',
     locality: 'Mérida',

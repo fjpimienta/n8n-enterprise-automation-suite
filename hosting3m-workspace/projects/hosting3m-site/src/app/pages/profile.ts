@@ -38,8 +38,9 @@ export class Profile {
   readonly consulting = PROFILE_CONSULTING;
   readonly services = PROFILE_SERVICES;
   readonly site = SITE;
-  readonly whatsappHref = whatsappLink('Hola, quiero hablar con Francisco.');
-  readonly consultingWhatsappHref = whatsappLink(PROFILE_CONSULTING.whatsappText);
+  readonly whatsappHref = whatsappLink('Hola, quiero información sobre sus servicios.');
+  readonly directWhatsappHref = whatsappLink(PROFILE.directWhatsappText, SITE.founderWhatsappNumber);
+  readonly consultingWhatsappHref = whatsappLink(PROFILE_CONSULTING.whatsappText, SITE.founderWhatsappNumber);
 
   constructor() {
     publishJsonLd(buildPersonJsonLd);
