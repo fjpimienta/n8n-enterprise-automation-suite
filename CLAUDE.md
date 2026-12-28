@@ -91,7 +91,7 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
   header `x-internal-token`) y `fea-signer-service` (firma PAdES; **propuesta pausada, no en operación**, confirmado por el dueño 2026-12-21;
   en el compose está en el perfil `fea`, así que no se construye ni arranca salvo con `--profile fea`); cada uno tiene su README
 - `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers, agente telefónico del hotel
-  (`10-hotel-phone-agent/`, construido, sin instalar al 2026-12-27)
+  (`10-hotel-phone-agent/`, publicado en n8n, sin número telefónico al 2026-12-28)
 
 ## ⚠️ Gotchas Transversales (aplican a más de un módulo)
 

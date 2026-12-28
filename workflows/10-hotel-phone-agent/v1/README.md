@@ -3,7 +3,8 @@
 Answers the phone of Hotel San José: gives prices and availability, takes messages, and e-mails the hotel a summary of each call.
 It does not book, charge or transfer calls.
 
-**Status (2026-12-27): built and tested locally. Not installed: no Retell or Twilio account, no phone number, nothing in production.**
+**Status (2026-12-28, reported by the owner): workflow published in n8n and agent created in Retell as a draft, tested by voice from the browser.
+No phone number yet: callers cannot reach it.**
 Installation: [`RUNBOOK.md`](RUNBOOK.md) (Spanish).
 
 ```mermaid
@@ -30,8 +31,8 @@ flowchart LR
 | Request | Answer |
 |---|---|
 | Missing, wrong or older than 5 minutes `X-Retell-Signature` | 401 `INVALID_SIGNATURE`; nothing else runs |
-| `consultar_disponibilidad` (`entrada`, `salida`, `personas`) | Dates in words, and type, rooms left and price of each room where the group fits |
-| `tomar_recado` (`nombre`, `telefono`, `motivo`, `urgente`) | `guardado` only when the mail server accepted the message |
+| `consultar_disponibilidad` (`entrada`, `salida`, `personas`) | Dates in words, and type, rooms left and price of each room where the group fits; for larger groups, the cheapest splits with their total |
+| `tomar_recado` (`nombre`, `telefono`, `motivo`, `urgente`) | `guardado` only when the mail server accepted the message. A later bounce is not detected: it reaches the sender's mailbox |
 | `call_analyzed` | 200, then one e-mail per call, with an alert in the subject when there is a threat or a request for money |
 
 ## Decisions
@@ -50,4 +51,4 @@ flowchart LR
 `node workflows/10-hotel-phone-agent/v1/tests/test_phone_agent.mjs` (CI) and, on 2026-12-27, a real run on n8n 2.29.0 with a local mail server
 and a stand-in for `/public/availability`, signing with `retell-sdk` 6.2.32: signatures, availability, empty and hanging availability, message,
 mail server down, summary with alert and repeated event. `agent_config.json` was type-checked against the same SDK.
-Not tested: Retell itself (voice, script, real calls) and Twilio.
+Voice tests by the owner on 2026-12-28 (browser): price, message, guest privacy, threat, card number, pets. Not tested: Twilio and real phone calls.
