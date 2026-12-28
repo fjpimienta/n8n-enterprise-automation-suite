@@ -1,0 +1,90 @@
+{
+  "llm": {
+    "model_config": { "type": "cascading", "primary": { "model": "gpt-4.1" }, "temperature": 0 },
+    "start_speaker": "agent",
+    "begin_message": "Hotel San José, buen día. Le atiende el asistente automático del hotel. ¿En qué le puedo ayudar?",
+    "general_tools": [
+      {
+        "type": "end_call",
+        "name": "terminar_llamada",
+        "description": "Termina la llamada después de despedirte, o de inmediato ante amenazas, extorsión o peticiones de dinero."
+      },
+      {
+        "type": "custom",
+        "name": "consultar_disponibilidad",
+        "description": "Consulta habitaciones libres y precios entre dos fechas. Úsala siempre antes de decir un precio o si hay lugar.",
+        "url": "WEBHOOK_URL",
+        "method": "POST",
+        "timeout_ms": 9000,
+        "max_retry": 1,
+        "speak_during_execution": true,
+        "execution_message_type": "static_text",
+        "execution_message_description": "Permítame un momento, lo reviso.",
+        "speak_after_execution": true,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "entrada": { "type": "string", "description": "Día de entrada en formato AAAA-MM-DD." },
+            "salida": { "type": "string", "description": "Día de salida en formato AAAA-MM-DD. Para una noche es el día siguiente a la entrada." },
+            "personas": { "type": "integer", "description": "Total de personas, con niños. Omítelo si no lo han dicho." }
+          },
+          "required": ["entrada", "salida"]
+        }
+      },
+      {
+        "type": "custom",
+        "name": "tomar_recado",
+        "description": "Envía un recado al hotel. Úsala solo después de repetir el teléfono y de que la persona lo confirme.",
+        "url": "WEBHOOK_URL",
+        "method": "POST",
+        "timeout_ms": 20000,
+        "max_retry": 0,
+        "speak_during_execution": true,
+        "execution_message_type": "static_text",
+        "execution_message_description": "Un momento, lo guardo.",
+        "speak_after_execution": true,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "nombre": { "type": "string", "description": "Nombre de quien llama." },
+            "telefono": { "type": "string", "description": "Teléfono confirmado, solo dígitos." },
+            "motivo": { "type": "string", "description": "Qué necesita, con fechas y número de personas si los dijo." },
+            "urgente": { "type": "boolean", "description": "true solo si llega hoy, ya está en el hotel o hay un problema en curso." }
+          },
+          "required": ["nombre", "telefono", "motivo", "urgente"]
+        }
+      }
+    ]
+  },
+  "agent": {
+    "agent_name": "Hotel San José: teléfono",
+    "language": "es-419",
+    "timezone": "America/Mexico_City",
+    "max_call_duration_ms": 360000,
+    "end_call_after_silence_ms": 25000,
+    "reminder_trigger_ms": 9000,
+    "reminder_max_count": 1,
+    "interruption_sensitivity": 0.8,
+    "stt_mode": "accurate",
+    "allow_user_dtmf": false,
+    "boosted_keywords": ["Catazajá", "San José", "Villahermosa", "Escárcega", "Palenque", "King Size", "matrimonial"],
+    "contact_memory_config": { "enable_read": false, "enable_update": false },
+    "data_storage_setting": "basic_attributes_only",
+    "opt_in_signed_url": true,
+    "webhook_url": "WEBHOOK_URL",
+    "webhook_events": ["call_analyzed"],
+    "post_call_analysis_data": [
+      {
+        "type": "enum",
+        "name": "alerta",
+        "description": "Riesgo de la llamada. 'amenaza': amenazas o extorsión. 'pide dinero': pide depósitos, recargas o datos bancarios. 'pregunta por huésped': quiere saber quién está hospedado. 'emergencia': accidente, incendio o peligro. 'ninguna': llamada normal.",
+        "choices": ["ninguna", "amenaza", "pide dinero", "pregunta por huésped", "emergencia"]
+      },
+      {
+        "type": "string",
+        "name": "resumen",
+        "description": "Resumen en español de México, de dos a cuatro frases: qué pidió la persona, qué se le respondió y qué falta por hacer. Nunca incluyas números de tarjeta."
+      }
+    ]
+  }
+}

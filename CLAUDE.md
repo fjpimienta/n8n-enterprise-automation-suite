@@ -75,7 +75,7 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
 - `projects/hotel-erp/` — Hotel ERP / AdminHotel Intranet (Tabler UI, MetaCRUD Silent Error Shield). Renombrado
   desde `dashboard` en 2026-12: proyecto Angular `hotel-erp`, salida `dist/hotel-erp/`. Las rutas `/dashboard/...`
   y los `system_id` no cambiaron.
-- `projects/hotel-website/` — SPA pública (Tailwind eco/tierra, LCP <1.2s)
+- `projects/hotel-website/` — sitio público del hotel, prerenderizado (Tailwind v4, tokens `eco`, LCP <1.2s), con reserva en línea
 - `projects/hosting3m-site/` — sitio público de marketing de Hosting3M (Angular 21 estático; despliegue
   por rama de artefacto construida en CI, ver Despliegue)
 - `projects/pista-hielo/` — ⚠️ **legacy, fuera de uso** (el proyecto no se llevó a cabo; nada en
@@ -90,7 +90,8 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
 - `microservices/` — `jwt-service` (firma y verifica JWT), `cfdi-service` (CFDI 4.0, solo red interna,
   header `x-internal-token`) y `fea-signer-service` (firma PAdES; **propuesta pausada, no en operación**, confirmado por el dueño 2026-12-21;
   en el compose está en el perfil `fea`, así que no se construye ni arranca salvo con `--profile fea`); cada uno tiene su README
-- `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers
+- `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers, agente telefónico del hotel
+  (`10-hotel-phone-agent/`, publicado en n8n; en pausa hasta enero de 2027, sin número telefónico)
 
 ## ⚠️ Gotchas Transversales (aplican a más de un módulo)
 
@@ -395,7 +396,8 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   Public Booking Engine aplica la misma regla en SQL
   ([runbook](workflows/08-public-booking-engine/v4/RUNBOOK_email-and-availability.md)). El filtro `check_in` del gateway `v5` resta 6
   horas a todo, así que una fecha sin hora le queda un día antes: quien lo use debe pedir un día extra y recortar (como el calendario).
-- ⚠️ **Reseñas de `hotel-website` rotas en `v5` (preexistente, no por la contención).** `hotel-website` llama
+- ⚠️ **Reseñas de `hotel-website` rotas en `v5` (preexistente, no por la contención).** Hoy están apagadas en el sitio
+  (`reviewsEnabled = false`, #941): no se cargan ni se envían. Lo que sigue aplica si se reactivan. `hotel-website` llama
   `hotel_reviews` (`getall` al cargar, `insert` al enviar) **sin token**; `Security Validation` rechaza y, como en
   `v5` va directo a `Build Query` sin `If Error`, la ejecución termina en `Normalize Data` con
   `TypeError: Cannot read properties of undefined (reading 'toLowerCase')` (no trae `operation`). El sitio

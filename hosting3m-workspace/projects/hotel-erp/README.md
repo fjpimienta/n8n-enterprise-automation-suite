@@ -41,7 +41,7 @@ aplica el gateway y la base de datos.
 | `/login`, `/unauthorized` | Acceso | — | Inicio de sesión y aviso de acceso denegado. |
 
 Conciliación, Cierre de periodos y Bitácora dependen de tablas creadas por las propuestas H010 a H016 (todas
-aplicadas en producción, verificado el 2026-12-18). Si la tabla no existe o el gateway no la sirve, la pantalla muestra
+aplicadas en producción, verificado el 2026-12-18); el corte de caja, de H017, y «Corregir pago», de H018 (aplicadas el 2026-12-26). Si la tabla no existe o el gateway no la sirve, la pantalla muestra
 "aún no está habilitada en el servidor" en lugar de fallar. Estado de cada propuesta:
 [database/proposals/README.md](database/proposals/README.md).
 

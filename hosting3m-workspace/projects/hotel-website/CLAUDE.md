@@ -25,7 +25,8 @@ Documents and on-screen texts are in Mexican Spanish. A change of behavior updat
 
 ## 💻 Tech Stack & Architectural Constraints
 - **Core Framework:** Angular 21 Single Page Application (SPA) inside the monorepo workspace.
-- **Design System:** Minimalist ("versión fina", approved by the owner on 2026-12-27) with Tailwind CSS v4 and the `eco` tokens of `src/styles.css`: one green, thin lines, square corners, no shadows, no Tabler.
+- **Design System:** Built around the lobby mural (chosen and approved live by the owner on 2026-12-27; it replaced the minimalist "versión fina"), with Tailwind CSS v4 and the tokens of `src/styles.css`: `eco` greens from the façade, `sol` yellow for the main button and key facts, `night` for the evening light. Rounded panels and the arch of the hotel windows (`.window`, `.service`). No Tabler. Rules: `ARCHITECTURE.md`, section 6.
+- **Mural and arrival time:** The hero shows the whole mural: do not crop it. "¿A qué hora llegas?" only changes its light, the check-in note and the WhatsApp message; it is never sent with a booking. "¿Cuántos vienen?" suggests the cheapest room for the party.
 - **Visual Pattern:** Mobile first, fluid scaling, and 56px targets ("Fat-Finger Design"). The visitor is a driver who found the hotel on Google Maps and stops for one night.
 - **State Management:** Strict lifecycle management tracking explicit asynchronous UI states (`isSubmitting`, `success`, `error`) for interactive user feedback.
   - **Explicit success (#1061):** `submitForm()` in `src/app/app.ts` sets `formStatus` to `success` only when the response carries `status: 'success'` and a `booking_id`. A failed n8n execution can return HTTP 200 with an empty body, so any other 2xx response must be shown as an error. Do not relax this check.

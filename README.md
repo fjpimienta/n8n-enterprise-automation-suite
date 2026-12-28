@@ -36,11 +36,11 @@ El ecosistema opera en un entorno de alta densidad, maximizando los recursos del
 
 ---
 
-## 📦 Catálogo de módulos y proyectos (documentación auditada al 2026-12-21)
+## 📦 Catálogo de módulos y proyectos (documentación auditada al 2026-12-28)
 
 El changelog raíz registra los cambios de suite por fecha desde 2026-08-14; no existe una
 versión SemVer global vigente. Cada módulo conserva su versión independiente. La última
-entrada registrada en el changelog raíz es 2026-12-21.
+entrada registrada en el changelog raíz es 2026-12-28.
 
 ### Proyectos Angular del workspace
 
@@ -52,7 +52,7 @@ producción y no forma parte del ciclo activo.
 |---|---|---|---|
 | SPA principal | `agro-erp` | Activo — v1.20.0 | ERP agropecuario y agrícola; ver [README del producto](hosting3m-workspace/projects/agro-erp/README.md). |
 | SPA principal | `hotel-erp` | Activo — v0.12.0 | Operación administrativa del hotel; ver [README](hosting3m-workspace/projects/hotel-erp/README.md). |
-| SPA pública | `hotel-website` | Activo; reserva online y reseñas deshabilitadas en el código | Sitio público del hotel; ver [README](hosting3m-workspace/projects/hotel-website/README.md). |
+| SPA pública | `hotel-website` | Activo, con reserva en línea; chat oculto y reseñas deshabilitadas en el código | Sitio público del hotel; ver [README](hosting3m-workspace/projects/hotel-website/README.md). |
 | Sitio público estático | `hosting3m-site` | Activo | Sitio público de Hosting3M (reemplaza al export de Sitejet); despliegue por rama de artefacto construida en CI; ver [README](hosting3m-workspace/projects/hosting3m-site/README.md). |
 | SPA histórica | `pista-hielo` | **Legacy / fuera de producción** | Aplicación histórica; ver [README](hosting3m-workspace/projects/pista-hielo/README.md). |
 | Librería compartida | `core-auth` | Activa | Autenticación, guards e identidad/contexto de empresa. |
@@ -204,6 +204,7 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 
 * **`00-global-error-handler`:** workflow de errores (`errorWorkflow`) de los gateways CRUD y otros; avisa por ntfy y registra en `n8n_error_logs`. Ver [README](workflows/00-global-error-handler/README.md).
 * **`08-public-booking-engine`:** motor público de reservas del sitio del hotel (`/public/lead`, [v4](workflows/08-public-booking-engine/v4/README.md)) y la cancelación programada de pre-reservas vencidas ([v5](workflows/08-public-booking-engine/v5/README.md)).
+* **`10-hotel-phone-agent`:** agente telefónico del hotel (Retell AI + Twilio): precios, disponibilidad, recados y resumen por correo. Publicado en n8n y probado por voz; en pausa hasta enero de 2027, sin número telefónico. Ver [README](workflows/10-hotel-phone-agent/v1/README.md).
 
 ---
 
@@ -222,7 +223,7 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 | `09`|**PistaHielo Ops (Legacy)**|Aplicación histórica; fuera de producción y del ciclo activo.|`Angular 21` `Signals`|[📖 Ver Docs](hosting3m-workspace/projects/pista-hielo/README.md)|
 | `10`|**Shared AI Chat Lib**|Componente reutilizable de UI Conversacional.|`Angular 21` `InjectionToken`|[📖 Ver Docs](hosting3m-workspace/projects/ui-chat/README.md)|
 | `11`|**UI PDF Export Lib**|Motor de renderizado vectorial PDF.|`jsPDF` `TypeScript`|[📖 Docs](hosting3m-workspace/projects/ui-pdf-export/README.md)|
-| `12`|**Hotel Eco-Website**|Sitio público; reserva online (kill switch) y reseñas deshabilitadas temporalmente.|`Angular` `Tailwind`|[📖 Docs](hosting3m-workspace/projects/hotel-website/README.md)|
+| `12`|**Hotel Eco-Website**|Sitio público con reserva en línea; chat oculto y reseñas deshabilitadas.|`Angular` `Tailwind`|[📖 Docs](hosting3m-workspace/projects/hotel-website/README.md)|
 | `13`|**Agro ERP Suite**|ERP multi-dominio (Ganadería, Agricultura, Registro Normativo y Movimientos REEMO).|`Angular 21` `SQL Views` `PL/pgSQL`|[📖 Docs](hosting3m-workspace/projects/agro-erp/README.md)|
 | `14`|**MCP Field Agent**|Agente IA agropecuario con Zero-Hallucination.|`n8n` `MCP` `OpenAI`|[📖 Docs](workflows/09-MCP-Agent-Cattle/v6/README.md)|
 | `15`|**Core Auth Lib**|Núcleo Auth y Context Switcher Defensivo. Protege también el Media Server (`apiUrl_upload`).|`Angular 21` `RxJS`|[📖 Docs](hosting3m-workspace/projects/core-auth/README.md)|
@@ -241,7 +242,7 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 ### ✅ Completado (H1 2026)
 * [x] **Monorepo Scaling:** Optimización de `tsconfig` e implementación de librerías compartidas (`core-auth`, `ui-chat`, `ui-pdf-export`; `ui-rfid-scanner` se sumó en diciembre de 2026).
 * [x] **Sovereign Media:** Implementación de `upload-service` propio y DALL-E 3.
-* [x] **Public Interface:** `hotel-website` con chat conectado a servicios n8n. La búsqueda de disponibilidad/reserva permanece temporalmente deshabilitada por kill switch y las reseñas están apagadas (`reviewsEnabled = false`).
+* [x] **Public Interface:** `hotel-website` con reserva en línea conectada a n8n desde el 2026-12-26 (`bookingEnabled`). El chat está oculto (`chatEnabled = false`) y las reseñas, apagadas (`reviewsEnabled = false`).
 * [x] **Core Resilience:** Implementación de MetaCRUD Boundary Shields y motor de pagos en cascada (Hotel).
 * [x] **WhatsApp Field Agent (Agro):** Agente IA con NLP integrado. Certificado con protocolos Anti-Jailbreak para la fase obligatoria de recolección de datos.
 * [x] **Agro ERP Transition:** Refactorización arquitectónica a entorno Multi-Dominio (Feature-Driven), habilitando la gestión paralela de Ganadería y Agricultura de Palma mediante el mismo motor Meta-CRUD.
