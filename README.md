@@ -204,6 +204,7 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 
 * **`00-global-error-handler`:** workflow de errores (`errorWorkflow`) de los gateways CRUD y otros; avisa por ntfy y registra en `n8n_error_logs`. Ver [README](workflows/00-global-error-handler/README.md).
 * **`08-public-booking-engine`:** motor público de reservas del sitio del hotel (`/public/lead`, [v4](workflows/08-public-booking-engine/v4/README.md)) y la cancelación programada de pre-reservas vencidas ([v5](workflows/08-public-booking-engine/v5/README.md)).
+* **`10-hotel-phone-agent`:** agente telefónico del hotel (Retell AI + Twilio): precios, disponibilidad, recados y resumen por correo. Construido, sin instalar. Ver [README](workflows/10-hotel-phone-agent/v1/README.md).
 
 ---
 
