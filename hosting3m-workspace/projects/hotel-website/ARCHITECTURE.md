@@ -1,6 +1,6 @@
 # Arquitectura del sitio público del hotel
 
-Describe el código de `hotel-website` revisado el 2026-12-25 (hora UTC). Lo que no se puede comprobar desde el repositorio está marcado con
+Describe el código de `hotel-website` revisado el 2026-12-28 (hora UTC). Lo que no se puede comprobar desde el repositorio está marcado con
 `TODO(verify)`. Para publicar o atender una falla, ve a [docs/OPERACION.md](docs/OPERACION.md).
 
 ## 1. Vista general
@@ -10,13 +10,13 @@ graph LR
     V["Visitante"] --> S["hotel-website<br/>HTML estático + Angular"]
     V -->|"enlace"| W["WhatsApp / teléfono"]
     S -.->|"oculto"| AI["n8n: webhook de IA<br/>apiUrl_ai"]
-    S -.->|"deshabilitado"| B["n8n: Public Booking Engine<br/>apiUrl_public"]
+    S -->|"disponibilidad y solicitud"| B["n8n: Public Booking Engine<br/>apiUrl_public"]
     S -.->|"deshabilitado"| R["n8n: v5/CRUD<br/>apiUrl_crud"]
     B --> DB[("PostgreSQL")]
     R --> DB
 ```
 
-Las líneas punteadas son integraciones que existen en el código, pero que hoy no reciben peticiones del sitio. El navegador
+Las líneas punteadas (chat y reseñas) son integraciones que existen en el código, pero que hoy no reciben peticiones del sitio. El navegador
 nunca se conecta directo a la base de datos.
 
 | Dependencia del monorepo | Uso |

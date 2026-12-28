@@ -52,11 +52,12 @@ y rota lo que se haya compartido.
 - Todo cambio va en una **rama nueva** con PR a `develop`. Nunca se escribe directo en `develop` ni en `main` (las reglas de rama lo impiden).
 - Commits en inglés con Conventional Commits y alcance: `feat(hosting3m-site): ...`, `fix(hosting3m-site): ...`, `docs(hosting3m-site): ...`.
   El texto que ve el visitante va en español de México.
-- **Liberar** (`develop` → `main`) y **publicar** (servidor) son pasos distintos. Liberar lo hace quien tenga permiso de merge; publicar, quien tenga el acceso del servidor.
+- **Liberar es publicar:** desde el 2026-12-21, un merge de `develop` a `main` con cambios del sitio llega solo a producción (tarea del servidor;
+  `docs/deploy/README.md`, sección 10). Lo hace quien tenga permiso de merge.
   Antes de liberar, revisar qué más lleva `develop`: un merge a `main` también despliega otras apps de la suite (sección 3.0 del runbook).
 - Tras cada release, `develop` queda atrás de `main`: primero un PR de sincronización `main` → `develop`, luego el release.
-- Producción: el panel hace **fetch y luego deploy** de `deploy/prod`, se corre el script en simulacro, se confirma que el commit es el nuevo y se aplica.
-  Luego se purga la caché de Cloudflare de las URLs que cambiaron.
+- El CI espera la versión nueva en el sitio, purga la caché de Cloudflare y corre las pruebas de humo (`verify-live`): si falla, revísalo.
+- Publicar a mano es solo el respaldo si la tarea falla: `docs/deploy/README.md`, sección 3.1.
 
 ## 5. Reglas que no se rompen (resumen; el detalle está en `CLAUDE.md`)
 
@@ -82,7 +83,7 @@ Si las tres cosas funcionan, abre un PR pequeño de prueba (por ejemplo, una cor
 
 ## 7. Estado y pendientes al momento del traspaso
 
-Se mantiene en el registro de cambios más reciente de `docs/changes/` (hoy `2026-12-21_consulting-and-docs-status.md`, sección "Pending") y en la sección "Lessons" de `CLAUDE.md`.
+Se mantiene en el registro de cambios más reciente de `docs/changes/` (hoy `2026-12-28_contact-numbers-and-hours.md`, sección "Pending", que enlaza los anteriores) y en la sección "Lessons" de `CLAUDE.md`.
 Actualiza esta guía si cambia el flujo o la lista de accesos.
 
 ## 8. Checklist de entrega

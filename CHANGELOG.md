@@ -19,13 +19,46 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-28]
+
+* `workflows/10-hotel-phone-agent/v1`: phone agent of the hotel (Retell AI, Twilio and n8n) that gives prices and availability, takes
+  messages and e-mails a summary of each call (#1680, #1684). It has no access to the database. The workflow is published in n8n and the agent
+  passed the owner's voice tests from the browser. **Paused by the owner until January 2027:** it has no phone number, so callers cannot reach
+  it. What is left: [`RUNBOOK.md`](workflows/10-hotel-phone-agent/v1/RUNBOOK.md), "Pausa y cómo retomarlo".
+* `hosting3m-site`: the sales and consulting buttons of `/fjpimienta` open the owner's own WhatsApp; the company number stays everywhere else
+  (#1681, release #1683). Record: [`2026-12-28_contact-numbers-and-hours.md`](hosting3m-workspace/projects/hosting3m-site/docs/changes/2026-12-28_contact-numbers-and-hours.md).
+* Documentation brought up to date with what is in production.
+
 ## [2026-12-27]
 
-* New module `workflows/10-hotel-phone-agent/v1`: phone agent of the hotel (Retell AI, Twilio and n8n) that gives prices and availability, takes
-  messages and e-mails a summary of each call. It has no access to the database. Built and tested locally, not installed.
+* `hotel-website`: new design built around the lobby mural (#1674, release #1679). It replaced the minimalist version released the same day
+  (#1669, release #1671). Prices do not change and include taxes. Detail: [changelog](hosting3m-workspace/projects/hotel-website/CHANGELOG.md).
+* `hotel-erp`: closes reservations whose guest never arrived, keeping their payment (releases #1675 and #1678).
+
+## [2026-12-26]
+
+* Online booking of `hotel-website` is on, with the total of the stay (#1623, release #1625). The hotel gets an e-mail for each request.
+* `hotel-erp`: guest directory, shift cash cuts (proposal H017), payment corrections with a reason (H018), daily summary, availability by
+  dates and more compact screens. H017 and H018 were applied to the database that day. Detail:
+  [changelog](hosting3m-workspace/projects/hotel-erp/CHANGELOG.md).
+* The daily backup includes the uploaded files (release #1668): [`docs/ops/daily_backup/`](docs/ops/daily_backup/README.md).
+
+## [2026-12-25]
+
+* `agro-erp`: migrations 125 to 128 in production (Mexico City day, direct sale only for ADMIN, a birth creates the calf), and the gateway
+  refuses a sale or a death as a plain edit. Detail: [changelog](hosting3m-workspace/projects/agro-erp/CHANGELOG.md).
+* `hotel-erp`: staff screen, payment and reservation fixes, and visible errors when a write is rejected.
+
+## [2026-12-24]
+
+* `hotel-website`: prerendered page, mobile LCP under 1.2 s, accessibility and SEO; the obsolete chat is hidden. A heavy build used up the memory
+  of the server that day: [record](hosting3m-workspace/projects/hotel-website/docs/changes/2026-12-24_mejoras-del-sitio.md).
+* `agro-erp`: migrations 122 to 124 in production.
 
 ## [2026-12-23]
 
+* `hosting3m-site`: WhatsApp 983 471 1729 replaces the previous company number, also in the auto-reply of the contact form (#1461, #1474), and support
+  hours are Monday to Friday 9:00 to 17:00 and Saturday 9:00 to 14:00 (#1472).
 * New server timer that publishes `hotel-erp`, `agro-erp` and `hotel-website` when `main` changes
   (`docs/ops/panel_autodeploy/`), with a backup before each deploy. The panel's automatic mode does not publish because the
   repository has no webhooks; the documentation that said otherwise is corrected. Installed and

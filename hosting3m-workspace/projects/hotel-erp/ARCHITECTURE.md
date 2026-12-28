@@ -121,7 +121,7 @@ graph LR
 Los datos ficticios del demo están en `src/app/demo/`; la configuración `demo` también reemplaza `brand.ts` y
 `pdf-closing-message.ts`.
 
-Las tablas de caja, conciliación, cierres y bitácora vienen de las propuestas H010 a H016
+Las tablas de caja, conciliación, cierres y bitácora vienen de las propuestas H010 a H018
 ([database/proposals/README.md](database/proposals/README.md)). Si el gateway responde que el modelo no está
 permitido, la pantalla muestra "aún no está habilitada en el servidor".
 

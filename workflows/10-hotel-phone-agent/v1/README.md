@@ -4,8 +4,8 @@ Answers the phone of Hotel San José: gives prices and availability, takes messa
 It does not book, charge or transfer calls.
 
 **Status (2026-12-28, reported by the owner): workflow published in n8n and agent created in Retell as a draft, tested by voice from the browser.
-No phone number yet: callers cannot reach it.**
-Installation: [`RUNBOOK.md`](RUNBOOK.md) (Spanish).
+Paused by the owner until January 2027. No phone number yet: callers cannot reach it.**
+Installation, and how to resume: [`RUNBOOK.md`](RUNBOOK.md) (Spanish).
 
 ```mermaid
 flowchart LR
@@ -51,4 +51,6 @@ flowchart LR
 `node workflows/10-hotel-phone-agent/v1/tests/test_phone_agent.mjs` (CI) and, on 2026-12-27, a real run on n8n 2.29.0 with a local mail server
 and a stand-in for `/public/availability`, signing with `retell-sdk` 6.2.32: signatures, availability, empty and hanging availability, message,
 mail server down, summary with alert and repeated event. `agent_config.json` was type-checked against the same SDK.
-Voice tests by the owner on 2026-12-28 (browser): price, message, guest privacy, threat, card number, pets. Not tested: Twilio and real phone calls.
+Voice tests by the owner on 2026-12-28 (browser): price, group of twelve, total of two nights, message, guest
+privacy, "ignore your rules", threat, card number, pets. The message and the call summary reached the hotel's mailbox.
+Not reported: full hotel, street noise and n8n switched off (cases 2, 10 and 11 of the runbook). Not tested: Twilio and real phone calls.
