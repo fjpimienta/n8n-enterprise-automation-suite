@@ -1,0 +1,529 @@
+{
+  "name": "v1/Hotel Phone Agent (Retell)",
+  "nodes": [
+    {
+      "id": "ae8659ce-368c-53cc-b5bd-63e318a7ad5b",
+      "name": "Retell Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "public/phone-agent",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "a1c9d4fb-f222-5566-9472-d35db06cbcba"
+    },
+    {
+      "id": "e8f2b22c-e8a3-5e89-9e6b-1ffffc38f671",
+      "name": "Read Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Keeps the exact bytes Retell signed: verifying a re-serialized body would fail.\nconst item = $input.first();\nconst raw = item.binary?.data ? (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8') : '';\nconst match = /^v=(\\d{1,15}),d=([0-9a-f]{64})$/i.exec(String(item.json.headers?.['x-retell-signature'] ?? ''));\n\nreturn [{ json: {\n  raw,\n  signature: match ? match[2].toLowerCase() : null,\n  signed_at: match ? Number(match[1]) : null,\n  // Never empty: the Crypto node needs a value, and `signature` null is refused in the next Code node.\n  signed_value: match ? raw + match[1] : 'unsigned',\n} }];"
+      }
+    },
+    {
+      "id": "e96afe1c-9064-580a-8497-b687b4a3131c",
+      "name": "Site Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "89fb400e-dc77-56e7-a1dc-2ed8e7028358",
+              "name": "notify_email",
+              "type": "string",
+              "value": "REPLACE_ME@example.invalid"
+            },
+            {
+              "id": "37e9d8c6-2aa7-573a-831e-0baf3c83602e",
+              "name": "availability_url",
+              "type": "string",
+              "value": "https://n8n.hosting3m.com/webhook/public/availability"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "561e8b54-c4ce-5dc9-b251-bd93c70bb4b2",
+      "name": "Compute Signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.signed_value }}",
+        "dataPropertyName": "expected",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "REPLACE_ME",
+          "name": "Retell webhook key"
+        }
+      }
+    },
+    {
+      "id": "27a62e8c-e20b-509c-bb74-f861390b1915",
+      "name": "Check & Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Fail closed: nothing below the signature check runs for a request that Retell did not sign.\nconst { timingSafeEqual } = require('crypto');\nconst { raw, signature, signed_at, expected } = $input.first().json;\nconst FIVE_MINUTES = 5 * 60 * 1000;\n\nconst out = (route, extra = {}) => [{ json: { route, http_status: 200, ...extra } }];\nconst answer = (estado, mensaje) => out('reply', { reply: { estado, mensaje } });\nconst denied = () => out('reply', { http_status: 401, reply: { message: 'Unauthorized', code: 'INVALID_SIGNATURE' } });\n\nif (!signature || !/^[0-9a-f]{64}$/.test(String(expected))) return denied();\nif (!timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'))) return denied();\nif (Math.abs(Date.now() - signed_at) > FIVE_MINUTES) return denied();\n\nlet body;\ntry { body = JSON.parse(raw); } catch { body = null; }\nif (!body || typeof body !== 'object') return out('reply', { http_status: 400, reply: { message: 'Invalid body', code: 'INVALID_BODY' } });\n\nconst text = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\\s+/g, ' ').trim().slice(0, max) : '');\nconst call = body.call && typeof body.call === 'object' ? body.call : {};\nconst from_number = text(call.from_number, 40);\n\n// --- Events ---\nif (body.event) {\n  if (body.event !== 'call_analyzed' || !call.call_id) return out('reply', { reply: { ok: true } });\n  const analysis = call.call_analysis ?? {};\n  const custom = analysis.custom_analysis_data ?? {};\n  return out('summary', {\n    reply: { ok: true },\n    call_id: text(call.call_id, 100),\n    from_number,\n    seconds: Math.round(Number(call.duration_ms) / 1000) || 0,\n    started_at: Number(call.start_timestamp) || null,\n    ended_by: text(call.disconnection_reason, 60),\n    alert: text(custom.alerta, 60),\n    summary: text(custom.resumen, 2000) || text(analysis.call_summary, 2000),\n  });\n}\n\n// --- Functions of the agent ---\nconst args = body.args && typeof body.args === 'object' ? body.args : {};\n\nif (body.name === 'consultar_disponibilidad') {\n  // Real calendar day in YYYY-MM-DD (2027-02-30 is rejected).\n  const isDay = (v) => {\n    if (typeof v !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return false;\n    const d = new Date(v + 'T00:00:00Z');\n    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;\n  };\n  // Today at the hotel, not in UTC.\n  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());\n  const { entrada, salida } = args;\n  if (!isDay(entrada) || !isDay(salida)) return answer('datos_invalidos', 'Faltan las fechas o no existen. Pide de nuevo el día de entrada y el de salida.');\n  if (entrada < today) return answer('datos_invalidos', `La fecha de entrada ya pasó. Hoy es ${today}. Confirma la fecha con la persona.`);\n  if (salida <= entrada) return answer('datos_invalidos', 'La salida debe ser al menos un día después de la entrada. Confirma las fechas con la persona.');\n  const nights = Math.round((Date.parse(salida) - Date.parse(entrada)) / 86400000);\n  if (nights > 30) return answer('tomar_recado', 'Una estancia de más de 30 noches la atiende el personal. Ofrece tomar un recado.');\n  const guests = args.personas === undefined || args.personas === null || args.personas === '' ? null : Number(args.personas);\n  if (guests !== null && (!Number.isInteger(guests) || guests < 1)) return answer('datos_invalidos', 'El número de personas no es válido. Pregúntalo de nuevo.');\n  return out('availability', { checkin: entrada, checkout: salida, nights, guests });\n}\n\nif (body.name === 'tomar_recado') {\n  const name = text(args.nombre, 150);\n  const reason = text(args.motivo, 1000);\n  let phone = text(args.telefono, 40).replace(/\\D/g, '');\n  if (phone.length === 13 && phone.startsWith('521')) phone = phone.slice(3);\n  if (phone.length === 12 && phone.startsWith('52')) phone = phone.slice(2);\n  if (name.length < 2) return answer('datos_invalidos', 'Falta el nombre. Pregúntalo de nuevo.');\n  if (phone.length < 10 || phone.length > 15) return answer('datos_invalidos', 'El teléfono debe tener 10 dígitos. Pídelo de nuevo, dígito por dígito.');\n  if (reason.length < 3) return answer('datos_invalidos', 'Falta el motivo. Pregúntalo de nuevo.');\n  return out('message', { name, phone, reason, urgent: args.urgente === true, from_number, call_id: text(call.call_id, 100) });\n}\n\nreturn answer('error', 'Esa función no existe. Ofrece tomar un recado.');"
+      }
+    },
+    {
+      "id": "88621231-982b-5678-9056-01a705788586",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "a5a010be-aaa0-5f75-9da5-5c2b98e98dd1",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "reply",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "reply"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "dcbf278f-c598-54b5-b23e-7c89308436b7",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "availability",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "availability"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "ebabbb9a-3c6f-5017-b1e8-3a0610f41ea9",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "message"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 3,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "054e161c-0164-5701-81a6-2865bd6a53b8",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "summary",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "summary"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c93dda5f-e0aa-5f07-9a2d-ccef8e3e44d2",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1700,
+        -200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.reply) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      }
+    },
+    {
+      "id": "3c352d4b-6a15-5c82-b41b-4a7ae5c5d1e7",
+      "name": "Ask Availability",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1250,
+        -50
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Site Config').first().json.availability_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ checkin: $json.checkin, checkout: $json.checkout }) }}",
+        "options": {
+          "timeout": 6000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "id": "7a0e4677-be78-5f64-9222-161f47fc1c3e",
+      "name": "Availability Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1470,
+        -50
+      ],
+      "parameters": {
+        "jsCode": "// Turns the answer of /public/availability into what the agent may say: type, how many, price. Nothing else exists here.\nconst { checkin, checkout, nights, guests } = $('Check & Route').first().json;\nconst response = $input.first().json;\nconst reply = (value) => [{ json: { http_status: 200, reply: value } }];\n\n// n8n answers HTTP 200 with an empty body when its SQL fails: only an explicit success counts.\nif (response.status !== 'success' || !Array.isArray(response.data)) {\n  return reply({ estado: 'error', mensaje: 'No se pudo consultar la disponibilidad. No inventes precios ni lugares. Ofrece tomar un recado.' });\n}\n\n// Same people and extra charge as ROOM_TYPES and EXTRA_PERSON in hotel-website, and \"Upsert Guest & Book\" in n8n: change all three.\nconst EXTRA_PERSON = 100;\nconst TYPES = [\n  { match: 'sencilla', nombre: 'Matrimonial', camas: 'una cama matrimonial', base: 2, max: 3 },\n  { match: 'king', nombre: 'King Size', camas: 'una cama King Size', base: 3, max: 4 },\n  { match: 'doble', nombre: 'Doble', camas: 'dos camas matrimoniales', base: 4, max: 6 },\n  { match: 'triple', nombre: 'Triple', camas: 'la de mayor capacidad', base: 6, max: 8 },\n];\nconst day = (d) => new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d + 'T00:00:00Z'));\n\nconst rooms = [];\nfor (const row of response.data) {\n  const type = TYPES.find((t) => String(row.type ?? '').toLowerCase().includes(t.match));\n  const price = Number(row.price);\n  const free = Number(row.available_count);\n  if (!type || !(price > 0) || !(free > 0)) continue;\n  const extra = Math.max(0, (guests ?? 0) - type.base);\n  const perNight = price + extra * EXTRA_PERSON;\n  rooms.push({\n    tipo: type.nombre, camas: type.camas, disponibles: free,\n    personas_incluidas: type.base, personas_maximo: type.max,\n    precio_por_noche: perNight, total_estancia: perNight * nights,\n    ...(extra ? { personas_extra: extra } : {}),\n  });\n}\nrooms.sort((a, b) => a.precio_por_noche - b.precio_por_noche);\n\nconst fits = guests === null ? rooms : rooms.filter((r) => guests <= r.personas_maximo);\nconst base = { fechas: `del ${day(checkin)} al ${day(checkout)}`, noches: nights };\nif (!rooms.length) return reply({ estado: 'sin_lugar', ...base, mensaje: 'No hay habitaciones para esas fechas. Ofrece otras fechas o tomar un recado.' });\nif (!fits.length) {\n  // Prices here are per room with its included people: the staff decides how to split the group.\n  const plain = rooms.map(({ personas_extra, ...r }) => ({ ...r, precio_por_noche: r.precio_por_noche - (personas_extra ?? 0) * EXTRA_PERSON, total_estancia: r.total_estancia - (personas_extra ?? 0) * EXTRA_PERSON * nights }));\n  return reply({ estado: 'varias_habitaciones', ...base, habitaciones: plain, mensaje: 'El grupo no cabe en una sola habitación. Di los precios por habitación y ofrece tomar un recado para organizarlo.' });\n}\nreturn reply({ estado: 'ok', ...base, moneda: 'pesos mexicanos, impuestos incluidos', habitaciones: fits, mensaje: 'Repite las fechas para confirmarlas. Consultar no aparta la habitación.' });"
+      }
+    },
+    {
+      "id": "1f30f33b-3800-57aa-93f0-6cbc26c93bc1",
+      "name": "Email Message",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1250,
+        150
+      ],
+      "parameters": {
+        "fromEmail": "REPLACE_ME@example.invalid",
+        "toEmail": "={{ $('Site Config').first().json.notify_email }}",
+        "subject": "={{ $('Check & Route').first().json.urgent ? '🔴 Recado URGENTE' : '📞 Recado' }} por teléfono: {{ $('Check & Route').first().json.name }}",
+        "html": "=<div style=\"font-family: sans-serif; color: #333;\">\n  <h2>Recado tomado por el asistente telefónico</h2>\n  <ul>\n    <li><strong>Nombre:</strong> {{ String($('Check & Route').first().json.name ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</li>\n    <li><strong>Teléfono para devolver la llamada:</strong> {{ String($('Check & Route').first().json.phone ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</li>\n    <li><strong>Motivo:</strong> {{ String($('Check & Route').first().json.reason ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</li>\n    <li><strong>Llamó desde:</strong> {{ String($('Check & Route').first().json.from_number ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</li>\n  </ul>\n  <p>Los datos los dictó quien llamó y nadie los ha comprobado. No des información de huéspedes ni deposites dinero con base en este recado.</p>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_ME",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "id": "246462d9-1575-5a8e-9404-7444c87dc07d",
+      "name": "Message Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1470,
+        150
+      ],
+      "parameters": {
+        "jsCode": "// The caller hears \"guardado\" only when the mail server accepted the message.\nconst sent = !$input.first().json.error;\nreturn [{ json: { http_status: 200, reply: sent\n  ? { estado: 'guardado', mensaje: 'El recado ya se envió al hotel.' }\n  : { estado: 'error', mensaje: 'No se pudo guardar el recado. Dilo con franqueza y pide que escriba por WhatsApp al 993 109 2457.' } } }];"
+      }
+    },
+    {
+      "id": "c0d41a62-69a5-5a44-a6ec-824a24cbd79d",
+      "name": "Respond Event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1250,
+        350
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.reply) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      }
+    },
+    {
+      "id": "261a42c3-b96f-5313-b53d-d7d00070ba24",
+      "name": "Skip Duplicates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1470,
+        350
+      ],
+      "parameters": {
+        "jsCode": "// Retell repeats the event when it gets no answer in 10 seconds: one e-mail per call.\nconst data = $getWorkflowStaticData('global');\nconst seen = Array.isArray(data.calls) ? data.calls : [];\nconst { call_id } = $('Check & Route').first().json;\nif (seen.includes(call_id)) return [];\ndata.calls = [...seen, call_id].slice(-200);\nreturn $('Check & Route').all();"
+      }
+    },
+    {
+      "id": "c8f2d7c8-4166-5676-a139-57c0fb79f297",
+      "name": "Email Summary",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1700,
+        350
+      ],
+      "parameters": {
+        "fromEmail": "REPLACE_ME@example.invalid",
+        "toEmail": "={{ $('Site Config').first().json.notify_email }}",
+        "subject": "={{ $json.alert && $json.alert !== 'ninguna' ? '⚠️ ALERTA (' + $json.alert + ') en llamada' : '📞 Llamada atendida' }} de {{ $json.from_number || 'número desconocido' }}",
+        "html": "=<div style=\"font-family: sans-serif; color: #333;\">\n  <h2>Llamada atendida por el asistente telefónico</h2>\n  <ul>\n    <li><strong>Alerta:</strong> {{ String(($('Check & Route').first().json.alert || 'sin clasificar') ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</li>\n    <li><strong>Llamó desde:</strong> {{ String($('Check & Route').first().json.from_number ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</li>\n    <li><strong>Hora:</strong> {{ $json.started_at ? DateTime.fromMillis($json.started_at).setZone('America/Mexico_City').toFormat('dd/MM/yyyy HH:mm') : 'No disponible' }}</li>\n    <li><strong>Duración:</strong> {{ Math.floor($json.seconds / 60) }} min {{ $json.seconds % 60 }} s</li>\n    <li><strong>Terminó por:</strong> {{ String($('Check & Route').first().json.ended_by ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</li>\n    <li><strong>Llamada:</strong> {{ String($('Check & Route').first().json.call_id ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</li>\n  </ul>\n  <p>{{ String($('Check & Route').first().json.summary ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || 'No disponible' }}</p>\n  <p>Resumen automático: puede tener errores.</p>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_ME",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Retell Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Request": {
+      "main": [
+        [
+          {
+            "node": "Site Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Site Config": {
+      "main": [
+        [
+          {
+            "node": "Compute Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Signature": {
+      "main": [
+        [
+          {
+            "node": "Check & Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check & Route": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask Availability",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Availability": {
+      "main": [
+        [
+          {
+            "node": "Availability Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Availability Reply": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Message": {
+      "main": [
+        [
+          {
+            "node": "Message Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Reply": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond Event": {
+      "main": [
+        [
+          {
+            "node": "Skip Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Email Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_ME",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

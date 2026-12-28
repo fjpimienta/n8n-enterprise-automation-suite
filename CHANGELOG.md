@@ -19,6 +19,11 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-27]
+
+* New module `workflows/10-hotel-phone-agent/v1`: phone agent of the hotel (Retell AI, Twilio and n8n) that gives prices and availability, takes
+  messages and e-mails a summary of each call. It has no access to the database. Built and tested locally, not installed.
+
 ## [2026-12-23]
 
 * New server timer that publishes `hotel-erp`, `agro-erp` and `hotel-website` when `main` changes
