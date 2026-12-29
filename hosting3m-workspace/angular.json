@@ -402,7 +402,17 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "projects/hotel-website/src/environments/environment.ts",
+                  "with": "projects/hotel-website/src/environments/environment.local.ts"
+                },
+                {
+                  "replace": "projects/hotel-website/src/environments/environment.prod.ts",
+                  "with": "projects/hotel-website/src/environments/environment.local.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
