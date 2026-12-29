@@ -387,13 +387,11 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   - **Actualización (export del 2026-12-01):** la versión en uso ya no avisa por ntfy; registra en la base y manda un correo al administrador
     ([README](workflows/00-global-error-handler/README.md)).
   - Nota: en n8n 2.x un workflow de errores **inactivo no se ejecuta** ("is not active and cannot be executed").
-- ⚠️ **`hotel-website` puede apuntar a producción incluso en dev** (`environment.ts` con
-  `https://n8n.hosting3m.com/...crud/v5`, `v3/genera-token`): correr el sitio en local lee y
-  escribe la base de producción. `pista-hielo` igual (legacy). Estado al 2026-12-21: `environment.ts` está en
-  `.gitignore` en las dos apps, así que el repo no confirma su contenido; TODO(verify) en cada clon.
-  `hotel-erp` ya no está en este caso por defecto: `ng serve hotel-erp` usa la configuración `local`
-  (`environment.local.ts`, `http://localhost:5678`); los builds `development` y `production` siguen leyendo
-  el `environment.ts` fuera de git.
+- ⚠️ **Entornos locales:** en desarrollo, `hotel-website` y `hotel-erp` usan por defecto su `environment.local.ts`
+  (`http://localhost:5678`), así que `ng serve` no toca producción. Los archivos que usa el build de producción (`environment.ts` y, en el
+  sitio, también `environment.prod.ts`) están fuera de git: servir esa configuración en local sí lee y escribe la base de producción si
+  traen las URL reales. El build `development` de `hotel-erp` también lee su `environment.ts`. `pista-hielo` (legacy) no tiene archivo local
+  y puede apuntar a producción incluso en desarrollo; TODO(verify) en cada clon.
 - ⚠️ **El hotel vive en la empresa 1 ("Hosting3m"), no en la 2 ("Hotel San Jose").** Todos sus datos y
   usuarios están en `id_company = 1`, y el Public Booking Engine lo toma de `Site Config` (v1.18.3). Mover el
   hotel a la empresa 2 es una migración aparte (datos, usuarios, `Site Config`), por decidir.

@@ -45,25 +45,20 @@ Todos los comandos se corren desde `hosting3m-workspace/`, con Node 22 (la versi
 npm ci
 ```
 
-**2. Crea los archivos de entorno.** No están en el repositorio. Se necesitan **los dos**, porque `app.ts` importa
-`environment.ts`, `app.config.ts` importa `environment.prod.ts` y `angular.json` no define `fileReplacements`.
-
-Estos valores ficticios sirven para compilar y probar sin tocar producción. Si ya tienes esos archivos, no corras el
-bloque: los reemplaza.
+**2. Crea los archivos de entorno.** `environment.ts` y `environment.prod.ts` no están en el repositorio y Angular exige que
+existan **los dos** (`app.ts` importa el primero y `app.config.ts` el segundo). Cópialos de `environment.local.ts`, que apunta a tu
+máquina:
 
 ```bash
-mkdir -p projects/hotel-website/src/environments
-for f in environment.ts environment.prod.ts; do
-cat > projects/hotel-website/src/environments/$f <<'EOF'
-export const environment = {
-  production: false,
-  apiUrl_ai: 'https://example.invalid/ai',
-  apiUrl_public: 'https://example.invalid/public',
-  apiUrl_crud: 'https://example.invalid/crud',
-};
-EOF
-done
+cd projects/hotel-website/src/environments
+cp -n environment.local.ts environment.ts
+cp -n environment.local.ts environment.prod.ts
+cd -
 ```
+
+`-n` conserva los archivos que ya tengas. En desarrollo (`ng serve` y `--configuration development`) el sitio usa siempre
+`environment.local.ts`, aunque esos dos archivos tengan las URL de producción. El build de producción sí los usa. La plantilla para el
+servidor es `environment.example.ts`.
 
 | Clave | La usa | Para qué |
 |---|---|---|
@@ -71,7 +66,8 @@ done
 | `apiUrl_public` | `app.ts` | Disponibilidad y pre-reserva |
 | `apiUrl_crud` | `app.ts` | Reseñas (código inactivo) |
 
-⚠️ Con las URL reales, el sitio local usa n8n y la base de datos de **producción**. No las uses para probar.
+⚠️ `ng serve hotel-website --configuration production` y el build de producción usan las URL de `environment.ts` y
+`environment.prod.ts`. Si son las reales, leen y escriben la base de datos de **producción**: no los uses para probar.
 
 **3. Trabaja:**
 
