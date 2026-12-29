@@ -1,9 +1,18 @@
 # Changelog - Hotel Website
 
+Entries are grouped by the date they reached production; the site has no version numbers. Older entries keep the text of the day they were
+written. Background and decisions: [`docs/changes/`](docs/README.md#históricos).
+
 ## [Unreleased]
 
-> No version number was cut. Everything below is in production since 2026-12-27 (release #1679). Entries marked "still disabled" keep the text
-> of the day they were written: online booking is on since 2026-12-26.
+### Documentation
+
+* New documentation index (`docs/README.md`), business and content rules with the pending decisions (`docs/REGLAS-DE-NEGOCIO.md`) and the record of
+  December 26 and 27. `CLAUDE.md` asks to read the index first. This changelog is grouped by release date.
+
+## [2026-12-27]
+
+> Releases #1671 (minimalist design) and #1679 (mural design, the current one).
 
 ### Changed
 
@@ -16,6 +25,10 @@
 * Removed: Tabler, Google Fonts, `tailwind.config.js`, the phone menu, the floating WhatsApp button and the number of rooms of each type.
   Young Serif and Nunito Sans are served from the site.
 
+## [2026-12-26]
+
+> Releases #1617, #1621 and #1625. The hotel notice by e-mail (#1638) was released in #1651.
+
 ### Added
 
 * Online booking is on (`bookingEnabled`), approved by the owner on 2026-12-26: dates, free rooms, total of the whole stay and a request
@@ -25,11 +38,18 @@
 
 ### Fixed
 
-* Booking form (still disabled): a rejected request shows the reason the server gives instead of always blaming the e-mail,
+* Booking form: a rejected request shows the reason the server gives instead of always blaming the e-mail,
   and a stored booking whose e-mail failed shows its number and cannot be sent twice.
-* Availability search (still disabled): an empty or failed response shows an error, "no rooms" has its own message, and
+* Availability search: an empty or failed response shows an error, "no rooms" has its own message, and
   dates are checked before calling n8n, with "today" taken in Mexico City time.
 * The confirmation no longer says the room is blocked: a request without payment does not hold it.
+
+## [2026-12-24] and earlier
+
+> Pull requests: [record of December 24](docs/changes/2026-12-24_mejoras-del-sitio.md). Online booking was disabled at that time.
+
+### Fixed
+
 * The booking form shows success only on an explicit success response from the booking engine; anything else shows the
   error message (#1061).
 * Only approved reviews are shown (#940).

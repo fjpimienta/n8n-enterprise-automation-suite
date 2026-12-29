@@ -124,7 +124,8 @@ the decision to keep HSTS off and the comment in [`../nginx-security-headers.con
 **What it means.** For about six months after a visit, that browser opens `hosting3m.com` and **every subdomain** only over HTTPS, and does not let the visitor skip a certificate error. All the sites in use
 already redirect to HTTPS, so nothing is known to be broken. The risk is a subdomain without a valid certificate: it cannot be reached until it is fixed.
 
-**Where it comes from:** TODO(verify). The line is commented out in the repo file, and Cloudflare had it off on 2026-12-21; the hosting panel has its own HSTS option (inferred). To look, **[laptop]**, read-only:
+**Where it comes from:** the web server configuration that the hosting panel generates for the domain and its webmail (command output from the owner, 2026-12-29). The block pasted by hand keeps
+the line commented out, so changing that block does not turn HSTS off. It has to be changed in the panel's own HSTS option for the domain (inferred: the option was not read). To check the result, **[laptop]**, read-only:
 
 ```sh
 for h in hosting3m.com hotelerp.hosting3m.com agroerp.hosting3m.com sanjose.hosting3m.com n8n.hosting3m.com; do

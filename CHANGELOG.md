@@ -29,6 +29,8 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 * `agro-erp`: the web chat recognizes repeated messages and keeps the day they were written (migration 129, in production), and the full day without signal is on for the test
   companies only. Detail: [changelog](hosting3m-workspace/projects/agro-erp/CHANGELOG.md).
 * `ui-chat`: the header shows when the device is offline and the window stays on screen on small phones.
+* `hotel-website`: [documentation index](hosting3m-workspace/projects/hotel-website/docs/README.md), business and content rules with the pending decisions, how to attend web
+  requests, and the record of December 26 and 27.
 
 ## [2026-12-28]
 

@@ -1,7 +1,8 @@
 # Arquitectura del sitio público del hotel
 
-Describe el código de `hotel-website` revisado el 2026-12-28 (hora UTC). Lo que no se puede comprobar desde el repositorio está marcado con
-`TODO(verify)`. Para publicar o atender una falla, ve a [docs/OPERACION.md](docs/OPERACION.md).
+Describe el código de `hotel-website` revisado el 2026-12-29. Lo que no se puede comprobar desde el repositorio está marcado con
+`TODO(verify)`. Para publicar o atender una falla, ve a [docs/OPERACION.md](docs/OPERACION.md); las reglas del
+hotel están en [docs/REGLAS-DE-NEGOCIO.md](docs/REGLAS-DE-NEGOCIO.md) y el resto, en el [índice](docs/README.md).
 
 ## 1. Vista general
 
@@ -49,7 +50,7 @@ No hay rutas (`app.routes.ts` exporta `[]`); la navegación usa anclas. `app.scs
 - `lib-ai-chat` está oculto con `chatEnabled = false`. Cuando se muestra, se carga con `@defer (on idle)`: aparece después del contenido y nunca se genera en el build, porque `ui-chat`
   necesita un navegador.
 - **Presupuestos** (`angular.json`): paquete inicial con aviso a 500 kB y error a 1 MB; estilos por componente con aviso a 4 kB y
-  error a 8 kB. El 2026-12-25 el paquete inicial medía 422 kB (111 kB comprimidos, estimado por Angular).
+  error a 8 kB. El 2026-12-29 el paquete inicial medía 402 kB (109 kB comprimidos, estimado por Angular).
 - **Memoria:** el build llega a unos 1.7 GB. El servidor que lo corre tiene 3.8 GB para todo, así que este número es un límite
   real ([Memoria del build](docs/OPERACION.md#memoria-del-build)).
 
@@ -91,6 +92,9 @@ Estados de `submitForm()`:
 | 422 con `booking_id` | `email_not_sent`: la reserva se guardó; muestra el folio y oculta el botón para no duplicarla |
 | Otro código o sin conexión | `error` |
 
+**Correos:** n8n escribe al huésped (folio, total y datos de pago) antes de responder, y al hotel (`Notify Hotel`) después; un aviso que falla no
+cambia la respuesta del sitio.
+
 **Empresa:** la fija el nodo `Site Config` del workflow (`id_company = 1`), no el sitio.
 
 ### 4.3 Reseñas (`apiUrl_crud`), inactivas
@@ -114,12 +118,14 @@ botón de WhatsApp y nunca llama a n8n.
   se guarda sin importe y Hotel ERP permite confirmarla sin pago.
 - **Total:** noches × (tarifa + $100 por persona extra). El sitio lo muestra (`stayTotal`) y n8n lo calcula por su cuenta con la tarifa de
   Hotel ERP; nunca usa el importe que manda el navegador. La regla está en los dos lados: cámbiala en ambos.
-- **Personas incluidas:** `baseGuests` en `ROOM_TYPES` (2, 3, 4 y 6) debe ser igual a la base de `Upsert Guest & Book`. `maxGuests` agrega a
+- **Personas incluidas:** `baseGuests` en `ROOM_TYPES` (2, 3, 4 y 6) debe ser igual a la base de `Upsert Guest & Book` y a la del
+  [agente telefónico](../../../workflows/10-hotel-phone-agent/v1/README.md) (`src/availability_reply.js`). `maxGuests` agrega a
   las que pagan extra. Con «¿Cuántos vienen?», el sitio sugiere la más barata sin cargo extra y oculta aquellas donde no caben.
 - **Impuestos:** todos los importes, también los de Hotel ERP, ya incluyen IVA 16% e ISH 2% (dueño, 2026-12-27). ⛔ No los sumes encima, ni
   cuando piden factura.
 - **Nombre:** la «Sencilla» de Hotel ERP y n8n se muestra como «Matrimonial». El correo de n8n todavía dice «Sencilla».
 - **No aparta la habitación:** la solicitud nace `pending` y varias pueden pedir la misma. Se aparta cuando el hotel registra un pago.
+  Tampoco caduca sola ([detalle](docs/REGLAS-DE-NEGOCIO.md#3-reserva-en-línea)).
 - **Un correo ya registrado** no modifica al huésped: si el nombre o el teléfono son otros, quedan en las notas de la reserva.
 
 ### Reseñas
@@ -148,7 +154,8 @@ botón de WhatsApp y nunca llama a n8n.
 
 ### Recursos externos
 
-El único es Google Analytics (`gtag`). Las fuentes Young Serif (títulos y cifras) y Nunito Sans (texto), con licencia OFL,
+El único es Google Analytics (`gtag`). Se carga al abrir la página, sin pedir consentimiento
+([decisión pendiente](docs/REGLAS-DE-NEGOCIO.md#6-decisiones-pendientes)). Las fuentes Young Serif (títulos y cifras) y Nunito Sans (texto), con licencia OFL,
 se sirven desde `public/fonts/`, con `preload` en `index.html`.
 Justifica cualquier recurso nuevo contra la meta de LCP menor a 1.2 s.
 
