@@ -1,0 +1,14 @@
+{
+  "Schema Validate": [
+    {
+      "before": "const modelConfig = $node[\"Get Model Config\"].json;\nconst webhookBody = $node[\"WebhookCRUD\"].json.body || {};\nconst operation = (webhookBody.operation || \"\").toLowerCase();\nconst bodyFields = webhookBody.fields || {};\n\n// SOLO validamos campos requeridos si es INSERT o UPDATE\nif ([\"insert\", \"update\"].includes(operation)) {\n    if (modelConfig.schema_json) {\n        const schema = modelConfig.schema_json;\n        Object.keys(schema).forEach(field => {\n            if (schema[field].required === true) {\n                if (bodyFields[field] === undefined || bodyFields[field] === null) {\n                    // throw new Error(`Campo requerido faltante: ${field}`);\n                    return {\n                      json: {\n                        error: true,\n                        status: 400,\n                        message: `Campo requerido faltante: ${field}`,\n                        code: \"SCHEMA_VALIDATION\"\n                      }\n                    };\n                }\n            }\n        });\n    }\n}\n\nreturn { json: { ...modelConfig, validated: true } };",
+      "after": "// Copies the model configuration forward. Required fields are NOT checked here (#1054): `required` in schema_json also marks\n// fields that a valid record leaves empty (an asset in storage has no room). The NOT NULL columns of the\n// database are the rule, and Normalize Data turns that rejection into a clear message.\nconst modelConfig = $node[\"Get Model Config\"].json;\n\nreturn { json: { ...modelConfig, validated: true } };"
+    }
+  ],
+  "Normalize Data": [
+    {
+      "before": "if (sqlResults.length > 0 && sqlResults[0].error) {\n",
+      "after": "if (sqlResults.length > 0 && sqlResults[0].error) {\n    // A missing required column (NOT NULL) gets a stable code and a clear message instead of the raw database text (#1054).\n    const first = sqlResults[0];\n    const raw = [first.message, typeof first.error === 'string' ? first.error : first.error?.message]\n        .filter(x => typeof x === 'string').join(' | ');\n    const missing = ['insert', 'update'].includes(operation) ? /null value in column \"([^\"]+)\"/.exec(raw)?.[1] : null;\n    if (missing) {\n        return [{\n            json: {\n                error: true,\n                code: 'REQUIRED_FIELD',\n                field: missing,\n                operation,\n                message: `Falta un dato obligatorio: ${missing}.`,\n                data: null\n            }\n        }];\n    }\n"
+    }
+  ]
+}

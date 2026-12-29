@@ -72,7 +72,8 @@ Cada runbook es el registro de su cambio y manda sobre la guía general al aplic
 [factura de palma en el prompt](../../../../workflows/09-MCP-Agent-Cattle/v6/PALM_INVOICE_PROMPT_RUNBOOK.md) ·
 [venta de palma por chat](../../../../workflows/09-MCP-Agent-Cattle/v6/PALM_SALE_CHAT_RUNBOOK.md) ·
 [ejemplos de los prompts](../../../../workflows/09-MCP-Agent-Cattle/v6/PROMPT_EXAMPLES_RUNBOOK.md) ·
-[bloqueo de estatus en el gateway](../../../../workflows/06-dynamic-crud-engine/v6/HERD_STATUS_RUNBOOK.md)
+[bloqueo de estatus en el gateway](../../../../workflows/06-dynamic-crud-engine/v6/HERD_STATUS_RUNBOOK.md) ·
+[mensaje de dato obligatorio en el gateway](../../../../workflows/06-dynamic-crud-engine/v6/REQUIRED_FIELD_RUNBOOK.md)
 
 ## Históricos
 

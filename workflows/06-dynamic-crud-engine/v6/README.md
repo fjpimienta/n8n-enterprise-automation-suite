@@ -37,20 +37,13 @@ Main path for an authenticated request:
    **`Respond Tenant Forbidden`** answers `403` with code `TENANT_FORBIDDEN`.
 6. **`Get Model Config`** reads the `crud_models` row for the model. **`ModelExist`** checks that a row (`id`)
    exists.
-7. **`Schema Validate`** copies the model config forward (`{ ...modelConfig, validated: true }`). For `insert`/`update`
-   it loops over `schema_json` with `Object.keys(schema).forEach(...)` and checks `required === true` fields against
-   `WebhookCRUD.body.fields`. **This check has no effect (known deviation, #1054):** the `return { json: { error: true,
-   status: 400, code: "SCHEMA_VALIDATION" } }` sits inside the `forEach` callback, so it only ends that callback and
-   is discarded. The node never emits an error, and the required fields are not enforced. Even if the object were
-   returned, nothing would deliver it: `Extract Auth Context` replaces the item with `{ user, id_company/email }`, and
-   `Security Validation` reads `$('Schema Validate').first().json` directly, then returns `error: false`, so no `400`
-   reaches `If Error`. A `throw` would not help either: a failed execution does not return the gateway's
-   `{ error: true }` format. Fixing it would take two changes: validate required fields only on `insert` (partial
-   `update` calls such as `updateProductionUnit` in agro-erp send a subset of fields) and route the error to `If Error`
-   from `Security Validation`. Both change behavior for existing callers, so they are deferred until the impact is
-   measured; see #1054. The v5 gateway has the same code and the same behavior.
-   TODO(verify): how many models in live `crud_models.schema_json` have `required: true`, and which callers send partial
-   `update` payloads. The migrations (12 files, 73 `"required": true` occurrences) do not give the live state.
+7. **`Schema Validate`** copies the model config forward (`{ ...modelConfig, validated: true }`). It does **not** check
+   required fields (#1054). An earlier version contained a check that never worked: its `return` only ended a
+   `forEach` callback. It was removed instead of repaired because `required` in `crud_models.schema_json` is not a
+   reliable rule: production, read on 2026-12-29, also marks nullable columns as required, such as
+   `hotel_assets.current_room_id`, which is empty for an asset in storage, and `cattle_livestock.rfid_siniiga`, plus fields the server fills in (`tenant_id`, `id_company`).
+   The rule is the `NOT NULL` columns of the database; `Normalize Data` answers that rejection with `REQUIRED_FIELD`.
+   The v5 gateway still carries the old code without effect, and answers a missing column with its generic `DB_ERROR`.
 8. **`Extract Auth Context`** builds the actor: role from the membership row, email from the token's `user`
    claim (never from the body). The public `companys` path gets role `CUSTOMER`. No role: `401` `NO_ROLE`.
 9. **`Security Validation`** checks the operation against the model's `allowed_ops`, then the role against
@@ -188,7 +181,8 @@ Notes:
 `$json.status` as the HTTP code, defaulting to `200`.
 
 * A database error from `Execute SQL` (it continues on error) becomes `error: true` with the database message
-  and **HTTP 200**: always inspect `error` in the payload.
+  and **HTTP 200**: always inspect `error` in the payload. On `insert` and `update`, a missing `NOT NULL` column is
+  answered with code `REQUIRED_FIELD`, the column in `field` and the message `Falta un dato obligatorio: <field>.`
 * `getone` without a row, `update` or `delete` matching no row, and a tenant-scoped upsert returning no row set
   `error: true` (HTTP 200) with a message.
 * `call_sp` returns the `resultado` column of the first row as `data`.
@@ -221,6 +215,7 @@ node workflows/06-dynamic-crud-engine/v6/tests/test_v6_panel_sp.mjs
 node workflows/06-dynamic-crud-engine/v6/tests/test_agri_sale_sp.mjs
 node workflows/06-dynamic-crud-engine/v6/tests/test_v6_parent_scope.mjs
 node workflows/06-dynamic-crud-engine/v6/tests/test_v6_herd_status.mjs
+node workflows/06-dynamic-crud-engine/v6/tests/test_v6_required_field.mjs
 ```
 
 | Test | Covers |
@@ -236,6 +231,7 @@ overrides are `V6_CRUD_JSON`, `SQL_104` and `SQL_107`. The v5 tests are describe
 
 ## Related runbooks
 
+* [`REQUIRED_FIELD_RUNBOOK.md`](./REQUIRED_FIELD_RUNBOOK.md): clear message when a required column is missing (#1054).
 * [`HERD_STATUS_RUNBOOK.md`](./HERD_STATUS_RUNBOOK.md): sold, dead and removed statuses are not accepted as an edit.
 * [`107_RUNBOOK.md`](../../../hosting3m-workspace/projects/agro-erp/database/migrations/107_RUNBOOK.md): palm sales
   void and balance through the gateway (two `crud_models` rows and two `spConfigByModel` entries).
