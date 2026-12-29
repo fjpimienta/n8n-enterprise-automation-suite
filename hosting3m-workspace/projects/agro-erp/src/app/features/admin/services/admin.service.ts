@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { catchError, of } from 'rxjs';
 import { ApiResponse } from '@core/interfaces/api-response.interface';
@@ -6,7 +6,6 @@ import { environment } from '@env/environment';
 import { Company } from '@core/models/company.model';
 import { AccessProcedureResult, CompanyMember, MemberFormData } from '@core/models/company-member.model';
 import { buildUpdateFields, normalizeEmail } from '@shared/utils/member-access.util';
-import { Guest } from '@core/models/guest.model';
 import { BreedCatalog } from '@core/models/breed-catalog.model';
 import { LifestageCatalog } from '@core/models/lifestage-catalog.model';
 import { DecisionAutorizacion, PendingAuthorization } from '@core/models/pending-authorization.model';
@@ -30,13 +29,8 @@ export class AdminService {
   public loadingMembers = signal<boolean>(false);
   public members = signal<CompanyMember[]>([]);
   public membersError = signal<string | null>(null);
-  public loadingGuests = signal<boolean>(false);
-  public guests = signal<Guest[]>([]);
   public companies = signal<Company[]>([]);
   public loadingCompanies = signal<boolean>(false);
-  public loadingReservations = signal<boolean>(false);
-
-  public reservations = signal<any[]>([]);
 
   public breeds = signal<BreedCatalog[]>([]);
   public loadingBreeds = signal<boolean>(false);
@@ -48,6 +42,44 @@ export class AdminService {
   public authorizationHistory = signal<PendingAuthorization[]>([]);
   public loadingAuthorizations = signal<boolean>(false);
   public authorizationError = signal<string | null>(null);
+
+  // Latest-wins per list: a response whose number is no longer the current one is discarded.
+  private membersSeq = 0;
+  private authorizationsSeq = 0;
+  private companiesSeq = 0;
+
+  /**
+   * Company data never outlives its company or its session (#1116). The subscriptions are synchronous on
+   * purpose: the reset runs inside the call that changed the company, before anything can render. They only
+   * reset; each screen reloads its own list when the active company changes.
+   */
+  constructor() {
+    const subscriptions = [
+      this.authService.sessionEvents$.subscribe(event => {
+        if (event.type !== 'logout') return;
+        this.resetTenantState();
+        this.companiesSeq++;
+        this.companies.set([]);
+        this.loadingCompanies.set(false);
+      }),
+      this.tenantService.activeTenantChanges$.subscribe(() => this.resetTenantState()),
+    ];
+    inject(DestroyRef).onDestroy(() => subscriptions.forEach(subscription => subscription.unsubscribe()));
+  }
+
+  /** Clears the lists of the active company and invalidates their requests in flight. */
+  private resetTenantState(): void {
+    this.membersSeq++;
+    this.members.set([]);
+    this.membersError.set(null);
+    this.loadingMembers.set(false);
+
+    this.authorizationsSeq++;
+    this.pendingAuthorizations.set([]);
+    this.authorizationHistory.set([]);
+    this.authorizationError.set(null);
+    this.loadingAuthorizations.set(false);
+  }
 
   private getAuthHeaders() {
     const token = localStorage.getItem('authToken');
@@ -67,6 +99,7 @@ export class AdminService {
 
   /* Companies Refactorizado: Blindaje contra nulos y errores de red */
   public loadCompanies() {
+    const seq = ++this.companiesSeq;
     this.loadingCompanies.set(true);
 
     // Verificación temprana: Si no hay token, no intentamos hacer la petición
@@ -99,6 +132,7 @@ export class AdminService {
       })
     ).subscribe({
       next: (res) => {
+        if (seq !== this.companiesSeq) return;
         // 🛡️ Validación estricta de estructura antes de iterar
         if (res && Array.isArray(res.data)) {
           const sortedCompanies = res.data.sort((a: Company, b: Company) => {
@@ -159,6 +193,7 @@ export class AdminService {
       return;
     }
 
+    const seq = ++this.membersSeq;
     this.loadingMembers.set(true);
     this.membersError.set(null);
 
@@ -172,18 +207,17 @@ export class AdminService {
     this.http.post<ApiResponse<CompanyMember>>(`${this.apiUrl_crud}/company_members`, payload, {
       headers: this.getAuthHeaders()
     }).pipe(
-      catchError(() => {
-        this.membersError.set('No se pudo conectar con el servicio de personal.');
-        return of<ApiResponse<CompanyMember>>({ error: true, operation: 'getall', message: '', data: [] });
-      })
+      catchError(() => of<ApiResponse<CompanyMember>>({
+        error: true, operation: 'getall', message: 'No se pudo conectar con el servicio de personal.', data: []
+      }))
     ).subscribe(res => {
-      // A response for a company that is no longer the active one is discarded.
-      if (this.tenantService.activeTenantId() !== idCompany) return;
+      // Superseded, or for a company that is no longer the active one: discarded.
+      if (seq !== this.membersSeq || this.tenantService.activeTenantId() !== idCompany) return;
 
       // Fail-closed: only `error === false` with a `data` array is a valid list (a null body or an n8n
       // failure payload is an error, never "no members").
       if (!res || res.error !== false || !Array.isArray(res.data)) {
-        this.membersError.set((res?.error === true && res.message) || this.membersError() || 'El servidor no confirmó la consulta del personal.');
+        this.membersError.set((res?.error === true && res.message) || 'El servidor no confirmó la consulta del personal.');
         this.members.set([]);
       } else {
         const rows = stripPhantomRows(res.data, 'email')
@@ -225,33 +259,6 @@ export class AdminService {
     return this.http.post<{ error: boolean; message: string; data: AccessProcedureResult | null }>(
       `${this.apiUrl_crud}/${model}`, payload, { headers: this.getAuthHeaders() }
     );
-  }
-
-  /**
-   * @deprecated Since migration 073 the gateway rejects writes to `user_companies` (memberships are
-   * written only through sp_access_*). Its only caller (tenant-list, new company) never reaches it:
-   * the JWT carries the email under `user`, not `email`. Granting the creator access to a new company
-   * moves to the Users & Access module (platform admin, migration 074).
-   */
-  public saveUserCompany(
-    email: string,
-    idCompany: number,
-    role: string,
-    isActive = true,
-    operation: 'insert' | 'update' = 'insert'
-  ) {
-    const payload = {
-      entity: 'user_companies',
-      table_name: 'user_companies',
-      operation,
-      email,
-      id_company: idCompany,
-      fields: { email, id_company: idCompany, role, is_active: isActive }
-    };
-
-    return this.http.post<ApiResponse<any>>(`${this.apiUrl_crud}/user_companies`, payload, {
-      headers: this.getAuthHeaders()
-    });
   }
 
   /* Breed Catalog (cattle_breed_catalog) — catálogo global de estándares zootécnicos por raza */
@@ -420,6 +427,7 @@ export class AdminService {
       return;
     }
 
+    const seq = ++this.authorizationsSeq;
     this.loadingAuthorizations.set(true);
     this.authorizationError.set(null);
 
@@ -434,11 +442,13 @@ export class AdminService {
     this.http.post<ApiResponse<PendingAuthorization>>(`${this.apiUrl_crud}/pending_authorizations`, payload, {
       headers: this.getAuthHeaders()
     }).pipe(
-      catchError(() => {
-        this.authorizationError.set('No se pudo conectar con el servicio de autorizaciones.');
-        return of<ApiResponse<PendingAuthorization>>({ error: true, operation: 'getall', message: '', data: [] });
-      })
+      catchError(() => of<ApiResponse<PendingAuthorization>>({
+        error: true, operation: 'getall', message: 'No se pudo conectar con el servicio de autorizaciones.', data: []
+      }))
     ).subscribe(res => {
+      // Superseded, or for a company that is no longer the active one: discarded.
+      if (seq !== this.authorizationsSeq || this.tenantService.activeTenantId() !== idCompany) return;
+
       if (res.error) {
         this.authorizationError.set(res.message || 'El servidor reportó un error al consultar las autorizaciones.');
         this.pendingAuthorizations.set([]);

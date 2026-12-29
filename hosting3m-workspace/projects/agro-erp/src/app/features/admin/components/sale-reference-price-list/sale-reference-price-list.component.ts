@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TenantService } from 'core-auth';
 import { SaleService } from '@core/services/sale.service';
@@ -69,7 +69,8 @@ export class SaleReferencePriceListComponent {
       if (this.tenantService.activeTenantId()) {
         this.form.set(null);
         this.toDeactivate.set(null);
-        this.load();
+        this.prices.set([]); // nothing of the previous company stays while this one loads
+        untracked(() => this.load());
       }
     });
   }

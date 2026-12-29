@@ -11,6 +11,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Company data cleared on every company change (#1115, #1116, #1040)
+
+* Members, authorization requests and their history are cleared when the company changes or the session ends, and late answers of the previous company are discarded. Before, a late answer could show another company's authorization history.
+* The dashboard and the event log keep nothing of the previous company, also when the new load fails: amounts, last refresh time and open windows.
+* Removed `AdminService.saveUserCompany` (the gateway has rejected it since migration 073) and the unused guest and reservation state. Frontend only.
+
 ### Documentation index and business rules
 
 * New `docs/README.md`: index of every document and runbook, with what to read for each kind of task. `CLAUDE.md` now requires reading it before analyzing or changing anything.

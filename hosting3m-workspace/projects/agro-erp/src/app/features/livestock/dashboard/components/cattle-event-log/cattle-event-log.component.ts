@@ -1,4 +1,4 @@
-import { Component, input, inject, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, inject, signal, computed, effect, ChangeDetectionStrategy, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TenantService } from 'core-auth';
 import { CattleApiService } from '@core/services/cattle-api.service';
@@ -154,13 +154,16 @@ export class CattleEventLogComponent {
 
       const tenantChanged = tenantId !== this.lastSeenTenantId;
       this.lastSeenTenantId = tenantId;
+      // The last good log is kept only for the same company (#1115).
+      if (tenantChanged) this.rawRows.set([]);
 
       if (!tenantId) {
+        this.requestSeq++; // a pending answer belongs to the previous company
         this.loadError.set('No hay un rancho activo — no se puede mostrar la bitácora de eventos.');
         return;
       }
 
-      this.loadEventLog({ skipIfBusy: !tenantChanged });
+      untracked(() => this.loadEventLog({ skipIfBusy: !tenantChanged }));
     }, { allowSignalWrites: true });
   }
 

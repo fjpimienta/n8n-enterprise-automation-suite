@@ -1,6 +1,7 @@
 import { AuthService } from 'core-auth';
 import { AssetService } from './asset.service';
 import { TestBed } from '@angular/core/testing';
+import { EMPTY } from 'rxjs';
 
 
 describe('Asset', () => {
@@ -8,7 +9,7 @@ describe('Asset', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [{ provide: AuthService, useValue: { getSessionState: () => 'valid' } }],
+      providers: [{ provide: AuthService, useValue: { getSessionState: () => 'valid', sessionEvents$: EMPTY } }],
     });
     service = TestBed.inject(AssetService);
   });

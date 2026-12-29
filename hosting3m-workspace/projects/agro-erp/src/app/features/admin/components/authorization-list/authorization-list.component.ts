@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, inject, signal, computed, effect, ChangeDetectionStrategy, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { lastValueFrom } from 'rxjs';
 import { AuthService, TenantService } from 'core-auth';
@@ -223,8 +223,11 @@ export class AuthorizationListComponent {
         this.batchReject.set(null);
         this.orderFilter.set('');
         this.guideFilter.set('');
-        this.adminService.loadAuthorizations();
-        this.loadReferencePrices();
+        // untracked: the effect depends on the company only, never on the state these loads write.
+        untracked(() => {
+          this.adminService.loadAuthorizations();
+          this.loadReferencePrices();
+        });
       }
     });
   }

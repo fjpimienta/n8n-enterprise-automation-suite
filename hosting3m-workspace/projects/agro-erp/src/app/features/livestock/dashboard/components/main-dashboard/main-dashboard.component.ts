@@ -194,6 +194,11 @@ export class MainDashboardComponent implements OnInit {
       // ahead of the Promise.all. Read here, outside the untracked load, so it stays a deliberate dependency.
       void this.isAdminForActiveTenant();
 
+      if (activeTenantId !== this.lastSeenTenantId) {
+        this.lastSeenTenantId = activeTenantId;
+        this.clearCompanyState();
+      }
+
       if (activeTenantId) {
         //console.log(`🔄 [Dashboard Pipeline] Detectado cambio de rancho a ID: ${activeTenantId}. Re-indexando KPIs...`);
         // untracked: the load synchronously reads and writes compliance state (its forced reloads read
@@ -265,6 +270,21 @@ export class MainDashboardComponent implements OnInit {
   // el indicador mientras una más nueva del mismo tipo todavía está en curso).
   private pendingInitialLoads = 0;
   private pendingRefreshes = 0;
+
+  private lastSeenTenantId: number | null = null;
+
+  /** Nothing of the previous company stays on screen, also when the next load fails or there is none (#1115). */
+  private clearCompanyState(): void {
+    this.dashboardLoadSeq++; // a pending answer belongs to the previous company
+    this.saleIncomes.set([]);
+    this.incomesLoaded.set(false);
+    this.incomesError.set(null);
+    this.expensesList.set([]);
+    this.lastRefreshedAt.set(null);
+    this.refreshError.set(null);
+    this.metadataAnimal.set(null);
+    this.showExpenseModal.set(false);
+  }
 
   private async loadDashboardData(kind: 'initial' | 'refresh'): Promise<void> {
     const seq = ++this.dashboardLoadSeq;
