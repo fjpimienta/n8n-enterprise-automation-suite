@@ -5,9 +5,12 @@ import { isOfflineChatEnabled, OFFLINE_CHAT_ENABLED_COMPANIES } from '../offline
 describe('chat delivery classification', () => {
   it('takes only a clear answer of the assistant as delivered', () => {
     expect(classifyChatResponse({ output: 'Listo' })).toEqual({ kind: 'delivered', text: 'Listo' });
-    for (const body of [null, '', {}, { output: '' }, { output: 'x', code: 'CHAT_ERROR' }, { output: 'x', error: true }]) {
-      expect(classifyChatResponse(body).kind).toBe('unknown');
+    expect(classifyChatResponse({ output: 'Listo', replayed: true }).kind).toBe('delivered');
+    for (const body of [null, '', {}, { output: '' }]) expect(classifyChatResponse(body).kind).toBe('unknown');
+    for (const body of [{ output: 'x', code: 'CHAT_ERROR' }, { output: 'x', code: 'MESSAGE_UNCONFIRMED' }, { output: 'x', error: true }]) {
+      expect(classifyChatResponse(body).kind).toBe('failed');
     }
+    expect(classifyChatResponse({ output: 'x', code: 'MESSAGE_IN_PROGRESS' }).kind).toBe('running');
   });
 
   it('knows a company refusal happened before the assistant ran', () => {

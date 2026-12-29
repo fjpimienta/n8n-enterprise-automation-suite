@@ -500,7 +500,9 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   cambia en el mismo PR).
 - La base **no** se borra al cerrar sesión ni al vencer el token (decisión del dueño, #1087: lo pendiente se conserva). No la agregues a los
   borrados de `agroerp-offline`. Cada operación filtra por usuario y empresa, y el envío vuelve a comparar ambos justo antes del POST.
-- **Nunca reenvíes solo** un mensaje `unconfirmed`: el servidor no detecta duplicados. Solo un 4xx o `TENANT_FORBIDDEN` cuentan como "no enviado".
+- **Mismo id = seguro repetir** (`safeRetry`, migración 129: `sp_chat_message_begin` procesa cada id una vez por empresa y usuario). Sin `safeRetry` solo se
+  reenvía con id nuevo y con confirmación del usuario. Solo un 4xx, `TENANT_FORBIDDEN` o `MESSAGE_INVALID` cuentan como "no enviado".
+- ⛔ La pantalla depende de la base y de n8n (`129_RUNBOOK.md`). Rollback siempre en el orden pantalla, n8n, base.
 - Usa el `sessionId` privado de `AiService` (`this['sessionId']`) para que mensajes y facturas compartan conversación; lo cubre una prueba.
 
 ## Convenciones de frontend (fase 1 de mejoras, desplegada 2026-12-18)
