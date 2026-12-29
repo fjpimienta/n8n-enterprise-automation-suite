@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  inject,
   isDevMode,
   provideAppInitializer,
   provideZonelessChangeDetection,
@@ -19,7 +20,9 @@ import { startOfflineExpiryWatch } from '@core/utils/offline-expiry-watch.util';
 import { wireLoginIdentityWipe } from '@core/utils/login-identity-wipe.util';
 import { offlineGraceGuard } from '@core/interceptors/offline-grace.interceptor';
 import { graceAuthInterceptor } from '@core/interceptors/grace-auth.interceptor';
-import { AUTH_ENV_CONFIG, tenantInterceptor } from 'core-auth';
+import { OFFLINE_GRACE_COMPANIES, withOfflineGrace } from '@core/config/offline-grace.config';
+import { startClockGuard } from '@core/utils/clock-guard-watch.util';
+import { AUTH_ENV_CONFIG, TenantService, tenantInterceptor } from 'core-auth';
 
 // ✅ 1. Importar el Token y el Servicio desde la librería ui-chat
 import { AiService, CHAT_CONFIG_TOKEN, CHAT_SCANNER_TOKEN } from 'ui-chat';
@@ -54,17 +57,22 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => wireLoginIdentityWipe()),
     // Re-checks the session (no HTTP) so an open app re-locks when it enters grace.
     provideAppInitializer(() => startOfflineSessionWatch()),
+    // Notices a device clock set back, which would stretch the offline window. Runs before the expiry check.
+    provideAppInitializer(() => startClockGuard()),
     // Wipes the offline copies once the stored token is past its grace window, in production too (#1087, 1b-iii-c).
     provideAppInitializer(() => startOfflineExpiryWatch()),
 
     // Configuración de la librería core-auth
     {
       provide: AUTH_ENV_CONFIG,
-      useValue: {
-        apiUrl_crud: environment.apiUrl_crud,
-        apiUrl_token: environment.apiUrl_token,
-        apiUrl_ai: environment.apiUrl_ai,
-        apiUrl_upload: environment.apiUrl_upload,
+      useFactory: () => {
+        const tenants = inject(TenantService);
+        return withOfflineGrace({
+          apiUrl_crud: environment.apiUrl_crud,
+          apiUrl_token: environment.apiUrl_token,
+          apiUrl_ai: environment.apiUrl_ai,
+          apiUrl_upload: environment.apiUrl_upload,
+        }, inject(OFFLINE_GRACE_COMPANIES), () => tenants.activeTenantId());
       },
     },
 

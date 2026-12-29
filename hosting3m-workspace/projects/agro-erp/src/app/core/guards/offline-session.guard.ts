@@ -1,20 +1,20 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { TenantService, authGuard } from 'core-auth';
-import { OfflineSessionService, UNLOCK_ROUTE } from '@core/services/offline-session.service';
+import { OfflineSessionService } from '@core/services/offline-session.service';
 import { dashboardRouteFor } from '@shared/utils/business-domain.util';
 
 /**
  * Replaces core-auth's `authGuard` on the private layout. Only `'grace'` changes:
  * - grace, unlocked for this scope: allowed (offline reads only; the API stays blocked by offlineGraceGuard).
- * - grace, not unlocked: redirect to the PIN screen.
+ * - grace, not unlocked: redirect to the login (online) or to the PIN screen (offline).
  * - `'valid'` / `'expired'`: exactly core-auth's `authGuard`, unchanged.
  */
 export const offlineSessionGuard: CanActivateFn = (route, state) => {
   const session = inject(OfflineSessionService);
   const router = inject(Router);
   if (session.readState() !== 'grace') return authGuard(route, state);
-  return session.isUnlockedForCurrentScope() ? true : router.parseUrl(UNLOCK_ROUTE);
+  return session.isUnlockedForCurrentScope() ? true : router.parseUrl(session.lockedRoute());
 };
 
 /** The unlock screen is only for grace sessions that are still locked; anything else goes home. */

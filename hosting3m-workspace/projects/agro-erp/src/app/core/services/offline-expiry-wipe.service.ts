@@ -3,7 +3,7 @@ import { AUTH_ENV_CONFIG } from 'core-auth';
 import { databaseExists } from '@core/utils/indexeddb-presence.util';
 import { isWipePending, setWipePending } from '@core/utils/offline-wipe-pending.util';
 import { graceMsOf, isPastGraceWindow, readStoredTokenExpiry } from '@core/utils/stored-token-expiry.util';
-import { isOfflineGraceEnabled } from '@core/utils/offline-grace-config.util';
+import { isOfflineGraceConfigured } from '@core/utils/offline-grace-config.util';
 import { OfflineStoreService, OFFLINE_DB_NAME } from './offline-store.service';
 import { PinLockService, PIN_DB_NAME } from './pin-lock.service';
 import { OfflineWipeEventsService } from './offline-wipe-events.service';
@@ -86,7 +86,7 @@ export class OfflineExpiryWipeService {
       if (!(await this.store.wipeAll())) confirmed = false;
     }
 
-    if (isOfflineGraceEnabled(this.config)) {
+    if (isOfflineGraceConfigured(this.config)) {
       const pinDb = await databaseExists(PIN_DB_NAME);
       if (pinDb === null && noToken) {
         confirmed = false;

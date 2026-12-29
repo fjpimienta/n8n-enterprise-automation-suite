@@ -52,8 +52,14 @@ describe('offline session guards', () => {
       expect(run(offlineSessionGuard)).toBe(false);
     });
 
-    it('grace and locked: redirects to the unlock screen', () => {
+    it('grace and locked with a connection: redirects to the login', () => {
       state = 'grace';
+      expect(String(run(offlineSessionGuard))).toBe('/login');
+    });
+
+    it('grace and locked without a connection: redirects to the unlock screen', () => {
+      state = 'grace';
+      TestBed.inject(OfflineSessionService).setOnline(false);
       const result = run(offlineSessionGuard) as UrlTree;
       expect(String(result)).toBe('/unlock');
     });
@@ -66,6 +72,7 @@ describe('offline session guards', () => {
 
     it('grace unlocked for another scope is locked again', () => {
       state = 'grace';
+      TestBed.inject(OfflineSessionService).setOnline(false);
       TestBed.inject(OfflineSessionService).unlock();
       scope = { user: 'ana', id_company: 2 };
       expect(String(run(offlineSessionGuard))).toBe('/unlock');

@@ -651,11 +651,13 @@ Hosting3M Automation Suite
   o 0 sin gracia) también se borra, en producción y sin HTTP: ver "Borrado al vencer el token" abajo.
 - **Limitación conocida:** en gracia el resto de las pantallas que consultan el gateway (p. ej. lotes y UPP) muestran un
   error de red. Los formularios no guardan sin conexión (no hay cola todavía).
-- **PIN de desbloqueo (dormido en producción):** solo se activa al configurar `offlineGraceMs`, que el repo **no** fija.
-  Sin esa opción no hay aviso de PIN, `/seguridad/pin` redirige a inicio, `createPin` no escribe nada y no se abre la
+- **PIN de desbloqueo (apagado en todas las empresas):** 8 h de sesión y 16 h más con PIN. Se enciende por empresa en
+  `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), por decisión del dueño. Donde está apagado no hay aviso de PIN, `/seguridad/pin` redirige a inicio, `createPin` no escribe nada y no se abre la
   base `agroerp-pin`. En gracia se pide un PIN de 6 dígitos para abrir la copia; el PIN protege la interfaz, no la caché
   (que no está cifrada). Detalle, lista completa de lo que cambia con la gracia activa y modelo de amenazas en `CLAUDE.md`,
   sección "PIN de desbloqueo en gracia". Las pantallas de admin y de palma no están disponibles en gracia.
+- **Con la sesión vencida y señal** se va directo al inicio de sesión (que ofrece el PIN por si la señal no sirve); sin señal, al PIN.
+  Cerrar sesión sin señal pide confirmación, porque borra la copia y el PIN. Si el reloj del dispositivo se atrasa, la copia se cierra.
 
 ### 💬 Chat sin conexión (fase 1, solo empresa de pruebas)
 

@@ -134,6 +134,9 @@
             {{ showCompanySelection() ? 'Confirmar y Entrar' : 'Ingresar al Sistema' }}
             }
           </button>
+          @if (canUnlockOffline()) {
+          <a routerLink="/unlock" class="btn btn-link w-100 mt-2">Sin señal: entrar con PIN a los datos guardados</a>
+          }
         </div>
       </div>
     </form>

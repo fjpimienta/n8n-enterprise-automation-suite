@@ -1,8 +1,9 @@
 import { Component, inject, signal, computed } from '@angular/core'; // 🚀 FIX: Agregar computed
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { LayoutService } from '@shared/services/layout.service';
 import { AuthService, TenantService } from 'core-auth';
+import { LogoutService } from '@core/services/logout.service';
 import { ThemeService } from '@core/services/theme.service';
 import { menuVisibility } from '@shared/utils/menu-visibility.util';
 
@@ -18,7 +19,7 @@ export class SidebarComponent {
   public authService = inject(AuthService);
   public themeService = inject(ThemeService);
   public tenantService = inject(TenantService);
-  private router = inject(Router);
+  private logoutService = inject(LogoutService);
 
   public userRole = signal<string | null>(null);
 
@@ -53,8 +54,7 @@ export class SidebarComponent {
   }
 
   logout() {
-    this.authService.logout();
-    this.router.navigate(['/login']);
+    this.logoutService.request();
   }
 
   getInitials(name?: string): string {
