@@ -13,7 +13,8 @@ Cómo publicar, comprobar y mantener <https://sanjose.hosting3m.com>. Cada bloqu
 | Saber si ya se publicó | [Sección 2](#2-comprobar-la-publicación) |
 | Regresar a la versión anterior | [Sección 3](#3-regresar-a-la-versión-anterior) |
 | Cambiar tarifa, teléfono, textos o fotos | [Sección 4](#4-cambiar-el-contenido) |
-| Atender una falla | [Sección 5](#5-fallas-frecuentes) |
+| Atender una solicitud de reserva | [Sección 5](#5-atender-las-solicitudes-web) |
+| Atender una falla | [Sección 6](#6-fallas-frecuentes) |
 
 ## 1. Publicar un cambio
 
@@ -83,7 +84,7 @@ tener al menos 1800.
 curl -s "https://sanjose.hosting3m.com/?v=$(date +%s)" | grep -c "Consultar Disponibilidad"
 ```
 
-`1` o más significa que ya está. Si después de 15 minutos sigue en `0`, revisa la [sección 5](#5-fallas-frecuentes).
+`1` o más significa que ya está. Si después de 15 minutos sigue en `0`, revisa la [sección 6](#6-fallas-frecuentes).
 
 **Revisión en el celular**, después de cada publicación:
 
@@ -137,7 +138,7 @@ Todo el contenido está en el código: cada cambio requiere PR y release. Las ru
 | Dato | Dónde se cambia |
 |---|---|
 | Apagar la reserva en línea | `bookingEnabled = false` en `src/app/app.ts` |
-| Tarifa por tipo ($500, $600, $700 y $900, impuestos incluidos) | `ROOM_TYPES` en `src/app/app.ts` |
+| Tarifa por tipo ($500, $600, $700 y $900, impuestos incluidos) | [Dos lugares, en orden](#cambiar-una-tarifa) |
 | Tarifa base «desde $500 MXN» | `src/index.html` (`description`, `og:description` y `priceRange`) |
 | Total de 18 habitaciones | `services` en `src/app/app.ts` y `src/index.html` (dos descripciones) |
 | Teléfono y WhatsApp | `PHONE` en `src/app/app.ts`, `src/app/app.html` (enlaces `tel:` y textos), `src/index.html` (`telephone`) y `src/app/app.spec.ts` |
@@ -145,11 +146,11 @@ Todo el contenido está en el código: cada cambio requiere PR y release. Las ru
 | Enlace de Google Maps | `directionsUrl` en `src/app/app.ts` y `hasMap` en `src/index.html` |
 | Horarios, estacionamiento, factura y demás servicios | `services` en `src/app/app.ts`; los horarios, en `src/app/app.html`, `CHECKIN_HOUR` en `src/app/app.ts` y `src/index.html` |
 | Nombre, logo y color del chat (oculto) | `src/app/app.config.ts` |
-| Cargo por persona extra ($100, `EXTRA_PERSON`) y personas incluidas por tipo (`baseGuests`) | `src/app/app.ts` **y** el nodo `Upsert Guest & Book` de n8n |
+| Cargo por persona extra ($100, `EXTRA_PERSON`) y personas incluidas por tipo (`baseGuests`) | `src/app/app.ts`, el nodo `Upsert Guest & Book` de n8n **y** `src/availability_reply.js` del agente telefónico |
 | Fotos | `public/images/`; tamaños en [ARCHITECTURE.md, sección 6](../ARCHITECTURE.md#fotos) |
 
-Las tarifas de la página **no** se leen de Hotel ERP: si cambian ahí, hay que cambiarlas también aquí. La reserva en línea sí usa las de
-Hotel ERP.
+Antes de publicar un dato nuevo, confirma que cumple las [reglas de contenido](REGLAS-DE-NEGOCIO.md#4-qué-se-puede-publicar). Teléfono, horarios, servicios y total
+de habitaciones también están en el [agente telefónico](REGLAS-DE-NEGOCIO.md#5-datos-que-se-repiten-en-otras-partes).
 
 Para no dejar un dato viejo, busca el valor anterior antes de abrir el PR. Por ejemplo, desde `projects/hotel-website/`:
 
@@ -163,12 +164,62 @@ grep -rnF -e "52993" -e "109 2457" src
 
 Si el contenido cambia de forma importante, actualiza `lastmod` en `public/sitemap.xml`.
 
-## 5. Fallas frecuentes
+### Cambiar una tarifa
+
+La tarifa está en dos lugares y Hotel ERP **no tiene pantalla para cambiarla**: solo la muestra.
+
+1. **Base de datos:** `hotel_rooms.price_night`, en **todas** las habitaciones del tipo. Pide un runbook con respaldo, verificación y rollback; no lo hagas
+   con SQL suelto.
+2. **Sitio:** `ROOM_TYPES` en `src/app/app.ts` y, si cambia la más barata o la más cara, `src/index.html`. Publica justo después del paso 1: entre uno y
+   otro, la página y la reserva muestran precios distintos.
+3. **Comprueba [laptop].** Solo lectura: consulta la disponibilidad de mañana, que no guarda nada.
+
+   ```bash
+   curl -s -X POST https://n8n.hosting3m.com/webhook/public/availability -H 'Content-Type: application/json' \
+     -d "{\"checkin\":\"$(date -d tomorrow +%F)\",\"checkout\":\"$(date -d '2 days' +%F)\"}" | python3 -m json.tool
+   ```
+
+   `price` debe ser igual a la tarifa de la página. Un tipo sin habitaciones libres no aparece: prueba con otra fecha.
+
+## 5. Atender las solicitudes web
+
+Una solicitud **no aparta la habitación y no se cancela sola** ([reglas](REGLAS-DE-NEGOCIO.md#3-reserva-en-línea)).
+
+1. El hotel recibe un correo «Reserva web #folio». Revisa también el correo no deseado.
+2. En Hotel ERP, el **Panel** avisa cuántas siguen sin atender. Al tocar el aviso se abren en **Reservas**.
+3. Contacta al huésped por WhatsApp desde la reserva. Si el aviso dice que su correo no salió, mándale los datos de pago.
+4. Antes de aceptar un pago, revisa que la habitación siga libre: otra persona pudo pedirla.
+5. Registra el pago con **Abonar**: eso la aparta. Si no se concreta, cancélala.
+
+Los pasos en pantalla están en la [guía de Hotel ERP](../../hotel-erp/docs/GUIA-OPERACION.md).
+
+**Revisar el estado general [servidor].** Solo lectura; imprime conteos, sin datos de huéspedes:
+
+```bash
+docker exec -i n8n-enterprise-db sh -c 'psql -X -U "$POSTGRES_USER" -d hosting3m_db' <<'SQL'
+BEGIN TRANSACTION READ ONLY;
+SELECT status, count(*) AS solicitudes,
+       count(*) FILTER (WHERE COALESCE(total_amount, 0) = 0) AS sin_importe,
+       max(created_at)::date AS ultima
+FROM hotel_bookings WHERE id_company = 1 AND notes LIKE 'Web Lead:%'
+GROUP BY status ORDER BY status;
+SELECT type, count(*) AS habitaciones, min(price_night) AS tarifa_min, max(price_night) AS tarifa_max
+FROM hotel_rooms WHERE id_company = 1 GROUP BY type ORDER BY tarifa_min;
+ROLLBACK;
+SQL
+```
+
+- `sin_importe` debe ser 0 en las solicitudes posteriores al 2026-12-26; las anteriores se guardaban sin total.
+- `tarifa_min` y `tarifa_max` deben ser iguales en cada tipo y coincidir con las [tarifas del sitio](REGLAS-DE-NEGOCIO.md#2-tarifas).
+
+## 6. Fallas frecuentes
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
 | `curl` da `0` a los pocos minutos | La tarea aún no corre o sigue compilando | Espera hasta 15 minutos y repite |
 | Sigue en `0` después de 15 minutos | La publicación falló o está pausada | Revisa el registro (abajo) |
+| «No pudimos consultar la disponibilidad» en todas las fechas | n8n no responde, o el workflow de reservas quedó sin publicar | Corre la consulta de [Cambiar una tarifa](#cambiar-una-tarifa), paso 3. Si no responde o da 404, abre `v4/Public Booking Engine (B2C)` en n8n y revisa que esté publicado. Mientras, WhatsApp sigue funcionando |
+| Llegan solicitudes pero no el aviso por correo | El buzón del hotel rebota o cambió | Revisa la ejecución en n8n y `notify_email` en `Site Config`; las solicitudes están en Hotel ERP |
 | La página muestra textos anteriores | Caché del navegador | Recarga con Ctrl+Shift+R |
 | Todos los sitios responden 522 o el servidor no contesta | Servidor sin memoria o sin red | [Servidor sin memoria](#servidor-sin-memoria) |
 | `Unit hosting3m-panel-deploy.service not found` | Corriste el comando en la laptop | Córrelo en el servidor |
@@ -223,7 +274,7 @@ Pasó el 2026-12-24 ([registro](changes/2026-12-24_mejoras-del-sitio.md#incident
 
 7. **No reactives la publicación mientras `main` tenga el build pesado.** Publica antes la corrección.
 
-## 6. Seguridad
+## 7. Seguridad
 
 - El repositorio es público: no escribas secretos, datos de huéspedes, datos bancarios ni rutas o usuarios del servidor.
 - Antes de pegar registros de n8n en un chat o PR, revisa que no traigan tokens ni contraseñas.

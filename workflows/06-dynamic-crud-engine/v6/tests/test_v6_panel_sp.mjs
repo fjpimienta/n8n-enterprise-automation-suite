@@ -63,5 +63,20 @@ ok(signature.join() === ['p_tenant_id', ...code.match(/'sp_register_birth_panel'
   'birth: paramOrder matches the signature of migration 128');
 ok(throws(() => run(birthCfg, { fields: birthFields }, {}), /tenant_id requerido/), 'birth: a missing x-tenant-id is refused');
 
+// sp_offline_capture (migration 130)
+const capCfg = { ...cfg, table_name: 'sp_offline_capture', model_name: 'offline_capture' };
+const payload = { amount: '500.10', description: "it's, \"quoted\" $1", id_company: 9 };
+const capFields = { capture_id: 'uuid', kind: 'PALM_EXPENSE', payload, accept: 'OLD_DATE', actor_email: 'attacker@example.test', tenant_id: '9', id_company: '9' };
+const o = run(capCfg, { operation: 'call_sp', fields: capFields }, { 'x-tenant-id': '10' });
+ok(o.query === 'SELECT sp_offline_capture($1, $2, $3, $4, $5, $6) AS resultado;', 'capture: SQL has 6 bound parameters');
+ok(JSON.stringify(o.values) === JSON.stringify([10, 'uuid', 'PALM_EXPENSE', JSON.stringify(payload), 'OLD_DATE', 'jwt-actor@example.test']),
+  'capture: tenant of the header first, payload as JSON text, actor from the JWT');
+const capSql = fs.readFileSync(path.resolve(import.meta.dirname,
+  '../../../../hosting3m-workspace/projects/agro-erp/database/migrations/130_offline_capture.sql'), 'utf8');
+const capSig = capSql.match(/FUNCTION public\.sp_offline_capture\(\s*([^)]*?)\s*\)\s*RETURNS/)[1].split(',').map(x => x.trim().split(' ')[0]);
+ok(capSig.join() === 'p_tenant_id,p_capture_id,p_kind,p_payload,p_accept,p_actor_email', 'capture: paramOrder matches the signature of migration 130');
+ok(throws(() => run(capCfg, { fields: capFields }, {}), /tenant_id requerido/), 'capture: a missing x-tenant-id is refused');
+ok(throws(() => run({ ...capCfg, user_email: null }, { fields: capFields }, { 'x-tenant-id': '10' }), /email is required/), 'capture: a missing JWT e-mail is refused');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

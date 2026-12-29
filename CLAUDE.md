@@ -8,6 +8,8 @@ WhatsApp, MCP servers) + workspace Angular 21 con cinco aplicaciones registradas
 activas, incluido el sitio público `hosting3m-site`, y `pista-hielo`, legacy/fuera de producción) y cuatro librerías compartidas, más los microservicios
 `jwt-service`, `cfdi-service` y `fea-signer-service`.
 
+**Mapa de la documentación:** [`docs/README.md`](docs/README.md).
+
 **Este archivo es la raíz.** Cada proyecto del monorepo tiene su propio `CLAUDE.md` con
 detalle específico de su dominio — Claude Code los carga automáticamente por herencia
 ascendente/descendente según el directorio de trabajo. No dupliques aquí lo que ya vive en
@@ -17,6 +19,18 @@ ascendente/descendente según el directorio de trabajo. No dupliques aquí lo qu
 ## Rol del Asistente
 Actúa como Technical Lead auxiliar y Senior PM (PMP), enfocado en reducción de deuda
 técnica y entrega de valor incremental. Estilo: profesional, pragmático, directo.
+
+## 📖 Antes de trabajar: lee la documentación existente (regla del dueño, 2026-12-29)
+
+Aplica a todo análisis, propuesta o cambio, por pequeño que sea:
+
+1. **Busca** en [`docs/README.md`](docs/README.md) los documentos del tema y léelos antes de proponer o escribir código. No hace falta leerlos todos.
+2. **Lee el `CLAUDE.md` y el índice del proyecto que vas a tocar.** Para el Hotel ERP: su [índice](hosting3m-workspace/projects/hotel-erp/docs/README.md) y sus
+   [reglas de negocio](hosting3m-workspace/projects/hotel-erp/docs/REGLAS-DE-NEGOCIO.md). Para el sitio hosting3m.com: su [índice](hosting3m-workspace/projects/hosting3m-site/docs/README.md). Para el sitio del hotel: su [índice](hosting3m-workspace/projects/hotel-website/docs/README.md). Para n8n: [`workflows/README.md`](workflows/README.md). Para el servidor:
+   [`infrastructure/README.md`](infrastructure/README.md) y el runbook que corresponda.
+3. **Compara con el código.** Si un documento no coincide, dilo y corrígelo en el mismo PR; no repitas el dato atrasado.
+4. **Al terminar, actualiza el documento** de lo que cambió y, si es nuevo, agrégalo a su índice.
+5. **Di en tu respuesta o en el PR qué documentos consultaste.**
 
 ## 📐 Reglas Arquitectónicas de Oro (NO ROMPER)
 
@@ -90,14 +104,16 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
 - `microservices/` — `jwt-service` (firma y verifica JWT), `cfdi-service` (CFDI 4.0, solo red interna,
   header `x-internal-token`) y `fea-signer-service` (firma PAdES; **propuesta pausada, no en operación**, confirmado por el dueño 2026-12-21;
   en el compose está en el perfil `fea`, así que no se construye ni arranca salvo con `--profile fea`); cada uno tiene su README
-- `workflows/` — n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers, agente telefónico del hotel
+- `infrastructure/` — compose, imagen de n8n, servidor de archivos y scripts; ver su [`README.md`](infrastructure/README.md)
+- `workflows/` — índice en su [`README.md`](workflows/README.md). n8n: auth gateway, CRM bridge, RAG news, WhatsApp, MCP servers, agente telefónico del hotel
   (`10-hotel-phone-agent/`, publicado en n8n; en pausa hasta enero de 2027, sin número telefónico)
 
 ## ⚠️ Gotchas Transversales (aplican a más de un módulo)
 
 - **Media Server (`upload-file`)** comparte `INTERNAL_SECRET`/`JWT_SECRET` con el Auth
   Gateway — ambos deben rotarse juntos, nunca uno sin el otro. No tiene número de módulo
-  propio en el README; es infraestructura compartida.
+  propio en el README; es infraestructura compartida. Endpoints y límites:
+  [`infrastructure/upload-file/README.md`](infrastructure/upload-file/README.md).
 - **Dos gateways Meta-CRUD en producción, con seguridad muy distinta:** `agro-erp` usa
   `crud/v6` (`v6/CRUD`: membresía en `user_companies`, tenant por `tenant_id`/`id_company`,
   identificadores validados). El `hotel-erp` del hotel y `hotel-website` usan `crud/v5`
@@ -108,7 +124,8 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
   asumas que un endurecimiento de `v6` protege al hotel; ver deuda abajo.
   Update (2026-11-01): `v5/CRUD` now scopes every hotel operation using the company ID
   from the verified token, rejects a missing or invalid company with `403 NO_TENANT`, and
-  denies tables without a tenant mapping. Hotel data belongs to company 1; see
+  denies tables without a tenant mapping. Since 2026-12-26 it also checks the active membership and role in
+  `user_companies` on every request (`403 ACCESS_REVOKED`) and serves 18 models. Hotel data belongs to company 1; see
   `workflows/06-dynamic-crud-engine/v5/README.md` and
   `hosting3m-workspace/projects/agro-erp/database/migrations/094_095_RUNBOOK.md`. This
   current-state note supersedes earlier v5 tenant-scoping descriptions in this file.
@@ -345,15 +362,14 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
 - 🔴 **Migrar el hotel (`hotel-erp`, `hotel-website`) de `v5/CRUD` a `v6/CRUD`.** La contención
   v1.17.1 (2026-10-17) cerró en `v5` la inyección SQL (nombre de modelo en `Get Model Config`,
   `sort_by`, campo de `getone`), el registro automático de tablas en `crud_models` y el acceso a
-  modelos ajenos al hotel, pero **no** su aislamiento: dentro de los 9 modelos permitidos, cualquier
-  JWT válido lee y escribe filas de cualquier empresa (header de tenant opcional, `update` por PK,
-  `insert` como upsert). Prioridad por datos personales: `hotel_guests` (nombre, teléfono, correo,
+  modelos ajenos al hotel. El aislamiento llegó después: desde el 2026-11-01 la empresa sale del token verificado y
+  desde el 2026-12-26 `v5` revisa en cada petición la membresía y el rol vigentes (etapa 1 de la migración). Falta mover las
+  pantallas a `v6` por etapas, después del ajuste de IVA/ISH de enero de 2027. Prioridad por datos personales: `hotel_guests` (nombre, teléfono, correo,
   **fotos de INE**) → `users` → resto (`hotel_bookings`, `hotel_reviews`, `hotel_expenses`, …).
   - La **pantalla de Personal del `hotel-erp`** usa `v6` desde 2026-12 (`company_members` y `access_*`, migración 073);
     `users` sigue bloqueado en `v5` a propósito.
-  - En `v5`, `Security Validation` va directo a `Build Query`, sin `If Error`: un rechazo de
-    permisos solo "funciona" porque la ejecución termina en error. Los rechazos que lanza
-    `Build Query` responden **HTTP 200 con cuerpo vacío**, no `error:true`.
+  - En `v5`, un rechazo de permisos sale por `Security Validation Gate` → `Respond Security Denial` (JSON limpio). Los
+    que lanza `Build Query` siguen respondiendo **HTTP 200 con cuerpo vacío**, no `error:true`.
 - ✅ **Errores de producción a un tema público de ntfy.sh — CERRADO (v1.18.2 en producción, 2026-10-17
   CDMX).** El Global Error Handler (`9SrVXdATmlrZemJT`, `errorWorkflow` de `v5` y `v6`, entre otros) publicaba en
   el tema público `https://ntfy.sh/alertas_n8n_hosting3m` (ya retirado) el workflow, el nodo, el **texto crudo del
@@ -368,6 +384,8 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
     (`Example Workflow`, `'231'`, `Node With Error`, 2026-10-18 03:24:33 UTC; fila de prueba).
   - **Riesgo residual aceptado (decisión del dueño, 2026-10-17):** el tema no tiene token; quien conozca el
     nombre puede leerlo. Propuesta no implementada: tema protegido con token de acceso (credencial Bearer de n8n).
+  - **Actualización (export del 2026-12-01):** la versión en uso ya no avisa por ntfy; registra en la base y manda un correo al administrador
+    ([README](workflows/00-global-error-handler/README.md)).
   - Nota: en n8n 2.x un workflow de errores **inactivo no se ejecuta** ("is not active and cannot be executed").
 - ⚠️ **`hotel-website` puede apuntar a producción incluso en dev** (`environment.ts` con
   `https://n8n.hosting3m.com/...crud/v5`, `v3/genera-token`): correr el sitio en local lee y
@@ -381,8 +399,8 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   hotel a la empresa 2 es una migración aparte (datos, usuarios, `Site Config`), por decidir.
 - ⚠️ **Public Booking Engine (`/public/lead`, sin autenticación):**
   - Un tercero puede crear reservas `pending` a nombre de un correo ajeno. Desde v1.18.3 el huésped existente
-    ya no se modifica, pero la reserva queda ligada a él; y como `hotel_guests.email` es UNIQUE **global**, ese
-    huésped puede pertenecer a otra empresa.
+    ya no se modifica, pero la reserva queda ligada a él. El correo es único **por empresa** desde el 2026-11-29 (H003), así que
+    ese huésped siempre es de la misma empresa.
   - **Validación de campos antes del `INSERT`** (nombre, fechas, tipo de habitación, huéspedes → 400 con `code`): en
     producción desde el 2026-12-26 ([`RUNBOOK_lead-validation.md`](workflows/08-public-booking-engine/v4/RUNBOOK_lead-validation.md)). Sin
     ella, una petición sin `name` falla en `Upsert Guest & Book` (`n8n_error_logs` 1779, 2026-10-19).
@@ -396,7 +414,8 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   Public Booking Engine aplica la misma regla en SQL
   ([runbook](workflows/08-public-booking-engine/v4/RUNBOOK_email-and-availability.md)). El filtro `check_in` del gateway `v5` resta 6
   horas a todo, así que una fecha sin hora le queda un día antes: quien lo use debe pedir un día extra y recortar (como el calendario).
-- ⚠️ **Reseñas de `hotel-website` rotas en `v5` (preexistente, no por la contención).** Hoy están apagadas en el sitio
+- ⚠️ **Reseñas de `hotel-website` rotas en `v5` (preexistente, no por la contención; el detalle técnico es de octubre de 2026,
+  antes de que `v5` respondiera los rechazos por `Security Validation Gate`).** Hoy están apagadas en el sitio
   (`reviewsEnabled = false`, #941): no se cargan ni se envían. Lo que sigue aplica si se reactivan. `hotel-website` llama
   `hotel_reviews` (`getall` al cargar, `insert` al enviar) **sin token**; `Security Validation` rechaza y, como en
   `v5` va directo a `Build Query` sin `If Error`, la ejecución termina en `Normalize Data` con
@@ -428,7 +447,7 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
 - ⚠️ **`N8N_BLOCK_ENV_ACCESS_IN_NODE=false`:** cualquier workflow (y quien pueda editarlos) lee con
   `$env` las variables de entorno del contenedor de n8n, incluidos `INTERNAL_SECRET`, `JWT_SECRET`,
   las claves de OpenAI y la contraseña de la base. **No se cambia por ahora:** `GenerateToken` (`v3`/`v4`)
-  lee `INTERNAL_SECRET` con `$env`, y el Global Error Handler lee `NTFY_ALERT_URL` igual. Endurecerlo
+  lee `INTERNAL_SECRET` con `$env`. Endurecerlo
   exige pasar esos valores a credenciales de n8n antes de bloquear el acceso. Sin verificar todavía el
   efecto real de `N8N_BLOCK_ENV_VARS_INCLUDE=INTERNAL_SECRET` (presente en `docker-compose.yml`).
 

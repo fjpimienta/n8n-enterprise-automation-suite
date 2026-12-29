@@ -12,10 +12,10 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
 ## 1. Qué es el ERP
 
 - Intranet del hotel en Angular 21 (standalone y signals): panel de habitaciones, reservas, check-in y check-out, cobros,
-  limpieza, mantenimiento, huéspedes, inventario, caja y gastos, indicadores, conciliación, cierre de mes y bitácora.
+  limpieza, mantenimiento, huéspedes, inventario, corte de caja, caja y gastos, indicadores, conciliación, cierre de mes y bitácora.
 - **Está en uso diario con datos reales.** Producción: `hotelerp.hosting3m.com`, compilado con `production-next`
   (interfaz next). Usuarios reales: el dueño (ADMIN) y una cuenta de recepción.
-- **Sin backend propio:** todo pasa por el gateway `v5/CRUD` de n8n (datos) y `v3` (token, vía `core-auth`). Los errores
+- **Sin backend propio:** todo pasa por el gateway `v5/CRUD` de n8n (datos; Personal usa `v6/CRUD`) y `v3` (token, vía `core-auth`). Los errores
   de la base llegan como HTTP 200 con `error: true`: hay que revisar siempre el cuerpo de la respuesta.
 - **No hay base de desarrollo.** Para probar sin tocar datos reales: la configuración `demo` (datos ficticios en el
   navegador) o la empresa de pruebas H001 dentro de la base de producción.
@@ -26,7 +26,8 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
 1. [`README.md`](../README.md): pantallas, configuraciones, cómo correrlo y limitaciones.
 2. [`CLAUDE.md`](../CLAUDE.md) del proyecto: **reglas duras**, errores ya cometidos, deuda y comandos. Es el documento más importante.
 3. [`ARCHITECTURE.md`](../ARCHITECTURE.md) y [`contrato-backend.md`](contrato-backend.md): estructura y formato de respuestas y errores del gateway.
-4. [`GUIA-OPERACION.md`](GUIA-OPERACION.md): cómo lo usa el hotel cada día (aprobada por el dueño, 2026-12-19).
+4. [`GUIA-OPERACION.md`](GUIA-OPERACION.md): cómo lo usa el hotel cada día (primera versión aprobada por el dueño, 2026-12-19), y
+   [`REGLAS-DE-NEGOCIO.md`](REGLAS-DE-NEGOCIO.md): qué decide el sistema, por qué y dónde está cada regla.
 5. [`deploy/produccion.md`](deploy/produccion.md): cómo llega a producción, verificación y rollback.
 6. [`database/proposals/README.md`](../database/proposals/README.md): cambios de base (H001 a H018) y cuáles están aplicados.
 7. [`CHANGELOG.md`](../CHANGELOG.md) y el índice [`docs/README.md`](README.md).
@@ -67,7 +68,7 @@ Sin acceso a la base, el nuevo responsable escribe la propuesta y sus pruebas, y
 
 - Nada de secretos, datos de huéspedes, saldos ni datos del servidor en el repo, en capturas ni en el build.
 - `environment.ts` apunta a producción: `ng serve` con él lee y escribe datos reales. Para revisar pantallas, usar `demo`.
-- Toda mutación revisa `error: true` y muestra el error al usuario (`throwIfGatewayError`).
+- Toda mutación revisa `error: true` y muestra el error al usuario (`assertWritten`).
 - Fechas: el hotel opera en UTC-6. Nunca `toISOString()` para obtener un día.
 - Cambios de base solo como propuesta `H###` (dry run, pruebas en contenedor desechable, rollback, state_check y
   runbook). Nunca SQL suelto en producción. Todo modelo nuevo va al `Model Allowlist` de `v5` y a la regla de Cloudflare.
@@ -91,15 +92,15 @@ producción.
 
 Si todo funciona, abre un PR pequeño de prueba (por ejemplo, una corrección de texto) para recorrer el ciclo completo con el dueño.
 
-## 7. Estado y pendientes al momento del traspaso (2026-12-19)
+## 7. Estado y pendientes (2026-12-29)
 
-- 🔴 Migrar el hotel de `v5/CRUD` a `v6/CRUD` (aislamiento por empresa en el servidor). La pantalla de
-  Personal ya usa `v6`.
-- 🔴 `MaintenanceService`, `HotelService` (mantenimiento y rondín) y `AssetService` no revisan `error: true`:
-  un rechazo de la base se muestra como guardado.
-- Agregar `ng test hotel-erp` y la compilación `production-next` al CI.
+Todo lo descrito en la sección "Sin publicar" del [`CHANGELOG.md`](../CHANGELOG.md) ya está en producción; H017 y H018 están aplicadas.
+
+- 🔴 Migrar el resto del hotel de `v5/CRUD` a `v6/CRUD`, por etapas. Personal ya usa `v6` y `v5` ya revisa el acceso vigente en cada petición.
+- 🟡 **Enero de 2027:** ajustar IVA e ISH en reservas con factura. No tocarlo antes; el dueño confirmó el 2026-12-27 que el precio capturado ya los incluye.
+- 🟡 Decidir si las reseñas del sitio público serán visibles.
 - Dato pendiente del panel: comando exacto de la acción y carpeta publicada (`deploy/produccion.md`).
-- Lista completa de deuda: sección "Deuda conocida" del `CLAUDE.md` del proyecto y "Limitaciones conocidas" del README.
+- Lista completa: "Deuda conocida" del `CLAUDE.md`, "Limitaciones conocidas" del README y sección 11 de [`REGLAS-DE-NEGOCIO.md`](REGLAS-DE-NEGOCIO.md).
 
 Actualiza esta guía si cambia el flujo o la lista de accesos.
 

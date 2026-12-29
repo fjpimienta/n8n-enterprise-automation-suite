@@ -210,7 +210,7 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
   que concentra los datos del hotel). Las dos rutas pasan por él y `Is Lead Request?`
   (`$('Webhook Capture Lead').isExecuted`) devuelve cada petición a su rama. Las consultas de `hotel_rooms` y
   `hotel_bookings` filtran por ese `id_company`, y el `INSERT` lo usa en `hotel_guests` y `hotel_bookings`.
-* **Correo existente: no se modifica al huésped.** `ON CONFLICT (email) DO UPDATE SET email = hotel_guests.email
+* **Correo existente: no se modifica al huésped.** `ON CONFLICT (id_company, email) DO UPDATE SET email = hotel_guests.email
   RETURNING id` solo recupera el id para la reserva. Antes sobrescribía el teléfono del huésped existente con el
   que mandara cualquiera desde el endpoint público.
 * **`room_type` por igualdad exacta** (`type = $3::text`). Antes era `ILIKE $3 || '%'`: `%`, `_`, un prefijo
@@ -220,14 +220,14 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
   escribió el visitante: ` | Nombre en la web: …` y ` | Teléfono en la web: …`.
 * **Total de la reserva:** `Upsert Guest & Book` guarda `total_amount` = noches × (`price_night` + $100 por cada persona arriba de la base
   del tipo: sencilla 2, king 3, doble 4, triple 6). Ignora el importe que mande el navegador. La misma regla está en `app.ts` de
-  `hotel-website`: cámbiala en los dos. El correo lleva folio, habitación, noches y total.
+  `hotel-website` y en `src/availability_reply.js` del [agente telefónico](../../10-hotel-phone-agent/v1/README.md): cámbiala en los tres. El correo lleva folio, habitación, noches y total.
   Aplicación: [`RUNBOOK_web-booking-total.md`](RUNBOOK_web-booking-total.md).
 * **Aviso al hotel:** `Notify Hotel` manda un correo a `notify_email` (en `Site Config`; varios, separados por comas) por cada solicitud
   guardada, con los datos de la estancia y si el correo del huésped no salió. Corre después de responder, así que no retrasa ni cambia la
   respuesta del sitio. Responder al aviso le escribe al huésped. Reintenta 3 veces; si no sale, la ejecución termina en error y avisa el
   Global Error Handler. Aplicación: [`RUNBOOK_hotel-notice.md`](RUNBOOK_hotel-notice.md).
-* **Vencimiento:** la reserva web no define `source` y [`v5/Clean Prereservas`](../v5/README.md) solo cancela las que no son `direct`. TODO(verify)
-  en producción: que el valor por omisión de la columna sea `direct`; con otro valor se cancelarían a las 2 horas.
+* **Vencimiento:** la reserva web no define `source` y [`v5/Clean Prereservas`](../v5/README.md) solo cancela las que no son `direct`. El valor
+  por omisión de la columna en producción es `direct` (comprobado por el dueño el 2026-12-29), así que no se cancelan solas. Si ese valor cambia, se cancelarían a las 2 horas.
 * **Sin cambios:** las reservas web nacen `pending` y la disponibilidad solo cuenta `confirmed`/`checked_in`
   (*soft block*): dos leads pueden pedir la misma habitación y fechas; el personal confirma una.
 

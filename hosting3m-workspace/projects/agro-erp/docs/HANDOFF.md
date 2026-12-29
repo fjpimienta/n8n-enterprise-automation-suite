@@ -26,9 +26,9 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
   Los errores de la base llegan como HTTP 200 con `error: true`, las listas vacías como `data: [{}]` y los números
   como texto.
 - **La lógica de negocio vive en la base** (procedimientos `sp_*`, vistas `vw_*`, migraciones numeradas en
-  `database/migrations/`, la última es la 129). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
-- **PWA con lectura sin conexión** del inventario y PIN de desbloqueo; las escrituras sin conexión **no** existen
-  todavía (no hay cola).
+  `database/migrations/`, la última es la 130). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
+- **PWA con lectura sin conexión** del inventario y PIN de desbloqueo; sin conexión solo se
+  capturan mensajes del chat y, en las empresas de pruebas, conteos y gastos de palma (migración 130). En ganadería no hay cola.
 
 ## 2. Orden de lectura (primer día)
 

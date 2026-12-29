@@ -47,9 +47,9 @@ Nunca pegues los valores en chats o logs; usa `****`.
 ## Build y despliegue
 
 - Imagen `node:24-alpine`, `npm ci --omit=dev`, expone `4000`.
-- En `infrastructure/docker-compose.yml` el contenedor monta `index.js` y `package.json` desde el repositorio sobre la
-  imagen: un cambio en `index.js` se aplica al recrear el contenedor, pero un cambio de dependencias exige
-  reconstruir la imagen.
+- En `infrastructure/docker-compose.yml` no se monta código: la imagen lleva `index.js` y `package.json`, así que **todo** cambio exige
+  reconstruirla (`./deploy.sh jwt-service`). Corre sin privilegios y con el sistema de archivos en solo lectura
+  ([runbook](../../docs/ops/SERVICE_HARDENING_RUNBOOK.md)).
 - Reconstrucción y prueba de humo (un login real): sección "Backend service rebuilds" del `CLAUDE.md` raíz.
 
 ## Pendientes

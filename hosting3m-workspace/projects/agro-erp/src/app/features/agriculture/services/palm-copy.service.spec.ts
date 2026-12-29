@@ -43,6 +43,15 @@ describe('PalmCopyService', () => {
     expect(await service.read()).not.toBeNull();
   });
 
+  it('keeps the expense catalogs, also checked by company, and still reads copies without them', async () => {
+    const catalogs = (idCompany: number) => ({ ...structure(), expenseCategories: [{ id: 'c', idCompany }], expenseUnits: [{ code: 'KGM' }] }) as unknown as PalmStructure;
+    expect(await service.save(catalogs(7), scope)).toBe(true);
+    expect(store.put.mock.calls[0][1]).toMatchObject({ expenseCategories: [{ id: 'c' }], expenseUnits: [{ code: 'KGM' }] });
+    expect(await service.save(catalogs(8), scope)).toBe(false);
+    store.get.mockResolvedValue({ data: structure(), savedAt: 'x' });
+    expect((await service.read())?.data.expenseCategories).toBeUndefined();
+  });
+
   it('a copy with an unknown shape is discarded', async () => {
     store.get.mockResolvedValue({ data: { plantations: [] }, savedAt: 'x' });
     expect(await service.read()).toBeNull();

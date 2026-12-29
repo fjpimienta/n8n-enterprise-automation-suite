@@ -11,6 +11,7 @@ demo).
 |---|---|---|
 | `production` | `boolean` | Modo de producción de Angular |
 | `apiUrl`, `apiUrl_ai`, `apiUrl_crud`, `apiUrl_token`, `apiUrl_upload` | `string` | Endpoints de n8n (base, chat, CRUD `v5`, token `v3`) y del servidor de archivos |
+| `apiUrl_crud_v6` | `string`, opcional | Endpoint de `crud/v6` para Personal. Si falta, se deriva de `apiUrl_crud` cuando termina en `/crud/v5` |
 | `system_id` | `string` | Identidad del sistema ante `core-auth`. Sigue siendo `dashboard` después del renombre: no cambiarlo |
 | `paymentInstructions` | `string[]`, opcional | Bloque "Forma de Pago" del PDF de la reserva |
 | `chatEnabled` | `boolean`, opcional | Solo `false` oculta el chat de IA; si falta o es `true`, se muestra |

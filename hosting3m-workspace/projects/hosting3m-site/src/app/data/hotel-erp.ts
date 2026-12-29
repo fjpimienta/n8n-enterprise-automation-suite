@@ -80,7 +80,7 @@ export const HOTEL_PAGE = {
   features: [
     { title: 'Tus habitaciones de un vistazo', text: 'Libre, ocupada, sucia o en mantenimiento, con las llegadas y salidas del día.' },
     { title: 'Calendario sin reservas cruzadas', text: 'Una fila por habitación. Si mueves una reserva, el sistema revisa que no choque con otra.' },
-    { title: 'De cotización a reserva', text: 'La cotización aparta la habitación y se confirma con el primer anticipo. Puedes extender una estancia y el saldo se recalcula.' },
+    { title: 'De cotización a reserva', text: 'La cotización se confirma con el pago total; con un anticipo queda como prerreserva. Puedes extender una estancia y el saldo se recalcula.' },
     { title: 'Check-in en minutos', text: 'Datos del huésped, fechas, anticipo o pago completo, y método de pago: efectivo, tarjeta o transferencia.' },
     { title: 'Grupos y empresas', text: 'Un solo pago se reparte entre varias habitaciones del mismo cliente.' },
     { title: 'Cotizaciones en PDF', text: 'Presupuesto o comprobante, con desglose de IVA e ISH cuando el huésped pide factura.' },

@@ -177,8 +177,8 @@ console.log('change control: only the two new entries, the parent-scope block an
     const added = entries(cj).filter((e) => !entries(bj).includes(e)).sort();
     const removed = entries(bj).filter((e) => !entries(cj).includes(e));
     ok(removed.length === 0, 'no existing spConfigByModel entry was removed', removed.join());
-    const addedOther = added.filter((e) => e !== 'sp_register_birth_panel'); // migration 128, pinned below
-    ok(addedOther.length === 0 || addedOther.join() === 'sp_agri_sales_balance,sp_agri_void_sale', 'the only entries added are sp_agri_void_sale, sp_agri_sales_balance and sp_register_birth_panel', added.join());
+    const addedOther = added.filter((e) => !['sp_register_birth_panel', 'sp_offline_capture'].includes(e)); // migrations 128 and 130, pinned below
+    ok(addedOther.length === 0 || addedOther.join() === 'sp_agri_sales_balance,sp_agri_void_sale', 'the only entries added are sp_agri_void_sale, sp_agri_sales_balance, sp_register_birth_panel and sp_offline_capture', added.join());
     // The parent-scope block (child models scoped through their parent tenant) is the only other accepted change of
     // Build Query. parent_scope_edits.json pins its exact insertions: every one must be present exactly once in this
     // export (the base may or may not contain them already), and removing them must give back the base code.
@@ -195,7 +195,16 @@ console.log('change control: only the two new entries, the parent-scope block an
                 actorEmailField: 'actor_email'
             }`;
     ok(cj.split(BIRTH_ENTRY).length === 2, 'Build Query: the sp_register_birth_panel entry is present exactly as pinned');
-    const undoBirth = (src) => src.split(BIRTH_ENTRY).join('');
+    // Migration 130 adds the next one, pinned the same way.
+    const CAPTURE_ENTRY = `,
+            // Records captured without a connection (migration 130): one record per id, rules enforced inside the SP. Parameters after the tenant, in signature order.
+            'sp_offline_capture': {
+                paramOrder: ['capture_id', 'kind', 'payload', 'accept', 'actor_email'],
+                tenantPosition: 0,  // p_tenant_id(0), integer
+                actorEmailField: 'actor_email'
+            }`;
+    ok(cj.split(CAPTURE_ENTRY).length === 2, 'Build Query: the sp_offline_capture entry is present exactly as pinned');
+    const undoBirth = (src) => src.split(CAPTURE_ENTRY).join('').split(BIRTH_ENTRY).join('');
     const cjBase = undoBirth(undoScope(undoHerd('Build Query', cj))); const bjBase = undoBirth(undoScope(undoHerd('Build Query', bj)));
     const stripped = cjBase.replace(/ {12}\/\/ Palm sales \(migration 107\)[\s\S]*?(?= {12}\/\/ Panel livestock intake)/, '');
     ok(cjBase === bjBase || stripped === bjBase, 'Build Query: removing the accepted entries and the parent-scope block gives back the base code byte for byte');

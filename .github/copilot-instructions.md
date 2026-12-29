@@ -7,10 +7,14 @@
 - Allowed types: `feat`, `fix`, `refactor`, `chore`, `docs`, `security`.
 - Examples: `fix(ui-pdf-export): correct finalY offset on multi-page tables`, `docs(core-auth): document CompanyContext flow`.
 
+## READ THE DOCUMENTATION FIRST
+- Before any analysis, proposal or change, find the topic in `docs/README.md` and read its documents, plus the README and `CLAUDE.md` of the project you will touch.
+- Verify them against the code. If a document is outdated, say so and fix it in the same PR. Update the documents affected by your change.
+
 ## TECH STACK & ARCHITECTURE
 - Framework: Angular 21 (Standalone Components ONLY, Signal-based state management).
 - NO NgModules. Avoid RxJS unless handling complex async streams/interceptors.
-- UI: Tailwind CSS v4 (`hotel-website`, via `@tailwindcss/postcss`) / Tabler UI (`hotel-erp`; `hotel-website` also loads Tabler from the CDN).
+- UI: Tailwind CSS v4 (`hotel-website`, via `@tailwindcss/postcss`) / Tabler UI (`hotel-erp`).
 - DB / Backend: PostgreSQL (JSONB + pgvector), Node.js, n8n Enterprise webhooks.
 
 ## REPOSITORY MAP

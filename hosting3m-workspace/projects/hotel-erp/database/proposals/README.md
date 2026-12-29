@@ -43,9 +43,8 @@ Los runbooks se escribieron en inglés y se conservan así. Los comandos llevan 
 | H017 | Corte de caja por turno: `hotel_shift_cuts`, vista `vw_hotel_shift_open` y sus modelos (solo inserción) | **Verificada** con `state_check` en producción el 2026-12-26 (`applied`) |
 | H018 | Corrección de pagos con motivo: columnas `reason` y `corrected_total` en `hotel_booking_payments` y dos triggers; solo ADMIN. Sin cambios en n8n ni Cloudflare | **Verificada** con `state_check` en producción el 2026-12-26 (`applied`) |
 
-Pendiente fuera de H016: en `v5` el `insert` funciona como upsert, así que un EDITOR puede sobrescribir monto,
-descripción o estado de un gasto existente insertando con su `id`. Decisión del dueño (2026-12-13): resolverlo
-después como cambio de permisos con sus propias pruebas.
+Pendiente fuera de H016: en `v5` el `insert` funciona como upsert. El export del repositorio ya impide que un EDITOR sobrescriba un gasto existente
+(`UPSERT_REQUIRES_UPDATE_ROLE` en `Build Query`); los demás modelos conservan el upsert dentro de su empresa.
 
 ## Cómo confirmar el estado
 
@@ -58,6 +57,8 @@ psql -X -v ON_ERROR_STOP=1 -v expect=applied -f H013_state_check.sql
 psql -X -v ON_ERROR_STOP=1 -v expect=applied -f H014_state_check.sql
 psql -X -v ON_ERROR_STOP=1 -v company=1 -f H015_state_check.sql
 psql -X -v ON_ERROR_STOP=1 -v company=1 -f H016_state_check.sql
+psql -X -v ON_ERROR_STOP=1 -v company=1 -v expect=applied -f H017_state_check.sql
+psql -X -v ON_ERROR_STOP=1 -v company=1 -v expect=applied -f H018_state_check.sql
 ```
 
 ## Antes de proponer una nueva

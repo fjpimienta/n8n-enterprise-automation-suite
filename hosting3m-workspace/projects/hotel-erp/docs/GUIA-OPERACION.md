@@ -2,10 +2,12 @@
 
 Para quien opera el hotel: administrador y recepción. Describe la interfaz que está en producción (interfaz
 "next", compilación `production-next`). Los nombres de botones y mensajes están copiados del código al
-2026-12-26; si una pantalla cambia, actualiza esta guía en el mismo PR.
+2026-12-29; si una pantalla cambia, actualiza esta guía en el mismo PR.
 
 > Las pantallas marcadas con 🔒 solo las ve el administrador (rol ADMIN). Recepción entra con su propia cuenta,
 > nunca con la del administrador.
+>
+> ¿Por qué el sistema hace algo de cierta forma? Está en [Reglas de negocio](REGLAS-DE-NEGOCIO.md).
 
 ## 1. Entrar
 
@@ -69,8 +71,8 @@ Menú **Reservas**.
    - **Prerreserva**: hay un abono, pero falta saldo. La lista muestra cuánto falta y el botón **Abonar**.
    - **Confirmada**: está pagada por completo. Cambia sola con el abono que cubre el total.
 
-   Si editas una reserva pagada y el total sube, vuelve a prerreserva. Las reservas de la página web suelen llegar sin
-   precio; edítalas para capturarlo. El botón **Confirmar** solo aparece cuando no hay saldo (por ejemplo, una cortesía).
+   Si editas una reserva pagada y el total sube, vuelve a prerreserva. Las reservas de la página web llegan con
+   su total desde el 2026-12-26; si una anterior no lo tiene, edítala para capturarlo. El botón **Confirmar** solo aparece cuando no hay saldo (por ejemplo, una cortesía).
 3. **Imprimir PDF** (en el encabezado de la lista; actúa sobre las reservas marcadas) genera el presupuesto (sin pago), la prerreserva (con lo abonado y lo que falta) o el comprobante (pagada). Si la reserva requiere factura, el PDF desglosa IVA (16 %) e
    ISH (2 %); si no, muestra el total sin desglose.
 4. **Abono Grupal** (junto a Imprimir PDF): selecciona varias habitaciones de un mismo cliente y registra un solo pago; el sistema lo reparte

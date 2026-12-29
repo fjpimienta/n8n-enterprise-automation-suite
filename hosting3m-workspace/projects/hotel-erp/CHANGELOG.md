@@ -5,6 +5,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ## [Sin publicar]
 
+> Todo lo de esta sección **ya está en producción** (releases #1590 a #1678, del 2026-12-25 al 2026-12-27). "Sin publicar" solo significa que no se le ha asignado número de
+> versión. Resumen por PR: [`docs/changes/2026-12-27_hotel-operation-release.md`](docs/changes/2026-12-27_hotel-operation-release.md).
+
 ### Agregado
 
 * **Corregir pago (solo ADMIN):** en Caja y gastos, el administrador dice cuánto se cobró de verdad por una reserva y el motivo. La pantalla muestra antes de

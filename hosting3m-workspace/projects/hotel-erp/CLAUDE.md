@@ -5,7 +5,7 @@
 Este archivo solo cubre lo propio de `hotel-erp`. Las reglas de la suite (seguridad en producción, aislamiento por
 empresa, patrón Meta-CRUD, secretos, Conventional Commits en inglés) están en el `CLAUDE.md` raíz y aplican aquí.
 
-Arquitectura: @ARCHITECTURE.md · Pantallas y comandos: [README.md](README.md) · Contrato con el gateway:
+Arquitectura: @ARCHITECTURE.md · Reglas de negocio: [docs/REGLAS-DE-NEGOCIO.md](docs/REGLAS-DE-NEGOCIO.md) · Pantallas y comandos: [README.md](README.md) · Contrato con el gateway:
 [docs/contrato-backend.md](docs/contrato-backend.md) · Índice de documentos: [docs/README.md](docs/README.md).
 
 **Idioma:** la documentación de este proyecto se escribe en español de México. Código, identificadores, comentarios
@@ -15,9 +15,9 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
 ## Identidad
 
 - Intranet del hotel: panel de habitaciones, reservas, check-in/out, cobros, limpieza, mantenimiento, huéspedes,
-  inventario, caja y gastos, indicadores, conciliación, cierre de periodos y bitácora.
+  inventario, corte de caja, caja y gastos, indicadores, conciliación, cierre de periodos y bitácora.
 - Angular 21 standalone con signals; el estado derivado usa `computed()`.
-- Backend: gateway `v5/CRUD` de n8n. Migración pendiente a `v6/CRUD` (deuda de la suite).
+- Backend: gateway `v5/CRUD` de n8n; Personal ya usa `v6/CRUD`. Migración del resto pendiente (deuda de la suite).
 - **Producción:** `hotelerp.hosting3m.com`, compilado con `production-next` (interfaz next; confirmado por el dueño
   2026-12-18). Se despliega desde `main` con la tarea del servidor de `docs/ops/panel_autodeploy/`: todo merge a `main` llega a producción.
 - **Usuarios reales (2026-12-18):** un ADMIN (el dueño) y una cuenta de recepción. No escribir correos ni nombres
@@ -40,8 +40,8 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
 - **Errores silenciosos del gateway.** `v5` responde HTTP 200 con `error: true`. Toda mutación nueva debe revisar
   el cuerpo y mostrar el error al usuario. `BookingService` ya lanza excepción en todas sus mutaciones; usa
   [`gateway-error.ts`](src/app/features/finance/logic/gateway-error.ts) para traducir códigos (`PERIOD_CLOSED`, etc.).
-  Todas las pantallas que llaman a `BookingService` muestran la excepción (revisado 2026-12-19). Lista de códigos y
-  servicios que aún no revisan `error`: [docs/contrato-backend.md](docs/contrato-backend.md), secciones 4 y 5.
+  Para guardar usa `assertWritten`; para leer listas, `readRows`. Códigos y detalles: [docs/contrato-backend.md](docs/contrato-backend.md),
+  secciones 4 y 5.
 - **`data: [{}]` y números como texto:** filtra filas sin `id` antes de contar y convierte números explícitamente.
 - **Pantalla "no habilitada".** Las pantallas que dependen de una propuesta `H###` (conciliación, cierres, bitácora)
   deben mostrar "aún no está habilitada en el servidor" cuando el modelo no se sirve, nunca fallar ni mostrar datos
@@ -50,6 +50,10 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
   (H014). No intentes evitarlo desde el cliente; muestra el mensaje y pide reabrir el mes.
 - **Permisos de la interfaz next:** solo en [`next/logic/permissions.ts`](src/app/next/logic/permissions.ts) y
   [`next/logic/nav.ts`](src/app/next/logic/nav.ts). Son ayudas de interfaz, no seguridad.
+- **Etapa de una reserva:** usa `reservationStage()` para mostrarla y `statusForPayment()` para guardarla. Una prerreserva se guarda como `confirmed`;
+  con `pending`, la página web vuelve a vender la habitación (bug real, #1597).
+- **Notas con significado:** `Web Lead:`, `[Unificado con #N ...]` y `[No llegó: ...]` en `notes` son la única marca de esos casos. No las borres ni las reescribas.
+- **Impuestos (IVA/ISH) en reservas:** no tocar antes de enero de 2027 (decisión del dueño).
 - **Reglas en `logic/`.** Toda regla de negocio nueva va como función pura en `features/<área>/logic/` o
   `next/logic/`, con su `*.spec.ts`.
 - **Interfaz next vs clásica.** Cambios para producción van en la variante next (`production-next`). La clásica
@@ -78,12 +82,13 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
   cambiando la versión **y el id del webhook** (cada workflow de n8n tiene el suyo: `/webhook/<id>/crud/v6`). El resto de las pantallas sigue en `v5` (deuda de la suite).
 - **Escrituras:** toda escritura nueva pasa por `assertWritten` (`finance/logic/gateway-error.ts`): rechaza `error: true` y también la
   respuesta vacía, que es como contesta una ejecución fallida de n8n. Las lecturas de mantenimiento, inspecciones e inventario
-  todavía no revisan el error y muestran la lista vacía.
+  usan `readRows` y muestran el error con «Reintentar».
 - CI corre `ng test hotel-erp` y compila `production-next` desde 2026-12.
 - **Comentario desactualizado** en `ui-variant/ui-variant.ts`: dice que solo `demo` reemplaza el archivo; también lo
   hace `production-next`.
-- **Insert como upsert en `v5`:** un EDITOR puede sobrescribir un gasto existente insertando con su `id` (decisión del
-  dueño 2026-12-13: cambio de permisos aparte).
+- **Insert como upsert en `v5`:** el export del repositorio ya lo impide para gastos: quien no puede hacer `update` no puede insertar con un `id` existente
+  (`UPSERT_REQUIRES_UPDATE_ROLE` en `Build Query`). Los demás modelos conservan el upsert dentro de su empresa.
+- **Cobros simultáneos:** el saldo se vuelve a leer antes de guardar, pero la operación no es atómica en el servidor.
 
 ## Comandos
 
@@ -91,7 +96,7 @@ Desde `hosting3m-workspace/`:
 
 - Instalar: `npm ci`
 - Librerías (antes de compilar o probar): `npx ng build ui-pdf-export && npx ng build ui-chat`
-- Pruebas: `npx ng test hotel-erp --watch=false` (Vitest; 72 archivos, 850 pruebas el 2026-12-18)
+- Pruebas: `npx ng test hotel-erp --watch=false` (Vitest; 100 archivos, 1143 pruebas en CI el 2026-12-29)
 - Desarrollo sin backend: `npx ng serve hotel-erp --configuration=demo`
 - Producción: `npx ng build hotel-erp --configuration=production-next`
 
