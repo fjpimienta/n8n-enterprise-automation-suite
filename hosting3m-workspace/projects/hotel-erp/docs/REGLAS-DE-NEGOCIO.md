@@ -136,6 +136,6 @@ el gateway y, en caja y cierres, la base.
 
 | Tema | Estado |
 |---|---|
-| **IVA e ISH en reservas con factura** | El PDF suma 16 % + 2 % sobre el total guardado y el sistema lleva el saldo sin ese 18 %. El dueño lo pospuso a enero de 2027 y pidió no tocarlo antes. Falta saber si el precio capturado ya incluye impuestos |
+| **IVA e ISH en reservas con factura** | El PDF suma 16 % + 2 % sobre el total guardado y el sistema lleva el saldo sin ese 18 %. El dueño lo pospuso a enero de 2027 y pidió no tocarlo antes. El dueño confirmó el 2026-12-27 que el precio capturado **ya los incluye**, así que el PDF los suma dos veces |
 | **Migrar el resto de las pantallas a `crud/v6`** | Por etapas, después de lo anterior. Etapa 1 lista: `v5` revisa el acceso vigente en cada petición |
 | **Reseñas del sitio público** | Apagadas; falta decidir si serán públicas |

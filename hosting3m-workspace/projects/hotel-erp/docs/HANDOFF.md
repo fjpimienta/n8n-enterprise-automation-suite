@@ -97,7 +97,7 @@ Si todo funciona, abre un PR pequeño de prueba (por ejemplo, una corrección de
 Todo lo descrito en la sección "Sin publicar" del [`CHANGELOG.md`](../CHANGELOG.md) ya está en producción; H017 y H018 están aplicadas.
 
 - 🔴 Migrar el resto del hotel de `v5/CRUD` a `v6/CRUD`, por etapas. Personal ya usa `v6` y `v5` ya revisa el acceso vigente en cada petición.
-- 🟡 **Enero de 2027:** ajustar IVA e ISH en reservas con factura. No tocarlo antes; falta saber si el precio capturado ya incluye impuestos.
+- 🟡 **Enero de 2027:** ajustar IVA e ISH en reservas con factura. No tocarlo antes; el dueño confirmó el 2026-12-27 que el precio capturado ya los incluye.
 - 🟡 Decidir si las reseñas del sitio público serán visibles.
 - Dato pendiente del panel: comando exacto de la acción y carpeta publicada (`deploy/produccion.md`).
 - Lista completa: "Deuda conocida" del `CLAUDE.md`, "Limitaciones conocidas" del README y sección 11 de [`REGLAS-DE-NEGOCIO.md`](REGLAS-DE-NEGOCIO.md).
