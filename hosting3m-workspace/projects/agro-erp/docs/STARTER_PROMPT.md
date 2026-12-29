@@ -12,8 +12,8 @@ Solo me toca ese proyecto: no cambies otros proyectos del repositorio.
 El sistema está en producción con datos reales de clientes (padrón, CURP, RFC). No tengo acceso a la base de datos.
 
 Antes de cambiar cualquier cosa:
-1. Lee, en este orden: hosting3m-workspace/projects/agro-erp/docs/HANDOFF.md, el README.md y el CLAUDE.md de esa
-   carpeta, docs/ARCHITECTURE.md, docs/OPERACION.md, la sección [Unreleased] del CHANGELOG.md, database/migrations/123_RUNBOOK.md,
+1. Lee, en este orden: hosting3m-workspace/projects/agro-erp/docs/README.md (el índice), docs/HANDOFF.md, el README.md
+   y el CLAUDE.md del proyecto, docs/REGLAS-DE-NEGOCIO.md, docs/ARCHITECTURE.md, docs/OPERACION.md, la sección [Unreleased] del CHANGELOG.md, database/migrations/123_RUNBOOK.md,
    workflows/09-MCP-Agent-Cattle/v6/README.md, workflows/06-dynamic-crud-engine/v6/README.md, CONTRIBUTING.md y las
    secciones "Despliegue" y "Deuda técnica" del CLAUDE.md raíz.
 2. Dame un resumen corto: qué hace el sistema en ganadería y en palma, cómo habla con el backend, qué hacen los
@@ -24,6 +24,8 @@ Antes de cambiar cualquier cosa:
    No me pidas contraseñas ni tokens y no los escribas en el chat ni en archivos.
 
 Reglas para todo el trabajo:
+- Empieza cada tarea por el índice docs/README.md: lee los documentos del tema, compáralos con el código y dime si no
+  coinciden. Actualízalos en el mismo PR. Las decisiones pendientes de REGLAS-DE-NEGOCIO.md las toma el dueño, no tú.
 - Cada cambio va en una rama nueva desde develop con PR a develop. No hagas merge ni publiques en producción; dame
   los comandos completos y yo los corro.
 - No ejecutes nada contra el servidor, la base de datos, n8n, WhatsApp ni Cloudflare.

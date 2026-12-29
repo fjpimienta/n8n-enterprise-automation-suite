@@ -1,7 +1,7 @@
 # Guía de operación de Agro ERP
 
 Qué hacer, paso a paso, para publicar, cambiar la base o los agentes, comprobar y regresar. Las reglas y su porqué están en
-[`CLAUDE.md`](../CLAUDE.md) y [`HANDOFF.md`](HANDOFF.md); cada migración o workflow tiene además su runbook, **que manda sobre esta guía**.
+[`CLAUDE.md`](../CLAUDE.md), [`REGLAS-DE-NEGOCIO.md`](REGLAS-DE-NEGOCIO.md) y [`HANDOFF.md`](HANDOFF.md); todos los documentos, en el [índice](README.md). Cada migración o workflow tiene además su runbook, **que manda sobre esta guía**.
 
 | Necesito… | Sección |
 |---|---|
@@ -126,7 +126,7 @@ conserva valores propios (credenciales, el subflujo de `Venta Palma XML` y ajust
 **Después de importar, lleva `develop` a `main`** aunque la pantalla no cambie. Si no, la siguiente comparación del paso 3 marcará una diferencia.
 
 **Comparados con producción el 2026-12-25:** el gateway `v6/CRUD` (103, 107, 128 y el bloqueo de estatus; archivo `workflows/06-dynamic-crud-engine/v6/v6-crud.json`)
-dio `No differences.` El gateway es compartido: solo se importa con un runbook propio, como el de la 128. `v6/palm sale from xml` (117) tiene la misma lógica,
+dio `No differences.` El 2026-12-29 se importó de nuevo con `sp_offline_capture` ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md)). El gateway es compartido: solo se importa con un runbook propio. `v6/palm sale from xml` (117) tiene la misma lógica,
 credenciales y conexiones; con `--meta` marca el nodo de entrada y los ajustes. Es normal si solo son estos valores:
 
 | Dónde | Producción | Repositorio | Por qué no importa |
@@ -148,6 +148,7 @@ Con la empresa 3, y recargando con **Ctrl+Shift+R** (la app instalada puede most
 | Especie | "¿Cuántos borregos hay?" | Machos y hembras de esa especie, no todo el hato |
 | Tablero | Filtro "Solo bajas y ventas" | Los animales muertos aparecen ahí y no en "Activos" |
 | Gasto | "Compré 5 kilos de sal por 100 pesos", y luego "No" | Resumen con la fecha de hoy y un solo Sí/No; no guarda nada |
+| Sin señal (empresas 3 y 10) | Las pruebas en teléfono de [`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3 | Los registros quedan en "Pendientes" y se guardan una sola vez al enviarlos |
 | Fecha | **Después de las 18:00:** abre **Pesar** y **Sanidad**, y cierra sin guardar | La fecha de hoy, no la de mañana |
 
 ## 6. Regresar
@@ -156,8 +157,19 @@ Con la empresa 3, y recargando con **Ctrl+Shift+R** (la app instalada puede most
 |---|---|
 | Pantalla | Revierte el PR con otro PR a `develop` y haz un release (sección 2) |
 | Pantalla, y urge | Restaura el respaldo del sitio: [`ROLLBACK.md`](../../../../docs/ops/panel_autodeploy/ROLLBACK.md). Revierte también en `main`, o se vuelve a publicar |
+| Uso sin señal, sin quitar lo demás | Vacía la lista del interruptor (abajo) y haz un release |
 | Workflow | Vacía el lienzo, importa `RESPALDO.json`, **Save** y **Publish** |
 | Base | `NNN_rollback.sql` del runbook: primero dry run y después `-v apply=true` |
+
+**Interruptores del uso sin señal** (listas de empresas en `src/app/`; vacía = apagado):
+
+| Qué apaga | Constante | Archivo |
+|---|---|---|
+| Las 16 horas extra con PIN y la copia de palma | `OFFLINE_GRACE_ENABLED_COMPANIES` | `core/config/offline-grace.config.ts` |
+| Mensajes del chat sin señal | `OFFLINE_CHAT_ENABLED_COMPANIES` | `features/offline-chat/offline-chat.config.ts` |
+| Conteos y gastos de palma sin señal | `OFFLINE_CAPTURE_ENABLED_COMPANIES` | `features/offline-capture/offline-capture.config.ts` |
+
+Antes de apagar uno, pide a los usuarios que envíen sus pendientes: se conservan en el teléfono, pero no se pueden enviar hasta volver a encenderlo.
 
 Si el cambio tocó varias capas, regresa al revés: pantalla, n8n y al final la base. Restaurar un `pg_dump` completo es el último recurso:
 **se pierde todo lo capturado después de ese respaldo** y se deshacen las migraciones posteriores.
@@ -174,6 +186,9 @@ Si el cambio tocó varias capas, regresa al revés: pantalla, n8n y al final la 
 | Llega una alerta de error | Trae el workflow, el nodo y el enlace a la ejecución. Ábrela en n8n para ver la causa |
 | El agente y el tablero dan totales distintos | Que ambos excluyan los mismos estatus: [`HERD_COUNT_RUNBOOK.md`](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md) |
 | Un registro quedó con la fecha de mañana | [`FECHAS_Y_ZONA_HORARIA.md`](FECHAS_Y_ZONA_HORARIA.md), parte operativa |
+| Un registro sin señal no aparece en la lista | Que el usuario abra "Pendientes" con la misma cuenta y empresa y lo envíe. Nada se envía solo |
+| "Pendientes" rechaza un registro | El motivo está en la misma lista: corrígelo ahí y envíalo otra vez |
+| Se olvidó el PIN | Iniciar sesión con señal. A los 5 intentos fallidos el PIN se borra; los pendientes se conservan |
 | No se ven CURP o RFC | No repitas la rotación. Corre `122_state_check.sql` con `expect=applied` ([`122_RUNBOOK.md`](../database/migrations/122_RUNBOOK.md)) |
 | Un usuario ve datos de otra empresa | **Es un incidente de seguridad.** Anota usuario, empresa, pantalla y hora, y avisa al dueño de inmediato |
 

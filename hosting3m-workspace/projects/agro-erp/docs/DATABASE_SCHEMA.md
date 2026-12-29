@@ -212,6 +212,8 @@ tabla, no por tener un SP propio que documentar.*
   reversal" más abajo)*, CAMBIO_ARETE *(añadido en v1.16.0, migración ad-hoc
   `ALTER TABLE ... DROP/ADD CONSTRAINT`, aplicada LOCAL y PRODUCCIÓN mismo turno)*).
 * `upp_origen_anterior` (VARCHAR) - Snapshot of the ranch of origin at the moment of the movement.
+* `lot_origen_anterior` (`varchar(100)`, nullable) — nombre del lote antes de la salida (migración 059). `vw_cattle_lot_history` expone el más
+  reciente por animal; modelo de solo lectura `cattle_lot_history`.
 * `fecha_registro` (TIMESTAMP)
 * `notes` (TEXT) — *(añadido en v1.11.0)* usado por `sp_procesar_baja_mortandad` para
   resumir causa y descripción; el detalle rico vive en `mortality_events` (ver más abajo).
@@ -575,7 +577,18 @@ certified to hold it there.
 
 ## 🏷️ Identifier History Subsystem (migration 047)
 
-*Añadido en v1.10.0.*
+*Añadido en v1.10.0. Cambió con las migraciones 114 a 116; donde difiera, manda la sección siguiente.*
+
+### Identifier change control (migraciones 114 a 116, en producción desde el 2026-11-27)
+
+* **114:** `cattle_identifier_history` agrega `id_company` (`NOT NULL`, la toma del animal un disparador) y queda **solo de inserción**: rechaza `UPDATE`,
+  `DELETE` y `TRUNCATE`. `reason` acepta también `INITIAL_ASSIGNMENT` y `AUTHORIZED_CHANGE`. El modelo del gateway ya no permite `INSERT`.
+* **115:** `sp_assign_livestock_identifier` (llenar un chip o fuego vacío, con vista previa en `tag_change_previews`), `sp_request_tag_change`,
+  `sp_cancel_tag_change` y `sp_apply_tag_change` (al aprobar). Reglas comunes en `fn_tag_rules`; búsqueda en `fn_resolve_identifier`, que también encuentra
+  valores anteriores. `pending_authorizations.tipo_evento` acepta `CAMBIO_ARETE`.
+* **116:** `sp_review_pending_request` (chat) no puede aprobar un `CAMBIO_ARETE` (`P0136`); sí rechazarlo.
+* ⚠️ **Las tres columnas de `cattle_livestock` no están bloqueadas** para un `UPDATE` hecho fuera de estas funciones: el lápiz del panel las cambia directo.
+* Registro completo: [`changes/2026-11-27_identifier-change-control.md`](changes/2026-11-27_identifier-change-control.md).
 
 ### `cattle_identifier_history`
 * `id` (UUID, PK), `cattle_livestock_id` (FK -> `cattle_livestock`)
@@ -636,12 +649,12 @@ decisiones de diseño completas (el "por qué"). Esta sección cubre el DDL.
 ### `pending_authorizations` (genérica, reutilizable por tipo de evento)
 * `id` (UUID, PK), `id_company` (INT, FK -> `companys`)
 * `livestock_id` (UUID, FK -> `cattle_livestock`, `ON DELETE CASCADE`)
-* `tipo_evento` (VARCHAR, CHECK: BAJA_MORTANDAD/VENTA)
+* `tipo_evento` (VARCHAR, CHECK: BAJA_MORTANDAD/VENTA/CAMBIO_ARETE, este último desde la 115)
 * `payload` (JSONB, default `{}`) — parámetros exactos que necesita el SP real al aprobar;
   deliberadamente flexible en vez de columnas fijas por tipo de evento, dado que
   mortandad y venta requieren datos distintos.
 * `solicitado_por_email` (VARCHAR NOT NULL), `fecha_solicitud` (TIMESTAMP, default now())
-* `estado` (VARCHAR, CHECK: PENDIENTE/APROBADO/RECHAZADO/EXPIRADO, default PENDIENTE)
+* `estado` (VARCHAR, CHECK: PENDIENTE/APROBADO/RECHAZADO/EXPIRADO/CANCELADO, este último desde la 069; default PENDIENTE)
 * `resuelto_por_email`/`fecha_resolucion`/`notas_resolucion` (nullable, poblados al resolver)
 * `notified_at` (TIMESTAMP, nullable) — evita reenviar el correo de notificación en cada
   ciclo del Cron de sondeo (cada 5 min).
@@ -977,7 +990,7 @@ señalado en la nota al inicio de este archivo).
 * Actualiza `cattle_livestock.lot_id` y escribe una fila en `historico_movimientos`
   (`tipo_movimiento = 'TRASLADO'`) con el resumen origen/destino en `notes`.
 
-### `update_livestock_tag` (cambio de identificador perdido/dañado)
+### `update_livestock_tag` (retirada el 2026-11-27; ver "Identifier change control")
 * `UPDATE cattle_livestock SET rfid_siniiga|numero_fuego|electronic_rfid = <nuevo valor>` —
   dispara automáticamente `trg_cattle_livestock_identifier_history` (ver nota en esa
   sección arriba sobre `reason`/`changed_by` por default).
@@ -1657,6 +1670,32 @@ Applied in production on 2026-12-25 (`database/migrations/125_RUNBOOK.md`).
   `fn_livestock_chat_today()` instead of `CURRENT_DATE`. Same columns and limits.
 * `vw_palpation_events` (and `vw_palpation_herd`, which reads it) and `fn_repro_palpations` take the day from
   `fn_event_ts_cdmx(event_date, created_at)`, as `vw_cattle_event_log` does.
+
+## Repasto con retorno (migración 098, en producción desde el 2026-11-05)
+
+* `cattle_movement_events` agrega `purpose` (`REPASTO`) y `expected_return_date`. `cattle_movement_event_animals` agrega `return_status`
+  (`OPEN`, `RETURNED`, `CANCELLED` o `DIED_AWAY`) y `returned_at`; un animal solo puede tener un renglón `OPEN` (`uq_movement_animal_one_open`).
+* `vw_livestock_out_on_loan`: animales prestados, con `is_overdue` según el día de Ciudad de México.
+* `sp_return_movement(p_event_id, p_animals, p_return_date, p_actor_email)`: regreso parcial o total, solo ADMIN u OWNER. Sin pantalla ni herramienta que lo use.
+* Errores: `P0098` (no se vende ni se finaliza un animal prestado), `P0099` (regreso) y `P0100` (no se puede prestar). Contexto: [`docs/CONTEXT_098.md`](../../../../docs/CONTEXT_098.md).
+
+## Reporte de palpaciones (migración 108, en producción desde el 2026-11-18)
+
+* `vw_palpation_events`: un renglón por palpación (`health_log_id`), con resultado, código, `ranch_term` y `counts_as_palpation` (`NR` no cuenta).
+* `vw_palpation_herd`: un renglón por animal (`livestock_id`) con su última palpación. Las dos exponen `id_company`; lectura para ADMIN y EDITOR.
+
+## CFDI: venta o gasto, y gastos de palma (migraciones 109 a 111 y 120)
+
+* **109:** `sp_cfdi_classify(tenant, correo, RFC emisor, RFC receptor)` responde `SALE`, `EXPENSE`, `AMBIGUOUS` o `UNKNOWN`. Es la única entrada para n8n.
+* **110:** `sp_expense_invoice_register` rechaza lo que no sea gasto (`not_an_expense`) y nunca da de alta un RFC genérico.
+* **111:** `agri_expense_invoices` liga un CFDI con su gasto de palma; el UUID es único por empresa mientras esté `ACTIVE`, y anular el gasto lo libera.
+  Procedimientos `sp_agri_expense_invoice_draft_create`, `_preview`, `_register` y `_confirm`.
+* **120:** confirmar registra exactamente el último resumen mostrado. Estados y mensajes: [`FACTURAS_CFDI.md`](FACTURAS_CFDI.md).
+
+## Venta directa solo de ADMIN (migración 127, en producción desde el 2026-12-25)
+
+El modelo `salida_ganado` del gateway solo acepta `ADMIN`. La venta pedida al agente y aprobada en Autorizaciones no pasa por él.
+Detalle: [`127_RUNBOOK.md`](../database/migrations/127_RUNBOOK.md).
 
 ## Hotel maintenance tickets (migrations 094/095)
 

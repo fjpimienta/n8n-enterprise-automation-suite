@@ -32,10 +32,13 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
 
 ## 2. Orden de lectura (primer día)
 
+El mapa completo, con qué leer según la tarea, es el [índice](README.md). Después del primer día, empieza siempre ahí.
+
 1. [`README.md`](../README.md): funciones, rutas y guardas, cómo se determina el tenant, inventario de migraciones.
 2. [`CLAUDE.md`](../CLAUDE.md) del proyecto: **reglas duras** (numeradas 1 a 22), contrato Meta-CRUD, deuda y matriz de
    autorización de eventos. Es el documento más importante y es largo: lee completas las reglas 1 a 7, 10, 16, 17 y 20,
    y el resto por tema cuando lo toques.
+   Junto con él, [`docs/REGLAS-DE-NEGOCIO.md`](REGLAS-DE-NEGOCIO.md): qué permite el sistema y qué falta decidir.
 3. [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) y [`docs/DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md): estructura y esquema.
    El esquema versionado se ha desactualizado frente a producción más de una vez (regla 7 del `CLAUDE.md`).
 4. [`CHANGELOG.md`](../CHANGELOG.md), sección `[Unreleased]`: qué está en código y qué falta aplicar.
@@ -131,7 +134,11 @@ datos reales, y en ese caso solo con la empresa de pruebas.
 
 Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de texto) para recorrer el ciclo completo con el dueño.
 
-## 7. Estado y pendientes (2026-12-25)
+## 7. Estado y pendientes (2026-12-29)
+
+- **Uso sin señal (migraciones 129 y 130): encendido solo en las empresas de pruebas 3 y 10.** La 129 (chat) está en producción completa. La 130 (conteos y gastos
+  de palma) tiene la base y el gateway en producción desde el 2026-12-29; al escribir esto su pantalla espera el release #1710 y la prueba en un teléfono real
+  ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3).
 
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
   con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). La consulta no revisa n8n.
@@ -151,9 +158,10 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
   n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). Probada con el agente el 2026-12-25 después de las 18:00: partos y vacuna con el día correcto.
 - **Pendientes sin empezar, en orden sugerido:**
-  1. **Revertir una venta registrada por error** (trabajo futuro): hoy no hay pantalla ni procedimiento para hacerlo, y el lápiz ya no regresa
+  1. **Arete, fuego y chip se pueden cambiar con el lápiz sin autorización**, contra la regla acordada ([reglas de negocio](REGLAS-DE-NEGOCIO.md), secciones 6 y 12).
+  2. **Revertir una venta registrada por error** (trabajo futuro): hoy no hay pantalla ni procedimiento para hacerlo, y el lápiz ya no regresa
      al hato un animal que salió. Requiere diseño y aprobación del dueño antes de escribir código.
-  2. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
+  3. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
 - **Manual del rancho** ([`MANUAL_USUARIO.md`](MANUAL_USUARIO.md)): antes de repartirlo, el dueño llena el número de WhatsApp y el contacto de soporte
   **en su copia**. En el repositorio se quedan los espacios en blanco, porque es público.
 - **Corregido en producción el 2026-12-25** (base, n8n y release #1576) y probado en pantalla por el dueño en la empresa 3:
@@ -165,7 +173,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
     ya salió (ver "Revertir una venta" en los pendientes).
 - Mejoras fase 1 (avisos en pantalla, paginación del gateway, ESLint, Tabler sin CDN): **en producción** desde el 2026-12-18.
 - Mejoras fase 2 (unificar los prompts de los dos agentes): propuesta, espera los exports de producción de los workflows.
-- Mejoras fase 3 (cola de escrituras sin conexión) y lector RFID físico: **en desarrollo**, sin prometer al cliente.
+- Captura sin conexión: en pruebas, ver arriba. En ganadería no hay cola. Lector RFID: falta la prueba física ([`rfid-feasibility.md`](rfid-feasibility.md), sección 6). Ninguno de los dos se promete al cliente.
 - Seguimientos: Tabler `1.8.2` con revisión visual; 172 avisos de `no-explicit-any`; las tools MCP de ganadería siguen
   con el tenant controlado por el prompt (regla 6), a diferencia de las de palma.
 - Dato pendiente del panel: la acción exacta de despliegue (rama, modo, comando y de dónde sale `environment.ts`).
@@ -175,7 +183,7 @@ Actualiza esta guía si cambia el flujo o la lista de accesos.
 
 ## 8. Checklist de entrega
 
-- [ ] El nuevo responsable leyó las secciones 2 y 5.
+- [ ] El nuevo responsable leyó las secciones 2 y 5, el índice y las reglas de negocio.
 - [ ] Accesos de la sección 3 entregados por gestor de contraseñas y probados.
 - [ ] Corrió la sección 6 en su equipo (build, pruebas y lint en verde).
 - [x] El dueño confirmó que las migraciones 102 a 120 están aplicadas en la base (2026-12-19).

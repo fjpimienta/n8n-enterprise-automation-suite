@@ -47,6 +47,9 @@
   producción, con 089 opcional y pendiente. CFDI (091–093) también está desplegado; las fechas
   y verificaciones están en `CHANGELOG.md`.
 
+> **Índice de todos los documentos:** [`docs/README.md`](README.md). Lo posterior a la v1.20.0 (096 a 130) está resumido por tema en las
+> secciones 12 a 14, en [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) y en el runbook de cada migración.
+
 ## 📝 1. Estructura del Workspace (Feature-Driven Architecture)
 
 El frontend está desarrollado sobre un Monorepo en Angular 21 utilizando una arquitectura orientada a características (*Feature-Driven*), diseñada para un aislamiento estricto de dominios de negocio y carga perezosa (*Lazy Loading*)[cite: 1, 4].
@@ -55,10 +58,13 @@ El frontend está desarrollado sobre un Monorepo en Angular 21 utilizando una ar
 └── src/app/
     ├── core/
     ├── features/
-    │   ├── agriculture/                # dashboard, plantaciones, lotes, filas y gastos
+    │   ├── agriculture/                # dashboard, plantaciones, lotes, filas, gastos y ventas
     │   ├── admin/                      # tenants, personal y catálogos
     │   ├── compliance/                 # dominio SENASICA-SINIIGA
-    │   └── livestock/                  # dashboard, inventario y pesajes
+    │   ├── livestock/                  # dashboard, inventario, pesajes y palpaciones
+    │   ├── offline-capture/            # conteos y gastos de palma sin señal, /pendientes
+    │   ├── offline-chat/               # mensajes del chat sin señal
+    │   └── offline-session/            # PIN, desbloqueo y preparación
     ├── shared/
     ├── app.config.ts
     └── app.routes.ts                   # login y rutas lazy de los dominios
@@ -68,9 +74,10 @@ Las rutas declaradas en `app.routes.ts` y sus archivos lazy-loaded son:
 
 | Dominio | Rutas Angular |
 |---|---|
-| Público | `/login` |
-| Ganadería | `/ganaderia/dashboard`, `/ganaderia/inventario`, `/ganaderia/pesajes` |
-| Agricultura | `/agricultura/dashboard`, `/agricultura/plantaciones`, `/agricultura/lotes`, `/agricultura/lotes/:lotId/filas`, `/agricultura/gastos` |
+| Público | `/login`, `/unlock` (PIN) |
+| Comunes | `/seguridad/pin`, `/seguridad/preparar`, `/pendientes` |
+| Ganadería | `/ganaderia/dashboard`, `/ganaderia/inventario`, `/ganaderia/pesajes`, `/ganaderia/palpaciones` |
+| Agricultura | `/agricultura/dashboard`, `/agricultura/plantaciones`, `/agricultura/lotes`, `/agricultura/lotes/:lotId/filas`, `/agricultura/gastos`, `/agricultura/ventas` |
 | Administración | `/admin/tenants`, `/admin/tenants/:tenantId/production-units`, `/admin/tenants/:tenantId/production-units/:uppId/lots`, `/admin/personal`, `/admin/razas`, `/admin/etapas-vida`, `/admin/precios-referencia`, `/admin/autorizaciones` |
 | Cumplimiento | `/cumplimiento/upp`, `/cumplimiento/upp/:id` |
 
@@ -504,6 +511,8 @@ walkthrough (2026-08-11) plus four real REEMO/CZM/permit document examples they 
 
 ## 🔒 5. Async Authorization Subsystem (2026-07-23 a 2026-09-11)
 
+> Desde la migración 115 hay un tercer tipo de evento, `CAMBIO_ARETE`, que solo se aprueba en el panel. El resto de la sección describe los dos originales.
+
 *Añadido en v1.11.0.* Modela dos eventos irreversibles — baja por mortandad y baja por
 venta iniciada desde el Agente IA — como una solicitud pendiente de aprobación humana,
 separada en el tiempo de la captura original. Complementa (no reemplaza) el flujo de venta
@@ -748,6 +757,9 @@ confirmed via `docker ps`/`\dt` before touching production.
 ---
 
 ## 🐂 8. Gestión Avanzada de Hato vía Agente IA (2026-10-03 a 2026-10-04)
+
+> ⚠️ `update_livestock_tag`, descrita abajo, **se retiró el 2026-11-27**. La reemplazan `assign_livestock_identifier`, `request_tag_change` y
+> `cancel_tag_change` (migraciones 114 a 116): poner o cambiar un arete pide autorización. Ver [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md), "Identifier change control".
 
 *Añadido en v1.16.0.* Ocho herramientas MCP nuevas (`v6/MCP Server Cattle`), probadas de
 punta a punta en PRODUCCIÓN por el canal real de chat (WhatsApp/Web Chat), siguiendo el
