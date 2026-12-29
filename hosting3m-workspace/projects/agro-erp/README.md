@@ -651,7 +651,7 @@ Hosting3M Automation Suite
   o 0 sin gracia) también se borra, en producción y sin HTTP: ver "Borrado al vencer el token" abajo.
 - **Limitación conocida:** en gracia el resto de las pantallas que consultan el gateway (p. ej. lotes y UPP) muestran un
   error de red. Los formularios no guardan sin conexión (no hay cola todavía).
-- **PIN de desbloqueo (apagado en todas las empresas):** 8 h de sesión y 16 h más con PIN. Se enciende por empresa en
+- **PIN de desbloqueo (encendido solo en las empresas de pruebas, 3 y 10):** 8 h de sesión y 16 h más con PIN. Se enciende por empresa en
   `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), por decisión del dueño. Donde está apagado no hay aviso de PIN, `/seguridad/pin` redirige a inicio, `createPin` no escribe nada y no se abre la
   base `agroerp-pin`. En gracia se pide un PIN de 6 dígitos para abrir la copia; el PIN protege la interfaz, no la caché
   (que no está cifrada). Detalle, lista completa de lo que cambia con la gracia activa y modelo de amenazas en `CLAUDE.md`,
@@ -668,13 +668,13 @@ Hosting3M Automation Suite
 - `AgriApiService` usa la copia **solo ante un fallo de red**. Las pantallas muestran la fecha de la copia y quedan de solo lectura.
 - Gastos, ventas, historial de conteos y edición siguen necesitando conexión.
 
-### 💬 Chat sin conexión (fase 1, solo empresa de pruebas)
+### 💬 Chat sin conexión (solo empresas de pruebas)
 
 `features/offline-chat/` guarda en el dispositivo los mensajes de texto del chat escritos sin red; el usuario los revisa y los envía
 uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modificar esa librería.
 
 - **Interruptor:** `OFFLINE_CHAT_ENABLED_COMPANIES` en `offline-chat.config.ts`. `[]` = apagado para todas, una lista de
-  `id_company` (hoy `[3]`, la empresa de pruebas), o `'ALL'`. Agregar empresas es decisión del dueño. Apagarlo no borra lo guardado.
+  `id_company` (hoy `[3, 10]`, las empresas de pruebas), o `'ALL'`. Agregar empresas es decisión del dueño. Apagarlo no borra lo guardado.
 - **Estados:** *Pendiente* (seguro que no llegó), *Enviando* y *Sin confirmar* (pudo registrarse).
 - **Repetidos (fase 2, migración 129):** cada mensaje lleva un id y el servidor lo procesa una sola vez. Si se perdió la respuesta, "Reintentar"
   usa el mismo id y no duplica. Si el asistente falló a medias, solo se reenvía, como mensaje nuevo, cuando el usuario lo confirma.

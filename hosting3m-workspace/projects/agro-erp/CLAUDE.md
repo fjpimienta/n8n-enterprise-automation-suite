@@ -361,7 +361,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   token está en la sección siguiente.
 
 ## PIN de desbloqueo en gracia (Refs #1087, fase 1b-iii-b)
-- **Encendido por empresa (fase 3):** `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), hoy **vacía**. **No agregues
+- **Encendido por empresa (fase 3):** `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), hoy `[3, 10]` (pruebas: ganadería y palma). **No agregues
   empresas sin decisión del dueño** (una prueba fija la lista). `withOfflineGrace` arma `AUTH_ENV_CONFIG`: `offlineGraceMs` es un getter que da
   16 h solo si la empresa **activa** está en la lista; core-auth lo lee en cada consulta, así que no se modifica. No copies ese objeto con
   `{...config}`: congelaría el valor.
@@ -506,10 +506,10 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
 - `getStructure()` siempre lee el servidor, página por página, y falla antes que entregar una lista parcial.
 - `/login?next=preparar` es el único destino aceptado después del login; no lo conviertas en una URL libre.
 
-## Chat sin conexión (fase 1, solo empresa 3)
+## Chat sin conexión (solo empresas de pruebas: 3 y 10)
 - `features/offline-chat/`: `OfflineChatService` (extiende `AiService`; `app.config.ts` lo provee en su lugar), base IndexedDB propia
   **`agroerp-chat-outbox`** y `app-chat-outbox-panel` en el layout. Funcionamiento y límites: `README.md`, "Chat sin conexión".
-- **No agregues empresas a `OFFLINE_CHAT_ENABLED_COMPANIES` sin decisión del dueño** (hoy solo la 3, de pruebas; una prueba fija la lista y se
+- **No agregues empresas a `OFFLINE_CHAT_ENABLED_COMPANIES` sin decisión del dueño** (hoy la 3 y la 10, de pruebas; una prueba fija la lista y se
   cambia en el mismo PR).
 - La base **no** se borra al cerrar sesión ni al vencer el token (decisión del dueño, #1087: lo pendiente se conserva). No la agregues a los
   borrados de `agroerp-offline`. Cada operación filtra por usuario y empresa, y el envío vuelve a comparar ambos justo antes del POST.

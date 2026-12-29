@@ -42,8 +42,8 @@ describe('offline window by company (real core-auth services)', () => {
     localStorage.clear();
   });
 
-  it('ships turned off for every company', () => {
-    expect(OFFLINE_GRACE_ENABLED_COMPANIES).toEqual([]);
+  it('is on only for the test companies', () => {
+    expect(OFFLINE_GRACE_ENABLED_COMPANIES).toEqual([3, 10]);
   });
 
   it('company on: valid for 8 h, PIN until hour 24, expired after that', () => {

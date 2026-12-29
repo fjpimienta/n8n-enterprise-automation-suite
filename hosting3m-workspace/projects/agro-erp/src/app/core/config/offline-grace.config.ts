@@ -7,10 +7,10 @@ import { isClockRolledBack } from '@core/utils/clock-guard.util';
 export const OFFLINE_GRACE_MS = 16 * 60 * 60 * 1000;
 
 /**
- * Rollout switch of the offline window with PIN (#1087, phase 3). EMPTY = OFF for everybody: no PIN, no unlock screen, and the
+ * Rollout switch of the offline window with PIN (#1087, phase 3). ON only for the test companies: 3 (livestock) and 10 (palm). EMPTY = OFF for everybody: no PIN, no unlock screen, and the
  * offline copy is wiped when the token expires. Adding a company is an owner decision.
  */
-export const OFFLINE_GRACE_ENABLED_COMPANIES: CompanyRollout = [];
+export const OFFLINE_GRACE_ENABLED_COMPANIES: CompanyRollout = [3, 10];
 
 export const OFFLINE_GRACE_COMPANIES = new InjectionToken<CompanyRollout>('OFFLINE_GRACE_COMPANIES', {
   providedIn: 'root',
