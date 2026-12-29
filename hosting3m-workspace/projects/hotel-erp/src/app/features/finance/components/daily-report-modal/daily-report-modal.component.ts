@@ -10,7 +10,7 @@ import {
   ACCOUNTING_START, bookingDay, buildMovements, buildPeriodReport, CashSummary, LedgerEntry, ledgerEntryText, LedgerSource, Movement, PaymentDrift,
   paymentDrift, PeriodFilter, periodRange, plainDay, quarterOf, summarize, todayInMexico
 } from '../../logic/cash-ledger';
-import { formatDay } from '../../logic/gateway-error';
+import { buildReportItems } from '../../logic/report-pdf-items';
 import { correctionsServed } from '../../logic/payment-correction';
 import { PaymentCorrectionModalComponent } from '../payment-correction-modal/payment-correction-modal.component';
 import { AuthService } from 'core-auth';
@@ -434,55 +434,13 @@ export class DailyReportModalComponent implements OnInit {
   printReport() {
     const stats = this.reportData();
     const period = this.getPeriodLabel();
-    let reportItems: any[] = [];
-
-    if (this.incomeGroup() === 'none') {
-      stats.transactions.forEach((t: any) => {
-        let state = t.payment_status === 'paid' ? 'PAGADO' : 'PENDIENTE';
-        if (t.status === 'cancelled') state = 'CANCELADO';
-        if (t.status === 'no_show') state = 'NO LLEGÓ, PAGO CONSERVADO';
-        reportItems.push({
-          concept: `[INGRESO] Hab. ${this.getRoomNumber(t.room_id)}`,
-          description: `Ingreso: ${formatDay(bookingDay(t.check_in))} | Estado: ${state}`,
-          quantity: 1, unitPrice: Number(t.total_amount) || 0, total: Number(t.total_amount) || 0
-        });
-      });
-    } else {
-      this.groupedIncome().forEach(g => {
-        reportItems.push({ concept: `📁 [GRUPO] ${g.label.toUpperCase()}`, description: `--- SUBTOTAL DEL GRUPO ---`, quantity: '', unitPrice: '', total: g.total });
-        g.items.forEach((t: any) => {
-          let state = t.payment_status === 'paid' ? 'PAGADO' : 'PENDIENTE';
-          if (t.status === 'cancelled') state = 'CANCELADO';
-        if (t.status === 'no_show') state = 'NO LLEGÓ, PAGO CONSERVADO';
-          reportItems.push({
-            concept: `   ↳ Hab. ${this.getRoomNumber(t.room_id)}`,
-            description: `Ingreso: ${formatDay(bookingDay(t.check_in))} | Estado: ${state}`,
-            quantity: 1, unitPrice: Number(t.total_amount) || 0, total: Number(t.total_amount) || 0
-          });
-        });
-      });
-    }
-
-    if (this.expenseGroup() === 'none') {
-      stats.expenseTransactions.forEach((ex: any) => {
-        reportItems.push({
-          concept: `[GASTO] ${ex.category || 'Operativo'}`,
-          description: `${ex.description} | Método: ${ex.payment_method} | Resp: ${ex.registered_by_name}`,
-          quantity: 1, unitPrice: -(Number(ex.amount) || 0), total: -(Number(ex.amount) || 0)
-        });
-      });
-    } else {
-      this.groupedExpenses().forEach(g => {
-        reportItems.push({ concept: `📁 [GRUPO] ${g.label.toUpperCase()}`, description: `--- SUBTOTAL DEL GRUPO ---`, quantity: '', unitPrice: '', total: -(g.total) });
-        g.items.forEach((ex: any) => {
-          reportItems.push({
-            concept: `   ↳ ${ex.category || 'Operativo'}`,
-            description: `${ex.description} | Método: ${ex.payment_method}`,
-            quantity: 1, unitPrice: -(Number(ex.amount) || 0), total: -(Number(ex.amount) || 0)
-          });
-        });
-      });
-    }
+    const reportItems = buildReportItems({
+      transactions: stats.transactions,
+      incomeGroups: this.incomeGroup() === 'none' ? null : this.groupedIncome(),
+      expenses: stats.expenseTransactions,
+      expenseGroups: this.expenseGroup() === 'none' ? null : this.groupedExpenses(),
+      roomNumber: id => this.getRoomNumber(id)
+    });
 
     if (reportItems.length === 0) return alert('No hay información en este periodo con los filtros actuales.');
 
@@ -494,6 +452,7 @@ export class DailyReportModalComponent implements OnInit {
       clientName: 'Reporte Financiero',
       clientSubtitle: `Filtros Inc: Hab:${this.incomeRoomFilter()} / Est:${this.incomeStatusFilter()} / Método:${this.incomePaymentFilter()} | Filtros Gasto: Cat:${this.expenseCategoryFilter()} / Pago:${this.expensePaymentFilter()}`,
       items: reportItems, showTaxes: false, showTotals: false, showValidity: false,
+      taxRate: 0, ishRate: 0, // the captured amounts are final: without this the library adds 18% to the total
       footerTitle: 'Resumen Global',
       footerText: [
         `Ingresos Cobrados: $${stats.paid_in.toFixed(2)}`,

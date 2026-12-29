@@ -113,6 +113,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Corregido
 
+* **PDF de Corte de caja:** «TOTAL NETO» sumaba 18 % de impuestos sin mostrarlo, contaba dos veces los importes al agrupar e incluía las reservas
+  canceladas. Ahora es la suma de los ingresos menos los gastos listados; las canceladas se imprimen, pero no suman. En reportes largos, los totales
+  ya no quedan fuera de la hoja. No cambia el PDF de reservas con factura. Sin cambios de base de datos ni de n8n (#1041).
 * Los encabezados de las tablas no se leían en modo oscuro.
 
 * **Abono grupal sin cobro doble.** Si el pago fallaba a la mitad, reintentar volvía a cobrar las primeras habitaciones. Ahora

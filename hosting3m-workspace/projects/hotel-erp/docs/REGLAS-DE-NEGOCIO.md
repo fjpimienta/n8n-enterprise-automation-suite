@@ -66,6 +66,9 @@ La base hace el cálculo; la pantalla solo envía lo contado, lo retirado, la no
 - Si entró un cobro, un gasto u otro corte mientras se contaba, se rechaza con `SHIFT_CHANGED` y se revisa de nuevo.
 - Los movimientos entre caja y banco no entran en el corte: se registran en **Registrar depósito / retiro**.
 
+**PDF "Corte de caja" (reporte del periodo, distinto del corte por turno):** TOTAL NETO = importe de las reservas listadas − gastos listados, sin sumar
+impuestos. Las canceladas y los subtotales de grupo se imprimen, pero no suman.
+
 Reglas completas: inicio de [`H017_shift_cash_cuts.sql`](../database/proposals/H017_shift_cash_cuts.sql).
 
 ## 5. Huéspedes que no llegaron

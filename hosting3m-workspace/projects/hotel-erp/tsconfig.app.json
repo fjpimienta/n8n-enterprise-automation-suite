@@ -51,6 +51,7 @@
     "../../projects/ui-pdf-export/src/**/*.ts"
   ],
   "exclude": [
-    "src/**/*.spec.ts"
+    "src/**/*.spec.ts",
+    "../../projects/ui-pdf-export/src/**/*.spec.ts"
   ]
 }
