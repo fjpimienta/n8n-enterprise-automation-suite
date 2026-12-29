@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { OfflineBannerComponent } from '@shared/components/offline-banner/offline-banner.component';
 import { TenantService } from 'core-auth';
 import {
   AgriRow,
@@ -31,7 +32,7 @@ interface CensusForm { alive: string; positions: string; reason: CensusReason | 
 @Component({
   selector: 'app-agri-row-list',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink],
+  imports: [OfflineBannerComponent, DatePipe, DecimalPipe, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agri-row-list.component.html',
 })
@@ -44,8 +45,8 @@ export class AgriRowListComponent {
 
   private lotId = toSignal(this.route.paramMap.pipe(map(p => p.get('lotId'))));
 
-  canAdminister = computed(() => canAdministerPalm(this.tenantService.activeTenant()?.role));
-  canCount = computed(() => canRecordCensus(this.tenantService.activeTenant()?.role));
+  canAdminister = computed(() => !this.savedAt() && canAdministerPalm(this.tenantService.activeTenant()?.role));
+  canCount = computed(() => !this.savedAt() && canRecordCensus(this.tenantService.activeTenant()?.role));
   readonly reasonOptions = CENSUS_REASON_OPTIONS;
   today = todayCdmx();
 
@@ -53,6 +54,8 @@ export class AgriRowListComponent {
   rows = signal<AgriRow[]>([]);
   isLoading = signal(false);
   loadError = signal<string | null>(null);
+  /** Set while the screen shows the copy saved on the device: read only. */
+  savedAt = signal<string | null>(null);
   actionError = signal<string | null>(null);
   actionSuccess = signal<string | null>(null);
   possiblyTruncated = signal(false);
@@ -112,6 +115,7 @@ export class AgriRowListComponent {
       const rows = await this.api.getRows(lot.id);
       if (this.context.activePlantationId() !== plantationId || this.lotId() !== lotId) return;
       this.lot.set(lot);
+      this.savedAt.set(rows.savedAt ?? null);
       this.rows.set(rows.items);
       this.possiblyTruncated.set(rows.possiblyTruncated);
     } catch (error: any) {

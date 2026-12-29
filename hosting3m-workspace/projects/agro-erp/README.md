@@ -655,9 +655,18 @@ Hosting3M Automation Suite
   `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), por decisión del dueño. Donde está apagado no hay aviso de PIN, `/seguridad/pin` redirige a inicio, `createPin` no escribe nada y no se abre la
   base `agroerp-pin`. En gracia se pide un PIN de 6 dígitos para abrir la copia; el PIN protege la interfaz, no la caché
   (que no está cifrada). Detalle, lista completa de lo que cambia con la gracia activa y modelo de amenazas en `CLAUDE.md`,
-  sección "PIN de desbloqueo en gracia". Las pantallas de admin y de palma no están disponibles en gracia.
+  sección "PIN de desbloqueo en gracia". Las pantallas de admin no están disponibles en gracia.
 - **Con la sesión vencida y señal** se va directo al inicio de sesión (que ofrece el PIN por si la señal no sirve); sin señal, al PIN.
   Cerrar sesión sin señal pide confirmación, porque borra la copia y el PIN. Si el reloj del dispositivo se atrasa, la copia se cierra.
+
+### 🌴 Copia de palma y «Preparar para salir sin señal» (Refs #1087, fase 3)
+
+- `/seguridad/preparar` (menú lateral, solo donde la ventana sin conexión está encendida y con sesión vigente): renovar la sesión, crear el PIN,
+  descargar los datos y comprobar que la app abre sin señal.
+- En palma guarda plantaciones, resúmenes, lotes y filas (`PalmCopyService`, dataset `palm`). **Solo se descarga con ese botón**; el inventario
+  ganadero además se actualiza cada vez que se consulta con señal. Sin notas, arrendadores, coordenadas ni dinero.
+- `AgriApiService` usa la copia **solo ante un fallo de red**. Las pantallas muestran la fecha de la copia y quedan de solo lectura.
+- Gastos, ventas, historial de conteos y edición siguen necesitando conexión.
 
 ### 💬 Chat sin conexión (fase 1, solo empresa de pruebas)
 
@@ -674,10 +683,10 @@ uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modifica
 - **Antes de enviar** se pide un archivo pequeño del propio sitio para saber si hay conexión de verdad (`ConnectionProbeService`).
 - **Límites:** no guarda adjuntos, y los mensajes con adjunto no llevan id; con la sesión vencida se necesita internet para volver a entrar.
 
-## 💾 Almacén de lectura offline (Refs #1087, fase 1b-ii) — usado solo por el inventario
+## 💾 Almacén de lectura offline (Refs #1087, fase 1b-ii) — inventario y palma
 
 `OfflineStoreService` (`src/app/core/services/offline-store.service.ts`) es la caché de **solo lectura**
-sobre IndexedDB (librería `idb`, base `agroerp-offline`, un object store). **Solo lo usa
+sobre IndexedDB (librería `idb`, base `agroerp-offline`, un object store). **Lo usan `PalmCopyService` (palma) y
 `CattleDataService` (inventario, ver arriba)**; no hay cola de escrituras. Se borra al cerrar sesión (`wipeAll()`) y
 al vencer el token (ver abajo).
 

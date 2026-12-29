@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TenantService } from 'core-auth';
 import { environment } from '@env/environment';
+import { PalmCopyService, PalmStructure } from './palm-copy.service';
 import { AgriApiService, AgriTenantContextError } from './agri-api.service';
 
 const TENANT = 10;
@@ -17,13 +18,17 @@ const saleRow = (o: Record<string, unknown> = {}) => ({
   created_at: '2026-11-12T18:30:00.000Z', ...o,
 });
 
+/** Offline copy stub: off unless a test turns it on. */
+const copy = { enabled: false, read: vi.fn() };
+
 let current: HttpTestingController | null = null;
 // Every request of a test must have been answered; a test that rebuilds the module verifies and clears this itself.
 afterEach(() => { current?.verify(); current = null; });
 
 function setup(tenant: string | null = String(TENANT)) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: TenantService, useValue: { activeTenantId: () => tenant } }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: TenantService, useValue: { activeTenantId: () => tenant } },
+      { provide: PalmCopyService, useValue: copy }],
   });
   current = TestBed.inject(HttpTestingController);
   return { service: TestBed.inject(AgriApiService), http: current };
@@ -251,5 +256,86 @@ describe('AgriApiService.voidSale', () => {
     const { service, http } = setup(null);
     await expect(service.voidSale('s1', 'Motivo válido')).rejects.toBeInstanceOf(AgriTenantContextError);
     http.expectNone(url('agri_sales'));
+  });
+});
+
+describe('AgriApiService: copy saved on the device (#1087, phase 3)', () => {
+  const lot = (o: Record<string, unknown> = {}) => ({ id: 'l1', idCompany: TENANT, plantationId: 'p1', code: 'L-1', isActive: true, ...o });
+  const row = (o: Record<string, unknown> = {}) => ({ id: 'r1', idCompany: TENANT, lotId: 'l1', rowNumber: 1, isActive: true, ...o });
+  const saved = {
+    savedAt: '2026-12-29T12:00:00.000Z',
+    data: {
+      plantations: [], plantationSummaries: [],
+      lotSummaries: [lot({ id: 'l10', code: 'L-10' }), lot(), lot({ id: 'x', plantationId: 'p2' })],
+      rows: [row({ id: 'r2', rowNumber: 2 }), row(), row({ id: 'z', lotId: 'l10' })],
+    } as unknown as PalmStructure,
+  };
+  const url = (model: string) => `${environment.apiUrl_crud}/${model}`;
+  const offline = (http: HttpTestingController, model: string) => http.expectOne(url(model)).error(new ProgressEvent('error'));
+
+  beforeEach(() => { copy.enabled = true; copy.read.mockReset().mockResolvedValue(saved); });
+  afterEach(() => { copy.enabled = false; });
+
+  it('without a connection lists only the lots of the plantation and the rows of the lot, with the date of the copy', async () => {
+    const { service, http } = setup();
+    const lots = service.getLotSummaries('p1');
+    offline(http, 'agri_lot_summary');
+    expect(await lots).toMatchObject({ savedAt: saved.savedAt, items: [{ id: 'l1' }, { id: 'l10' }] });
+    const rows = service.getRows('l1');
+    offline(http, 'agri_rows');
+    expect((await rows).items.map(r => r.id)).toEqual(['r1', 'r2']);
+  });
+
+  it('a lot that is not in the copy is reported as not found', async () => {
+    const { service, http } = setup();
+    const pending = service.getLotSummary('nope');
+    offline(http, 'agri_lot_summary');
+    await expect(pending).rejects.toBeInstanceOf(AgriTenantContextError);
+  });
+
+  it('a gateway error is shown, never hidden with the copy', async () => {
+    const { service, http } = setup();
+    const pending = service.getLotSummaries('p1');
+    http.expectOne(url('agri_lot_summary')).flush({ error: true, message: 'Falla del servidor' });
+    await expect(pending).rejects.toThrow();
+    expect(copy.read).not.toHaveBeenCalled();
+  });
+
+  it('where the offline window is off the original error goes through and the copy is not read', async () => {
+    copy.enabled = false;
+    const { service, http } = setup();
+    const pending = service.getLotSummaries('p1');
+    offline(http, 'agri_lot_summary');
+    await expect(pending).rejects.toMatchObject({ status: 0 });
+    expect(copy.read).not.toHaveBeenCalled();
+  });
+
+  it('without a copy says so in plain words', async () => {
+    copy.read.mockResolvedValue(null);
+    const { service, http } = setup();
+    const pending = service.getPlantations();
+    offline(http, 'agri_plantations');
+    await expect(pending).rejects.toThrow('no hay datos guardados');
+  });
+
+  it('getStructure reads every page, drops other companies and never falls back to the copy', async () => {
+    const { service, http } = setup();
+    const pending = service.getStructure();
+    const settled = pending.catch(() => undefined);
+    for (const model of ['agri_plantations', 'agri_plantation_summary', 'agri_lot_summary']) {
+      http.expectOne(url(model)).flush({ error: false, data: [{}] });
+    }
+    const page = Array.from({ length: 1500 }, (_, i) => ({ id: `r${i}`, id_company: TENANT, lot_id: 'l1', row_number: String(i) }));
+    const first = http.expectOne(url('agri_rows'));
+    expect(first.request.body).toMatchObject({ limit: 1500, offset: 0, sort_by: 'id', filters: { id_company: TENANT } });
+    first.flush({ error: false, data: page });
+    await vi.waitFor(() => http.expectOne(url('agri_rows')).flush({ error: false, data: [
+      { id: 'last', id_company: TENANT, lot_id: 'l1', row_number: '9' }, { id: 'foreign', id_company: OTHER, lot_id: 'l1', row_number: '1' },
+    ] }));
+    await settled;
+    const data = await pending;
+    expect(data.rows).toHaveLength(1501);
+    expect(data.plantations).toEqual([]);
+    expect(copy.read).not.toHaveBeenCalled();
   });
 });

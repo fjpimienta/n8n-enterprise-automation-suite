@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { OfflineBannerComponent } from '@shared/components/offline-banner/offline-banner.component';
 import { TenantService } from 'core-auth';
 import { LotSummary, PlantationSummary, STAGE_OPTIONS } from '@core/models/agri.model';
 import { ExpenseBalance } from '@core/models/agri-expense.model';
@@ -34,7 +35,7 @@ import { canManageSales } from '../../../utils/sale.util';
 @Component({
   selector: 'app-palm-dashboard',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, KpiCardComponent, PeriodChipsComponent, ShareBarListComponent, TrendBarsComponent],
+  imports: [OfflineBannerComponent, DecimalPipe, RouterLink, KpiCardComponent, PeriodChipsComponent, ShareBarListComponent, TrendBarsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './palm-dashboard.component.html',
   styleUrls: ['./palm-dashboard.component.scss'],
@@ -44,15 +45,17 @@ export class PalmDashboardComponent {
   private tenantService = inject(TenantService);
   context = inject(PlantationContextService);
 
-  canAdminister = computed(() => canAdministerPalm(this.tenantService.activeTenant()?.role));
+  canAdminister = computed(() => !this.savedAt() && canAdministerPalm(this.tenantService.activeTenant()?.role));
   /** Income-vs-expense block: ADMIN of the ACTIVE company only (sales are ADMIN-only; OWNER keeps just the expense block). */
-  canSeeBalance = computed(() => canManageSales(this.tenantService.activeTenant()?.role));
+  canSeeBalance = computed(() => !this.savedAt() && canManageSales(this.tenantService.activeTenant()?.role));
   plantation = this.context.activePlantation;
 
   summary = signal<PlantationSummary | null>(null);
   lots = signal<LotSummary[]>([]);
   isLoading = signal(false);
   loadError = signal<string | null>(null);
+  /** Set while the screen shows the copy saved on the device: read only. */
+  savedAt = signal<string | null>(null);
   possiblyTruncated = signal(false);
 
   activeLots = computed(() => this.lots().filter(l => l.isActive));
@@ -283,6 +286,7 @@ export class PalmDashboardComponent {
     try {
       const [summaries, lots] = await Promise.all([this.api.getPlantationSummaries(), this.api.getLotSummaries(plantationId)]);
       if (this.context.activePlantationId() !== plantationId) return; // plantation switched meanwhile
+      this.savedAt.set(lots.savedAt ?? summaries.savedAt ?? null);
       this.summary.set(summaries.items.find(s => s.id === plantationId) ?? null);
       this.lots.set(lots.items);
       this.possiblyTruncated.set(summaries.possiblyTruncated || lots.possiblyTruncated);

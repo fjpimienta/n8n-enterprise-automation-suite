@@ -5,6 +5,7 @@
         <li class="breadcrumb-item active" aria-current="page">Filas{{ lot() ? ' · ' + lot()!.code : '' }}</li>
     </ol>
 
+    <app-offline-banner [servedFromCache]="savedAt() !== null" [savedAt]="savedAt()"></app-offline-banner>
     @if (loadError()) {
     <div class="alert alert-danger" role="alert">
         <i class="ti ti-alert-triangle me-2"></i>{{ loadError() }}
@@ -40,9 +41,9 @@
     @if (!l.isActive) {
     <div class="alert alert-secondary" role="alert"><i class="ti ti-info-circle me-2"></i>Este lote está inactivo: no se pueden registrar filas ni conteos.</div>
     }
-    @if (!canCount()) {
+    @if (!canCount() && savedAt() === null) {
     <div class="alert alert-info" role="alert"><i class="ti ti-lock me-2"></i>Solo lectura: tu rol en esta empresa no permite registrar conteos.</div>
-    } @else if (!canAdminister()) {
+    } @else if (!canAdminister() && savedAt() === null) {
     <div class="alert alert-info" role="alert"><i class="ti ti-info-circle me-2"></i>Puedes registrar conteos. Dar de alta filas o cambiar los puntos de plantación lo hace un administrador.</div>
     }
     @if (actionError()) {
@@ -94,7 +95,7 @@
                                 @if (canCount() && row.isActive && l.isActive) {
                                 <button class="btn btn-sm btn-success" (click)="openCensus(row)"><i class="ti ti-clipboard-check me-1"></i>Conteo</button>
                                 }
-                                <button class="btn btn-icon btn-sm btn-outline-secondary" title="Historial de conteos" (click)="openHistory(row)"><i class="ti ti-history"></i></button>
+                                <button class="btn btn-icon btn-sm btn-outline-secondary" title="Historial de conteos" [disabled]="savedAt() !== null" (click)="openHistory(row)"><i class="ti ti-history"></i></button>
                                 @if (canAdminister()) {
                                 @if (row.isActive) {
                                 <button class="btn btn-icon btn-sm btn-outline-danger" title="Desactivar fila" [disabled]="busyId() === row.id"

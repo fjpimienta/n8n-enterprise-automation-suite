@@ -14,6 +14,7 @@
         }
     </div>
 
+    <app-offline-banner [servedFromCache]="savedAt() !== null" [savedAt]="savedAt()"></app-offline-banner>
     @if (loadError()) {
     <div class="alert alert-danger" role="alert"><i class="ti ti-alert-triangle me-2"></i>{{ loadError() }}</div>
     }

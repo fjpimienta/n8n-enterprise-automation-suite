@@ -11,6 +11,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Palm copy and "Preparar para salir sin señal" (phase 3, part 2, OFF for every company)
+
+* New screen `/seguridad/preparar`: renew the session, create the PIN, download the data and check that the app opens offline. It appears in the menu only where the offline window is on.
+* Palm plantations, lots and rows can be read without a connection from a copy saved with that screen, always with its date and read only. Notes, lessors, coordinates and money are never saved.
+* The copy is complete or it is not saved, and one record of another company discards it whole. A gateway error is shown, never replaced with old data.
+
 ### Offline window with PIN, switched on by company (phase 3, part 1, OFF for every company)
 
 * `OFFLINE_GRACE_ENABLED_COMPANIES` turns on, per company, the 16 h offline window with PIN after the 8 h session. It ships empty, so nothing changes yet.

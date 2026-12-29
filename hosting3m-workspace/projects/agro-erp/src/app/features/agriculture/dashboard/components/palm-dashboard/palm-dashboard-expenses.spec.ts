@@ -5,6 +5,7 @@ import { TenantService } from 'core-auth';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExpenseBalance, ExpenseBalanceQuery } from '@core/models/agri-expense.model';
 import type { SaleBalance, SaleBalanceQuery } from '@core/models/agri-sale.model';
+import { OfflineSessionService } from '@core/services/offline-session.service';
 import { rangeForPreset } from '@shared/expenses-ui/expenses-period.util';
 import { AgriApiService } from '../../../services/agri-api.service';
 import { todayCdmx } from '../../../utils/agri.util';
@@ -52,6 +53,7 @@ function setup(opts: { role?: string; balance?: (q: ExpenseBalanceQuery) => Prom
       { provide: TenantService, useValue: { activeTenantId: tenantId, activeTenant: () => ({ role: role() }) } },
       { provide: PlantationContextService, useValue: { activePlantationId: plantationId, activePlantation: signal({ id: 'p1', code: 'P1', name: 'Norte' }), allPlantations: signal([]), status: signal('ready'), error: signal(null) } },
       { provide: AgriApiService, useValue: api },
+      { provide: OfflineSessionService, useValue: { state: signal('valid'), online: signal(true) } },
     ],
   });
   const fixture = TestBed.createComponent(PalmDashboardComponent);
@@ -82,6 +84,16 @@ describe('palm dashboard expense overview', () => {
     const t = setup({ role: 'EDITOR' });
     await t.settle();
     expect(t.calls.length).toBe(0);
+    expect(t.el.querySelector('.exp-screen')).toBeNull();
+    expect(t.el.textContent).not.toContain('$');
+  });
+
+  it('while it shows the copy saved on the device: says so and hides the amounts', async () => {
+    const t = setup();
+    await t.settle();
+    t.fixture.componentInstance.savedAt.set('2026-11-15T10:00:00.000Z');
+    await t.settle();
+    expect(t.el.querySelector('app-offline-banner .alert')).not.toBeNull();
     expect(t.el.querySelector('.exp-screen')).toBeNull();
     expect(t.el.textContent).not.toContain('$');
   });

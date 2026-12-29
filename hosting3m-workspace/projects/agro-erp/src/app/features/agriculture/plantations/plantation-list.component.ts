@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { OfflineBannerComponent } from '@shared/components/offline-banner/offline-banner.component';
 import { TenantService } from 'core-auth';
 import { Plantation, PlantationInput, PlantationSummary, TENURE_OPTIONS } from '@core/models/agri.model';
 import { dashboardRouteFor, isPalmDomain } from '@shared/utils/business-domain.util';
@@ -15,7 +16,7 @@ type PlantationRow = Plantation & { summary: PlantationSummary | null };
 @Component({
   selector: 'app-plantation-list',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, PlantationFormModalComponent],
+  imports: [OfflineBannerComponent, DecimalPipe, RouterLink, PlantationFormModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plantation-list.component.html',
 })
@@ -26,11 +27,13 @@ export class PlantationListComponent {
   private router = inject(Router);
 
   activeTenant = this.tenantService.activeTenant;
-  canEdit = computed(() => canAdministerPalm(this.tenantService.activeTenant()?.role));
+  canEdit = computed(() => !this.savedAt() && canAdministerPalm(this.tenantService.activeTenant()?.role));
 
   rows = signal<PlantationRow[]>([]);
   isLoading = signal(false);
   loadError = signal<string | null>(null);
+  /** Set while the screen shows the copy saved on the device: read only. */
+  savedAt = signal<string | null>(null);
   actionError = signal<string | null>(null);
   actionSuccess = signal<string | null>(null);
   possiblyTruncated = signal(false);
@@ -67,6 +70,7 @@ export class PlantationListComponent {
       const [plantations, summaries] = await Promise.all([this.api.getPlantations(), this.api.getPlantationSummaries()]);
       const byId = new Map(summaries.items.map(s => [s.id, s]));
       this.rows.set(plantations.items.map(p => ({ ...p, summary: byId.get(p.id) ?? null })));
+      this.savedAt.set(plantations.savedAt ?? null);
       this.possiblyTruncated.set(plantations.possiblyTruncated);
     } catch (error: any) {
       console.error('[Agro-ERP] Error al cargar las plantaciones:', error);

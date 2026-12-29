@@ -311,8 +311,8 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   visual de todas las pantallas.
 
 ## Almacén de lectura offline (Refs #1087, fase 1b-ii)
-- `OfflineStoreService` (`core/services/offline-store.service.ts`, IndexedDB `agroerp-offline` vía `idb`) solo lo usa `CattleDataService`
-  (inventario, fase 1b-iii-a, ver sección siguiente); no lo conectes a otros datasets sin la decisión del dueño sobre PIN
+- `OfflineStoreService` (`core/services/offline-store.service.ts`, IndexedDB `agroerp-offline` vía `idb`) lo usan `CattleDataService`
+  (inventario) y `PalmCopyService` (palma); no lo conectes a otros datasets sin la decisión del dueño sobre PIN
   y fin de gracia.
 - API: `put(dataset, data, expectedScope)`, `get(dataset)`, `wipeScope(scope)`, `wipeAll()`. `get` usa
   `AuthService.getSessionScope()` al momento de la llamada. `put` **exige el scope con el que se pidieron los datos**:
@@ -325,7 +325,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   `null` y `put` `false`; `'valid'` y `'grace'` se permiten. `get` lo revisa también después de la lectura a IndexedDB.
 - `wipeScope` espera todos los `delete` junto con `tx.done` (`Promise.all`): una transacción abortada resuelve `false`
   sin promesas sin manejar.
-- Allowlist cerrada `'livestock' | 'catalogs'`, validada también en ejecución. **Nunca cachear datasets de dinero**
+- Allowlist cerrada `'livestock' | 'catalogs' | 'palm'`, validada también en ejecución. **Nunca cachear datasets de dinero**
   (gastos, ventas, ingresos) ni agregar uno a la allowlist sin decisión del dueño. IndexedDB en texto plano (aceptado).
 - Nunca lanza a quien llama (`get` → `null`, `put` → `false`) y nunca registra datos, scope ni tokens.
 
@@ -488,8 +488,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   `exp`). Verificado leyendo el código; no hay prueba en vivo.
 
 ### Limitaciones conocidas
-- **Pantallas de palma en gracia:** no tienen copia offline; cada una muestra el error de red controlado. Aceptado por el
-  dueño (decisión 6).
+- **Pantallas de palma en gracia:** tablero, plantaciones, lotes y filas leen la copia; gastos y ventas muestran el error de red.
 - Las mutaciones no se guardan sin conexión (no hay cola).
 - En `expired` (fuera de la gracia) el comportamiento es el de siempre: `getStoredToken()` cierra sesión en la primera
   petición; no se re-evalúa `isAuthenticated` mientras la app está abierta (pre-existente).
@@ -498,6 +497,14 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
 - **Medición de iteraciones:** ~283 ms por derivación con Node 22 WebCrypto sin throttling (600k) y ~473 ms (1M). **No**
   se midió en CPU throttled; medir en Chrome DevTools (CPU 4× o 6×) antes de activar la gracia en producción.
 
+
+## Copia de palma (Refs #1087, fase 3)
+- `PalmCopyService` guarda `PalmStructure` en el dataset `palm`. `sanitizePalmStructure` quita notas, arrendadores y coordenadas: si agregas un campo a
+  esos modelos, decide ahí si puede ir al dispositivo. Un registro de otra empresa descarta la copia completa.
+- En `AgriApiService`, `orCopy` lee el servidor y usa la copia **solo** con `isNetworkFailure`. `savedAt` en `ListResult` indica que los datos vienen de
+  la copia: la pantalla debe mostrar `app-offline-banner` y quitar la edición. Las lecturas previas a un guardado (`getOwned`) nunca usan la copia.
+- `getStructure()` siempre lee el servidor, página por página, y falla antes que entregar una lista parcial.
+- `/login?next=preparar` es el único destino aceptado después del login; no lo conviertas en una URL libre.
 
 ## Chat sin conexión (fase 1, solo empresa 3)
 - `features/offline-chat/`: `OfflineChatService` (extiende `AiService`; `app.config.ts` lo provee en su lugar), base IndexedDB propia
