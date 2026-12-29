@@ -48,9 +48,9 @@ export class ChatOutboxStoreService implements OnDestroy {
       text,
       capturedAt: now.toISOString(),
       capturedDay: todayInMexicoCity(now),
-      dateAdded: false,
       status,
       sendingAt: status === 'sending' ? now.toISOString() : null,
+      safeRetry: status === 'sending',
       schemaVersion: CHAT_OUTBOX_SCHEMA_VERSION,
     };
     try {
@@ -66,19 +66,26 @@ export class ChatOutboxStoreService implements OnDestroy {
   }
 
   /**
-   * Compare-and-set in ONE transaction: it applies only when the stored status (stale rule included) is `from`.
-   * Two tabs can therefore never claim the same message for sending.
+   * Claims a message for sending. Compare-and-set in ONE transaction: it applies only when the stored status (stale rule included)
+   * is `from`, so two tabs can never claim the same message. Returns the row to send, with a NEW id when the old one is not safe to repeat.
    */
-  async transition(scope: SessionScope, id: string, from: ChatOutboxStatus, to: ChatOutboxStatus, now: Date = new Date()): Promise<boolean> {
-    return this.change('transition', scope, id, from, now, item => ({
-      ...item, status: to, sendingAt: to === 'sending' ? now.toISOString() : null,
+  async claim(scope: SessionScope, id: string, from: 'pending' | 'unconfirmed', now: Date = new Date()): Promise<ChatOutboxItem | null> {
+    let claimed: ChatOutboxItem | null = null;
+    const ok = await this.change('claim', scope, id, from, now, item => (claimed = {
+      ...item, id: from === 'pending' || item.safeRetry ? item.id : crypto.randomUUID(), status: 'sending', sendingAt: now.toISOString(), safeRetry: true,
     }));
+    return ok ? claimed : null;
+  }
+
+  /** Ends an attempt. `safeRetry` says whether the server can recognize this id if it is sent again. */
+  async release(scope: SessionScope, id: string, to: 'pending' | 'unconfirmed', safeRetry: boolean): Promise<boolean> {
+    return this.change('release', scope, id, 'sending', new Date(), item => ({ ...item, status: to, sendingAt: null, safeRetry }));
   }
 
   /** Only a `pending` message can be edited. */
-  async updateText(scope: SessionScope, id: string, text: string, dateAdded: boolean): Promise<boolean> {
+  async updateText(scope: SessionScope, id: string, text: string): Promise<boolean> {
     if (!text.trim() || text.length > CHAT_OUTBOX_MAX_TEXT) return false;
-    return this.change('updateText', scope, id, 'pending', new Date(), item => ({ ...item, text, dateAdded }));
+    return this.change('updateText', scope, id, 'pending', new Date(), item => ({ ...item, text }));
   }
 
   /** Deletes the message only if it still has the status the caller saw. */
@@ -102,7 +109,7 @@ export class ChatOutboxStoreService implements OnDestroy {
         return false;
       }
       const updated = next(row);
-      await Promise.all([updated ? tx.store.put(updated) : tx.store.delete(id), tx.done]);
+      await Promise.all([updated?.id === id ? undefined : tx.store.delete(id), updated ? tx.store.put(updated) : undefined, tx.done]);
       return true;
     } catch (err) {
       this.logFailure(op, err);

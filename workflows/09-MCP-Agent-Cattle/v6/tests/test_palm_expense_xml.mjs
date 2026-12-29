@@ -156,7 +156,7 @@ console.log('notice code (real code, stubbed inputs)');
 console.log('agent input and prompt');
 {
   const a = node('AI Agent Palma').parameters;
-  const sc = (executed) => mkScope({ Webhook: { json: { chatInput: 'hola' } }, 'Armar Aviso Factura Palma': { json: { invoice_notice: '[FACTURA draft_id=x]' }, executed } });
+  const sc = (executed) => mkScope({ Webhook: { json: { chatInput: 'hola' } }, 'Armar Aviso Factura Palma': { json: { invoice_notice: '[FACTURA draft_id=x]' }, executed }, 'Registrar Mensaje': { json: {}, executed: false } });
   ok(evalExpr(a.text, sc(true)) === 'hola\n\n[FACTURA draft_id=x]' && evalExpr(a.text, sc(false)) === 'hola', 'the agent input is chatInput plus the notice when the chain ran, and exactly chatInput otherwise (no-XML path unchanged)');
   const sm = a.options.systemMessage;
   ok(sm.includes('preview_palm_expense_invoice y register_palm_expense_invoice.') && sm.includes('FACTURA XML (gasto desde un CFDI recibido'), 'the prompt lists the two tools and carries the FACTURA XML paragraph');

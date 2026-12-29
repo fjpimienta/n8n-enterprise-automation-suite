@@ -27,8 +27,8 @@ describe('ChatOutboxStoreService', () => {
     for (const other of [{ user: 'ana', id_company: 8 }, { user: 'beto', id_company: 7 }]) {
       expect(await store.list(other)).toEqual([]);
       expect(await store.remove(other, item.id, 'pending')).toBe(false);
-      expect(await store.updateText(other, item.id, 'x', false)).toBe(false);
-      expect(await store.transition(other, item.id, 'pending', 'sending')).toBe(false);
+      expect(await store.updateText(other, item.id, 'x')).toBe(false);
+      expect(await store.claim(other, item.id, 'pending')).toBeNull();
     }
     expect((await store.list(ana))?.map(i => i.text)).toEqual(['hola']);
   });
@@ -44,7 +44,7 @@ describe('ChatOutboxStoreService', () => {
   it('lets only one of two simultaneous claims win', async () => {
     const item = await add();
     const claims = await Promise.all([
-      store.transition(ana, item.id, 'pending', 'sending'), store.transition(ana, item.id, 'pending', 'sending'),
+      store.claim(ana, item.id, 'pending'), store.claim(ana, item.id, 'pending'),
     ]);
     expect(claims.filter(Boolean)).toHaveLength(1);
   });
@@ -55,13 +55,22 @@ describe('ChatOutboxStoreService', () => {
     expect((await store.list(ana, new Date(start.getTime() + 1000)))?.[0].status).toBe('sending');
     const later = new Date(start.getTime() + CHAT_SENDING_STALE_MS + 1);
     expect((await store.list(ana, later))?.[0].status).toBe('unconfirmed');
-    expect(await store.transition(ana, item.id, 'pending', 'sending', later)).toBe(false);
-    expect(await store.transition(ana, item.id, 'unconfirmed', 'sending', later)).toBe(true);
+    expect(await store.claim(ana, item.id, 'pending', later)).toBeNull();
+    expect((await store.claim(ana, item.id, 'unconfirmed', later))?.id).toBe(item.id);
+  });
+
+  it('gives a new id, and only one row, to an unconfirmed message whose id is not safe to repeat', async () => {
+    const item = await add('hola', 'sending');
+    await store.release(ana, item.id, 'unconfirmed', false);
+    const claimed = await store.claim(ana, item.id, 'unconfirmed');
+    expect(claimed?.id).not.toBe(item.id);
+    expect(await store.list(ana)).toEqual([claimed]);
+    expect(claimed).toMatchObject({ text: 'hola', capturedAt: item.capturedAt, status: 'sending', safeRetry: true });
   });
 
   it('edits only pending messages', async () => {
     const item = await add('hola', 'sending');
-    expect(await store.updateText(ana, item.id, 'otro', false)).toBe(false);
+    expect(await store.updateText(ana, item.id, 'otro')).toBe(false);
   });
 
   it('refuses long messages and a full list, without dropping what is saved', async () => {

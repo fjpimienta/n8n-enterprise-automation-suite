@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { ChatOutboxItem } from '../../models/chat-outbox.model';
 import { OfflineChatService } from '../../services/offline-chat.service';
 
-type Confirmation = { id: string; action: 'discard' | 'resend' | 'send-undated' };
+type Confirmation = { id: string; action: 'discard' | 'resend' };
 
 /** Saved chat messages, next to the chat button. Renders nothing while the feature is off for the active company. */
 @Component({
@@ -41,10 +41,6 @@ export class ChatOutboxPanelComponent {
     if (this.open()) void this.chat.refresh();
   }
 
-  needsDate(item: ChatOutboxItem): boolean {
-    return !item.dateAdded && this.chat.isFromEarlierDay(item);
-  }
-
   asks(id: string, action: Confirmation['action']): boolean {
     const c = this.confirmation();
     return c?.id === id && c.action === action;
@@ -66,11 +62,6 @@ export class ChatOutboxPanelComponent {
     if (!id) return;
     if (await this.chat.editSaved(id, this.editText())) this.resetActions();
     else this.error.set('No se guardó el cambio. Revisa que el mensaje no esté vacío ni sea demasiado largo.');
-  }
-
-  async addDate(id: string): Promise<void> {
-    this.resetActions();
-    if (!await this.chat.addCapturedDate(id)) this.error.set('No se pudo agregar la fecha. Edita el mensaje y escríbela.');
   }
 
   async discard(id: string): Promise<void> {
