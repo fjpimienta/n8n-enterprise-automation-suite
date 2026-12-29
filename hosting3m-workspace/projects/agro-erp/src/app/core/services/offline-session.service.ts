@@ -6,6 +6,7 @@ import { OfflineWipeEventsService } from './offline-wipe-events.service';
 
 /** Route of the PIN unlock screen (outside the main layout). */
 export const UNLOCK_ROUTE = '/unlock';
+export const LOGIN_ROUTE = '/login';
 
 /** Two scopes are the same partition when both user and company match. */
 export function isSameScope(a: SessionScope | null, b: SessionScope | null): boolean {
@@ -21,7 +22,7 @@ export function isSameScope(a: SessionScope | null, b: SessionScope | null): boo
  *   scope it was granted for, so a tenant switch (or any scope change) re-locks.
  * - Reads go through `AuthService.getSessionState()` / `getSessionScope()`, which are side-effect free.
  *   This service never makes HTTP calls and never calls `getStoredToken()` (that one logs out).
- * - Entering grace while the app is open redirects to the unlock screen, unless the user is already on
+ * - Entering grace while the app is open redirects to `lockedRoute()`, unless the user is already on
  *   `/unlock` or `/login`. Cold starts are redirected by the route guards instead.
  */
 @Injectable({ providedIn: 'root' })
@@ -30,13 +31,17 @@ export class OfflineSessionService {
   private readonly router = inject(Router);
   private readonly wipeEvents = inject(OfflineWipeEventsService);
 
+  private readonly config = inject(AUTH_ENV_CONFIG, { optional: true });
+
   private unlockedFor: SessionScope | null = null;
 
   /**
-   * False in production (no `offlineGraceMs`). Every grace UI and route is dormant then; see
-   * `isOfflineGraceEnabled`.
+   * False where the window is off for the active company: every grace UI and route is dormant then. Read it every time (it
+   * changes with the company); inside a `computed` it follows the company change.
    */
-  readonly graceEnabled = isOfflineGraceEnabled(inject(AUTH_ENV_CONFIG, { optional: true }));
+  get graceEnabled(): boolean {
+    return isOfflineGraceEnabled(this.config);
+  }
 
   private readonly _state = signal<SessionState>('expired');
   private readonly _scope = signal<SessionScope | null>(null);
@@ -89,6 +94,14 @@ export class OfflineSessionService {
     return true;
   }
 
+  /**
+   * Where a locked grace session goes: with a connection straight to the login, without one to the PIN. The login offers the
+   * PIN too, because the browser can report a connection that does not work.
+   */
+  lockedRoute(): string {
+    return this._online() ? LOGIN_ROUTE : UNLOCK_ROUTE;
+  }
+
   setOnline(online: boolean): void {
     this._online.set(online);
   }
@@ -98,7 +111,7 @@ export class OfflineSessionService {
     const wasLocked = this.locked();
     this.sync();
     if (!wasLocked && this.locked() && !this.isOnPublicRoute()) {
-      void this.router.navigateByUrl(UNLOCK_ROUTE);
+      void this.router.navigateByUrl(this.lockedRoute());
     }
   }
 
@@ -114,6 +127,6 @@ export class OfflineSessionService {
 
   private isOnPublicRoute(): boolean {
     const url = this.router.url ?? '';
-    return url.startsWith(UNLOCK_ROUTE) || url.startsWith('/login');
+    return url.startsWith(UNLOCK_ROUTE) || url.startsWith(LOGIN_ROUTE);
   }
 }

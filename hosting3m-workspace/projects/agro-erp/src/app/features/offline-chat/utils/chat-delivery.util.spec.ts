@@ -26,8 +26,8 @@ describe('chat delivery classification', () => {
 });
 
 describe('offline chat switch', () => {
-  it('is on only for the test company', () => {
-    expect(OFFLINE_CHAT_ENABLED_COMPANIES).toEqual([3]);
+  it('is on only for the test companies', () => {
+    expect(OFFLINE_CHAT_ENABLED_COMPANIES).toEqual([3, 10]);
   });
 
   it('is fail-closed', () => {

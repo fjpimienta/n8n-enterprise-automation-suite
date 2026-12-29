@@ -311,8 +311,8 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   visual de todas las pantallas.
 
 ## Almacén de lectura offline (Refs #1087, fase 1b-ii)
-- `OfflineStoreService` (`core/services/offline-store.service.ts`, IndexedDB `agroerp-offline` vía `idb`) solo lo usa `CattleDataService`
-  (inventario, fase 1b-iii-a, ver sección siguiente); no lo conectes a otros datasets sin la decisión del dueño sobre PIN
+- `OfflineStoreService` (`core/services/offline-store.service.ts`, IndexedDB `agroerp-offline` vía `idb`) lo usan `CattleDataService`
+  (inventario) y `PalmCopyService` (palma); no lo conectes a otros datasets sin la decisión del dueño sobre PIN
   y fin de gracia.
 - API: `put(dataset, data, expectedScope)`, `get(dataset)`, `wipeScope(scope)`, `wipeAll()`. `get` usa
   `AuthService.getSessionScope()` al momento de la llamada. `put` **exige el scope con el que se pidieron los datos**:
@@ -325,7 +325,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   `null` y `put` `false`; `'valid'` y `'grace'` se permiten. `get` lo revisa también después de la lectura a IndexedDB.
 - `wipeScope` espera todos los `delete` junto con `tx.done` (`Promise.all`): una transacción abortada resuelve `false`
   sin promesas sin manejar.
-- Allowlist cerrada `'livestock' | 'catalogs'`, validada también en ejecución. **Nunca cachear datasets de dinero**
+- Allowlist cerrada `'livestock' | 'catalogs' | 'palm'`, validada también en ejecución. **Nunca cachear datasets de dinero**
   (gastos, ventas, ingresos) ni agregar uno a la allowlist sin decisión del dueño. IndexedDB en texto plano (aceptado).
 - Nunca lanza a quien llama (`get` → `null`, `put` → `false`) y nunca registra datos, scope ni tokens.
 
@@ -361,11 +361,17 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   token está en la sección siguiente.
 
 ## PIN de desbloqueo en gracia (Refs #1087, fase 1b-iii-b)
-- **Dormido (verificado 2026-11-16):** nada de esto se activa sin `offlineGraceMs` en `AUTH_ENV_CONFIG`. `app.config.ts`
-  **no** lo configura, y **nunca** debe fijarse en el repo sin decisión del dueño. Fuente única:
-  `OfflineSessionService.graceEnabled` (`core/utils/offline-grace-config.util.ts`): `true` solo si `offlineGraceMs` es un
-  número finito y positivo (la misma regla que `getSessionState()`); cualquier error al leerlo = `false` (fail-closed).
-  Con `false` (producción):
+- **Encendido por empresa (fase 3):** `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), hoy `[3, 10]` (pruebas: ganadería y palma). **No agregues
+  empresas sin decisión del dueño** (una prueba fija la lista). `withOfflineGrace` arma `AUTH_ENV_CONFIG`: `offlineGraceMs` es un getter que da
+  16 h solo si la empresa **activa** está en la lista; core-auth lo lee en cada consulta, así que no se modifica. No copies ese objeto con
+  `{...config}`: congelaría el valor.
+- **Dos preguntas distintas** (`core/utils/offline-grace-config.util.ts`): `isOfflineGraceEnabled` = la empresa activa la usa (pantallas, PIN, estado);
+  `isOfflineGraceConfigured` = alguna empresa la usa (timers, listeners y borrado de PIN, que también corren sin empresa activa).
+- **Reloj** (`core/utils/clock-guard*.util.ts`): se guarda la última hora vista; si el reloj queda más de 5 min atrás, no hay gracia (la copia vencida
+  se borra) y `OfflineStoreService` no lee ni escribe. El login lo reinicia. No detiene a quien edite `localStorage`.
+- **Destino con la sesión en gracia:** `lockedRoute()`: `/login` con señal, `/unlock` sin señal. El login enlaza a `/unlock` en gracia.
+- **Cerrar sesión** pasa siempre por `LogoutService.request()`: sin señal y con la función encendida, confirma antes.
+- Sin ninguna empresa en la lista (`isOfflineGraceConfigured` = `false`):
   - el aviso de PIN no se monta en el layout (`main-layout.component.html`) y su `ngOnInit` no hace nada: sin
     comprobación de IndexedDB ni suscripción a navegación;
   - `/seguridad/pin` (`pinSetupRouteGuard`) redirige a `/`;
@@ -385,7 +391,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   `getSessionScope()` (sin efectos). Nunca hace HTTP ni llama a `getStoredToken()` (ese método hace `logout()`).
   `refresh()` corre al cambiar la visibilidad, cada 60 s (`OFFLINE_SESSION_CHECK_MS`), en cada navegación, en login/logout
   y en cambio de empresa (`core/utils/offline-session-watch.util.ts`). Al **entrar** en gracia con la app abierta
-  redirige a `/unlock`, salvo que el usuario esté en `/login` o `/unlock`.
+  redirige a `lockedRoute()`, salvo que el usuario esté en `/login` o `/unlock`.
 - **Desbloqueo en memoria:** `unlocked` vive solo en memoria y **queda ligado al scope** (user + id_company) con que se
   desbloqueó. Un arranque en frío en gracia pide el PIN otra vez. Un cambio de empresa re-bloquea; salir de gracia
   (valid/expired) borra el desbloqueo.
@@ -422,7 +428,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   sin registro. Descartarlo deja la gracia inutilizable para ese usuario (hace falta login); el aviso reaparece al
   reiniciar la app.
 - **Banner offline**: en gracia dice "Sesión vencida…" y que los cambios no se guardarán hasta iniciar sesión en línea.
-  El chat (`lib-ai-chat`) no se muestra en gracia (llama a la API).
+  En gracia el chat se muestra solo donde puede guardar mensajes (`OFFLINE_CHAT_ENABLED_COMPANIES`); no envía nada.
 - **Plantaciones**: el efecto de `PlantationContextService` no borra las elecciones guardadas en un arranque en frío en
   gracia (`shared/utils/plantation-clear.util.ts`).
 - **Cabecera**: en gracia muestra el usuario del scope y el rol de la empresa activa, nunca los respaldos
@@ -482,8 +488,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   `exp`). Verificado leyendo el código; no hay prueba en vivo.
 
 ### Limitaciones conocidas
-- **Pantallas de palma en gracia:** no tienen copia offline; cada una muestra el error de red controlado. Aceptado por el
-  dueño (decisión 6).
+- **Pantallas de palma en gracia:** tablero, plantaciones, lotes y filas leen la copia; gastos y ventas muestran el error de red.
 - Las mutaciones no se guardan sin conexión (no hay cola).
 - En `expired` (fuera de la gracia) el comportamiento es el de siempre: `getStoredToken()` cierra sesión en la primera
   petición; no se re-evalúa `isAuthenticated` mientras la app está abierta (pre-existente).
@@ -493,10 +498,18 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   se midió en CPU throttled; medir en Chrome DevTools (CPU 4× o 6×) antes de activar la gracia en producción.
 
 
-## Chat sin conexión (fase 1, solo empresa 3)
+## Copia de palma (Refs #1087, fase 3)
+- `PalmCopyService` guarda `PalmStructure` en el dataset `palm`. `sanitizePalmStructure` quita notas, arrendadores y coordenadas: si agregas un campo a
+  esos modelos, decide ahí si puede ir al dispositivo. Un registro de otra empresa descarta la copia completa.
+- En `AgriApiService`, `orCopy` lee el servidor y usa la copia **solo** con `isNetworkFailure`. `savedAt` en `ListResult` indica que los datos vienen de
+  la copia: la pantalla debe mostrar `app-offline-banner` y quitar la edición. Las lecturas previas a un guardado (`getOwned`) nunca usan la copia.
+- `getStructure()` siempre lee el servidor, página por página, y falla antes que entregar una lista parcial.
+- `/login?next=preparar` es el único destino aceptado después del login; no lo conviertas en una URL libre.
+
+## Chat sin conexión (solo empresas de pruebas: 3 y 10)
 - `features/offline-chat/`: `OfflineChatService` (extiende `AiService`; `app.config.ts` lo provee en su lugar), base IndexedDB propia
   **`agroerp-chat-outbox`** y `app-chat-outbox-panel` en el layout. Funcionamiento y límites: `README.md`, "Chat sin conexión".
-- **No agregues empresas a `OFFLINE_CHAT_ENABLED_COMPANIES` sin decisión del dueño** (hoy solo la 3, de pruebas; una prueba fija la lista y se
+- **No agregues empresas a `OFFLINE_CHAT_ENABLED_COMPANIES` sin decisión del dueño** (hoy la 3 y la 10, de pruebas; una prueba fija la lista y se
   cambia en el mismo PR).
 - La base **no** se borra al cerrar sesión ni al vencer el token (decisión del dueño, #1087: lo pendiente se conserva). No la agregues a los
   borrados de `agroerp-offline`. Cada operación filtra por usuario y empresa, y el envío vuelve a comparar ambos justo antes del POST.

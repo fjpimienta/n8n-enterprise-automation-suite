@@ -1,0 +1,56 @@
+<div class="card">
+  <div class="card-body">
+    <h2 class="h3 mb-1">Preparar para salir sin señal</h2>
+    <p class="text-secondary">{{ company()?.company_name }}. Haz estos pasos con señal antes de salir al campo.</p>
+
+    @if (!online()) {
+    <div class="alert alert-warning" role="status">Sin conexión. Puedes revisar lo guardado, pero no descargar ni renovar.</div>
+    }
+
+    <section class="mb-4" aria-labelledby="prepare-session">
+      <h3 class="h4 mb-1" id="prepare-session">1. Sesión</h3>
+      <p class="mb-2">
+        Sin PIN hasta el <strong>{{ sessionEnds() | date: 'dd/MM/yyyy HH:mm' }}</strong>.
+        Con PIN hasta el <strong>{{ windowEnds() | date: 'dd/MM/yyyy HH:mm' }}</strong>.
+      </p>
+      <a class="btn" routerLink="/login" [queryParams]="{ next: 'preparar' }" [class.disabled]="!online()">Renovar sesión</a>
+    </section>
+
+    <section class="mb-4" aria-labelledby="prepare-pin">
+      <h3 class="h4 mb-1" id="prepare-pin">2. PIN</h3>
+      @if (hasPin()) {
+      <p class="mb-0"><i class="ti ti-check text-success me-1" aria-hidden="true"></i>Ya tienes PIN en este dispositivo.</p>
+      } @else if (hasPin() === false) {
+      <p class="mb-2">Sin PIN no podrás entrar después de la primera hora indicada arriba.</p>
+      <a class="btn btn-primary" routerLink="/seguridad/pin" [class.disabled]="!online()">Crear PIN</a>
+      }
+    </section>
+
+    <section class="mb-4" aria-labelledby="prepare-data">
+      <h3 class="h4 mb-1" id="prepare-data">3. Datos</h3>
+      @if (copy(); as c) {
+      <p class="mb-2">Guardado el <strong>{{ c.savedAt | date: 'dd/MM/yyyy HH:mm' }}</strong>: {{ c.summary }}.</p>
+      } @else {
+      <p class="mb-2">Todavía no hay datos guardados en este dispositivo.</p>
+      }
+      <div aria-live="polite">
+        @if (downloaded()) { <div class="alert alert-success py-2">Datos descargados.</div> }
+        @if (error(); as message) { <div class="alert alert-danger py-2" role="alert">{{ message }}</div> }
+      </div>
+      <button type="button" class="btn btn-primary" [disabled]="downloading() || !online()" (click)="download()">
+        @if (downloading()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Descargando… }
+        @else { {{ copy() ? 'Actualizar datos' : 'Descargar datos' }} }
+      </button>
+      <p class="text-secondary small mt-2 mb-0">No se guardan gastos, ventas ni notas. La copia no está cifrada: mantén bloqueado tu teléfono.</p>
+    </section>
+
+    <section aria-labelledby="prepare-app">
+      <h3 class="h4 mb-1" id="prepare-app">4. App</h3>
+      @if (appReady()) {
+      <p class="mb-0"><i class="ti ti-check text-success me-1" aria-hidden="true"></i>La app ya puede abrir sin señal.</p>
+      } @else {
+      <p class="mb-0">La app todavía no puede abrir sin señal. Cierra y vuelve a abrir la app con conexión, y revisa otra vez.</p>
+      }
+    </section>
+  </div>
+</div>

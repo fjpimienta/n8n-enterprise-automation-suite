@@ -2,6 +2,7 @@ import { Injectable, OnDestroy, inject } from '@angular/core';
 import { IDBPDatabase, openDB } from 'idb';
 import { AuthService, SessionScope } from 'core-auth';
 import { LoggerService } from './logger.service';
+import { isClockRolledBack } from '@core/utils/clock-guard.util';
 import { isWipePending } from '@core/utils/offline-wipe-pending.util';
 
 /**
@@ -9,9 +10,9 @@ import { isWipePending } from '@core/utils/offline-wipe-pending.util';
  * Money datasets (expenses, sales, income) are deliberately NOT part of this union and are
  * also rejected at runtime: they must never be written to the device.
  */
-export type OfflineDataset = 'livestock' | 'catalogs';
+export type OfflineDataset = 'livestock' | 'catalogs' | 'palm';
 
-export const OFFLINE_DATASETS: readonly OfflineDataset[] = Object.freeze(['livestock', 'catalogs']);
+export const OFFLINE_DATASETS: readonly OfflineDataset[] = Object.freeze(['livestock', 'catalogs', 'palm']);
 
 export const OFFLINE_DB_NAME = 'agroerp-offline';
 /** IndexedDB structural version (bump only when the object stores change). */
@@ -38,14 +39,14 @@ interface OfflineEntry {
 }
 
 /**
- * Partitioned offline read-cache (#1087, phase 1b-ii). Not wired into any feature yet.
+ * Partitioned offline read-cache (#1087, phase 1b-ii).
  *
  * - One object store keyed by `${user}|${id_company}|${dataset}`; `get()` reads the scope from
  *   `AuthService.getSessionScope()` at call time; `put()` takes the scope the data was fetched for and
  *   requires it to equal the current one (fail-closed: no scope, no read and no write).
  * - `'expired'` sessions (`AuthService.getSessionState()`) can neither read nor write; `'grace'` can.
  * - Every entry stores its scope and schema version, and `get()` re-verifies both.
- * - Plaintext IndexedDB (owner decision); only `livestock` and `catalogs` can be stored.
+ * - Plaintext IndexedDB (owner decision); only the datasets of the allowlist can be stored.
  * - Never throws to callers: failures resolve `get` to `null` and `put` to `false`. Logs carry the
  *   error name only, never data, scope values or tokens.
  */
@@ -236,9 +237,10 @@ export class OfflineStoreService implements OnDestroy {
     return this.isValidScope(scope) ? { user: scope.user, id_company: scope.id_company } : null;
   }
 
-  /** Fail-closed: anything but `'valid'` or `'grace'` (including a throwing check) counts as expired. */
+  /** Fail-closed: anything but `'valid'` or `'grace'` (a throwing check or a clock set back included) counts as expired. */
   private isExpired(): boolean {
     try {
+      if (isClockRolledBack()) return true;
       const state = this.auth.getSessionState();
       return state !== 'valid' && state !== 'grace';
     } catch {

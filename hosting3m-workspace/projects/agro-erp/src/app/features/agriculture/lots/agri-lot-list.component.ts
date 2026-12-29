@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { OfflineBannerComponent } from '@shared/components/offline-banner/offline-banner.component';
 import { TenantService } from 'core-auth';
 import { Lot, LotInput, LotSummary, STAGE_OPTIONS, TENURE_OPTIONS, Variety } from '@core/models/agri.model';
 import { AgriApiService } from '../services/agri-api.service';
@@ -16,7 +17,7 @@ import { AgriLotFormModalComponent } from './agri-lot-form-modal.component';
 @Component({
   selector: 'app-agri-lot-list',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, AgriLotFormModalComponent],
+  imports: [OfflineBannerComponent, DecimalPipe, RouterLink, AgriLotFormModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agri-lot-list.component.html',
 })
@@ -25,7 +26,7 @@ export class AgriLotListComponent {
   private tenantService = inject(TenantService);
   context = inject(PlantationContextService);
 
-  canEdit = computed(() => canAdministerPalm(this.tenantService.activeTenant()?.role));
+  canEdit = computed(() => !this.savedAt() && canAdministerPalm(this.tenantService.activeTenant()?.role));
   plantation = this.context.activePlantation;
 
   lots = signal<LotSummary[]>([]);
@@ -33,6 +34,8 @@ export class AgriLotListComponent {
   varieties = signal<Variety[]>([]);
   isLoading = signal(false);
   loadError = signal<string | null>(null);
+  /** Set while the screen shows the copy saved on the device: read only. */
+  savedAt = signal<string | null>(null);
   actionError = signal<string | null>(null);
   actionSuccess = signal<string | null>(null);
   possiblyTruncated = signal(false);
@@ -68,11 +71,15 @@ export class AgriLotListComponent {
     this.isLoading.set(true);
     this.loadError.set(null);
     try {
-      const [summaries, lots, varieties] = await Promise.all([
-        this.api.getLotSummaries(plantationId), this.api.getLots(plantationId),
-        this.varieties().length ? Promise.resolve(this.varieties()) : this.api.getVarieties(),
+      // Lots and varieties only feed the edit form, which the saved copy does not offer.
+      const forEditing = Promise.all([
+        this.api.getLots(plantationId), this.varieties().length ? Promise.resolve(this.varieties()) : this.api.getVarieties(),
       ]);
+      forEditing.catch(() => undefined);
+      const summaries = await this.api.getLotSummaries(plantationId);
+      const [lots, varieties] = summaries.savedAt ? [{ items: [], possiblyTruncated: false }, this.varieties()] : await forEditing;
       if (this.context.activePlantationId() !== plantationId) return; // plantation switched meanwhile
+      this.savedAt.set(summaries.savedAt ?? null);
       this.lots.set(summaries.items);
       this.rawLots.set(lots.items);
       this.varieties.set(varieties);

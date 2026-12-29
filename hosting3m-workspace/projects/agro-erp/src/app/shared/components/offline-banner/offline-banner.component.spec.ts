@@ -1,13 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { OfflineSessionService } from '@core/services/offline-session.service';
 import { OfflineBannerComponent } from './offline-banner.component';
 
-const session = { state: signal<'valid' | 'grace' | 'expired'>('valid') };
+const session = { state: signal<'valid' | 'grace' | 'expired'>('valid'), online: signal(true) };
 
 beforeEach(() => {
   session.state.set('valid');
-  TestBed.configureTestingModule({ providers: [{ provide: OfflineSessionService, useValue: session }] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: OfflineSessionService, useValue: session }] });
 });
 
 describe('OfflineBannerComponent', () => {
@@ -34,6 +35,14 @@ describe('OfflineBannerComponent', () => {
     const text = render(true, '2026-11-16T10:00:00Z').textContent ?? '';
     expect(text).toContain('Sesión vencida');
     expect(text).toContain('iniciar sesión en línea');
+  });
+
+  it('in grace offers the login only with a connection', () => {
+    session.state.set('grace');
+    session.online.set(true);
+    expect(render(true, null).querySelector('a[href="/login"]')).not.toBeNull();
+    session.online.set(false);
+    expect(render(true, null).querySelector('a')).toBeNull();
   });
 
   it('omits the date when savedAt is missing or invalid', () => {

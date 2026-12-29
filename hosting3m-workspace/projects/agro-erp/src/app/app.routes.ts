@@ -44,6 +44,12 @@ export const routes: Routes = [
         canActivate: [pinSetupRouteGuard],
         loadComponent: () => import('./features/offline-session/components/pin-setup/pin-setup.component').then(m => m.PinSetupComponent)
       },
+      // Session, PIN and data checklist before going to the field. Same conditions as the PIN setup.
+      {
+        path: 'seguridad/preparar',
+        canActivate: [pinSetupRouteGuard],
+        loadComponent: () => import('./features/offline-session/components/prepare/offline-prepare.component').then(m => m.OfflinePrepareComponent)
+      },
       // Admin screens have no offline copy: denied in grace (fail-closed).
       {
         path: 'admin',

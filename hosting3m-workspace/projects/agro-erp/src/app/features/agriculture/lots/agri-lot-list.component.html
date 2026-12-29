@@ -34,6 +34,7 @@
         }
     </div>
 
+    <app-offline-banner [servedFromCache]="savedAt() !== null" [savedAt]="savedAt()"></app-offline-banner>
     @if (loadError()) {
     <div class="alert alert-danger" role="alert"><i class="ti ti-alert-triangle me-2"></i>{{ loadError() }}</div>
     }
@@ -54,7 +55,7 @@
         <i class="ti ti-alert-triangle me-2"></i>La lista llegó con el máximo de registros que entrega el servidor: los datos pueden estar incompletos.
     </div>
     }
-    @if (!canEdit()) {
+    @if (!canEdit() && savedAt() === null) {
     <div class="alert alert-info" role="alert"><i class="ti ti-lock me-2"></i>Solo un administrador puede crear o modificar lotes. Abre las filas de un lote para registrar conteos.</div>
     }
 

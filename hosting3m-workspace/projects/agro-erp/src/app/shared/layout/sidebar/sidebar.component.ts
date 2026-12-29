@@ -1,8 +1,10 @@
 import { Component, inject, signal, computed } from '@angular/core'; // 🚀 FIX: Agregar computed
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { LayoutService } from '@shared/services/layout.service';
 import { AuthService, TenantService } from 'core-auth';
+import { OfflineSessionService } from '@core/services/offline-session.service';
+import { LogoutService } from '@core/services/logout.service';
 import { ThemeService } from '@core/services/theme.service';
 import { menuVisibility } from '@shared/utils/menu-visibility.util';
 
@@ -18,7 +20,8 @@ export class SidebarComponent {
   public authService = inject(AuthService);
   public themeService = inject(ThemeService);
   public tenantService = inject(TenantService);
-  private router = inject(Router);
+  private session = inject(OfflineSessionService);
+  private logoutService = inject(LogoutService);
 
   public userRole = signal<string | null>(null);
 
@@ -37,6 +40,8 @@ export class SidebarComponent {
   public showLivestockConfig = computed(() => this.menu().livestockConfig);
   public personalLabel = computed(() => this.menu().personalLabel);
   public showIntelligenceSection = computed(() => this.menu().intelligenceSection);
+  /** Only where the offline window is on for the active company, and with a session that can download. */
+  public showOfflinePrepare = computed(() => this.session.graceEnabled && this.session.state() === 'valid');
   public showConfigSection = computed(() => this.menu().configSection);
 
   ngOnInit() {
@@ -53,8 +58,7 @@ export class SidebarComponent {
   }
 
   logout() {
-    this.authService.logout();
-    this.router.navigate(['/login']);
+    this.logoutService.request();
   }
 
   getInitials(name?: string): string {

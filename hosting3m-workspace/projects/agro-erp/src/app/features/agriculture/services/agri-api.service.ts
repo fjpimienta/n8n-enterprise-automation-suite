@@ -45,6 +45,18 @@ import {
   toInt,
   toNumber,
 } from '../utils/agri.util';
+import { fetchAllPages } from '@shared/utils/gateway-paging.util';
+import { isNetworkFailure } from '@shared/utils/network-failure.util';
+import { PalmCopyService, PalmStructure } from './palm-copy.service';
+
+const LOT_NOT_FOUND = 'El lote no existe o no pertenece a la empresa activa.';
+const NO_COPY_MESSAGE = 'Sin conexión, y no hay datos guardados en este dispositivo. Con señal, usa «Preparar para salir sin señal».';
+/** 40 pages of 1500 records. */
+const STRUCTURE_MAX_PAGES = 40;
+
+const compareEs = (a: string, b: string): number => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+const byActiveThen = <T extends { isActive: boolean }>(next: (a: T, b: T) => number) =>
+  (a: T, b: T): number => Number(b.isActive) - Number(a.isActive) || next(a, b);
 
 /** Raised when there is no active company, or a record does not belong to it. */
 export class AgriTenantContextError extends Error {}
@@ -53,6 +65,8 @@ export interface ListResult<T> {
   items: T[];
   /** The listing came back with exactly 1500 / 2000 rows: it may be cut by the gateway. */
   possiblyTruncated: boolean;
+  /** Present only when the list comes from the copy saved on the device: when that copy was made (ISO). */
+  savedAt?: string;
 }
 
 type Row = Record<string, any>;
@@ -73,6 +87,7 @@ type Row = Record<string, any>;
 export class AgriApiService {
   private http = inject(HttpClient);
   private tenantService = inject(TenantService);
+  private copy = inject(PalmCopyService);
   private apiUrl = environment.apiUrl_crud;
 
   // ------------------------------------------------------------------------------------------------
@@ -92,7 +107,29 @@ export class AgriApiService {
   // Plantations
   // ------------------------------------------------------------------------------------------------
 
-  async getPlantations(): Promise<ListResult<Plantation>> {
+  /**
+   * Whole structure of the company, page by page, to save it on the device. Throws instead of returning a partial list.
+   * It always reads the server: a copy is never made from another copy.
+   */
+  async getStructure(): Promise<PalmStructure> {
+    const tenant = this.requireTenant();
+    const all = async <T>(model: string, mapRow: (r: Row) => T): Promise<T[]> => {
+      const raw = await fetchAllPages(async page =>
+        this.rows(await this.post(model, { operation: 'getall', filters: { id_company: tenant }, ...page })), { maxPages: STRUCTURE_MAX_PAGES });
+      return stripPhantomRows(raw, 'id').filter(r => toInt(r['id_company']) === tenant).map(mapRow);
+    };
+    const [plantations, plantationSummaries, lotSummaries, rows] = await Promise.all([
+      all('agri_plantations', r => this.mapPlantation(r)), all('agri_plantation_summary', r => this.mapPlantationSummary(r)),
+      all('agri_lot_summary', r => this.mapLotSummary(r)), all('agri_rows', r => this.mapRow(r)),
+    ]);
+    return { plantations, plantationSummaries, lotSummaries, rows };
+  }
+
+  getPlantations(): Promise<ListResult<Plantation>> {
+    return this.orCopy(() => this.fetchPlantations(), d => d.plantations.slice().sort(byActiveThen((a, b) => compareEs(a.name, b.name))));
+  }
+
+  private async fetchPlantations(): Promise<ListResult<Plantation>> {
     const tenant = this.requireTenant();
     const res = await this.post('agri_plantations', { operation: 'getall', filters: { id_company: tenant } });
     const raw = stripPhantomRows(this.rows(res), 'id');
@@ -101,7 +138,11 @@ export class AgriApiService {
     return { items, possiblyTruncated: isPossiblyTruncated(raw.length) };
   }
 
-  async getPlantationSummaries(): Promise<ListResult<PlantationSummary>> {
+  getPlantationSummaries(): Promise<ListResult<PlantationSummary>> {
+    return this.orCopy(() => this.fetchPlantationSummaries(), d => d.plantationSummaries);
+  }
+
+  private async fetchPlantationSummaries(): Promise<ListResult<PlantationSummary>> {
     const tenant = this.requireTenant();
     const res = await this.post('agri_plantation_summary', { operation: 'getall', filters: { id_company: tenant } });
     const raw = stripPhantomRows(this.rows(res), 'id');
@@ -155,7 +196,12 @@ export class AgriApiService {
     return { items, possiblyTruncated: isPossiblyTruncated(raw.length) };
   }
 
-  async getLotSummaries(plantationId: string): Promise<ListResult<LotSummary>> {
+  getLotSummaries(plantationId: string): Promise<ListResult<LotSummary>> {
+    return this.orCopy(() => this.fetchLotSummaries(plantationId),
+      d => d.lotSummaries.filter(l => l.plantationId === plantationId).sort(byActiveThen((a, b) => compareEs(a.code, b.code))));
+  }
+
+  private async fetchLotSummaries(plantationId: string): Promise<ListResult<LotSummary>> {
     const tenant = this.requireTenant();
     const res = await this.post('agri_lot_summary', { operation: 'getall', filters: { id_company: tenant, plantation_id: plantationId } });
     const raw = stripPhantomRows(this.rows(res), 'id');
@@ -171,8 +217,12 @@ export class AgriApiService {
   }
 
   async getLotSummary(id: string): Promise<LotSummary> {
-    const raw = await this.getOwned('agri_lot_summary', id, 'El lote no existe o no pertenece a la empresa activa.');
-    return this.mapLotSummary(raw);
+    const { items } = await this.orCopy(async () => {
+      const raw = await this.getOwned('agri_lot_summary', id, LOT_NOT_FOUND);
+      return { items: [this.mapLotSummary(raw)], possiblyTruncated: false };
+    }, d => d.lotSummaries.filter(l => l.id === id));
+    if (!items[0]) throw new AgriTenantContextError(LOT_NOT_FOUND);
+    return items[0];
   }
 
   async createLot(plantationId: string, input: LotInput): Promise<void> {
@@ -200,7 +250,12 @@ export class AgriApiService {
   // Rows, census and history
   // ------------------------------------------------------------------------------------------------
 
-  async getRows(lotId: string): Promise<ListResult<AgriRow>> {
+  getRows(lotId: string): Promise<ListResult<AgriRow>> {
+    return this.orCopy(() => this.fetchRows(lotId),
+      d => d.rows.filter(r => r.lotId === lotId).sort(byActiveThen((a, b) => a.rowNumber - b.rowNumber)));
+  }
+
+  private async fetchRows(lotId: string): Promise<ListResult<AgriRow>> {
     const tenant = this.requireTenant();
     const res = await this.post('agri_rows', {
       operation: 'getall', filters: { id_company: tenant, lot_id: lotId }, limit: 2000, sort_by: 'row_number',
@@ -411,6 +466,21 @@ export class AgriApiService {
   // ------------------------------------------------------------------------------------------------
   // Plumbing
   // ------------------------------------------------------------------------------------------------
+
+  /**
+   * Reads the server; ONLY a network failure falls back to the copy on the device (`savedAt` tells the screen). A gateway
+   * error is never hidden with old data. Where the offline window is off the original error goes through untouched.
+   */
+  private async orCopy<T>(online: () => Promise<ListResult<T>>, pick: (data: PalmStructure) => T[]): Promise<ListResult<T>> {
+    try {
+      return await online();
+    } catch (error) {
+      if (!this.copy.enabled || !isNetworkFailure(error)) throw error;
+      const saved = await this.copy.read();
+      if (!saved) throw new Error(NO_COPY_MESSAGE);
+      return { items: pick(saved.data), possiblyTruncated: false, savedAt: saved.savedAt };
+    }
+  }
 
   private requireTenant(): number {
     const tenant = Number(this.tenantService.activeTenantId());

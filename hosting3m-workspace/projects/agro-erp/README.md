@@ -219,7 +219,7 @@ adicionales. Los huecos se conservan explícitamente.
 | `126` | Edad de los animales y reportes de partos con el día de Ciudad de México. Aplicada en producción el 2026-12-25, junto con cuatro herramientas de n8n: [`126_RUNBOOK.md`](database/migrations/126_RUNBOOK.md) |
 | `127` | La venta directa desde el censo solo la acepta el servidor de un `ADMIN`. Aplicada en producción el 2026-12-25: [`127_RUNBOOK.md`](database/migrations/127_RUNBOOK.md) |
 | `128` | "Parto Registrado" en Sanidad da de alta a la cría (`sp_register_birth_panel`). Aplicada en producción el 2026-12-25, junto con el gateway `v6/CRUD`: [`128_RUNBOOK.md`](database/migrations/128_RUNBOOK.md) |
-| `129` | El chat web reconoce mensajes repetidos y respeta el día en que se escribieron (`agro_chat_messages`). **Sin aplicar:** ver [`129_RUNBOOK.md`](database/migrations/129_RUNBOOK.md) |
+| `129` | El chat web reconoce mensajes repetidos y respeta el día en que se escribieron (`agro_chat_messages`). Aplicada en producción el 2026-12-29, junto con n8n y la pantalla: [`129_RUNBOOK.md`](database/migrations/129_RUNBOOK.md) |
 
 > **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. No existen `113` ni `121` en `develop` (la `121` está en un PR abierto de otro proyecto). Esa consulta no revisa n8n: los workflows se compararon aparte y coinciden con el repositorio (2026-12-25; [`docs/OPERACION.md`](docs/OPERACION.md), sección 4).
 >
@@ -651,19 +651,30 @@ Hosting3M Automation Suite
   o 0 sin gracia) también se borra, en producción y sin HTTP: ver "Borrado al vencer el token" abajo.
 - **Limitación conocida:** en gracia el resto de las pantallas que consultan el gateway (p. ej. lotes y UPP) muestran un
   error de red. Los formularios no guardan sin conexión (no hay cola todavía).
-- **PIN de desbloqueo (dormido en producción):** solo se activa al configurar `offlineGraceMs`, que el repo **no** fija.
-  Sin esa opción no hay aviso de PIN, `/seguridad/pin` redirige a inicio, `createPin` no escribe nada y no se abre la
+- **PIN de desbloqueo (encendido solo en las empresas de pruebas, 3 y 10):** 8 h de sesión y 16 h más con PIN. Se enciende por empresa en
+  `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), por decisión del dueño. Donde está apagado no hay aviso de PIN, `/seguridad/pin` redirige a inicio, `createPin` no escribe nada y no se abre la
   base `agroerp-pin`. En gracia se pide un PIN de 6 dígitos para abrir la copia; el PIN protege la interfaz, no la caché
   (que no está cifrada). Detalle, lista completa de lo que cambia con la gracia activa y modelo de amenazas en `CLAUDE.md`,
-  sección "PIN de desbloqueo en gracia". Las pantallas de admin y de palma no están disponibles en gracia.
+  sección "PIN de desbloqueo en gracia". Las pantallas de admin no están disponibles en gracia.
+- **Con la sesión vencida y señal** se va directo al inicio de sesión (que ofrece el PIN por si la señal no sirve); sin señal, al PIN.
+  Cerrar sesión sin señal pide confirmación, porque borra la copia y el PIN. Si el reloj del dispositivo se atrasa, la copia se cierra.
 
-### 💬 Chat sin conexión (fase 1, solo empresa de pruebas)
+### 🌴 Copia de palma y «Preparar para salir sin señal» (Refs #1087, fase 3)
+
+- `/seguridad/preparar` (menú lateral, solo donde la ventana sin conexión está encendida y con sesión vigente): renovar la sesión, crear el PIN,
+  descargar los datos y comprobar que la app abre sin señal.
+- En palma guarda plantaciones, resúmenes, lotes y filas (`PalmCopyService`, dataset `palm`). **Solo se descarga con ese botón**; el inventario
+  ganadero además se actualiza cada vez que se consulta con señal. Sin notas, arrendadores, coordenadas ni dinero.
+- `AgriApiService` usa la copia **solo ante un fallo de red**. Las pantallas muestran la fecha de la copia y quedan de solo lectura.
+- Gastos, ventas, historial de conteos y edición siguen necesitando conexión.
+
+### 💬 Chat sin conexión (solo empresas de pruebas)
 
 `features/offline-chat/` guarda en el dispositivo los mensajes de texto del chat escritos sin red; el usuario los revisa y los envía
 uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modificar esa librería.
 
 - **Interruptor:** `OFFLINE_CHAT_ENABLED_COMPANIES` en `offline-chat.config.ts`. `[]` = apagado para todas, una lista de
-  `id_company` (hoy `[3]`, la empresa de pruebas), o `'ALL'`. Agregar empresas es decisión del dueño. Apagarlo no borra lo guardado.
+  `id_company` (hoy `[3, 10]`, las empresas de pruebas), o `'ALL'`. Agregar empresas es decisión del dueño. Apagarlo no borra lo guardado.
 - **Estados:** *Pendiente* (seguro que no llegó), *Enviando* y *Sin confirmar* (pudo registrarse).
 - **Repetidos (fase 2, migración 129):** cada mensaje lleva un id y el servidor lo procesa una sola vez. Si se perdió la respuesta, "Reintentar"
   usa el mismo id y no duplica. Si el asistente falló a medias, solo se reenvía, como mensaje nuevo, cuando el usuario lo confirma.
@@ -672,10 +683,10 @@ uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modifica
 - **Antes de enviar** se pide un archivo pequeño del propio sitio para saber si hay conexión de verdad (`ConnectionProbeService`).
 - **Límites:** no guarda adjuntos, y los mensajes con adjunto no llevan id; con la sesión vencida se necesita internet para volver a entrar.
 
-## 💾 Almacén de lectura offline (Refs #1087, fase 1b-ii) — usado solo por el inventario
+## 💾 Almacén de lectura offline (Refs #1087, fase 1b-ii) — inventario y palma
 
 `OfflineStoreService` (`src/app/core/services/offline-store.service.ts`) es la caché de **solo lectura**
-sobre IndexedDB (librería `idb`, base `agroerp-offline`, un object store). **Solo lo usa
+sobre IndexedDB (librería `idb`, base `agroerp-offline`, un object store). **Lo usan `PalmCopyService` (palma) y
 `CattleDataService` (inventario, ver arriba)**; no hay cola de escrituras. Se borra al cerrar sesión (`wipeAll()`) y
 al vencer el token (ver abajo).
 

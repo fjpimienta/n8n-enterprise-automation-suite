@@ -1,9 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule } from '@angular/router';
 // 🚀 FIX: Importamos TenantService
 import { AuthService, TenantService } from 'core-auth';
 import { OfflineSessionService } from '@core/services/offline-session.service';
+import { LogoutService } from '@core/services/logout.service';
 import { resolveSessionIdentity } from '@shared/utils/session-identity.util';
 import { ThemeService } from '@core/services/theme.service';
 import { LayoutService } from '@shared/services/layout.service';
@@ -30,7 +31,7 @@ export class HeaderComponent {
   public tenantService = inject(TenantService);
   public themeService = inject(ThemeService);
   public layoutService = inject(LayoutService);
-  private router = inject(Router);
+  private logoutService = inject(LogoutService);
   private session = inject(OfflineSessionService);
 
   /** In grace the JWT is not loaded: the label comes from the session scope and the active company. */
@@ -47,7 +48,6 @@ export class HeaderComponent {
   }
 
   public logout() {
-    this.authService.logout();
-    this.router.navigate(['/login']);
+    this.logoutService.request();
   }
 }

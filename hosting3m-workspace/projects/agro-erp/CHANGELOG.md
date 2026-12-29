@@ -11,7 +11,26 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
-### Chat: repeated messages and the day they were written (phase 2, migration 129, NOT applied yet)
+### Full day without signal, on for the test companies (phase 3, part 3)
+
+* The offline window with PIN and the palm copy are on only for company 3 (livestock) and company 10 (palm). Company 10 also gets the chat outbox. Every other company works exactly as before.
+* Frontend only. The chat outbox needs migration 129 and its n8n workflow, already in production.
+* To turn it off: remove the company from the two lists and publish. Pending chat messages are kept.
+
+### Palm copy and "Preparar para salir sin señal" (phase 3, part 2)
+
+* New screen `/seguridad/preparar`: renew the session, create the PIN, download the data and check that the app opens offline. It appears in the menu only where the offline window is on.
+* Palm plantations, lots and rows can be read without a connection from a copy saved with that screen, always with its date and read only. Notes, lessors, coordinates and money are never saved.
+* The copy is complete or it is not saved, and one record of another company discards it whole. A gateway error is shown, never replaced with old data.
+
+### Offline window with PIN, switched on by company (phase 3, part 1)
+
+* `OFFLINE_GRACE_ENABLED_COMPANIES` turns on, per company, the 16 h offline window with PIN after the 8 h session.
+* An expired session with a connection goes straight to the login, which offers the PIN when the connection does not work. Without a connection it goes to the PIN.
+* The chat stays available in the window where it can save messages; logging out without a connection asks first; the company selector only offers companies that use the window.
+* The offline copy is closed when the device clock is set back. Frontend only; `core-auth` and `ui-chat` are not modified.
+
+### Chat: repeated messages and the day they were written (phase 2, migration 129, in production since 2026-12-29)
 
 * The server runs each web chat message once per company, user and message id. A repeat gets the saved reply; a run that failed is never repeated by itself.
 * A message written on another day is recorded with that day. `log_cattle_weight` and `log_health_event` accept an optional `event_date` (chat and WhatsApp).

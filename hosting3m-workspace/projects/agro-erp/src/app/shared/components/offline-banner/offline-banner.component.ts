@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { OfflineSessionService } from '@core/services/offline-session.service';
 
 /** Banner shown while the inventory is served from the offline snapshot (#1087, phase 1b-iii-a). */
 @Component({
   selector: 'app-offline-banner',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
@@ -12,6 +14,9 @@ import { OfflineSessionService } from '@core/services/offline-session.service';
         @if (grace()) {
           Sesión vencida. Mostrando datos guardados{{ savedLabel() }} sin conexión. Los cambios no se guardarán
           hasta iniciar sesión en línea.
+          @if (online()) {
+            <a routerLink="/login" class="alert-link">Iniciar sesión</a>
+          }
         } @else {
           Mostrando datos guardados{{ savedLabel() }}. Sin conexión: los cambios no se guardarán.
         }
@@ -27,6 +32,7 @@ export class OfflineBannerComponent {
 
   /** Grace: the session expired but the copy is readable after the PIN unlock. Says so explicitly. */
   readonly grace = computed(() => this.session.state() === 'grace');
+  readonly online = this.session.online;
   readonly visible = computed(() => this.servedFromCache());
 
   readonly savedLabel = computed(() => {
