@@ -157,7 +157,7 @@ The library is structured to enforce separation of concerns between Data and Ren
 - **Unused field.** `unitPrice` is not read by the service.
 - **Locale.** Dates use `es-MX`. Amounts use `en-US` separators with the symbol from `currencySymbol` (default `$`).
 - **Filename.** Accents, spaces and symbols become `_`, so "Cotización Juan" becomes "Cotizaci_n_Juan".
-- **Package metadata.** The version in [package.json](package.json) is `0.10.0`, while the first release in [CHANGELOG.md](CHANGELOG.md) is `1.0.0`. TODO(verify) which one is authoritative.
+- **Package metadata.** The version in [package.json](package.json) matches the last release in [CHANGELOG.md](CHANGELOG.md). The library is not published to a registry.
 
 ## 📦 Authors
 

@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-> Version note: `package.json` says `0.10.0`, while this file names the first release `1.0.0`. Which one is right is pending.
+> Version note (2026-12-29): `package.json` said `0.10.0`; it is now `1.0.0`, the only release this file records (#1041).
 
 ### 🐛 Fixed
 - Totals and footer that do not fit on the page continue on a new one; on long tables they used to be drawn below the edge (#1041).
