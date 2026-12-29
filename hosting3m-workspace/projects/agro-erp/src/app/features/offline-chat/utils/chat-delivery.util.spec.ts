@@ -23,8 +23,8 @@ describe('chat delivery classification', () => {
 });
 
 describe('offline chat switch', () => {
-  it('ships turned off for every company', () => {
-    expect(OFFLINE_CHAT_ENABLED_COMPANIES).toEqual([]);
+  it('is on only for the test company', () => {
+    expect(OFFLINE_CHAT_ENABLED_COMPANIES).toEqual([3]);
   });
 
   it('is fail-closed', () => {

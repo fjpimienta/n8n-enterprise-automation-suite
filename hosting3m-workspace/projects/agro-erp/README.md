@@ -656,13 +656,13 @@ Hosting3M Automation Suite
   (que no está cifrada). Detalle, lista completa de lo que cambia con la gracia activa y modelo de amenazas en `CLAUDE.md`,
   sección "PIN de desbloqueo en gracia". Las pantallas de admin y de palma no están disponibles en gracia.
 
-### 💬 Chat sin conexión (fase 1, apagado)
+### 💬 Chat sin conexión (fase 1, solo empresa de pruebas)
 
 `features/offline-chat/` guarda en el dispositivo los mensajes de texto del chat escritos sin red; el usuario los revisa y los envía
 uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modificar esa librería.
 
-- **Interruptor:** `OFFLINE_CHAT_ENABLED_COMPANIES` en `offline-chat.config.ts`. `[]` = apagado para todas (así está), una lista de
-  `id_company`, o `'ALL'`. Encenderlo es decisión del dueño: primero la empresa de pruebas. Apagarlo no borra lo guardado.
+- **Interruptor:** `OFFLINE_CHAT_ENABLED_COMPANIES` en `offline-chat.config.ts`. `[]` = apagado para todas, una lista de
+  `id_company` (hoy `[3]`, la empresa de pruebas), o `'ALL'`. Agregar empresas es decisión del dueño. Apagarlo no borra lo guardado.
 - **Estados:** *Pendiente* (seguro que no llegó), *Enviando* y *Sin confirmar* (pudo registrarse). Lo que quedó sin confirmar solo se
   reenvía si el usuario lo confirma.
 - **Antes de enviar** se pide un archivo pequeño del propio sitio para saber si hay conexión de verdad (`ConnectionProbeService`).
