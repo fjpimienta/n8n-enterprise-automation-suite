@@ -11,8 +11,9 @@ en inglés porque se escribieron antes de pasar la documentación a español (20
 | [HANDOFF.md](HANDOFF.md) y [STARTER_PROMPT.md](STARTER_PROMPT.md) | Nuevo responsable | Guía de traspaso: lectura, accesos, primer día, pendientes; prompt de arranque para un asistente |
 | [README del proyecto](../README.md) | Todos | Qué es, pantallas, configuraciones, cómo correrlo, limitaciones |
 | [GUIA-OPERACION.md](GUIA-OPERACION.md) | Administrador y recepción | Uso diario: panel, reservas, check-in/out, cobros, limpieza, mantenimiento, gastos, fin de mes |
+| [REGLAS-DE-NEGOCIO.md](REGLAS-DE-NEGOCIO.md) | Administrador y desarrollo | Qué decide el sistema y por qué: etapas de una reserva, cobros, corte, no llegadas, permisos y decisiones pendientes |
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | Desarrollo | Carpetas, interfaz clásica y next, rutas y permisos, tablas por pantalla |
-| [contrato-backend.md](contrato-backend.md) | Desarrollo | Modelos de `v5/CRUD`, formato de respuestas, todos los códigos de error y qué pantallas los muestran |
+| [contrato-backend.md](contrato-backend.md) | Desarrollo | Modelos de `v5/CRUD`, formato de respuestas, todos los códigos de error y cómo los revisa la app |
 | [CLAUDE.md](../CLAUDE.md) | Asistente y desarrollo | Reglas del proyecto, errores ya cometidos, deuda, comandos |
 | [CHANGELOG.md](../CHANGELOG.md) | Todos | Cambios por versión |
 | [HOTEL-KPIS.md](HOTEL-KPIS.md) | Administrador y desarrollo | Definición de ocupación, ADR y RevPAR |
@@ -50,11 +51,13 @@ en inglés porque se escribieron antes de pasar la documentación a español (20
 | 2026-12-11 | [Libro de banco y efectivo, fase 2 (H010–H012)](changes/2026-12-11_cash-ledger-phase2.md) |
 | 2026-12-12 | [Conciliación banco y efectivo (H015)](changes/2026-12-12_bank-cash-reconciliation.md) |
 | 2026-12-13 | [Motivo obligatorio al corregir el método de un gasto (H016)](changes/2026-12-13_expense-method-correction.md) |
+| 2026-12-27 | [Operación del hotel: reservas, huéspedes, personal, corte y correcciones](changes/2026-12-27_hotel-operation-release.md) |
 
 ## Reglas para documentar
 
 - Español de México en documentos; código, commits y descripciones de PR en inglés.
 - Repo público: sin saldos ni montos reales, nombres de clientes, correos de usuarios ni datos del servidor.
 - Distingue lo que se leyó en el código de lo que se infiere, y marca lo no comprobado con `TODO(verify)`.
-- Un cambio de pantalla actualiza README y la guía de operación en el mismo PR. Un cambio importante agrega un
+- Un cambio de pantalla actualiza README y la guía de operación en el mismo PR; una regla nueva o distinta, también
+  [REGLAS-DE-NEGOCIO.md](REGLAS-DE-NEGOCIO.md). Un cambio importante agrega un
   registro en `changes/` con el formato `AAAA-MM-DD_tema.md` y una línea en esta tabla.

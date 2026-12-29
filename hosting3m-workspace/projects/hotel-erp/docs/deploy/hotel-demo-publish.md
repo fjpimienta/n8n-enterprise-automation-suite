@@ -4,7 +4,11 @@
 > de entorno. La demo es un sitio estático con datos sintéticos y sin backend. Marcadores usados abajo: `<DEMO_HOST>`
 > (el subdominio de la demo) y `<DEMO_DOCROOT>` (su raíz de documentos en el panel).
 
-Estado: **publicada** (2026-11-28, reportado y revisado por el dueño; el subdominio no se nombra aquí). El workflow,
+> **Situación actual (2026-12-29):** el subdominio de la demo se eliminó del panel el 2026-12-19
+> ([registro](../../../hosting3m-site/docs/deploy/README.md)). CI sigue construyendo la rama `deploy/demo` en cada release, pero ningún sitio la muestra. Para
+> publicarla otra vez, sigue la sección 2. Lo que sigue describe la publicación del 2026-11-28. TODO(verify): si el dueño quiere volver a tener la demo en línea.
+
+Estado al 2026-11-28: **publicada** ( reportado y revisado por el dueño; el subdominio no se nombra aquí). El workflow,
 los scripts de empaquetado y los archivos de reglas están en el repositorio (PR #1181 y #1183); la primera ejecución
 exitosa llegó con el release #1184, y el panel sirve la demo descargando a mano la rama `deploy/demo`. Cada afirmación
 está marcada como *verificada* (leída, ejecutada u observada) o *no verificada*.
@@ -219,9 +223,8 @@ fragmento de nginx (los mismos dos cambios, en cada `location`). Es un commit re
 - **Respaldo de app de una página demasiado amplio:** cualquier ruta inexistente responde 200 con la página HTML,
   incluidos `.js`/`.map` que no existen. Pendiente: responder 404 a rutas inexistentes con extensión.
 - **CSP:** `'unsafe-inline'` sigue en `script-src` y `style-src`; considerar nonces más adelante.
-- **Pruebas del hotel-erp en CI:** ni `ci.yml` ni este workflow las corren. Esta nota decía que cinco specs fallaban;
-  el 2026-12-18 pasaron las 850 pruebas (72 archivos) con `npx ng test hotel-erp --watch=false`, así que ya se pueden
-  agregar a CI.
+- **Pruebas del hotel-erp en CI:** `ci.yml` las corre en cada PR desde 2026-12; este workflow no las repite.
+- **Hosts externos nuevos:** todo host nuevo en el código del ERP se agrega a `leak-allowed-hosts.txt`; si no, la demo no se construye (pasó con `wa.me`, #1630).
 - `tests/deploy/test_deploy_demo.sh` lo corre el job "Shell checks" de `ci.yml` (no necesita compilar: unos 2 s), y
   shellcheck lo cubre junto con `package-demo.sh` y `leak-check.sh`. El workflow de la demo también corre la prueba
   antes de compilar.

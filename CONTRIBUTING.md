@@ -32,20 +32,20 @@ No los uses como única fuente de verdad.
 
 ## 2. Flujo de trabajo
 
-1. Crea una rama desde `main` con un nombre descriptivo: `feat/agro-erp-movement-rules`,
+1. Crea una rama desde `develop` con un nombre descriptivo: `feat/agro-erp-movement-rules`,
    `fix/hotel-erp-metacrud-shield`.
 2. Trabaja en cambios pequeños y enfocados — un PR, un propósito.
 3. Antes de abrir el PR: corre lint y build del/de los proyectos que tocaste
    (`ng build <app> --configuration=production`). En `agro-erp` el lint es `npm run lint:agro`, desde
    `hosting3m-workspace/` (también corre en CI).
-4. Abre el PR contra `main` con una descripción clara de qué cambia y por qué — en inglés
+4. Abre el PR contra `develop` con una descripción clara de qué cambia y por qué — en inglés
    (ver sección 3).
 5. Espera revisión antes de mergear. No hagas `git push --force` sobre ramas compartidas.
 
 ### Merge strategy
 
 - For feature, fix, docs, and chore work, use `develop` as the branch base and pull request
-  target; this supersedes the generic `main`-based flow in steps 1 and 4 above.
+  target.
 - Feature, fix, docs, and chore branches are based on `develop`, opened as pull requests
   into `develop`, and merged with a squash merge (`gh pr merge N --squash`).
 - Releases from `develop` to `main` use a merge commit
@@ -102,7 +102,8 @@ El runbook de workflows y los detalles operativos versionados están en `CLAUDE.
   CFDI service tests, and workspace builds for `ui-pdf-export`, `hotel-erp`,
   `hotel-website`, and `agro-erp` (`npx ng build agro-erp`); the Agent workflow
   consistency job runs the reproduction prompt checker.
-- The `agro-erp` job runs unit tests with `npm test -- agro-erp --watch=false` on Node 22.
+- The workspace build job also runs the unit tests of `hotel-erp`, `agro-erp` and `hosting3m-site` (`npm test -- <app> --watch=false`) and
+  compiles `hotel-erp` with `production-next`, its production configuration. `core-auth` has its own test job.
 - The `hotel-erp`, `hotel-website`, and `agro-erp` jobs generate placeholder environment
   files at runtime because the real environment files are git-ignored; missing real
   environment files are not a cause of CI failure.

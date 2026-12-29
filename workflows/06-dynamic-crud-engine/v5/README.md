@@ -71,9 +71,9 @@ Other behavior shared with v6 (pagination capped at 2000 rows, filter operators 
 | Aspect | v5 | v6 |
 | :--- | :--- | :--- |
 | Route | `crud/v5/:model` | `crud/v6/:model` |
-| Models | thirteen hotel models (allowlist node) | any model in `crud_models` |
+| Models | eighteen hotel models (allowlist node) | any model in `crud_models` |
 | Tenant | `id_company` from the verified token | `x-tenant-id` header checked against `user_companies` |
-| Role | role in the token | membership role in the requested company |
+| Role | current role in `user_companies`, read on every request | membership role in the requested company |
 | `call_sp` | one whitelisted function | per-procedure `spConfigByModel` map with tenant and actor handling |
 | Unknown model | `404`; auto-registration disconnected | `ADMIN` membership can trigger auto-registration |
 | Rejections | `Security Validation Gate` + `Respond Security Denial` | `If Error` returns the error JSON |

@@ -19,6 +19,15 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-29]
+
+* Documentation: new suite map [`docs/README.md`](docs/README.md), index of workflows, and READMEs for `infrastructure/`, the Media Server (`upload-file`) and the hourly
+  backup. `hotel-erp` gets its [business rules](hosting3m-workspace/projects/hotel-erp/docs/REGLAS-DE-NEGOCIO.md) and the record of the December releases; the README, architecture,
+  gateway contract and hand-over guide match the code again.
+* `agro-erp`: the web chat recognizes repeated messages and keeps the day they were written (migration 129, in production), and the full day without signal is on for the test
+  companies only. Detail: [changelog](hosting3m-workspace/projects/agro-erp/CHANGELOG.md).
+* `ui-chat`: the header shows when the device is offline and the window stays on screen on small phones.
+
 ## [2026-12-28]
 
 * `workflows/10-hotel-phone-agent/v1`: phone agent of the hotel (Retell AI, Twilio and n8n) that gives prices and availability, takes
