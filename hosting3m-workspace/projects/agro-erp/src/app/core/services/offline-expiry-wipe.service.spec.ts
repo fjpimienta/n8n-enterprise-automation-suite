@@ -95,6 +95,14 @@ describe('OfflineExpiryWipeService', () => {
     expect(pin.clearAll).toHaveBeenCalledTimes(1);
   });
 
+  it('deletes the PIN records too when the active company does not use the window but another one does', async () => {
+    config = { offlineGraceMs: undefined, offlineGraceConfigured: true } as typeof config;
+    localStorage.setItem('authToken', EXPIRED());
+    await create().check();
+    expect(store.wipeAll).toHaveBeenCalledOnce();
+    expect(pin.clearAll).toHaveBeenCalledOnce();
+  });
+
   it('applies the same rule to the same user as to another one (D3)', async () => {
     const service = create();
     localStorage.setItem('authToken', EXPIRED());

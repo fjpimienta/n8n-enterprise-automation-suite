@@ -50,8 +50,17 @@ describe('OfflineSessionService', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('entering grace while open re-locks and redirects to the unlock screen', () => {
+  it('entering grace with a connection goes straight to the login', () => {
     const svc = TestBed.inject(OfflineSessionService);
+    svc.setOnline(true);
+    state = 'grace';
+    svc.refresh();
+    expect(navigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('entering grace while open and offline re-locks and redirects to the unlock screen', () => {
+    const svc = TestBed.inject(OfflineSessionService);
+    svc.setOnline(false);
     state = 'grace';
     svc.refresh();
     expect(svc.locked()).toBe(true);
@@ -81,6 +90,7 @@ describe('OfflineSessionService', () => {
   it('a tenant switch after unlock re-locks and requires a new unlock', () => {
     state = 'grace';
     const svc = TestBed.inject(OfflineSessionService);
+    svc.setOnline(false);
     svc.unlock();
     scope = { user: 'ana', id_company: 2 };
     svc.refresh();

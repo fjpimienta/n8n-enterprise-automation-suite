@@ -8,6 +8,7 @@ import { AiService, CHAT_CONFIG_TOKEN } from 'ui-chat';
 import { offlineGraceGuard } from '@core/interceptors/offline-grace.interceptor';
 import { graceAuthInterceptor } from '@core/interceptors/grace-auth.interceptor';
 import { tenantInterceptor } from 'core-auth';
+import { OFFLINE_CHAT_COMPANIES } from '@features/offline-chat/offline-chat.config';
 import { MainLayoutComponent } from './main-layout.component';
 
 /**
@@ -34,9 +35,9 @@ describe('MainLayoutComponent (render smoke)', () => {
     return { apiUrl_crud: `${API}/crud/v6`, apiUrl_token: `${API}/token`, apiUrl_ai: `${API}/ai`, apiUrl_upload: '', system_id: 'agro_erp', ...extra };
   }
 
-  async function configure(extra: { offlineGraceMs?: number } = {}): Promise<void> {
+  async function configure(extra: { offlineGraceMs?: number } = {}, expiresInSeconds = 3600, chatCompanies: number[] = []): Promise<void> {
     localStorage.clear();
-    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
     localStorage.setItem('authToken', `${b64url({ alg: 'HS256' })}.${b64url({ user: 'ana', name: 'Ana', role: 'ADMIN', id_company: 7, exp })}.sig`);
     localStorage.setItem('user_tenants', JSON.stringify([tenant]));
     localStorage.setItem('active_tenant_context', JSON.stringify(tenant));
@@ -55,6 +56,7 @@ describe('MainLayoutComponent (render smoke)', () => {
         provideHttpClientTesting(),
         { provide: AUTH_ENV_CONFIG, useValue: authConfig(extra) },
         AiService,
+        { provide: OFFLINE_CHAT_COMPANIES, useValue: chatCompanies },
         { provide: CHAT_CONFIG_TOKEN, useValue: { apiUrl_ai: `${API}/ai`, logoUrl: '', title: 'Asistente', primaryColor: '#6c9a40' } },
       ],
     }).compileComponents();
@@ -94,6 +96,14 @@ describe('MainLayoutComponent (render smoke)', () => {
     expect(el.querySelector('lib-ai-chat')).not.toBeNull();
     // No Angular runtime error (NG0xxx) was reported while rendering.
     expect(errors.some(args => /NG0\d+/.test(String(args[0])))).toBe(false);
+  });
+
+  it('in the offline window keeps the chat only where it can save messages on the device', async () => {
+    const grace = { offlineGraceMs: 16 * 60 * 60 * 1000 };
+    await configure(grace, -60, [7]);
+    expect((await render()).querySelector('lib-ai-chat')).not.toBeNull();
+    await configure(grace, -60, []);
+    expect((await render()).querySelector('lib-ai-chat')).toBeNull();
   });
 
   it('shows the PIN setup prompt when offlineGraceMs is configured (valid session, no PIN record)', async () => {

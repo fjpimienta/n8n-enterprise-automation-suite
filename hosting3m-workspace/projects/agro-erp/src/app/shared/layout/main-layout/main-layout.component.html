@@ -8,7 +8,7 @@
     <div class="page-wrapper" [class.expanded-content]="layoutService.sidebarCollapsed()">
         <div class="page-body">
             <div class="container-xl pt-4">
-                @if (graceEnabled) {
+                @if (graceEnabled()) {
                     <app-pin-setup-prompt></app-pin-setup-prompt>
                 }
                 <router-outlet></router-outlet>
@@ -16,12 +16,18 @@
         </div>
     </div>
 
-    @if (!inGrace()) {
+    @if (showChat()) {
         <lib-ai-chat #chat></lib-ai-chat>
         <app-chat-outbox-panel (sending)="chat.isOpen.set(true)"></app-chat-outbox-panel>
     }
 
     <app-toast-container></app-toast-container>
+
+    @if (logout.confirming()) {
+        <app-confirm-action-modal title="Cerrar sesión sin conexión" variant="danger" confirmLabel="Cerrar sesión"
+            message="Se borrarán los datos guardados y el PIN de este dispositivo, y no podrás volver a entrar hasta tener señal. Tus mensajes pendientes del chat se conservan."
+            (confirm)="logout.confirm()" (cancel)="logout.cancel()"></app-confirm-action-modal>
+    }
 
     @if (showIosPrompt()) {
     <div class="position-fixed bottom-0 start-50 translate-middle-x mb-3 px-3"

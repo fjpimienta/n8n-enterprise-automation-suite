@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { openDB } from 'idb';
 import { AuthService, SessionScope } from 'core-auth';
+import { noteClock, resetClock } from '@core/utils/clock-guard.util';
 import { setWipePending } from '@core/utils/offline-wipe-pending.util';
 import {
   OFFLINE_DB_NAME,
@@ -76,6 +77,15 @@ describe('OfflineStoreService wipe fencing', () => {
     expect(await rawCount()).toBe(2);
     expect(await service.wipeAll()).toBe(true);
     expect(await rawCount()).toBe(0);
+  });
+
+  it('fails closed while the device clock is behind the latest time seen, and serves the copy again when it is right', async () => {
+    expect(await service.put('livestock', [{ id: 1 }], A1)).toBe(true);
+    noteClock(Date.now() + 3_600_000);
+    expect(await service.get('livestock')).toBeNull();
+    expect(await service.put('livestock', [{ id: 2 }], A1)).toBe(false);
+    resetClock();
+    expect((await service.get('livestock'))?.data).toEqual([{ id: 1 }]);
   });
 
   it('fails closed while the wipe pending flag is set: get returns null and put stores nothing (D6)', async () => {

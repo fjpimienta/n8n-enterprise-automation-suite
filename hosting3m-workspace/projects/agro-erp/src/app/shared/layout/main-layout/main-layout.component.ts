@@ -9,6 +9,9 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { AiChatComponent } from 'ui-chat';
 import { ChatOutboxPanelComponent } from '@features/offline-chat/components/chat-outbox-panel/chat-outbox-panel.component';
+import { OfflineChatService } from '@features/offline-chat/services/offline-chat.service';
+import { LogoutService } from '@core/services/logout.service';
+import { ConfirmActionModalComponent } from '@shared/components/confirm-action-modal/confirm-action-modal.component';
 import { LayoutService } from '@shared/services/layout.service';
 import { ToastContainerComponent } from '@shared/components/toast-container/toast-container.component';
 import { themeClassFor } from '@shared/utils/business-domain.util';
@@ -16,7 +19,7 @@ import { themeClassFor } from '@shared/utils/business-domain.util';
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, NgClass, SidebarComponent, HeaderComponent, AiChatComponent, ToastContainerComponent, PinSetupPromptComponent, ChatOutboxPanelComponent],
+  imports: [RouterOutlet, NgClass, SidebarComponent, HeaderComponent, AiChatComponent, ToastContainerComponent, PinSetupPromptComponent, ChatOutboxPanelComponent, ConfirmActionModalComponent],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -25,12 +28,14 @@ export class MainLayoutComponent implements OnInit {
   private tenantService = inject(TenantService);
   public layoutService = inject(LayoutService);
   private session = inject(OfflineSessionService);
+  private offlineChat = inject(OfflineChatService);
 
   /** Dormant without offlineGraceMs (production): the PIN prompt is not mounted at all. */
-  readonly graceEnabled = this.session.graceEnabled;
+  readonly graceEnabled = computed(() => this.session.graceEnabled);
 
-  /** The chat calls the API, which is blocked in grace. */
-  readonly inGrace = computed(() => this.session.state() === 'grace');
+  /** In grace the API is blocked: the chat stays only where it can save the message on the device. */
+  readonly showChat = computed(() => this.session.state() !== 'grace' || this.offlineChat.enabled());
+  readonly logout = inject(LogoutService);
 
   public currentTenant = this.tenantService.activeTenant;
   readonly showIosPrompt = signal<boolean>(false);

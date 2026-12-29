@@ -361,11 +361,17 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   token está en la sección siguiente.
 
 ## PIN de desbloqueo en gracia (Refs #1087, fase 1b-iii-b)
-- **Dormido (verificado 2026-11-16):** nada de esto se activa sin `offlineGraceMs` en `AUTH_ENV_CONFIG`. `app.config.ts`
-  **no** lo configura, y **nunca** debe fijarse en el repo sin decisión del dueño. Fuente única:
-  `OfflineSessionService.graceEnabled` (`core/utils/offline-grace-config.util.ts`): `true` solo si `offlineGraceMs` es un
-  número finito y positivo (la misma regla que `getSessionState()`); cualquier error al leerlo = `false` (fail-closed).
-  Con `false` (producción):
+- **Encendido por empresa (fase 3):** `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), hoy **vacía**. **No agregues
+  empresas sin decisión del dueño** (una prueba fija la lista). `withOfflineGrace` arma `AUTH_ENV_CONFIG`: `offlineGraceMs` es un getter que da
+  16 h solo si la empresa **activa** está en la lista; core-auth lo lee en cada consulta, así que no se modifica. No copies ese objeto con
+  `{...config}`: congelaría el valor.
+- **Dos preguntas distintas** (`core/utils/offline-grace-config.util.ts`): `isOfflineGraceEnabled` = la empresa activa la usa (pantallas, PIN, estado);
+  `isOfflineGraceConfigured` = alguna empresa la usa (timers, listeners y borrado de PIN, que también corren sin empresa activa).
+- **Reloj** (`core/utils/clock-guard*.util.ts`): se guarda la última hora vista; si el reloj queda más de 5 min atrás, no hay gracia (la copia vencida
+  se borra) y `OfflineStoreService` no lee ni escribe. El login lo reinicia. No detiene a quien edite `localStorage`.
+- **Destino con la sesión en gracia:** `lockedRoute()`: `/login` con señal, `/unlock` sin señal. El login enlaza a `/unlock` en gracia.
+- **Cerrar sesión** pasa siempre por `LogoutService.request()`: sin señal y con la función encendida, confirma antes.
+- Sin ninguna empresa en la lista (`isOfflineGraceConfigured` = `false`):
   - el aviso de PIN no se monta en el layout (`main-layout.component.html`) y su `ngOnInit` no hace nada: sin
     comprobación de IndexedDB ni suscripción a navegación;
   - `/seguridad/pin` (`pinSetupRouteGuard`) redirige a `/`;
@@ -385,7 +391,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   `getSessionScope()` (sin efectos). Nunca hace HTTP ni llama a `getStoredToken()` (ese método hace `logout()`).
   `refresh()` corre al cambiar la visibilidad, cada 60 s (`OFFLINE_SESSION_CHECK_MS`), en cada navegación, en login/logout
   y en cambio de empresa (`core/utils/offline-session-watch.util.ts`). Al **entrar** en gracia con la app abierta
-  redirige a `/unlock`, salvo que el usuario esté en `/login` o `/unlock`.
+  redirige a `lockedRoute()`, salvo que el usuario esté en `/login` o `/unlock`.
 - **Desbloqueo en memoria:** `unlocked` vive solo en memoria y **queda ligado al scope** (user + id_company) con que se
   desbloqueó. Un arranque en frío en gracia pide el PIN otra vez. Un cambio de empresa re-bloquea; salir de gracia
   (valid/expired) borra el desbloqueo.
@@ -422,7 +428,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   sin registro. Descartarlo deja la gracia inutilizable para ese usuario (hace falta login); el aviso reaparece al
   reiniciar la app.
 - **Banner offline**: en gracia dice "Sesión vencida…" y que los cambios no se guardarán hasta iniciar sesión en línea.
-  El chat (`lib-ai-chat`) no se muestra en gracia (llama a la API).
+  En gracia el chat se muestra solo donde puede guardar mensajes (`OFFLINE_CHAT_ENABLED_COMPANIES`); no envía nada.
 - **Plantaciones**: el efecto de `PlantationContextService` no borra las elecciones guardadas en un arranque en frío en
   gracia (`shared/utils/plantation-clear.util.ts`).
 - **Cabecera**: en gracia muestra el usuario del scope y el rol de la empresa activa, nunca los respaldos

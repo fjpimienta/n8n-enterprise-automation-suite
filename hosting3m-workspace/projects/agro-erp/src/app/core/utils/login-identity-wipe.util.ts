@@ -4,7 +4,7 @@ import { OfflineStoreService } from '@core/services/offline-store.service';
 import { PinLockService } from '@core/services/pin-lock.service';
 import { LoginHandoffService } from '@core/services/login-handoff.service';
 import { userFromStoredToken } from '@core/utils/session-user.util';
-import { isOfflineGraceEnabled } from '@core/utils/offline-grace-config.util';
+import { isOfflineGraceConfigured } from '@core/utils/offline-grace-config.util';
 
 /**
  * On a successful login, keeps the offline data only when the new user is the SAME user whose data is
@@ -31,7 +31,7 @@ export function wireLoginIdentityWipe(): void {
     try {
       void store.wipeAll().catch(() => undefined);
       // Without offlineGraceMs there are no PIN records to delete, and the PIN database is never opened.
-      if (isOfflineGraceEnabled(config)) void pinLock.deleteOthers(currentUser).catch(() => undefined);
+      if (isOfflineGraceConfigured(config)) void pinLock.deleteOthers(currentUser).catch(() => undefined);
     } catch {
       // swallowed on purpose
     }

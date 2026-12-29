@@ -2,6 +2,7 @@ import { Injectable, OnDestroy, inject } from '@angular/core';
 import { IDBPDatabase, openDB } from 'idb';
 import { AuthService, SessionScope } from 'core-auth';
 import { LoggerService } from './logger.service';
+import { isClockRolledBack } from '@core/utils/clock-guard.util';
 import { isWipePending } from '@core/utils/offline-wipe-pending.util';
 
 /**
@@ -236,9 +237,10 @@ export class OfflineStoreService implements OnDestroy {
     return this.isValidScope(scope) ? { user: scope.user, id_company: scope.id_company } : null;
   }
 
-  /** Fail-closed: anything but `'valid'` or `'grace'` (including a throwing check) counts as expired. */
+  /** Fail-closed: anything but `'valid'` or `'grace'` (a throwing check or a clock set back included) counts as expired. */
   private isExpired(): boolean {
     try {
+      if (isClockRolledBack()) return true;
       const state = this.auth.getSessionState();
       return state !== 'valid' && state !== 'grace';
     } catch {
