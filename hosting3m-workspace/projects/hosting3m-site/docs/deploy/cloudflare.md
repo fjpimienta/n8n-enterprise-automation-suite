@@ -125,7 +125,7 @@ the decision to keep HSTS off and the comment in [`../nginx-security-headers.con
 already redirect to HTTPS, so nothing is known to be broken. The risk is a subdomain without a valid certificate: it cannot be reached until it is fixed.
 
 **Where it comes from:** the web server configuration that the hosting panel generates for the domain and its webmail (command output from the owner, 2026-12-29). The block pasted by hand keeps
-the line commented out, so changing that block does not turn HSTS off. It has to be changed in the panel's own HSTS option for the domain (inferred: the option was not read). To check the result, **[laptop]**, read-only:
+the line commented out, so changing that block does not turn HSTS off. It is changed with the HSTS option on the panel's SSL/TLS certificate page of `hosting3m.com`, which was on (owner's screenshot, 2026-12-29). To check the result, **[laptop]**, read-only:
 
 ```sh
 for h in hosting3m.com hotelerp.hosting3m.com agroerp.hosting3m.com sanjose.hosting3m.com n8n.hosting3m.com; do
@@ -133,4 +133,5 @@ for h in hosting3m.com hotelerp.hosting3m.com agroerp.hosting3m.com sanjose.host
 done
 ```
 
-**Decision pending (owner):** keep it, or turn it off where it is set. Turning it off does not clear it from browsers that already stored it; for that, the site has to answer `max-age=0` for a while.
+**Decision (owner, 2026-12-29): keep HSTS on, without `includeSubDomains`. Not applied yet.** The owner changes it in the panel. Once applied, the first line of the command above must show `max-age` without
+`includeSubDomains`; then update this section and the comment in the nginx file. A browser that already stored the old rule keeps it until its next visit to `hosting3m.com`, or until the six months pass.

@@ -57,8 +57,8 @@ two differ, search engines and visitors without JavaScript see the snapshot. A p
 
 | Topic | What to decide | Meanwhile |
 |---|---|---|
-| **HSTS** | The live site sends `Strict-Transport-Security: max-age=15768000; includeSubDomains` (verified live, 2026-12-29), but this project's rule was to keep it off, and never with `includeSubDomains`. Keep it or remove it. See [`deploy/cloudflare.md`](deploy/cloudflare.md#7-hsts-is-on-at-the-origin-2026-12-29) | On |
-| **Hotel ERP copy** | `/erp-hotelero` says a quote "se confirma con el primer anticipo". Since 2026-12-25 a booking is confirmed only when it is fully paid; a deposit makes it a "prerreserva" ([rules](../../hotel-erp/docs/REGLAS-DE-NEGOCIO.md)). The page also omits newer features, such as the shift cash cut | Old text live |
+| **HSTS** | Decided on 2026-12-29: keep it on, without `includeSubDomains`. **Not applied yet:** the owner changes it in the hosting panel. See [`deploy/cloudflare.md`](deploy/cloudflare.md#7-hsts-is-on-at-the-origin-2026-12-29) | On, with subdomains |
+| **Hotel ERP copy** | Whether `/erp-hotelero` should list newer features, such as the shift cash cut. The payment rule was corrected on 2026-12-29 to match the [hotel rules](../../hotel-erp/docs/REGLAS-DE-NEGOCIO.md): confirmed only when fully paid | Not listed |
 | **Testimonials and clients** | Only real ones, with written permission | Section hidden (`TRUSTED_CLIENTS` is empty) |
 | **Invoicing claim (CFDI)** | Exact claim, once the service exists | Card hidden |
 | **Offline use** (Agro ERP, Jornada) | Move out of "En desarrollo" only when it is available to clients. In Agro ERP it is on for the test companies only (2026-12-29) | Listed as in development |
