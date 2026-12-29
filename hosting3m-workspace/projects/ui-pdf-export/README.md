@@ -61,7 +61,6 @@ const pdfConfig: PdfExportConfig = {
       concept: 'Habitación Doble',
       description: '7 Noche(s)',
       quantity: 3,
-      unitPrice: 3500, // Required by the interface; not read by the engine (see Limitations)
       dailyRate: 500,  // Net price per night (rendered in "Precio / Noche")
       nights: 7,       // Rendered in "Noches"
       total: 10500     // Used as given: the engine does not recompute quantity × dailyRate × nights
@@ -89,9 +88,10 @@ Defines a single row in the PDF table.
 | --- | --- | --- | --- |
 | `concept` | `string` | ✅ | The main title of the item (e.g., "Room 101"). |
 | `description` | `string` | ❌ | Subtitle text (e.g., dates, serial numbers). |
-| `quantity` | `number` | ✅ | Count of items. |
-| `unitPrice` | `number` | ✅ | Price per unit. Required by the interface but **not read** by `PdfExportService`. |
-| `total` | `number` | ✅ | Row amount, used as given. The service sums `total` for the subtotal and does not recompute `quantity * unitPrice`. |
+| `quantity` | `number \| ''` | ✅ | Count of items; `''` in rows that are only a header. |
+| `unitPrice` | `number` | ❌ | Informative; **not read** by `PdfExportService`. |
+| `total` | `number` | ✅ | Row amount, used as given. The service sums `total` for the subtotal and does not recompute it. Numeric text is converted; any other value throws. |
+| `excludeFromTotal` | `boolean` | ❌ | Prints the row without adding it to the totals (group headers, cancelled movements). |
 | `dailyRate` | `number` | ❌ | Net price per night, rendered in "Precio / Noche" (`0` when omitted). |
 | `nights` | `number` | ❌ | Nights, rendered in "Noches" (`1` when omitted). |
 
@@ -113,7 +113,8 @@ Defines the entire document structure.
 | `currencySymbol` | `string` | `$` | Symbol used for monetary formatting. |
 | `footerTitle` | `string` | - | Optional bold line above `footerText`. |
 | `footerText` | `string[]` | - | Optional lines below the totals, one per row. |
-| `showTaxes` | `boolean` | `true` | When `false`, the IVA and ISH lines are hidden. TOTAL NETO still includes both taxes (see Limitations). |
+| `closingMessage` | `string` | `PDF_CLOSING_MESSAGE` | Last line of the document. |
+| `showTaxes` | `boolean` | `true` | When `false`, the IVA and ISH lines are hidden. TOTAL NETO still includes both taxes: send `taxRate: 0` and `ishRate: 0` when the amounts are final. |
 | `showTotals` | `boolean` | `true` | When `false`, the IVA and ISH lines are hidden (same as `showTaxes`). TOTAL NETO is not affected. |
 | `amountPaid` | `number` | not set | When set, prints "Abonado" and "FALTA POR PAGAR" (TOTAL NETO minus this amount, never negative). |
 | `showValidity` | `boolean` | `true` | When `false`, hides "Cotización válida por 15 días". |
@@ -134,29 +135,29 @@ The library is structured to enforce separation of concerns between Data and Ren
 
 ## ⚠️ Error Handling
 
-- `generate()` returns `void`. There is no error object, Promise, or input validation.
-- Required fields are not validated. `config.title.toUpperCase()` and `config.items.map()` throw a `TypeError` in the caller's context when `title` or `items` is undefined. A missing `fileName` throws a `TypeError` at [pdf-export.service.ts](src/lib/services/pdf-export.service.ts) line 181, after the document is built and before `save()`, so nothing is downloaded. Other missing fields are not validated; how jsPDF renders them is TODO(verify).
-- `total` is summed with `+` and is not parsed. The Meta-CRUD gateway returns numerics as strings (root `CLAUDE.md`), so callers must convert them to `number` before mapping. Otherwise the subtotal is concatenated as text.
+- `generate()` returns `void`. There is no error object or Promise.
+- `total` and `amountPaid` are validated before drawing: an invalid amount throws and nothing is downloaded. Other required fields are not validated. `config.title.toUpperCase()` and `config.items.map()` throw a `TypeError` in the caller's context when `title` or `items` is undefined. A missing `fileName` throws a `TypeError` after the document is built and before `save()`, so nothing is downloaded. Other missing fields are not validated; how jsPDF renders them is TODO(verify).
+- The Meta-CRUD gateway returns numerics as strings (root `CLAUDE.md`). The library converts numeric text in `total` and `amountPaid`, but callers should still map their data to `number`.
 - `dailyRate || 0` and `nights || 1` treat falsy values as absent.
 - `doc.save()` triggers the browser download. A blocked download is not reported to the caller. TODO(verify).
 - Empty `items`: TODO(verify) how the table and totals render.
 
 ## 🧪 Testing
 
-- No spec files exist under `projects/ui-pdf-export/`. `tsconfig.spec.json` and a `test` target in [angular.json](../../angular.json) exist, but there are no tests to run.
+- `npm test -- ui-pdf-export --watch=false` from `hosting3m-workspace/` (also in CI): totals, invalid amounts, and page breaks for tables of 1 to 60 rows.
 - Build check (required before building any consumer, see [CLAUDE.md](CLAUDE.md)): `ng build ui-pdf-export` from `hosting3m-workspace/`.
 - Manual check: generate a quote from the reservation manager with and without an invoice, and the daily cash report from the finance module.
 
 ## 🚧 Limitations & TODO(verify)
 
-- **Hard-coded text.** Labels are fixed in Spanish ("PREPARADO PARA:", "Fecha de emisión", table headers, "Cotización válida por 15 días"). The footer line "Gracias por elegir el Hotel San José, Catazajá, Chiapas, México." is always drawn ([pdf-export.service.ts](src/lib/services/pdf-export.service.ts)). The library is therefore not domain-agnostic for other hosts, and there is no option to change these strings. RISK.
-- **Taxes and totals.** IVA (`taxRate`, default `0.16`) and ISH (`ishRate`, default `0.02`) are applied to the sum of `total` ([pdf-export.service.ts](src/lib/services/pdf-export.service.ts)). `showTaxes` and `showTotals` only hide the breakdown lines; TOTAL NETO still includes both taxes. The daily cash report sets `showTaxes: false` and `showTotals: false` without `taxRate`/`ishRate` ([daily-report-modal.component.ts](../hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)), so its TOTAL NETO includes 16% + 2% that the PDF does not itemize. RISK; owner decision required.
+- **Hard-coded text.** Labels are fixed in Spanish ("PREPARADO PARA:", "Fecha de emisión", table headers, "Cotización válida por 15 días"). The closing line defaults to the hotel text and a host can replace it with `closingMessage`. The other strings cannot be changed, so the library is not domain-agnostic yet. RISK.
+- **Taxes and totals.** IVA (`taxRate`, default `0.16`) and ISH (`ishRate`, default `0.02`) are applied to the sum of `total`. `showTaxes` and `showTotals` only hide the breakdown lines; TOTAL NETO still includes both taxes. The daily cash report therefore sends both rates as `0`: its amounts are final (#1041).
 - **Rounding.** Each figure is formatted separately with `DecimalPipe` (`1.2-2`). The displayed IVA, ISH and TOTAL NETO may differ by 0.01 from the sum of the displayed lines. TODO(verify) with a test case.
-- **Pagination.** Totals and footer are placed at `lastAutoTable.finalY` with no page-break check, and the header is drawn only on page 1. Long tables may push totals or the disclaimer off the page. TODO(verify) visually.
+- **Pagination.** Totals and footer move to a new page when they do not fit. The company header is drawn only on page 1, and the closing line only on the last page.
 - **Unused field.** `unitPrice` is not read by the service.
 - **Locale.** Dates use `es-MX`. Amounts use `en-US` separators with the symbol from `currencySymbol` (default `$`).
 - **Filename.** Accents, spaces and symbols become `_`, so "Cotización Juan" becomes "Cotizaci_n_Juan".
-- **Package metadata.** [package.json](package.json) declares peer dependencies on Angular `^17 || ^18`, while the workspace runs Angular 21. It also does not list `jspdf-autotable`, which the service imports. The workspace resolves it from the root [package.json](../../package.json), which declares `jspdf-autotable` `^5.0.9`. Its version is `0.10.0`, while the top [CHANGELOG.md](CHANGELOG.md) entry is `1.0.0`. TODO(verify) which one is authoritative.
+- **Package metadata.** The version in [package.json](package.json) is `0.10.0`, while the first release in [CHANGELOG.md](CHANGELOG.md) is `1.0.0`. TODO(verify) which one is authoritative.
 
 ## 📦 Authors
 

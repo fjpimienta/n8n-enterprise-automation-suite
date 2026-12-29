@@ -31,6 +31,10 @@ export class PdfExportService {
         const ishRate = config.ishRate !== undefined ? config.ishRate : 0.02;
         const today = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
 
+        // Checked before drawing: an invalid amount must never produce a document with a wrong total.
+        const amounts = config.items.map((item, index) => this.toAmount(item.total, `items[${index}].total`));
+        const amountPaid = config.amountPaid === undefined ? undefined : this.toAmount(config.amountPaid, 'amountPaid');
+
         // --- 2. ENCABEZADO (Header) ---
         doc.setFont("helvetica", "bold");
         doc.setFontSize(24);
@@ -82,10 +86,10 @@ export class PdfExportService {
             this.formatCurrency(item.dailyRate || 0, currency),
             item.nights || 1,
             item.quantity,
-            this.formatCurrency(item.total, currency)
+            this.formatCurrency(amounts[index], currency)
         ]);
 
-        const subtotal = config.items.reduce((acc, item) => acc + item.total, 0);
+        const subtotal = config.items.reduce((acc, item, index) => item.excludeFromTotal ? acc : acc + amounts[index], 0);
 
         const baseAmount = subtotal;
         const ivaAmount = baseAmount * taxRate;
@@ -123,6 +127,17 @@ export class PdfExportService {
         // --- 5. TOTALES Y DESGLOSE ---
         let finalY = (doc as any).lastAutoTable.finalY + 10;
         const labelX = pageWidth - 55;
+        const showTaxLines = config.showTaxes !== false && config.showTotals !== false;
+
+        // The totals stay together: when they do not fit above the closing line, all of them move to a new page.
+        const pageHeight = doc.internal.pageSize.height;
+        const bottomLimit = pageHeight - 18;
+        const topOfNewPage = 20;
+        const totalsHeight = (showTaxLines ? 12 : 0) + 10 + (amountPaid !== undefined ? 14 : 0);
+        if (finalY + totalsHeight > bottomLimit) {
+            doc.addPage();
+            finalY = topOfNewPage;
+        }
         const valueX = pageWidth - margin;
 
         doc.setFont("helvetica", "normal");
@@ -132,7 +147,7 @@ export class PdfExportService {
         doc.text("Subtotal Base:", labelX, finalY, { align: 'right' });
         doc.text(this.formatCurrency(baseAmount, currency), valueX, finalY, { align: 'right' });
 
-        if (config.showTaxes !== false && config.showTotals !== false) {
+        if (showTaxLines) {
             finalY += 6;
             doc.text(`IVA (${(taxRate * 100).toFixed(0)}%):`, labelX, finalY, { align: 'right' });
             doc.text(this.formatCurrency(ivaAmount, currency), valueX, finalY, { align: 'right' });
@@ -150,14 +165,14 @@ export class PdfExportService {
         doc.setTextColor(this.ecoGreen[0], this.ecoGreen[1], this.ecoGreen[2]);
         doc.text(this.formatCurrency(subtotal + ivaAmount + ishAmount, currency), valueX, finalY, { align: 'right' });
 
-        if (config.amountPaid !== undefined) {
-            const balance = Math.max(0, Math.round((subtotal + ivaAmount + ishAmount - config.amountPaid) * 100) / 100);
+        if (amountPaid !== undefined) {
+            const balance = Math.max(0, Math.round((subtotal + ivaAmount + ishAmount - amountPaid) * 100) / 100);
             finalY += 7;
             doc.setFont("helvetica", "normal");
             doc.setFontSize(10);
             doc.setTextColor(this.textColor[0], this.textColor[1], this.textColor[2]);
             doc.text("Abonado:", labelX, finalY, { align: 'right' });
-            doc.text(this.formatCurrency(config.amountPaid, currency), valueX, finalY, { align: 'right' });
+            doc.text(this.formatCurrency(amountPaid, currency), valueX, finalY, { align: 'right' });
 
             finalY += 7;
             doc.setFont("helvetica", "bold");
@@ -167,14 +182,20 @@ export class PdfExportService {
         }
 
         // --- 6. PIE DE PÁGINA (Footer) ---
-        let footerY = (doc as any).lastAutoTable.finalY + 15;
-        if (footerY < finalY + 20) footerY = finalY + 25;
+        let footerY = finalY + 25;
+        const breakFooterIfNeeded = (height: number) => {
+            if (footerY + height > bottomLimit) {
+                doc.addPage();
+                footerY = topOfNewPage;
+            }
+        };
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
         doc.setTextColor(this.textColor[0], this.textColor[1], this.textColor[2]);
 
         if (config.footerTitle) {
+            breakFooterIfNeeded(config.footerText?.length ? 5 : 0); // the title never stays alone at the end of a page
             doc.setFont("helvetica", "bold");
             doc.text(config.footerTitle, margin, footerY);
             footerY += 5;
@@ -183,20 +204,29 @@ export class PdfExportService {
 
         if (config.footerText) {
             config.footerText.forEach(line => {
+                breakFooterIfNeeded(0);
                 doc.text(line, margin, footerY);
                 footerY += 5;
             });
         }
 
-        const pageHeight = doc.internal.pageSize.height;
         doc.setFont("helvetica", "italic");
         doc.setFontSize(8);
         doc.setTextColor(this.grayMuted[0], this.grayMuted[1], this.grayMuted[2]);
-        doc.text(PDF_CLOSING_MESSAGE, pageWidth / 2, pageHeight - 10, { align: 'center' });
+        doc.text(config.closingMessage ?? PDF_CLOSING_MESSAGE, pageWidth / 2, pageHeight - 10, { align: 'center' });
 
         // --- 7. GUARDAR ---
         const cleanName = config.fileName.replace(/[^a-zA-Z0-9-_]/g, '_');
         doc.save(`${cleanName}.pdf`);
+    }
+
+    /** The gateway returns numerics as text: "100" is accepted, anything that is not a finite number is rejected. */
+    private toAmount(value: unknown, field: string): number {
+        const amount = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+        if (typeof amount !== 'number' || !Number.isFinite(amount)) {
+            throw new Error(`PdfExportService: ${field} is not a valid amount.`);
+        }
+        return amount;
     }
 
     private formatCurrency(value: number, symbol: string): string {

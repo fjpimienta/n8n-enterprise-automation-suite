@@ -160,6 +160,7 @@ jobs:
           };
           EOF
       - run: npm run build -- ui-pdf-export
+      - run: npm test -- ui-pdf-export --watch=false
       - name: Generate hotel-erp environment file
         run: |
           mkdir -p projects/hotel-erp/src/environments

@@ -2,9 +2,10 @@
     "name": "ui-pdf-export",
     "version": "0.10.0",
     "peerDependencies": {
-        "@angular/common": "^17.0.0 || ^18.0.0",
-        "@angular/core": "^17.0.0 || ^18.0.0",
-        "jspdf": "^4.2.0"
+        "@angular/common": "^21.0.0",
+        "@angular/core": "^21.0.0",
+        "jspdf": "^4.2.0",
+        "jspdf-autotable": "^5.0.9"
     },
     "dependencies": {
         "tslib": "^2.3.0"
