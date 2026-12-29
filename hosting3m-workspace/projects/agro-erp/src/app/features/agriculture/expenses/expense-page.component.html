@@ -8,11 +8,13 @@
                 @else { Captura de gastos de campo }
             </div>
         </div>
-        <button class="btn btn-primary shadow-sm" [disabled]="catalogsLoading()" (click)="openCapture()">
+        <button class="btn btn-primary shadow-sm" [disabled]="catalogsLoading() || !canCapture()" (click)="openCapture()">
             <i class="ti ti-square-rounded-plus me-2"></i>Registrar gasto
         </button>
     </div>
 
+    <app-offline-banner [servedFromCache]="savedAt() !== null" [savedAt]="savedAt()"
+        [captureNote]="canCapture() ? 'Los gastos que registres se guardan en «Pendientes».' : null"></app-offline-banner>
     @if (successMessage()) {
     <div class="alert alert-success alert-dismissible" role="status" aria-live="polite">
         <i class="ti ti-check me-2" aria-hidden="true"></i>{{ successMessage() }}
@@ -33,9 +35,16 @@
                 Insumos, mano de obra, combustible, fletes… Elige la plantación y, si aplica, el lote.
                 Solo un administrador de la empresa ve montos y reportes.
             </p>
-            <button class="btn btn-primary" [disabled]="catalogsLoading()" (click)="openCapture()">
+            <button class="btn btn-primary" [disabled]="catalogsLoading() || !canCapture()" (click)="openCapture()">
                 <i class="ti ti-square-rounded-plus me-2"></i>Registrar gasto
             </button>
+        </div>
+    </div>
+    } @else if (savedAt()) {
+    <div class="card shadow-sm border-0">
+        <div class="card-body text-center py-5">
+            <p class="text-muted mb-3">El balance, los gastos registrados y las categorías necesitan conexión.</p>
+            <button type="button" class="btn" [disabled]="catalogsLoading()" (click)="loadCatalogs()">Volver a cargar</button>
         </div>
     </div>
     } @else {

@@ -340,7 +340,7 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   - `'grace'`: **cero HTTP**; solo `offlineStore.get('livestock')`. Sin snapshot: `loadError` y lista vacía.
   - `'expired'`: igual que antes; nunca lee ni escribe la caché.
 - Señales `servedFromCache` y `cacheSavedAt`; `<app-offline-banner>` se muestra en el dashboard principal y en el
-  inventario. No hay cola de escrituras: las mutaciones no se guardan sin conexión.
+  inventario. En ganadería no hay cola de escrituras: las mutaciones no se guardan sin conexión.
 - **Sanitización (fail-closed, `shared/utils/offline-livestock.util.ts`):** `metadata` **nunca** se cachea (se guarda
   `null` en cada fila: puede traer precios de compra, vendedores y notas libres). Las demás columnas se conservan;
   cualquier columna de nivel superior con nombre financiero (price, cost, precio, costo, monto, amount, valor) se
@@ -488,8 +488,8 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   `exp`). Verificado leyendo el código; no hay prueba en vivo.
 
 ### Limitaciones conocidas
-- **Pantallas de palma en gracia:** tablero, plantaciones, lotes y filas leen la copia; gastos y ventas muestran el error de red.
-- Las mutaciones no se guardan sin conexión (no hay cola).
+- **Pantallas de palma en gracia:** tablero, plantaciones, lotes y filas leen la copia; ventas y reportes de gastos necesitan red.
+- Solo se guardan sin conexión los conteos y gastos de palma (ver "Captura sin conexión") y los mensajes del chat.
 - En `expired` (fuera de la gracia) el comportamiento es el de siempre: `getStoredToken()` cierra sesión en la primera
   petición; no se re-evalúa `isAuthenticated` mientras la app está abierta (pre-existente).
 - `AdminService.loadCompanies()` en `expired` sigue enviando el header manual con el token vencido (comportamiento
@@ -517,6 +517,14 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   reenvía con id nuevo y con confirmación del usuario. Solo un 4xx, `TENANT_FORBIDDEN` o `MESSAGE_INVALID` cuentan como "no enviado".
 - ⛔ La pantalla depende de la base y de n8n (`129_RUNBOOK.md`). Rollback siempre en el orden pantalla, n8n, base.
 - Usa el `sessionId` privado de `AiService` (`this['sessionId']`) para que mensajes y facturas compartan conversación; lo cubre una prueba.
+
+## Captura sin conexión: conteos y gastos de palma (migración 130, solo empresas de pruebas: 3 y 10)
+- `features/offline-capture/`: `OfflineCaptureService` (envío), `CaptureStoreService` (base propia `agroerp-capture-outbox`) y `/pendientes`. Funcionamiento: `README.md`.
+- **No agregues empresas a `OFFLINE_CAPTURE_ENABLED_COMPANIES` sin decisión del dueño.** La base del dispositivo no se borra al cerrar sesión: no la agregues a los borrados.
+- **El `payload` se congela al capturar** y viaja igual en cada intento: el servidor compara su huella por id. Editar cambia el `payload` y conserva el id.
+- Un tipo nuevo (ganado, bloque 2) se agrega en `sp_offline_capture` con otra migración, delegando en el procedimiento que ya valida; el gateway **no** cambia.
+- `sp_offline_capture` responde `status`: `recorded`, `confirm` (con `code`) o `rejected`. Un error que no sea de reglas (`P00xx`) sube como `error: true` y el registro se queda.
+- ⛔ La pantalla depende de la base y de n8n (`130_RUNBOOK.md`). Rollback siempre en el orden pantalla, n8n, base.
 
 ## Convenciones de frontend (fase 1 de mejoras, desplegada 2026-12-18)
 - **Mensajes y confirmaciones:** nunca `alert()` / `confirm()` del navegador. Avisos con `ToastService`

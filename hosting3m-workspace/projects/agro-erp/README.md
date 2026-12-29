@@ -220,6 +220,7 @@ adicionales. Los huecos se conservan explícitamente.
 | `127` | La venta directa desde el censo solo la acepta el servidor de un `ADMIN`. Aplicada en producción el 2026-12-25: [`127_RUNBOOK.md`](database/migrations/127_RUNBOOK.md) |
 | `128` | "Parto Registrado" en Sanidad da de alta a la cría (`sp_register_birth_panel`). Aplicada en producción el 2026-12-25, junto con el gateway `v6/CRUD`: [`128_RUNBOOK.md`](database/migrations/128_RUNBOOK.md) |
 | `129` | El chat web reconoce mensajes repetidos y respeta el día en que se escribieron (`agro_chat_messages`). Aplicada en producción el 2026-12-29, junto con n8n y la pantalla: [`129_RUNBOOK.md`](database/migrations/129_RUNBOOK.md) |
+| `130` | Conteos y gastos de palma capturados sin señal, registrados una sola vez (`sp_offline_capture`, `offline_capture_ledger`), y día del conteo en el historial. **Pendiente de aplicar**: [`130_RUNBOOK.md`](database/migrations/130_RUNBOOK.md) |
 
 > **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. No existen `113` ni `121` en `develop` (la `121` está en un PR abierto de otro proyecto). Esa consulta no revisa n8n: los workflows se compararon aparte y coinciden con el repositorio (2026-12-25; [`docs/OPERACION.md`](docs/OPERACION.md), sección 4).
 >
@@ -665,8 +666,20 @@ Hosting3M Automation Suite
   descargar los datos y comprobar que la app abre sin señal.
 - En palma guarda plantaciones, resúmenes, lotes y filas (`PalmCopyService`, dataset `palm`). **Solo se descarga con ese botón**; el inventario
   ganadero además se actualiza cada vez que se consulta con señal. Sin notas, arrendadores, coordenadas ni dinero.
-- `AgriApiService` usa la copia **solo ante un fallo de red**. Las pantallas muestran la fecha de la copia y quedan de solo lectura.
-- Gastos, ventas, historial de conteos y edición siguen necesitando conexión.
+- `AgriApiService` usa la copia **solo ante un fallo de red**. Las pantallas muestran la fecha de la copia y quedan de solo lectura,
+  salvo la captura de conteos y gastos (abajo). También trae las categorías y unidades de gasto, sin montos, para los roles que capturan.
+- Reportes de gastos, ventas, historial de conteos y edición siguen necesitando conexión.
+
+### 📋 Conteos y gastos de palma sin señal (solo empresas de pruebas, migración 130)
+
+`features/offline-capture/` guarda en el dispositivo los conteos de fila y los gastos de palma. En `/pendientes` el usuario los revisa, corrige, envía o borra; nada se
+envía solo.
+
+- **Interruptor:** `OFFLINE_CAPTURE_ENABLED_COMPANIES` (hoy `[3, 10]`). Donde está apagado, las pantallas funcionan como antes. Agregar empresas es decisión del dueño.
+- **Una sola vez:** cada registro lleva un id y siempre los mismos datos. Con señal también pasa por aquí, así que una respuesta perdida no duplica.
+- **El servidor pregunta** si la fecha tiene más de 30 días, si hay un gasto igual o si la fila cambió desde que se contó. Un rechazo se queda en la lista con su motivo.
+- **Base propia `agroerp-capture-outbox`**, por usuario y empresa. No se borra al cerrar sesión. Sin cifrar: incluye los montos que el usuario aún no envía.
+- ⚠️ **Necesita** la base y el gateway de [`130_RUNBOOK.md`](database/migrations/130_RUNBOOK.md): sin ellos, en esas empresas no se registran conteos ni gastos.
 
 ### 💬 Chat sin conexión (solo empresas de pruebas)
 

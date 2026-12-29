@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SessionScope } from 'core-auth';
 import { AgriRow, LotSummary, Plantation, PlantationSummary } from '@core/models/agri.model';
+import { ExpenseCategory, ExpenseUnit } from '@core/models/agri-expense.model';
 import { OfflineSessionService } from '@core/services/offline-session.service';
 import { OfflineStoreService } from '@core/services/offline-store.service';
 
@@ -10,6 +11,9 @@ export interface PalmStructure {
   plantationSummaries: PlantationSummary[];
   lotSummaries: LotSummary[];
   rows: AgriRow[];
+  /** Only for roles that capture expenses. Copies made before this existed do not have them. */
+  expenseCategories?: ExpenseCategory[];
+  expenseUnits?: ExpenseUnit[];
 }
 
 const PARTS = ['plantations', 'plantationSummaries', 'lotSummaries', 'rows'] as const;
@@ -21,14 +25,17 @@ export function sanitizePalmStructure(data: PalmStructure): PalmStructure {
     plantationSummaries: data.plantationSummaries,
     lotSummaries: data.lotSummaries.map(l => ({ ...l, effectiveLessorName: null })),
     rows: data.rows.map(r => ({ ...r, notes: null })),
+    ...(data.expenseCategories && data.expenseUnits ? { expenseCategories: data.expenseCategories, expenseUnits: data.expenseUnits } : {}),
   };
 }
 
-/** True only when the copy has its four lists and EVERY record belongs to the company. */
+/** True only when the copy has its lists and EVERY record belongs to the company. */
 export function palmStructureMatchesTenant(data: unknown, idCompany: number): data is PalmStructure {
   if (!data || typeof data !== 'object') return false;
-  return PARTS.every(part => {
-    const list = (data as Record<string, unknown>)[part];
+  const copy = data as Record<string, unknown>;
+  const parts = copy['expenseCategories'] === undefined ? PARTS : [...PARTS, 'expenseCategories'];
+  return parts.every(part => {
+    const list = copy[part];
     return Array.isArray(list) && list.every(item => (item as { idCompany?: unknown } | null)?.idCompany === idCompany);
   });
 }

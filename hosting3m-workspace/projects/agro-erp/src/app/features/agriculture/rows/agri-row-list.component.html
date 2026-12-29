@@ -5,7 +5,8 @@
         <li class="breadcrumb-item active" aria-current="page">Filas{{ lot() ? ' · ' + lot()!.code : '' }}</li>
     </ol>
 
-    <app-offline-banner [servedFromCache]="savedAt() !== null" [savedAt]="savedAt()"></app-offline-banner>
+    <app-offline-banner [servedFromCache]="savedAt() !== null" [savedAt]="savedAt()"
+        [captureNote]="canCount() ? 'Los conteos que hagas se guardan en «Pendientes».' : null"></app-offline-banner>
     @if (loadError()) {
     <div class="alert alert-danger" role="alert">
         <i class="ti ti-alert-triangle me-2"></i>{{ loadError() }}
@@ -70,29 +71,33 @@
                 <thead>
                     <tr>
                         <th class="text-end">Fila</th>
-                        <th class="text-end">Puntos de plantación</th>
+                        <th class="text-end d-none d-md-table-cell">Puntos de plantación</th>
                         <th class="text-end">Plantas vivas</th>
-                        <th class="text-end">Faltantes</th>
-                        <th>Último conteo</th>
-                        <th>Estado</th>
+                        <th class="text-end d-none d-md-table-cell">Faltantes</th>
+                        <th class="d-none d-md-table-cell">Último conteo</th>
+                        <th class="d-none d-md-table-cell">Estado</th>
                         <th class="w-1">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     @for (row of rows(); track row.id) {
                     <tr [class.text-muted]="!row.isActive">
-                        <td class="text-end fw-medium">{{ row.rowNumber }}</td>
-                        <td class="text-end">{{ row.plantingPositions | number }}</td>
-                        <td class="text-end">{{ row.alivePlants | number }}</td>
-                        <td class="text-end" [class.text-danger]="row.plantingPositions - row.alivePlants > 0">{{ row.plantingPositions - row.alivePlants | number }}</td>
-                        <td>{{ row.lastCensusDate || '—' }}</td>
-                        <td>
+                        <td class="text-end fw-medium">{{ row.rowNumber }}
+                            @if (!row.isActive) { <span class="badge bg-secondary-lt d-md-none">Inactiva</span> }
+                        </td>
+                        <td class="text-end d-none d-md-table-cell">{{ row.plantingPositions | number }}</td>
+                        <td class="text-end">{{ row.alivePlants | number }}<span class="d-md-none text-muted"> de {{ row.plantingPositions | number }}</span>
+                            @if (pendingCounts().get(row.id); as pending) { <a class="badge bg-yellow-lt ms-1" routerLink="/pendientes">Pendiente: {{ pending.input.alive }}</a> }
+                        </td>
+                        <td class="text-end d-none d-md-table-cell" [class.text-danger]="row.plantingPositions - row.alivePlants > 0">{{ row.plantingPositions - row.alivePlants | number }}</td>
+                        <td class="d-none d-md-table-cell">{{ row.lastCensusDate || '—' }}</td>
+                        <td class="d-none d-md-table-cell">
                             @if (row.isActive) { <span class="badge bg-green-lt">Activa</span> }
                             @else { <span class="badge bg-secondary-lt">Inactiva</span> }
                         </td>
                         <td>
                             <div class="btn-list flex-nowrap">
-                                @if (canCount() && row.isActive && l.isActive) {
+                                @if (canCount() && row.isActive && l.isActive && !pendingCounts().has(row.id)) {
                                 <button class="btn btn-sm btn-success" (click)="openCensus(row)"><i class="ti ti-clipboard-check me-1"></i>Conteo</button>
                                 }
                                 <button class="btn btn-icon btn-sm btn-outline-secondary" title="Historial de conteos" [disabled]="savedAt() !== null" (click)="openHistory(row)"><i class="ti ti-history"></i></button>
@@ -249,11 +254,12 @@
                 <div class="table-responsive">
                     <table class="table table-sm table-vcenter card-table mb-0">
                         <thead>
-                            <tr><th>Fecha (CDMX)</th><th>Motivo</th><th class="text-end">Puntos</th><th class="text-end">Vivas</th><th>Registró</th><th>Notas</th></tr>
+                            <tr><th>Contado</th><th>Registrado (CDMX)</th><th>Motivo</th><th class="text-end">Puntos</th><th class="text-end">Vivas</th><th>Registró</th><th>Notas</th></tr>
                         </thead>
                         <tbody>
                             @for (h of history(); track h.id) {
                             <tr>
+                                <td class="small text-nowrap">{{ h.censusDate || '—' }}</td>
                                 <td class="small">{{ asUtc(h.changedAt) | date: 'yyyy-MM-dd HH:mm' : '-0600' }}</td>
                                 <td>{{ reasonLabel(h.reason) }}</td>
                                 <td class="text-end small">{{ h.previousPositions ?? '—' }} → {{ h.newPositions }}</td>
@@ -262,7 +268,7 @@
                                 <td class="small">{{ h.notes || '' }}</td>
                             </tr>
                             } @empty {
-                            <tr><td colspan="6" class="text-center text-muted py-4">Sin registros.</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted py-4">Sin registros.</td></tr>
                             }
                         </tbody>
                     </table>

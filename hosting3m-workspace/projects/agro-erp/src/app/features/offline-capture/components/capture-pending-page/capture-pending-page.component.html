@@ -1,0 +1,105 @@
+<div class="container-fluid p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h2 class="page-title mb-0">Pendientes</h2>
+            <div class="text-muted small mt-1">Conteos y gastos guardados solo en este dispositivo. No se envían hasta que tú lo decides.</div>
+        </div>
+        @if (readyCount() > 1) {
+        <button type="button" class="btn btn-primary" [disabled]="!canSend()" (click)="sendAll()">Enviar {{ readyCount() }}</button>
+        }
+    </div>
+
+    <div aria-live="polite">
+        @if (feedback(); as f) {
+        <div class="alert" [class.alert-success]="f.ok" [class.alert-warning]="!f.ok" role="status">{{ f.message }}</div>
+        }
+    </div>
+    @if (session.state() !== 'valid') {
+    <div class="alert alert-warning" role="status">Tu sesión venció. Puedes revisar tus registros; para enviarlos,
+        <a class="alert-link" routerLink="/login">inicia sesión</a> con señal.</div>
+    } @else if (!session.online()) {
+    <div class="alert alert-warning" role="status">Sin conexión. Puedes revisar y corregir; envía cuando tengas señal.</div>
+    }
+
+    @for (item of captures.items(); track item.id) {
+    <article class="card shadow-sm border-0 mb-2" data-testid="capture-item">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-start gap-2">
+                <div class="me-auto">
+                    <div class="text-muted small">{{ item.kind === 'PALM_CENSUS' ? 'Conteo' : 'Gasto' }} del {{ day(item) | date: 'dd/MM/yyyy' }}</div>
+                    <div class="fw-bold">{{ item.title }}</div>
+                    <div>{{ detail(item) }}</div>
+                    @if (note(item); as text) { <div class="text-muted small">{{ text }}</div> }
+                </div>
+                @switch (item.status) {
+                @case ('sending') { <span class="badge bg-azure-lt">Enviando…</span> }
+                @case ('unconfirmed') { <span class="badge bg-yellow-lt">Sin confirmar</span> }
+                @default { <span class="badge bg-secondary-lt">Pendiente</span> }
+                }
+            </div>
+
+            @if (item.notice; as notice) {
+            <div class="alert alert-warning py-2 mt-2 mb-0" role="alert">{{ notice.message }}</div>
+            } @else if (item.status === 'unconfirmed') {
+            <p class="small mt-2 mb-0">No llegó la respuesta. Al reintentar no se registra dos veces.</p>
+            }
+
+            @if (editing()?.id === item.id && census(); as c) {
+            <form class="mt-3" (ngSubmit)="saveCensus()">
+                @if (editError(); as message) { <div class="alert alert-danger py-2" role="alert">{{ message }}</div> }
+                <div class="row g-2">
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="cap-alive">Plantas vivas</label>
+                        <input id="cap-alive" name="alive" type="text" inputmode="numeric" class="form-control" [ngModel]="c.alive" (ngModelChange)="setCensus('alive', $event)">
+                        <small class="form-hint">Antes: {{ c.baseAlive }} de {{ c.basePositions }} puntos</small>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="cap-date">Fecha del conteo</label>
+                        <input id="cap-date" name="date" type="date" class="form-control" [max]="today()" [ngModel]="c.censusDate" (ngModelChange)="setCensus('censusDate', $event)">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="cap-reason">Motivo</label>
+                        <select id="cap-reason" name="reason" class="form-select" [ngModel]="c.reason" (ngModelChange)="setCensus('reason', $event)">
+                            @for (o of reasonOptions; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="cap-notes">Notas</label>
+                        <textarea id="cap-notes" name="notes" class="form-control" rows="2" maxlength="500" [ngModel]="c.notes" (ngModelChange)="setCensus('notes', $event)"></textarea>
+                    </div>
+                </div>
+                <div class="btn-list mt-2">
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                    <button type="button" class="btn" (click)="closeEdit()">Cancelar</button>
+                </div>
+            </form>
+            } @else if (confirmDiscard() === item.id) {
+            <p class="fw-bold mt-3 mb-2">{{ item.status === 'unconfirmed' ? 'Pudo haberse registrado. ¿Quitarlo de este dispositivo?' : '¿Borrar este registro sin enviarlo?' }}</p>
+            <div class="btn-list">
+                <button type="button" class="btn btn-danger" (click)="discard(item)">Sí, borrar</button>
+                <button type="button" class="btn" (click)="confirmDiscard.set(null)">Cancelar</button>
+            </div>
+            } @else if (item.status !== 'sending') {
+            <div class="btn-list mt-3">
+                @if (item.notice?.question; as question) {
+                <button type="button" class="btn btn-warning" [disabled]="!canSend()" (click)="send(item, true)">{{ acceptLabels[question] }}</button>
+                } @else {
+                <button type="button" class="btn btn-primary" [disabled]="!canSend()" (click)="send(item)">{{ item.status === 'unconfirmed' || item.notice ? 'Reintentar' : 'Enviar' }}</button>
+                }
+                <button type="button" class="btn" [disabled]="captures.busy()" (click)="startEdit(item)">Editar</button>
+                <button type="button" class="btn" [disabled]="captures.busy()" (click)="confirmDiscard.set(item.id)">Borrar</button>
+            </div>
+            }
+        </div>
+    </article>
+    } @empty {
+    <div class="card shadow-sm border-0"><div class="card-body text-center py-5 text-muted">No tienes registros pendientes en este dispositivo.</div></div>
+    }
+</div>
+
+@if (expense(); as data) {
+<app-expense-form-modal title="Guardar cambios" [isOpen]="true" [plantations]="plantations()" [lots]="lots()" [categories]="categories()" [units]="units()"
+    [today]="today()" [errorMessage]="editError()" [data]="data" (dataChange)="expense.set($event)"
+    (plantationChange)="loadLots($event)" (onClose)="closeEdit()" (onSave)="saveExpense()">
+</app-expense-form-modal>
+}

@@ -172,6 +172,8 @@ export interface CensusHistoryEntry {
   changedBy: string | null;
   notes: string | null;
   changedAt: string;
+  /** Day of the count. Null in records made before migration 130. */
+  censusDate: string | null;
 }
 
 export interface PlantationInput {

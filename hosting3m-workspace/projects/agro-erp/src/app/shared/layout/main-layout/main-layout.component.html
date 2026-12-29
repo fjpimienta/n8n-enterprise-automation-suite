@@ -11,6 +11,7 @@
                 @if (graceEnabled()) {
                     <app-pin-setup-prompt></app-pin-setup-prompt>
                 }
+                <app-capture-pending-notice></app-capture-pending-notice>
                 <router-outlet></router-outlet>
             </div>
         </div>
@@ -25,7 +26,7 @@
 
     @if (logout.confirming()) {
         <app-confirm-action-modal title="Cerrar sesión sin conexión" variant="danger" confirmLabel="Cerrar sesión"
-            message="Se borrarán los datos guardados y el PIN de este dispositivo, y no podrás volver a entrar hasta tener señal. Tus mensajes pendientes del chat se conservan."
+            message="Se borrarán los datos guardados y el PIN de este dispositivo, y no podrás volver a entrar hasta tener señal. Tus mensajes del chat y registros pendientes se conservan."
             (confirm)="logout.confirm()" (cancel)="logout.cancel()"></app-confirm-action-modal>
     }
 

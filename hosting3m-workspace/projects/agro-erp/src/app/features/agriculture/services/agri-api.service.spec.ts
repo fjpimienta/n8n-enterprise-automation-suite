@@ -25,9 +25,9 @@ let current: HttpTestingController | null = null;
 // Every request of a test must have been answered; a test that rebuilds the module verifies and clears this itself.
 afterEach(() => { current?.verify(); current = null; });
 
-function setup(tenant: string | null = String(TENANT)) {
+function setup(tenant: string | null = String(TENANT), role = 'CUSTOMER') {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: TenantService, useValue: { activeTenantId: () => tenant } },
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: TenantService, useValue: { activeTenantId: () => tenant, activeTenant: () => ({ role }) } },
       { provide: PalmCopyService, useValue: copy }],
   });
   current = TestBed.inject(HttpTestingController);
@@ -316,6 +316,22 @@ describe('AgriApiService: copy saved on the device (#1087, phase 3)', () => {
     const pending = service.getPlantations();
     offline(http, 'agri_plantations');
     await expect(pending).rejects.toThrow('no hay datos guardados');
+  });
+
+  it('the copy carries the expense catalogs only for roles that capture, and an older copy says what to do', async () => {
+    const { service, http } = setup(undefined, 'EDITOR');
+    const pending = service.getStructure();
+    for (const model of ['agri_plantations', 'agri_plantation_summary', 'agri_lot_summary', 'agri_rows']) http.expectOne(url(model)).flush({ error: false, data: [{}] });
+    http.expectOne(url('agri_expense_categories')).flush({ error: false, data: [
+      { id: 'c', id_company: TENANT, category_name: 'Fertilizante', is_active: true }, { id: 'x', id_company: OTHER, category_name: 'Ajena', is_active: true }] });
+    http.expectOne(url('agri_unit_catalog')).flush({ error: false, data: [{ unit_code: 'KGM', unit_name: 'Kilogramo', is_active: true }] });
+    const data = await pending;
+    expect(data.expenseCategories?.map(c => c.id)).toEqual(['c']);
+    expect(data.expenseUnits?.map(u => u.code)).toEqual(['KGM']);
+
+    const categories = service.getExpenseCategories();
+    offline(http, 'agri_expense_categories');
+    await expect(categories).rejects.toThrow('no traen las categorías');
   });
 
   it('getStructure reads every page, drops other companies and never falls back to the copy', async () => {

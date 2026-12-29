@@ -871,6 +871,15 @@ Esta sección decía (2026-09-16) que `sp_register_birth_event` existía en **do
   ⚠️ **Esto cambió a partir de v1.15.0/v1.16.0** conforme se usa el módulo de Lotes y
   `move_livestock` — ver la entrada de `production_unit_lots` arriba.
 
+### `offline_capture_ledger` y `sp_offline_capture` (migración 130, pendiente de aplicar)
+
+`offline_capture_ledger`: registros enviados desde un dispositivo. PK `(id_company, user_email, capture_id)`; `kind` (`PALM_EXPENSE`, `PALM_CENSUS`), `payload_md5`, `result`
+(solo ids), `accepted`, `recorded_at`. Sin montos ni notas. Cerrada en `crud_models`.
+
+`sp_offline_capture(p_tenant_id integer, p_capture_id, p_kind, p_payload, p_accept: text, p_actor_email varchar) RETURNS jsonb`: registra cada id una vez, en la misma
+transacción, con `sp_agri_record_expense` o `sp_agri_record_row_census`. Responde `recorded`, `confirm` (`OLD_DATE`, `POSSIBLE_DUPLICATE`, `COUNT_CHANGED`) o `rejected`.
+Modelo del gateway: `offline_capture`. También agrega `agri_row_census_history.census_date` (día del conteo; `NULL` en renglones anteriores).
+
 ### `agro_chat_messages` (migración 129, en producción desde el 2026-12-29)
 
 Mensajes del chat web ya recibidos. PK `(id_company, user_email, message_id)`. `text_md5` (nunca el texto), `status` (`IN_PROGRESS`, `DONE`, `FAILED`), `reply`

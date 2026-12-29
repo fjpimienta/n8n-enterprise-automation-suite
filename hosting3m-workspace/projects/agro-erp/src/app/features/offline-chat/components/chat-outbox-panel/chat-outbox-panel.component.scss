@@ -3,7 +3,7 @@
   position: fixed;
   right: 95px;
   bottom: 30px;
-  z-index: 1055;
+  z-index: 1040; /* under the modals (1050): it covered their save button on phones */
   display: flex;
   align-items: center;
   gap: 0.4rem;
