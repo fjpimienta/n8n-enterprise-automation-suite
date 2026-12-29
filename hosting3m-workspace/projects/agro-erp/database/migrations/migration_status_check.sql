@@ -29,6 +29,7 @@ FROM (VALUES
  ('124', to_regclass('public.cattle_expense_date_fixes_124') IS NOT NULL, 'tabla cattle_expense_date_fixes_124'),
  ('128', EXISTS (SELECT 1 FROM crud_models WHERE model_name = 'register_birth_panel' AND 'INSERT' = ANY (allowed_ops)), 'modelo register_birth_panel'),
  ('129', EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'sp_chat_message_begin' AND prosrc NOT LIKE '%disabled by%'), 'funcion sp_chat_message_begin'),
+ ('130', EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'sp_offline_capture' AND prosrc NOT LIKE '%disabled by%'), 'funcion sp_offline_capture'),
  ('125', EXISTS (SELECT 1 FROM pg_views WHERE schemaname = 'public' AND viewname = 'vw_cattle_kpi' AND definition LIKE '%fn_livestock_chat_today()%'), 'vw_cattle_kpi con el dia de Ciudad de Mexico'),
  ('126', EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'sp_repro_list_births' AND prosrc LIKE '%fn_livestock_chat_today()%'), 'partos y edades con el dia de Ciudad de Mexico'),
  ('127', EXISTS (SELECT 1 FROM crud_models WHERE model_name = 'salida_ganado' AND allowed_roles_insert = 'ADMIN'), 'venta directa solo para ADMIN')
