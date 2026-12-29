@@ -12,8 +12,12 @@
 
     <div class="card-header bg-primary text-white">
         <h3 class="card-title">{{ config.title }}</h3>
-        <div class="card-actions">
-            <span class="status-dot bg-green"></span> Online
+        <div class="card-actions" role="status" data-testid="chat-connection">
+            @if (online()) {
+            <span class="status-dot bg-green" aria-hidden="true"></span> Online
+            } @else {
+            <span class="status-dot status-dot-offline" aria-hidden="true"></span> Sin conexión
+            }
         </div>
     </div>
 

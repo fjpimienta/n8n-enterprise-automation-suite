@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed, ElementRef, ViewChild, effect, OnDestroy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AiService } from '../../services/ai.service';
 import { CHAT_CONFIG_TOKEN } from '../../tokens/chat.token';
@@ -21,6 +21,12 @@ export class AiChatComponent implements OnDestroy {
   public scanner = inject(CHAT_SCANNER_TOKEN, { optional: true });
 
   isOpen = signal(false);
+
+  private readonly view = inject(DOCUMENT).defaultView;
+  /** What the device reports. Unknown (prerender, old browsers) counts as online, as before. */
+  readonly online = signal(this.view?.navigator?.onLine !== false);
+  private readonly updateOnline = () => this.online.set(this.view?.navigator?.onLine !== false);
+
   /**
    * The draft is a signal so a change made outside a template event (a scan from the reader loop)
    * schedules change detection by itself; in zoneless hosts a plain field would only render after
@@ -73,6 +79,9 @@ export class AiChatComponent implements OnDestroy {
   readonly scannerPrefix = computed(() => (this.scanner?.status() === 'error' ? 'Error: ' : ''));
 
   constructor() {
+    this.view?.addEventListener?.('online', this.updateOnline);
+    this.view?.addEventListener?.('offline', this.updateOnline);
+
     this.scanner?.scan$.pipe(takeUntilDestroyed()).subscribe((tag) => this.onScan(tag));
     // Reuses a reader the user already granted; harmless when there is none (needs no gesture).
     void this.scanner?.autoConnect();
@@ -184,6 +193,8 @@ export class AiChatComponent implements OnDestroy {
 
   ngOnDestroy() {
     this.destroyed = true;
+    this.view?.removeEventListener?.('online', this.updateOnline);
+    this.view?.removeEventListener?.('offline', this.updateOnline);
     this.revokePreview();
   }
 

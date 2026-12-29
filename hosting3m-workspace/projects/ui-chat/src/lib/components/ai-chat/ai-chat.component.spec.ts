@@ -161,3 +161,47 @@ describe('AiChatComponent tenant guard', () => {
     expect(cmp.userInput).toBe('');
   });
 });
+
+describe('AiChatComponent connection label', () => {
+  const setOnline = (value: boolean | undefined) => {
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => value });
+  };
+  const label = (el: HTMLElement) => el.querySelector('[data-testid=chat-connection]')?.textContent?.trim();
+
+  afterEach(() => {
+    delete (window.navigator as unknown as { onLine?: boolean }).onLine;
+  });
+
+  it('says "Online" with a connection and follows the device when it changes', () => {
+    setOnline(true);
+    const { fixture } = create();
+    expect(label(fixture.nativeElement)).toBe('Online');
+
+    setOnline(false);
+    window.dispatchEvent(new Event('offline'));
+    fixture.detectChanges();
+    expect(label(fixture.nativeElement)).toBe('Sin conexión');
+
+    setOnline(true);
+    window.dispatchEvent(new Event('online'));
+    fixture.detectChanges();
+    expect(label(fixture.nativeElement)).toBe('Online');
+  });
+
+  it('opens already offline, and an unknown state counts as online', () => {
+    setOnline(false);
+    expect(create().cmp.online()).toBe(false);
+    TestBed.resetTestingModule();
+    setOnline(undefined);
+    expect(create().cmp.online()).toBe(true);
+  });
+
+  it('stops listening when destroyed', () => {
+    setOnline(true);
+    const { fixture, cmp } = create();
+    fixture.destroy();
+    setOnline(false);
+    window.dispatchEvent(new Event('offline'));
+    expect(cmp.online()).toBe(true);
+  });
+});
