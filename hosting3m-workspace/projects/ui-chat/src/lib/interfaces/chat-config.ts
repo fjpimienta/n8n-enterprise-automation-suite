@@ -1,3 +1,5 @@
+import { ChatTexts } from './chat-texts';
+
 export interface ChatAttachmentsConfig {
     /** Shows the paperclip and allows sending one file per message. Default: false. */
     enabled?: boolean;
@@ -11,7 +13,10 @@ export interface ChatConfig {
     apiUrl_ai: string;
     logoUrl: string;
     title: string;
+    /** Header, user bubbles and send button. A `#rrggbb` value also picks a readable text color. */
     primaryColor: string;
+    /** Optional. Replaces any of the default Spanish texts. */
+    texts?: Partial<ChatTexts>;
     /** Optional. Omitting it keeps the chat text-only, exactly as before. */
     attachments?: ChatAttachmentsConfig;
 }

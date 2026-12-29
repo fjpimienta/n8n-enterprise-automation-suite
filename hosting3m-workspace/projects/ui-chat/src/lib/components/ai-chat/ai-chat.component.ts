@@ -1,10 +1,13 @@
-import { Component, inject, signal, computed, ElementRef, ViewChild, effect, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, input, model, output, untracked, ElementRef, ViewChild, effect, OnDestroy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AiService } from '../../services/ai.service';
 import { CHAT_CONFIG_TOKEN } from '../../tokens/chat.token';
 import { CHAT_SCANNER_TOKEN } from '../../tokens/chat-scanner.token';
+import { DEFAULT_CHAT_TEXTS } from '../../interfaces/chat-texts';
+import { ChatTextBlock, parseChatMarkdown } from '../../utils/chat-markdown.util';
+import { readableTextOn } from '../../utils/contrast.util';
 import { checkAttachment, resolveAttachmentsConfig, sanitizeFileName } from '../../utils/attachment.util';
 
 @Component({
@@ -12,7 +15,11 @@ import { checkAttachment, resolveAttachmentsConfig, sanitizeFileName } from '../
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './ai-chat.component.html',
-  styleUrls: ['./ai-chat.component.css']
+  styleUrls: ['./ai-chat.component.css'],
+  host: {
+    '[style.--primary-color]': 'primaryColor',
+    '[style.--on-primary-color]': 'onPrimaryColor'
+  }
 })
 export class AiChatComponent implements OnDestroy {
   public config = inject(CHAT_CONFIG_TOKEN);
@@ -20,7 +27,25 @@ export class AiChatComponent implements OnDestroy {
   /** Optional reader provided by the host; absent means no reader controls are shown. */
   public scanner = inject(CHAT_SCANNER_TOKEN, { optional: true });
 
-  isOpen = signal(false);
+  /** Optional conversation id chosen by the host. Without it `AiService` creates and keeps its own. */
+  readonly sessionId = input<string>();
+  /** Two-way: `[(isOpen)]`. */
+  readonly isOpen = model(false);
+  /** Text of each message that was accepted for sending. */
+  readonly onMessageSent = output<string>();
+  /** The user minimized the widget. */
+  readonly onClose = output<void>();
+
+  private readonly texts = { ...DEFAULT_CHAT_TEXTS, ...this.config.texts };
+  /** Null keeps the default of the stylesheet. */
+  readonly primaryColor = this.config.primaryColor || null;
+  readonly onPrimaryColor = readableTextOn(this.config.primaryColor);
+
+  /** Messages ready for the template; only the assistant's text is read as Markdown. */
+  readonly rendered = computed(() => this.aiService.messages().map(msg => ({
+    msg,
+    blocks: msg.sender === 'bot' ? parseChatMarkdown(msg.text) : [] as ChatTextBlock[]
+  })));
 
   private readonly view = inject(DOCUMENT).defaultView;
   /** What the device reports. Unknown (prerender, old browsers) counts as online, as before. */
@@ -87,7 +112,12 @@ export class AiChatComponent implements OnDestroy {
     void this.scanner?.autoConnect();
 
     effect(() => {
-      const msgs = this.aiService.messages();
+      const id = this.sessionId();
+      if (id) untracked(() => this.aiService.useSession(id));
+    });
+
+    effect(() => {
+      this.aiService.messages();
       setTimeout(() => this.scrollToBottom(), 100);
     });
   }
@@ -129,6 +159,7 @@ export class AiChatComponent implements OnDestroy {
 
   toggleChat() {
     this.isOpen.update(v => !v);
+    if (!this.isOpen()) this.onClose.emit();
   }
 
   async send() {
@@ -139,7 +170,9 @@ export class AiChatComponent implements OnDestroy {
       const text = this.userInput;
       this.userInput = '';
       const delivered = await this.aiService.sendMessage(text);
-      if (!delivered && !this.destroyed && !this.userInput) this.userInput = text;
+      if (this.destroyed) return;
+      if (delivered) this.onMessageSent.emit(text);
+      else if (!this.userInput) this.userInput = text;
       return;
     }
 
@@ -147,7 +180,10 @@ export class AiChatComponent implements OnDestroy {
     this.userInput = '';
     this.clearFile(); // revokes the preview URL on send
     const delivered = await this.aiService.sendMessage(text, file);
-    if (!delivered && !this.destroyed) {
+    if (this.destroyed) return;
+    if (delivered) {
+      this.onMessageSent.emit(text);
+    } else {
       // Keep the draft and the file so the user can retry.
       if (!this.userInput) this.userInput = text;
       if (!this.selectedFile()) this.selectFile(file);
@@ -163,9 +199,9 @@ export class AiChatComponent implements OnDestroy {
     const check = checkAttachment(file, this.attachments);
     if (!check.ok) {
       this.attachmentError.set(
-        check.reason === 'size' ? `El archivo excede el límite de ${this.maxSizeLabel}.`
-        : check.reason === 'empty' ? 'El archivo está vacío.'
-        : 'Tipo de archivo no permitido.'
+        check.reason === 'size' ? this.texts.attachmentTooLarge.replace('{max}', () => this.maxSizeLabel)
+        : check.reason === 'empty' ? this.texts.attachmentEmpty
+        : this.texts.attachmentType
       );
       return;
     }

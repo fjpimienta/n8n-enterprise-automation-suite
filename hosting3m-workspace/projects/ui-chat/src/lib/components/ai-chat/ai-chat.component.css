@@ -108,7 +108,12 @@
     animation: slideUp 0.3s ease;
 }
 
-/* Cabecera del chat (azul o color primario) */
+/* Cabecera del chat (color primario) */
+.chat-header {
+    background: var(--primary-color, #206bc4);
+    color: var(--on-primary-color, white);
+}
+
 .card-header {
     padding: 15px;
     display: flex;
@@ -132,6 +137,8 @@
 
 .bg-green {
     background-color: #2fb344;
+    /* Keeps the dot visible on a green header. */
+    box-shadow: 0 0 0 2px white;
 }
 
 /* Hollow, so the state does not depend on color alone. */
@@ -185,9 +192,32 @@
 .chat-bubble.user {
     align-self: flex-end;
     background: var(--primary-color, #206bc4);
-    /* Usa variable o azul por defecto */
-    color: white;
+    color: var(--on-primary-color, white);
     border-bottom-right-radius: 2px;
+}
+
+.message-content p,
+.message-content ul,
+.message-content ol {
+    margin: 0 0 6px;
+}
+
+.message-content > :last-child {
+    margin-bottom: 0;
+}
+
+.message-content ul,
+.message-content ol {
+    padding-left: 20px;
+}
+
+/* Hosts with a CSS reset (Tailwind) remove the list markers. */
+.message-content ul {
+    list-style: disc;
+}
+
+.message-content ol {
+    list-style: decimal;
 }
 
 .message-time {
@@ -247,8 +277,8 @@
 }
 
 .btn-primary {
-    background: #206bc4;
-    color: white;
+    background: var(--primary-color, #206bc4);
+    color: var(--on-primary-color, white);
     border: none;
     border-radius: 50%;
     width: 40px;

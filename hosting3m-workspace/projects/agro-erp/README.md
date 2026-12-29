@@ -688,7 +688,7 @@ envía solo.
 ### 💬 Chat sin conexión (solo empresas de pruebas)
 
 `features/offline-chat/` guarda en el dispositivo los mensajes de texto del chat escritos sin red; el usuario los revisa y los envía
-uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modificar esa librería.
+uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat`, que empieza otra conversación al cambiar de empresa o cerrar sesión.
 
 - **Interruptor:** `OFFLINE_CHAT_ENABLED_COMPANIES` en `offline-chat.config.ts`. `[]` = apagado para todas, una lista de
   `id_company` (hoy `[3, 10]`, las empresas de pruebas), o `'ALL'`. Agregar empresas es decisión del dueño. Apagarlo no borra lo guardado.
