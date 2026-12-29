@@ -2,7 +2,7 @@
 
 Qué espera el Hotel ERP del gateway Meta-CRUD `v5/CRUD` de n8n y cómo interpreta sus respuestas. Revisado contra el
 código y contra el export [`v5-crud.json`](../../../../workflows/06-dynamic-crud-engine/v5/v5-crud.json) el
-2026-12-18. El export describe el repositorio, no necesariamente lo publicado en n8n: el detalle del workflow y cómo
+2026-12-29. El export describe el repositorio, no necesariamente lo publicado en n8n: el detalle del workflow y cómo
 importarlo están en el [README de v5](../../../../workflows/06-dynamic-crud-engine/v5/README.md).
 
 ## 1. Llamada
@@ -23,12 +23,12 @@ permitidos) **y** en la regla de Cloudflare de `crud/v5/`. Los tres deben coinci
 | Modelo | Usado por | Notas |
 |---|---|---|
 | `hotel_rooms` | panel, reservas, calendario, indicadores | |
-| `hotel_bookings` | panel, reservas, calendario, caja | `insert` funciona como upsert en `v5` |
+| `hotel_bookings` | panel, reservas, calendario, caja | `insert` funciona como upsert en `v5`. Estados y etapas: [reglas de negocio](REGLAS-DE-NEGOCIO.md), sección 1 |
 | `hotel_guests` | huéspedes, check-in, reservas | datos personales |
 | `hotel_room_inspections` | rondín | |
 | `hotel_maintenance_tickets` | mantenimiento | resolver: solo ADMIN en la interfaz |
 | `hotel_assets` | inventario | |
-| `hotel_expenses` | caja y gastos | `insert` como upsert (ver deuda en `CLAUDE.md`) |
+| `hotel_expenses` | caja y gastos | `insert` como upsert; con un `id` existente solo lo acepta de un rol que pueda hacer `update` |
 | `hotel_capital` | caja y gastos | aportes y tanda |
 | `hotel_booking_payments` | cobros, caja | H010; solo inserción. Con H018 (aplicada el 2026-12-26) acepta `reason` y `corrected_total`: ver 4.6 |
 | `hotel_cash_movements` | caja, conciliación | H010; solo inserción. Con H018 (aplicada el 2026-12-26) acepta `reason` y `corrected_total`: ver 4.6 |
@@ -37,8 +37,8 @@ permitidos) **y** en la regla de Cloudflare de `crud/v5/`. Los tres deben coinci
 | `hotel_cash_tracking` | conciliación | H015 |
 | `hotel_payment_method_corrections` | conciliación | H015; solo inserción, con motivo |
 | `hotel_expense_method_corrections` | caja y gastos | H016; solo inserción, con motivo |
-| `hotel_shift_cuts` | corte de caja | H017 (sin aplicar); solo inserción: la base calcula los montos |
-| `hotel_shift_open` | corte de caja | H017 (sin aplicar); solo lectura, un renglón con el turno abierto |
+| `hotel_shift_cuts` | corte de caja | H017 (aplicada el 2026-12-26); solo inserción: la base calcula los montos |
+| `hotel_shift_open` | corte de caja | H017 (aplicada el 2026-12-26); solo lectura, un renglón con el turno abierto |
 | `hotel_reviews` | no lo usa esta app (sitio público) | sin aislamiento por empresa, decisión pendiente |
 | `users` | ninguna pantalla | bloqueado en `v5`; el personal usa `crud/v6`: `company_members` (lectura) y `access_add_user`, `access_update_member`, `access_set_active` (`call_sp`), con `x-tenant-id` |
 
@@ -133,27 +133,22 @@ Los rechazos (`PAYFIX_*`) no tienen mensaje propio en el gateway y llegan como `
 
 Al agregar un código nuevo en una propuesta, agrégalo a `Normalize Data` y a estas tablas en el mismo PR.
 
-## 5. Qué pantallas muestran los errores al guardar
+## 5. Cómo se revisan los errores en la app
 
-Revisado en el código el 2026-12-19.
+Revisado en el código el 2026-12-29. Las funciones están en [`gateway-error.ts`](../src/app/features/finance/logic/gateway-error.ts):
 
-**Sí los muestran.** Todas las llamadas a las mutaciones de `BookingService` (check-in, check-out, crear, editar,
-cancelar y confirmar reserva, abonos, limpieza) están dentro de un `try/catch` que muestra un aviso. También revisan
-`error: true` los servicios de gastos, libro de cobros, conciliación, cierres, resolución de fallas (next) y
-huéspedes.
+| Función | Para qué | Qué trata como error |
+|---|---|---|
+| `assertWritten(res, texto)` | Guardar | Respuesta vacía o `error: true` |
+| `readRows(res, texto)` | Leer listas | Lo anterior, y una respuesta sin lista. Quita la fila marcador sin `id` |
+| `throwIfGatewayError(res, texto)` | Casos en que un cuerpo vacío es válido | Solo `error: true` |
+| `friendlyError(error, texto)` | Mostrar el mensaje | Usa el del gateway solo si es seguro |
 
-**Detalles menores:**
-- Confirmar una cotización (`reservation-manager`) y marcar limpia desde el panel muestran un texto genérico en vez del
-  mensaje del gateway; un `PERIOD_CLOSED` ahí no explica la causa.
-- Al crear una reserva, `createFutureReservation` muestra el error en un `alert` y el formulario lo muestra otra vez.
-
-**No los revisan (riesgo de "guardado" que no se guardó):** estos servicios devuelven `res.data` sin mirar `error`, así
-que un rechazo de la base con HTTP 200 se toma como éxito:
-- `MaintenanceService.createTicket` / `updateTicket` (reportar falla).
-- `HotelService.updateRoomMaintenance`, `finishMaintenance` y `saveChecklist` (mantenimiento de la habitación y rondín).
-- `AssetService.saveAsset` (inventario).
-
-Corregirlos es un cambio de código aparte: usar `throwIfGatewayError` en cada uno y mostrar el mensaje en la pantalla.
+- Las mutaciones de reservas, cobros, huéspedes, mantenimiento, limpieza, rondines, inventario, gastos, conciliación, cierres y cortes avisan si no se guardó.
+- Las listas de mantenimiento, rondines, inventario, huéspedes, costos por habitación y tickets muestran el error con «Reintentar»; nunca aparecen vacías por una falla.
+- `v5` responde `403 ACCESS_REVOKED` cuando se quitó el acceso: [`access-revoked.interceptor.ts`](../src/app/core/auth/access-revoked.interceptor.ts) cierra la
+  sesión y la entrada explica el motivo.
+- Un aviso del tipo «La reserva se guardó, pero…» significa que la primera parte sí quedó: no hay que repetir la operación.
 
 ## 6. Antes de agregar un modelo
 

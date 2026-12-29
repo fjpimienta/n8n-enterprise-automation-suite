@@ -2,10 +2,12 @@
 
 Para quien opera el hotel: administrador y recepción. Describe la interfaz que está en producción (interfaz
 "next", compilación `production-next`). Los nombres de botones y mensajes están copiados del código al
-2026-12-26; si una pantalla cambia, actualiza esta guía en el mismo PR.
+2026-12-29; si una pantalla cambia, actualiza esta guía en el mismo PR.
 
 > Las pantallas marcadas con 🔒 solo las ve el administrador (rol ADMIN). Recepción entra con su propia cuenta,
 > nunca con la del administrador.
+>
+> ¿Por qué el sistema hace algo de cierta forma? Está en [Reglas de negocio](REGLAS-DE-NEGOCIO.md).
 
 ## 1. Entrar
 

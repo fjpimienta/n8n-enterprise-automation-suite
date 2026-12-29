@@ -16,5 +16,7 @@ con pruebas unitarias) y `components/hotel-kpis/`. Solo lectura: no escribe dato
 Aislamiento por empresa: las filas vienen del gateway `v5`, que filtra por la empresa del token verificado (si no,
 403 `NO_TENANT`). El `id_company` que manda el cliente es solo informativo.
 
+Huésped que no llegó: aunque el hotel conserve su pago (`no_show`), esa reserva no suma noches ni ingreso aquí; el dinero sí aparece en Caja y gastos.
+
 Límites conocidos: se usa el número actual de habitaciones (si se agregan o quitan después, los periodos pasados se
 distorsionan); `/1.18` es una aproximación cuando una reserva se facturó sin ISH.

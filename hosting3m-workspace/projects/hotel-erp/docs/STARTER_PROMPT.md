@@ -12,7 +12,7 @@ El ERP está en uso diario con datos reales de huéspedes. No hay base de desarr
 
 Antes de cambiar cualquier cosa:
 1. Lee, en este orden: hosting3m-workspace/projects/hotel-erp/docs/HANDOFF.md, el README.md, el CLAUDE.md y el
-   ARCHITECTURE.md de esa carpeta, docs/contrato-backend.md, docs/GUIA-OPERACION.md, docs/deploy/produccion.md,
+   ARCHITECTURE.md de esa carpeta, docs/contrato-backend.md, docs/GUIA-OPERACION.md, docs/REGLAS-DE-NEGOCIO.md, docs/deploy/produccion.md,
    database/proposals/README.md, CONTRIBUTING.md y las secciones "Despliegue" y "Deuda técnica" del CLAUDE.md raíz.
 2. Dame un resumen corto: qué pantallas tiene el ERP, cómo habla con el backend, cómo se libera y llega a
    producción, qué cambios de base están aplicados y qué pendientes hay.
