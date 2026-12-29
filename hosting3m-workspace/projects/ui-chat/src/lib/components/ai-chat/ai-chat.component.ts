@@ -132,6 +132,8 @@ export class AiChatComponent implements OnDestroy {
   }
 
   async send() {
+    // Enter also gets here while a message is pending: the draft and the file stay as they are.
+    if (this.aiService.isLoading()) return;
     const file = this.selectedFile();
     if (!file) {
       const text = this.userInput;

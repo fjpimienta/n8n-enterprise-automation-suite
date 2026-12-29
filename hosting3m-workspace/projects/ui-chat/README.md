@@ -157,11 +157,9 @@ Items documented in earlier revisions that do not exist in the source (`[session
 
 * **Text, HTTP error:** the user message stays and a Spanish bot message is added (`ai.service.ts:52-55`). No retry, no toast.
 * **Text, empty server response:** a Spanish fallback bot message replaces it (`ai.service.ts:51`).
-* **Text, `apiUrl_ai` empty:** `sendMessage` returns `false` without any message, and the component clears the draft anyway (`ai-chat.component.ts:48-49`), so the typed text is lost.
-* **Concurrent sends:** `sendMessage` has no `isLoading` check (`ai.service.ts:36-60`) and Enter is not disabled while loading (`ai-chat.component.html:70`). A second message can be sent while the first is pending. `finalize` sets `isLoading` to `false` when the first request ends, even if another is still pending (`ai.service.ts:56`). Documented here as observed behavior; not a decision.
+* **Text, `apiUrl_ai` empty:** `sendMessage` returns `false` without any message, and the component gives the draft back.
+* **One message at a time:** while `isLoading()` is true, `sendMessage` resolves to `false` without a request, and Enter leaves the draft and the file as they are (#1081).
 * **File, validation failure:** a Spanish bot message is added and the draft is kept (`ai.service.ts:70`); the component shows the reason inline (`ai-chat.component.ts:70-78`).
-
-`TODO(verify)`: the concurrent-send behavior above was read from the code, not exercised in a browser.
 
 ## 🏗 Architecture
 

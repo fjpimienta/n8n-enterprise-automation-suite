@@ -36,6 +36,8 @@ export class AiService {
    * (the draft and file can then be offered again by the caller).
    */
   sendMessage(query: string, file?: File): Promise<boolean> {
+    // One message at a time: the answer of the first one would otherwise turn off the loading state of the second.
+    if (this.isLoading()) return Promise.resolve(false);
     if (file) return this.sendWithFile(query, file);
     if (!query.trim() || !this.config.apiUrl_ai) return Promise.resolve(false);
 
