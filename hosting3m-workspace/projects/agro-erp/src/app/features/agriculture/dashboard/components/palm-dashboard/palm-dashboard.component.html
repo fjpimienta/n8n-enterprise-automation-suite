@@ -30,6 +30,7 @@
         <a class="btn btn-outline-primary" routerLink="/agricultura/lotes"><i class="ti ti-layout-grid me-2"></i>Lotes y conteos</a>
     </div>
 
+    <app-offline-banner [servedFromCache]="savedAt() !== null" [savedAt]="savedAt()"></app-offline-banner>
     @if (loadError()) {
     <div class="alert alert-danger" role="alert"><i class="ti ti-alert-triangle me-2"></i>{{ loadError() }}</div>
     }

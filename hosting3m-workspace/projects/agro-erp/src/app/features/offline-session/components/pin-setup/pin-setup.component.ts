@@ -80,7 +80,7 @@ export class PinSetupComponent {
     this.pin.set('');
     this.confirm.set('');
     if (result === 'created') {
-      void this.router.navigateByUrl('/');
+      void this.router.navigateByUrl('/seguridad/preparar');
       return;
     }
     this.message.set(messageFor(result));

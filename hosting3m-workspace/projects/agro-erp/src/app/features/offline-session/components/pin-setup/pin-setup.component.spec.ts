@@ -62,7 +62,7 @@ describe('PinSetupComponent', () => {
     await create('created');
     fill('482915', '482915');
     await submit();
-    expect(navigate).toHaveBeenCalledWith('/');
+    expect(navigate).toHaveBeenCalledWith('/seguridad/preparar');
   });
 
   it('the save button stays disabled offline', async () => {

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LoggerService } from '../../services/logger.service';
 import { AuthService, TenantService, CompanyContext } from 'core-auth';
 import { OfflineSessionService } from '@core/services/offline-session.service';
@@ -19,6 +19,7 @@ export class LoginComponent {
   private authService = inject(AuthService);
   private tenantService = inject(TenantService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private session = inject(OfflineSessionService);
   private logger = inject(LoggerService);
   public themeService = inject(ThemeService);
@@ -114,7 +115,9 @@ export class LoginComponent {
           }
           // Land on the dashboard of the selected company's domain ('/dashboard' does not exist and the
           // wildcard used to send palm companies to the livestock dashboard).
-          this.router.navigate([dashboardRouteFor(this.tenantService.activeTenant())]);
+          // Only this known value is honored: the address never decides where to go.
+          const toPrepare = this.route.snapshot.queryParamMap.get('next') === 'preparar';
+          this.router.navigate([toPrepare ? '/seguridad/preparar' : dashboardRouteFor(this.tenantService.activeTenant())]);
         }
       },
       error: (err) => {
