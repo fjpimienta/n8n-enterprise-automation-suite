@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, en las empresas 3 y 10 no se podrán registrar conteos ni gastos de palma.
 
-> **Estado:** base aplicada en LOCAL y en producción el 2026-12-29 (`STATE OK: applied`, huellas iguales, respaldo legible con 137 tablas).
+> **Estado (2026-12-29):** partes 1 y 2 completas en producción. Base: `STATE OK: applied`, huellas iguales, respaldo legible con 137 tablas. n8n: `v6/CRUD` importado y publicado, `No differences.` contra el archivo construido; pesaje, conteo y Personal del `hotel-erp` comprobados por el dueño.
 
 # Runbook 130: conteos y gastos de palma sin señal
 

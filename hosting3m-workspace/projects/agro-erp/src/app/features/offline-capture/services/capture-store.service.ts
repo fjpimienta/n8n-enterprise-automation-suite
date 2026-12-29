@@ -42,7 +42,11 @@ export class CaptureStoreService implements OnDestroy {
     };
     try {
       const tx = (await this.open()).transaction(CAPTURE_STORE, 'readwrite', { durability: 'strict' });
-      const full = (await tx.store.getAll()).filter(row => isOwn(row, scope)).length >= CAPTURE_MAX_ITEMS;
+      const own = (await tx.store.getAll()).filter((row): row is CaptureItem => isOwn(row, scope));
+      const full = own.length >= CAPTURE_MAX_ITEMS;
+      // The list is ordered by this time: two records of the same millisecond would swap places, because the id is random.
+      const taken = new Set(own.map(row => row.capturedAt));
+      for (let at = now.getTime(); taken.has(item.capturedAt);) item.capturedAt = new Date(++at).toISOString();
       await Promise.all([full ? undefined : tx.store.put(item), tx.done]);
       return full ? { ok: false, reason: 'full' } : { ok: true, item };
     } catch (err) {

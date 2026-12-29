@@ -76,6 +76,17 @@ describe('OfflineCaptureService', () => {
     expect(http.post).not.toHaveBeenCalled();
   });
 
+  it('records saved in the same millisecond keep the order in which they were captured', async () => {
+    const now = new Date('2026-12-29T12:00:00.000Z');
+    const ids: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const added = await store.add(scope, count(`r${i}`), 'pending', now);
+      if (added.ok) ids.push(added.item.id);
+    }
+    expect((await store.list(scope, now))?.map(i => i.id)).toEqual(ids);
+    expect(ids).toHaveLength(12);
+  });
+
   it('a lost answer is retried with the same id and the same data', async () => {
     http.post.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     expect(await service.submit(expense())).toMatchObject({ kind: 'saved', reason: 'unconfirmed' });
