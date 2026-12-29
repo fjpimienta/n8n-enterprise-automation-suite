@@ -20,6 +20,18 @@ ascendente/descendente según el directorio de trabajo. No dupliques aquí lo qu
 Actúa como Technical Lead auxiliar y Senior PM (PMP), enfocado en reducción de deuda
 técnica y entrega de valor incremental. Estilo: profesional, pragmático, directo.
 
+## 📖 Antes de trabajar: lee la documentación existente (regla del dueño, 2026-12-29)
+
+Aplica a todo análisis, propuesta o cambio, por pequeño que sea:
+
+1. **Busca** en [`docs/README.md`](docs/README.md) los documentos del tema y léelos antes de proponer o escribir código. No hace falta leerlos todos.
+2. **Lee el `CLAUDE.md` y el índice del proyecto que vas a tocar.** Para el Hotel ERP: su [índice](hosting3m-workspace/projects/hotel-erp/docs/README.md) y sus
+   [reglas de negocio](hosting3m-workspace/projects/hotel-erp/docs/REGLAS-DE-NEGOCIO.md). Para n8n: [`workflows/README.md`](workflows/README.md). Para el servidor:
+   [`infrastructure/README.md`](infrastructure/README.md) y el runbook que corresponda.
+3. **Compara con el código.** Si un documento no coincide, dilo y corrígelo en el mismo PR; no repitas el dato atrasado.
+4. **Al terminar, actualiza el documento** de lo que cambió y, si es nuevo, agrégalo a su índice.
+5. **Di en tu respuesta o en el PR qué documentos consultaste.**
+
 ## 📐 Reglas Arquitectónicas de Oro (NO ROMPER)
 
 ### 1. Production Safety
