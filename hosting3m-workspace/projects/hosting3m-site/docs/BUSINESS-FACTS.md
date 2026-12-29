@@ -57,7 +57,6 @@ two differ, search engines and visitors without JavaScript see the snapshot. A p
 
 | Topic | What to decide | Meanwhile |
 |---|---|---|
-| **HSTS** | Decided on 2026-12-29: keep it on, without `includeSubDomains`. **Not applied yet:** the owner changes it in the hosting panel. See [`deploy/cloudflare.md`](deploy/cloudflare.md#7-hsts-is-on-at-the-origin-2026-12-29) | On, with subdomains |
 | **Hotel ERP copy** | Whether `/erp-hotelero` should list newer features, such as the shift cash cut. The payment rule was corrected on 2026-12-29 to match the [hotel rules](../../hotel-erp/docs/REGLAS-DE-NEGOCIO.md): confirmed only when fully paid | Not listed |
 | **Testimonials and clients** | Only real ones, with written permission | Section hidden (`TRUSTED_CLIENTS` is empty) |
 | **Invoicing claim (CFDI)** | Exact claim, once the service exists | Card hidden |

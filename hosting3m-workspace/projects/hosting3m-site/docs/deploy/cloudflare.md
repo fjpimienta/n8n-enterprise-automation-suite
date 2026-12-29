@@ -27,7 +27,7 @@ Status vocabulary: **read on 2026-12-21** (from the API), **expected** (what the
 | Always Use HTTPS | Off → **On** on 2026-12-24 | On | Changed by the owner; read through the API (01:42 UTC). The origin also redirects HTTP to HTTPS (section 6). |
 | Minimum TLS version | 1.0 → **1.2** on 2026-12-24 | Not set by the runbook | Changed by the owner; read through the API. |
 | TLS 1.3 | On | | |
-| HSTS | Off | Off | Off in Cloudflare, but the origin sends it: see section 7. |
+| HSTS | Off | Off | Off in Cloudflare on purpose: the origin sends it (section 7). |
 | Automatic HTTPS Rewrites | On | | |
 | Opportunistic Encryption | On | | |
 | HTTP/3 | On | | |
@@ -72,7 +72,7 @@ None of them touches the site's three endpoints (`v6/contact`, `v6/news`, `v6/pl
 Nothing below was changed. Each item needs the owner's decision, made in the dashboard.
 
 1. ~~**SSL/TLS mode Full → Full (strict).**~~ Done on 2026-12-24, see section 6.
-2. ~~**Always Use HTTPS on.**~~ Done on 2026-12-24 (read through the API). Rollback: turn it off. Do not enable HSTS: browsers keep it for
+2. ~~**Always Use HTTPS on.**~~ Done on 2026-12-24 (read through the API). Rollback: turn it off. Do not enable HSTS in Cloudflare (section 7): browsers keep it for
    months and it cannot be rolled back quickly.
 3. ~~**Minimum TLS 1.0 → 1.2.**~~ Done on 2026-12-24 (read through the API). Rollback: set it back to 1.0.
 4. ~~**Turnstile:** remove `beta.hosting3m.com` from the widget hostnames.~~ Done (reported by owner, 2026-12-24): the widget lists only
@@ -104,7 +104,7 @@ names the host and expires in March 2027; the public check answers 200 on every 
 removed subdomains were deleted (reported by owner; a public resolver no longer answers for them on 2026-12-24).
 
 **HTTP to HTTPS (reported by owner, command output, 2026-12-24):** `http://` answers 301 to the matching `https://` URL on the six sites in use
-(the main site, n8n, upload and the three panel sites), so the redirect does not depend on Cloudflare. HSTS was meant to stay off (section 7).
+(the main site, n8n, upload and the three panel sites), so the redirect does not depend on Cloudflare. HSTS is set at the origin (section 7).
 
 **Not yet verified:** an automatic renewal. The first one is due about 30 days before expiry (February 2027): check the panel log and the
 expiry dates then.
@@ -116,22 +116,17 @@ a future date. After the change [laptop]: no proxied name answers 525 or 526.
 **Rollback.** Cloudflare > SSL/TLS > Overview > **Full** > Save (seconds, free plan, no data loss). For one origin, select the previous
 certificate in the panel's hosting settings of that domain (the panel keeps it in the list unless removed).
 
-## 7. HSTS is on at the origin (2026-12-29)
+## 7. HSTS at the origin (2026-12-29)
 
-**Verified live on 2026-12-29:** `https://hosting3m.com/` answers `strict-transport-security: max-age=15768000; includeSubDomains`. `hotelerp` and `agroerp` do not send it. This contradicts
-the decision to keep HSTS off and the comment in [`../nginx-security-headers.conf`](../nginx-security-headers.conf), which asks not to use `includeSubDomains`.
+**Current state, verified live on 2026-12-29:** `https://hosting3m.com/` answers `strict-transport-security: max-age=15768000` (about six months), without `includeSubDomains`. This is the owner's decision of that day.
 
-**What it means.** For about six months after a visit, that browser opens `hosting3m.com` and **every subdomain** only over HTTPS, and does not let the visitor skip a certificate error. All the sites in use
-already redirect to HTTPS, so nothing is known to be broken. The risk is a subdomain without a valid certificate: it cannot be reached until it is fixed.
+**Where it is set:** the HSTS option on the hosting panel's SSL/TLS certificate page of `hosting3m.com`. Not in Cloudflare, and not in [`../nginx-security-headers.conf`](../nginx-security-headers.conf), where the line
+stays commented out so the header is not sent twice. Do not turn `includeSubDomains` on: a subdomain without a valid certificate would become unreachable for anyone who visited the site.
 
-**Where it comes from:** the web server configuration that the hosting panel generates for the domain and its webmail (command output from the owner, 2026-12-29). The block pasted by hand keeps
-the line commented out, so changing that block does not turn HSTS off. It is changed with the HSTS option on the panel's SSL/TLS certificate page of `hosting3m.com`, which was on (owner's screenshot, 2026-12-29). To check the result, **[laptop]**, read-only:
+**What changed:** until that day the header also carried `includeSubDomains`, against what these documents said. A browser that stored that rule keeps it until its next visit to `hosting3m.com`, or until the six months pass.
+
+To check, **[laptop]**, read-only:
 
 ```sh
-for h in hosting3m.com hotelerp.hosting3m.com agroerp.hosting3m.com sanjose.hosting3m.com n8n.hosting3m.com; do
-  echo "$h: $(curl -sI "https://$h/" | grep -i '^strict-transport-security')"
-done
+curl -sI https://hosting3m.com/ | grep -i '^strict-transport-security'
 ```
-
-**Decision (owner, 2026-12-29): keep HSTS on, without `includeSubDomains`. Not applied yet.** The owner changes it in the panel. Once applied, the first line of the command above must show `max-age` without
-`includeSubDomains`; then update this section and the comment in the nginx file. A browser that already stored the old rule keeps it until its next visit to `hosting3m.com`, or until the six months pass.
