@@ -6,7 +6,7 @@ import { lastValueFrom } from 'rxjs';
 import { ToastService } from '@shared/services/toast.service';
 import { AdminService } from '@features/admin/services/admin.service';
 import { UppFormModalComponent } from '../upp-form-modal/upp-form-modal.component';
-import { AuthService, TenantService, TenantContext } from 'core-auth';
+import { TenantService, TenantContext } from 'core-auth';
 import { isPhantomRow } from '@core/utils/gateway-empty-row.util';
 import { isPalmDomain } from '@shared/utils/business-domain.util';
 
@@ -20,7 +20,6 @@ import { isPalmDomain } from '@shared/utils/business-domain.util';
 export class TenantListComponent {
   public adminService = inject(AdminService);
   public tenantService = inject(TenantService);
-  private authService = inject(AuthService);
   private toast = inject(ToastService);
 
   // Solo las empresas a las que el usuario tiene acceso (resueltas en el login multi-tenant)
@@ -124,26 +123,6 @@ export class TenantListComponent {
       );
       // Postgres errors arrive as HTTP 200 with `error: true`.
       if (res?.error) throw new Error(res.message);
-
-      if (operation === 'insert') {
-        const created = res.data?.[0];
-        const email = this.authService.currentUser()?.email;
-
-        if (created && email) {
-          await lastValueFrom(
-            this.adminService.saveUserCompany(email, created.id_company, 'ADMIN', true, 'insert')
-          );
-
-          const newTenant: TenantContext = {
-            id_company: created.id_company,
-            company_name: created.company_name,
-            role: 'ADMIN',
-            industry: created.industry || 'GANADERIA',
-            business_type: 'LIVESTOCK'
-          };
-          this.tenantService.setAvailableTenants([...this.tenantService.availableTenants(), newTenant]);
-        }
-      }
 
       if (operation === 'update') {
         this.syncTenantName(this.selectedUpp().id_company, data.company_name);

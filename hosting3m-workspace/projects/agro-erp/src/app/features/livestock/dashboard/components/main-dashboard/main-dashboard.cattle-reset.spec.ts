@@ -159,4 +159,28 @@ describe('MainDashboardComponent herd across a tenant change and logout (#1111)'
     await settle();
     expect(calls.length).toBe(1); // logout issues no request
   });
+
+  it('keeps no amounts, refresh time or open window of the previous tenant when the new load fails (#1115)', async () => {
+    const dashboard = fixture.componentInstance;
+    const api = TestBed.inject(CattleApiService) as unknown as { getExpenses: ReturnType<typeof vi.fn> };
+    const sales = TestBed.inject(SaleService) as unknown as { getSaleIncome: ReturnType<typeof vi.fn> };
+    api.getExpenses.mockResolvedValue([{ id: 'x1' }]);
+    sales.getSaleIncome.mockResolvedValue([{ id: 's1' }]);
+    TestBed.flushEffects();
+    await settle();
+    expect([dashboard.expensesList().length, dashboard.saleIncomes().length]).toEqual([1, 1]);
+    expect(dashboard.lastRefreshedAt()).not.toBeNull();
+    dashboard.showExpenseModal.set(true);
+    dashboard.openMetadata({ id: 'a1' });
+
+    api.getExpenses.mockRejectedValue(new Error('down'));
+    sales.getSaleIncome.mockRejectedValue(new Error('down'));
+    setTenant(10);
+    TestBed.flushEffects();
+    await settle();
+
+    expect([dashboard.expensesList(), dashboard.saleIncomes()]).toEqual([[], []]);
+    expect(dashboard.lastRefreshedAt()).toBeNull();
+    expect([dashboard.showExpenseModal(), dashboard.metadataAnimal()]).toEqual([false, null]);
+  });
 });
