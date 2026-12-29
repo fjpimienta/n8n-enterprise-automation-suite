@@ -11,6 +11,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Chat: repeated messages and the day they were written (phase 2, migration 129, NOT applied yet)
+
+* The server runs each web chat message once per company, user and message id. A repeat gets the saved reply; a run that failed is never repeated by itself.
+* A message written on another day is recorded with that day. `log_cattle_weight` and `log_health_event` accept an optional `event_date` (chat and WhatsApp).
+* "Reintentar" replaces the manual check when only the answer was lost. Messages without an id follow the previous path unchanged.
+* Requires database, then n8n, then frontend: `database/migrations/129_RUNBOOK.md`.
+
 ### Chat: text messages written without a connection (phase 1, test company only)
 
 * The web chat can keep text messages on the device when there is no connection, and the user reviews and sends them one by one later. **It is on only for company 3, the test company** (`features/offline-chat/offline-chat.config.ts`); for every other company the chat behaves as before.

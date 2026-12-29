@@ -1,7 +1,7 @@
 /**
  * - `pending`: certainly not processed by the server. Safe to send.
  * - `sending`: a request is in flight. After `CHAT_SENDING_STALE_MS` it is read as `unconfirmed` (the app was closed).
- * - `unconfirmed`: the server may have processed it. Never resent without an explicit user decision.
+ * - `unconfirmed`: the server may have processed it. See `safeRetry`.
  */
 export type ChatOutboxStatus = 'pending' | 'sending' | 'unconfirmed';
 
@@ -14,10 +14,13 @@ export interface ChatOutboxItem {
   capturedAt: string;
   /** Calendar day of `capturedAt` in America/Mexico_City. */
   capturedDay: string;
-  /** The user added the event date to a message of an earlier day. */
-  dateAdded: boolean;
   status: ChatOutboxStatus;
   sendingAt: string | null;
+  /**
+   * The server knows this `id` (migration 129): sending it again with the same id never records it twice.
+   * False or missing (saved before phase 2, or the server gave the first run up as lost): only as a new message, after the user confirms.
+   */
+  safeRetry?: boolean;
   schemaVersion: number;
 }
 

@@ -871,6 +871,12 @@ Esta sección decía (2026-09-16) que `sp_register_birth_event` existía en **do
   ⚠️ **Esto cambió a partir de v1.15.0/v1.16.0** conforme se usa el módulo de Lotes y
   `move_livestock` — ver la entrada de `production_unit_lots` arriba.
 
+### `agro_chat_messages` (migración 129, sin aplicar)
+
+Mensajes del chat web ya recibidos. PK `(id_company, user_email, message_id)`. `text_md5` (nunca el texto), `status` (`IN_PROGRESS`, `DONE`, `FAILED`), `reply`
+(se vacía a los 30 días), `captured_at`, `received_at`, `finished_at`, `repeats`. Solo escriben `sp_chat_message_begin` (devuelve `action`: `process` una sola vez;
+después `replay`, `wait` o `refuse`) y `sp_chat_message_finish`. Cerrada en `crud_models`.
+
 ### `sp_register_birth_panel` (migración 128, en producción desde el 2026-12-25)
 
 `(p_tenant_id integer, p_dam_id, p_calf_sex, p_birth_date, p_birth_weight_kg, p_notes, p_force, p_actor_email: text) RETURNS jsonb`. Parto desde Sanidad.

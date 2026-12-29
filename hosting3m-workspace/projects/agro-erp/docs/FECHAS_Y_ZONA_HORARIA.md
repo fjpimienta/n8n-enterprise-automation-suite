@@ -56,6 +56,11 @@ prompt, que ya usa `America/Mexico_City` en Chat Web y WhatsApp. `register_birth
 de México. Varias de esas funciones de la base conservan `CURRENT_DATE` como valor por omisión, pero ninguna herramienta la llama sin fecha.
 **Una herramienta o pantalla nueva debe mandar siempre la fecha**, y el prompt debe conservar esa línea.
 
+### Pesajes, salud general y mensajes escritos sin conexión (migración 129, sin aplicar)
+
+`log_cattle_weight` y `log_health_event` aceptan `event_date` opcional: sin ella, o si es hoy, guardan el instante; con otro día, ese día a las 00:00; una fecha
+futura no guarda nada. Un mensaje de otro día le llega al asistente con la línea `[ESCRITO SIN CONEXIÓN el …]`, que dice qué día es «hoy» en ese mensaje.
+
 ### Pruebas
 
 `cattle-detail-modal.component.spec.ts`, bloque `default dates`: a las 18:00 en punto propone el mismo día y a la medianoche de

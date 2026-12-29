@@ -55,7 +55,7 @@ console.log('structure');
   ok(conns.every(([a, b]) => names.includes(a) && names.includes(b)), 'every connection joins existing nodes');
   const reach = new Set(conns.flatMap(([a, b]) => [a, b]));
   ok(chat.nodes.every((n) => reach.has(n.name)), 'no orphan node');
-  ok(JSON.stringify(targets('Empresa Valida')) === JSON.stringify([[XML], ['Respond Empresa No Valida']]), '"Empresa Valida": valid company -> router IF, invalid company -> the same refusal as today');
+  ok(JSON.stringify(targets('Empresa Valida')) === JSON.stringify([['Trae Id de Mensaje'], ['Respond Empresa No Valida']]), '"Empresa Valida": valid company -> message ledger (129), invalid company -> the same refusal as today');
   ok(JSON.stringify(targets('Dominio')) === JSON.stringify([['Palma: XML adjunto'], ['Trae Factura']]), '"Dominio" is unchanged (PALM / OTHER)');
   ok(JSON.stringify(targets(XML)) === JSON.stringify([[PREP], ['Dominio']]), 'no XML attached -> "Dominio" (today\'s path)');
   ok(JSON.stringify(targets(PREP_OK)) === JSON.stringify([[PARSE], ['Dominio']]) && JSON.stringify(targets(PARSE_OK)) === JSON.stringify([[RFCS], ['Dominio']]),
@@ -68,7 +68,7 @@ console.log('structure');
   ok(JSON.stringify(into('Venta Palma XML')) === JSON.stringify(['Palma: XML adjunto', ROUTE].sort()), '"Venta Palma XML" is reached by its existing IF and by the route only');
   ok(JSON.stringify(into('Trae Factura')) === JSON.stringify(['Dominio', ROUTE, ROUTE].sort()), '"Trae Factura" is reached by "Dominio" and by the route only');
   ok(JSON.stringify(into('Dominio')) === JSON.stringify(['Empresa Valida', XML, PREP_OK, PARSE_OK].filter((x) => x !== 'Empresa Valida').sort()), '"Dominio" is reached only by the IFs of the router (no-XML, unreadable, unparsed)');
-  ok(JSON.stringify(into(XML)) === '["Empresa Valida"]', 'the router IF is reached only from "Empresa Valida"');
+  ok(JSON.stringify(into(XML)) === '["Mensaje Nuevo","Trae Id de Mensaje"]', 'the router IF is reached only through the message ledger (129), after "Empresa Valida"');
 }
 
 console.log('inputs and credentials');

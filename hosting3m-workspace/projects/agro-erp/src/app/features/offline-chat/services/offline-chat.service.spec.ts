@@ -115,7 +115,7 @@ describe('OfflineChatService', () => {
     (await nextRequest()).error(new ProgressEvent('error'));
     await sent;
     expect(chat.items().map(i => i.status)).toEqual(['unconfirmed']);
-    expect(lastText()).toContain('No pude confirmar');
+    expect(lastText()).toContain('No llegó la respuesta');
     window.dispatchEvent(new Event('online'));
     await chat.refresh();
     http.expectNone(AI);
@@ -210,11 +210,61 @@ describe('OfflineChatService', () => {
     expect(chat.items()[0].status).toBe('unconfirmed');
   });
 
-  it('adds the captured date to the text once', async () => {
+  it('retries a lost answer with the same id and shows the reply the server kept', async () => {
+    const sent = chat.sendMessage('hola');
+    const first = await nextRequest();
+    first.error(new ProgressEvent('error'));
+    await sent;
+    expect(first.request.body.capturedAgeSeconds).toBeUndefined(); // sent at once: the clock of the device does not matter
+    const item = chat.items()[0];
+    expect(item).toMatchObject({ id: first.request.body.messageId, safeRetry: true });
+    const again = chat.sendSaved(item.id);
+    const second = await nextRequest();
+    expect(second.request.body.messageId).toBe(item.id);
+    second.flush({ output: 'Registrado', replayed: true });
+    await again;
+    expect(lastText()).toBe('Registrado');
+    expect(chat.items()).toEqual([]);
+  });
+
+  it('a run the server gave up as lost goes out again only as a new message', async () => {
+    const sent = chat.sendMessage('hola');
+    const first = await nextRequest();
+    first.flush({ output: 'No terminó', code: 'MESSAGE_UNCONFIRMED' });
+    await sent;
+    expect(chat.items()[0]).toMatchObject({ status: 'unconfirmed', safeRetry: false });
+    const again = chat.sendSaved(chat.items()[0].id);
+    const second = await nextRequest();
+    expect(second.request.body.messageId).not.toBe(first.request.body.messageId);
+    second.flush({ output: 'ok' });
+    await again;
+    expect(chat.items()).toEqual([]);
+  });
+
+  it('while the server is still processing, it asks again with the same id until the answer arrives', async () => {
+    const realTimeout = globalThis.setTimeout;
+    vi.stubGlobal('setTimeout', (fn: () => void, ms?: number) => realTimeout(fn, ms === 5000 ? 0 : ms));
+    const sent = chat.sendMessage('hola');
+    const first = await nextRequest();
+    first.flush({ output: 'espera', code: 'MESSAGE_IN_PROGRESS' });
+    const second = await nextRequest();
+    expect(second.request.body.messageId).toBe(first.request.body.messageId);
+    second.flush({ output: 'listo' });
+    expect(await sent).toBe(true);
+    expect(lastText()).toBe('listo');
+    expect(chat.messages().some(m => m.text === 'espera')).toBe(false);
+  });
+
+  it('tells the server how long ago a saved message was written', async () => {
     const item = await saveOffline('Hoy nació una becerra');
-    expect(await chat.addCapturedDate(item.id)).toBe(true);
-    expect(chat.items()[0]).toMatchObject({ dateAdded: true });
-    expect(chat.items()[0].text).toContain(item.capturedDay);
-    expect(await chat.addCapturedDate(item.id)).toBe(false);
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 3600_000);
+    const sent = chat.sendSaved(item.id);
+    const req = await nextRequest();
+    expect(req.request.body.chatInput).toBe('Hoy nació una becerra');
+    expect(req.request.body.capturedAgeSeconds).toBeGreaterThanOrEqual(3599);
+    expect(req.request.body.capturedAgeSeconds).toBeLessThan(3700);
+    req.flush({ output: 'ok' });
+    await sent;
   });
 });

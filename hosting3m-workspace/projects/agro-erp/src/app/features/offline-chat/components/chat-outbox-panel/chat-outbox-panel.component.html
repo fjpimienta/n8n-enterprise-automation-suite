@@ -44,6 +44,13 @@
       <p class="outbox-text">{{ item.text }}</p>
 
       @if (item.status === 'unconfirmed') {
+      @if (item.safeRetry) {
+      <p class="small mb-2">No llegó la respuesta. Al reintentar no se registra dos veces.</p>
+      <div class="btn-list">
+        <button type="button" class="btn btn-primary" [disabled]="!chat.online() || chat.isLoading()" (click)="send(item.id)">Reintentar</button>
+        <button type="button" class="btn" (click)="discard(item.id)">Quitar</button>
+      </div>
+      } @else {
       <p class="small mb-2">Pudo haberse registrado. Revísalo en el sistema antes de reenviarlo.</p>
       @if (asks(item.id, 'resend')) {
       <p class="small fw-bold mb-2">Si ya se registró, quedará duplicado. ¿Reenviar?</p>
@@ -58,11 +65,11 @@
       </div>
       }
       }
+      }
 
       @if (item.status === 'pending') {
-      @if (needsDate(item)) {
-      <p class="small mb-2">Es de otro día y el asistente tomaría «hoy» como la fecha de envío. Agrega la fecha. Los pesajes y
-        eventos de salud generales captúralos en su formulario: por chat siempre quedan con la fecha de envío.</p>
+      @if (chat.isFromEarlierDay(item)) {
+      <p class="small mb-2">Es de otro día: el asistente lo registrará con la fecha en que lo escribiste.</p>
       }
       @if (asks(item.id, 'discard')) {
       <p class="small fw-bold mb-2">¿Borrar este mensaje sin enviarlo?</p>
@@ -70,24 +77,11 @@
         <button type="button" class="btn btn-danger" (click)="discard(item.id)">Sí, borrar</button>
         <button type="button" class="btn" (click)="resetActions()">Cancelar</button>
       </div>
-      } @else if (asks(item.id, 'send-undated')) {
-      <p class="small fw-bold mb-2">Se registrará con la fecha de hoy. ¿Enviar así?</p>
-      <div class="btn-list">
-        <button type="button" class="btn btn-warning" [disabled]="!chat.online() || chat.isLoading()" (click)="send(item.id)">Sí, enviar</button>
-        <button type="button" class="btn" (click)="resetActions()">Cancelar</button>
-      </div>
       } @else {
       <div class="btn-list">
-        @if (needsDate(item)) {
-        <button type="button" class="btn btn-primary" (click)="addDate(item.id)">Agregar fecha</button>
-        }
         @if (item.id === firstPendingId()) {
-        @if (needsDate(item)) {
-        <button type="button" class="btn" [disabled]="!chat.online() || chat.isLoading()" (click)="ask(item.id, 'send-undated')">Enviar sin fecha</button>
-        } @else {
         <button type="button" class="btn btn-primary" data-testid="outbox-send" [disabled]="!chat.online() || chat.isLoading()"
           (click)="send(item.id)">Enviar</button>
-        }
         }
         <button type="button" class="btn" (click)="startEdit(item)">Editar</button>
         <button type="button" class="btn" (click)="ask(item.id, 'discard')">Borrar</button>

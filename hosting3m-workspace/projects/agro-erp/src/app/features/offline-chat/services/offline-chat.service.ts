@@ -12,17 +12,23 @@ import { ChatOutboxStoreService } from './chat-outbox-store.service';
 import { ConnectionProbeService } from './connection-probe.service';
 
 const SAVED_MESSAGE = '📴 Sin conexión. Guardé tu mensaje en «Pendientes». Cuando tengas señal, revísalo y envíalo desde ahí.';
-const UNKNOWN_MESSAGE = '⚠️ No pude confirmar si el asistente procesó tu mensaje. Quedó en «Pendientes» como «Sin confirmar»: revisa si se registró antes de reenviarlo.';
+const UNKNOWN_MESSAGE = '⚠️ No llegó la respuesta. Tu mensaje quedó en «Pendientes»: toca «Reintentar» cuando tengas señal. No se registra dos veces.';
+const FAILED_MESSAGE = '⚠️ El asistente no terminó. Tu mensaje quedó en «Pendientes» como «Sin confirmar»: revisa si se registró antes de reenviarlo.';
 const UNKNOWN_UNSAVED_MESSAGE = '⚠️ No pude confirmar si el asistente procesó tu mensaje. Revisa si se registró antes de repetirlo.';
 const SESSION_MESSAGE = '🔒 Tu sesión venció. Tu mensaje sigue en «Pendientes»: inicia sesión otra vez para enviarlo.';
 const REFUSED_MESSAGE = '⚠️ El servidor no aceptó el mensaje. Sigue en «Pendientes».';
+
+/** While the server says it is still processing the message, ask again this often and this many times (about a minute and a half). */
+const RUNNING_RETRY_MS = 5000;
+const RUNNING_RETRIES = 18;
 
 /**
  * Agro ERP's chat service: `ui-chat`'s `AiService` plus an outbox for text messages written without a connection.
  * `ui-chat` is not modified. With the feature off for the active company every call goes straight to `AiService`.
  *
  * Nothing is sent by itself: the user reviews and sends each saved message, because the assistant records routine events
- * without asking for confirmation. A message is sent only under the user and company that wrote it.
+ * without asking for confirmation. A message is sent only under the user and company that wrote it. Every message carries an id,
+ * and the server runs each id once (migration 129), so repeating the same id is safe.
  */
 @Injectable({ providedIn: 'root' })
 export class OfflineChatService extends AiService {
@@ -95,20 +101,23 @@ export class OfflineChatService extends AiService {
       }
 
       // A device that cannot save must not lose the online chat: it is sent anyway, only without a saved copy.
-      const outcome = await this.post(scope, query);
+      const outcome = await this.post(scope, { id: saved.ok ? saved.item.id : crypto.randomUUID(), text: query });
       if (!outcome) {
         this.unsay(bubble);
         if (saved.ok) await this.store.remove(scope, saved.item.id, 'sending');
         return false;
       }
-      return await this.settle(scope, saved.ok ? saved.item.id : null, outcome, bubble);
+      return await this.settle(scope, saved.ok ? saved.item.id : null, outcome, bubble, 'pending', false);
     } finally {
       this.isLoading.set(false);
       await this.refresh();
     }
   }
 
-  /** Sends one saved message after the user reviewed it. Returns true when a request left the device. */
+  /**
+   * Sends one saved message after the user reviewed it. Returns true when a request left the device.
+   * An unconfirmed message whose id is not safe to repeat goes out as a new one: the panel asks the user first.
+   */
   async sendSaved(id: string): Promise<boolean> {
     const scope = this.activeScope();
     const item = this._items().find(i => i.id === id);
@@ -125,15 +134,16 @@ export class OfflineChatService extends AiService {
         this.say('📴 Todavía no hay conexión. Tu mensaje sigue en «Pendientes».', 'bot');
         return false;
       }
-      if (!await this.store.transition(scope, id, item.status, 'sending')) return false;
-      const bubble = this.say(item.text, 'user');
-      const outcome = await this.post(scope, item.text);
+      const claimed = await this.store.claim(scope, id, item.status);
+      if (!claimed) return false;
+      const bubble = this.say(claimed.text, 'user');
+      const outcome = await this.post(scope, claimed, ageInSeconds(claimed));
       if (!outcome) {
         this.unsay(bubble);
-        await this.store.transition(scope, id, 'sending', item.status);
+        await this.store.release(scope, claimed.id, item.status, !!item.safeRetry);
         return false;
       }
-      await this.settle(scope, id, outcome, bubble, item.status === 'unconfirmed');
+      await this.settle(scope, claimed.id, outcome, bubble, item.status, !!item.safeRetry);
       return true;
     } finally {
       this.isLoading.set(false);
@@ -145,18 +155,7 @@ export class OfflineChatService extends AiService {
     const scope = this.activeScope();
     const item = this._items().find(i => i.id === id);
     if (!scope || !item) return false;
-    const ok = await this.store.updateText(scope, id, text.trim(), item.dateAdded);
-    await this.refresh();
-    return ok;
-  }
-
-  /** The assistant reads "hoy" as the day it receives the message, so an older one needs its date in the text. */
-  async addCapturedDate(id: string): Promise<boolean> {
-    const scope = this.activeScope();
-    const item = this._items().find(i => i.id === id);
-    if (!scope || !item || item.dateAdded) return false;
-    const text = `${item.text}\n(Mensaje escrito el ${item.capturedDay}: «hoy» se refiere a esa fecha.)`;
-    const ok = await this.store.updateText(scope, id, text, true);
+    const ok = await this.store.updateText(scope, id, text.trim());
     await this.refresh();
     return ok;
   }
@@ -210,11 +209,24 @@ export class OfflineChatService extends AiService {
    * Null = nothing was sent because the user or company changed. The check runs in the same synchronous step as the request:
    * the tenant interceptor reads the ACTIVE company at that moment.
    */
-  private async post(scope: SessionScope, text: string): Promise<ChatDelivery | null> {
+  private async post(scope: SessionScope, message: { id: string; text: string }, capturedAgeSeconds?: number): Promise<ChatDelivery | null> {
+    let outcome = await this.postOnce(scope, message, capturedAgeSeconds);
+    for (let i = 0; outcome?.kind === 'running' && i < RUNNING_RETRIES; i++) {
+      await new Promise(resolve => setTimeout(resolve, RUNNING_RETRY_MS));
+      // The first request did leave: after a company change its result is unknown, never "nothing was sent".
+      outcome = await this.postOnce(scope, message, capturedAgeSeconds) ?? { kind: 'unknown', text: null };
+    }
+    return outcome;
+  }
+
+  private async postOnce(scope: SessionScope, message: { id: string; text: string }, capturedAgeSeconds?: number): Promise<ChatDelivery | null> {
     if (!isSameScope(scope, this.activeScope())) return null;
     try {
       return classifyChatResponse(await firstValueFrom(this.httpClient.post<unknown>(this.chatConfig.apiUrl_ai, {
-        chatInput: text,
+        chatInput: message.text,
+        messageId: message.id,
+        // Only for saved messages, and as an age: the server works out the day, so a wrong clock on the device does not move it.
+        ...(capturedAgeSeconds === undefined ? {} : { capturedAgeSeconds }),
         // Same conversation as the messages (and invoices) sent by the library; TypeScript allows this access on purpose.
         sessionId: this['sessionId'],
         tenant_id: scope.id_company,
@@ -224,22 +236,24 @@ export class OfflineChatService extends AiService {
     }
   }
 
-  private async settle(scope: SessionScope, id: string | null, outcome: ChatDelivery, bubble: ChatMessage, wasUnconfirmed = false): Promise<boolean> {
+  private async settle(scope: SessionScope, id: string | null, outcome: ChatDelivery, bubble: ChatMessage,
+    before: 'pending' | 'unconfirmed', wasSafe: boolean): Promise<boolean> {
     if (outcome.kind === 'delivered') {
       if (id) await this.store.remove(scope, id, 'sending');
       this.say(outcome.text, 'bot');
       return true;
     }
     if (outcome.kind === 'not-sent') {
-      // A refused resend says nothing about the first attempt: it stays unconfirmed.
-      if (id) await this.store.transition(scope, id, 'sending', wasUnconfirmed ? 'unconfirmed' : 'pending');
+      // A refused resend says nothing about the first attempt: it goes back to the state it had.
+      if (id) await this.store.release(scope, id, before, wasSafe);
       this.unsay(bubble);
       this.say(outcome.text ?? (id ? REFUSED_MESSAGE : '⚠️ El servidor no aceptó el mensaje.'), 'bot');
       return !!id;
     }
-    if (id) await this.store.transition(scope, id, 'sending', 'unconfirmed');
-    if (outcome.text) this.say(outcome.text, 'bot');
-    this.say(id ? UNKNOWN_MESSAGE : UNKNOWN_UNSAVED_MESSAGE, 'bot');
+    const failed = outcome.kind === 'failed';
+    if (id) await this.store.release(scope, id, 'unconfirmed', !failed);
+    if (failed && outcome.text) this.say(outcome.text, 'bot');
+    this.say(!id ? UNKNOWN_UNSAVED_MESSAGE : failed ? FAILED_MESSAGE : UNKNOWN_MESSAGE, 'bot');
     return true;
   }
 
@@ -269,4 +283,8 @@ export class OfflineChatService extends AiService {
       // optional
     }
   }
+}
+
+function ageInSeconds(item: ChatOutboxItem): number {
+  return Math.round((Date.now() - Date.parse(item.capturedAt)) / 1000);
 }

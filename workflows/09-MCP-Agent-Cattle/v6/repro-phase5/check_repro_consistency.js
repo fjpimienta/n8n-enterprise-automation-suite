@@ -562,11 +562,15 @@ for (const [ch, f] of Object.entries(AGENTS)) {
   } else {
     ok(`${ch}: "AI Agent Palma" is untouched`, pp === ppNow);
   }
-  const pt = prev.nodes.find((n) => n.name === 'AI Agent').parameters.text;
-  ok(`${ch}: the "text" input expression of "AI Agent" is untouched`, pt === docs[f].nodes.find((n) => n.name === 'AI Agent').parameters.text);
+  // migration 129 (chat only, deliberate): the note with the day an offline message was written is appended to the user message of both agents.
+  const LEDGER_NOTE = " + ($('Registrar Mensaje').isExecuted && $('Registrar Mensaje').first().json.result?.note ? '\\n\\n' + $('Registrar Mensaje').first().json.result.note : '')";
+  const noNote = (t) => (ch === 'chat' ? t.replace(LEDGER_NOTE, '') : t);
+  if (ch === 'chat') ok('chat: both agents receive the note of the message ledger (129)', ['AI Agent', 'AI Agent Palma'].every((a) => docs[f].nodes.find((n) => n.name === a).parameters.text.includes(LEDGER_NOTE)));
+  const pt = noNote(prev.nodes.find((n) => n.name === 'AI Agent').parameters.text);
+  ok(`${ch}: the "text" input expression of "AI Agent" is untouched${ch === 'chat' ? ' (apart from the 129 note)' : ''}`, pt === noNote(docs[f].nodes.find((n) => n.name === 'AI Agent').parameters.text));
   const agentNow = docs[f].nodes.find((n) => n.name === 'AI Agent'), agentPrev = prev.nodes.find((n) => n.name === 'AI Agent');
   // chat only: production's error handling (onError = continueErrorOutput on the agent) is part of the repository since the chat error-handling PR
-  const strip = (n) => { const c = JSON.parse(JSON.stringify(n)); delete c.parameters.options.systemMessage; if (ch === 'chat' && c.onError === 'continueErrorOutput') delete c.onError; return JSON.stringify(c); };
+  const strip = (n) => { const c = JSON.parse(JSON.stringify(n)); delete c.parameters.options.systemMessage; c.parameters.text = noNote(c.parameters.text); if (ch === 'chat' && c.onError === 'continueErrorOutput') delete c.onError; return JSON.stringify(c); };
   ok(`${ch}: in the node "AI Agent" ONLY options.systemMessage changed (model, tools wiring, memory and every other parameter identical to ${REF})`, strip(agentNow) === strip(agentPrev));
   // PR 6 (chat only): "AI Agent Palma" (text input + prompt, checked above), "Ruta del comprobante" (new EXPENSE_PALM rule, checked in the router block) and "Texto fijo del comprobante" (dead palm-expense text removed) changed on purpose.
   // chat error handling (production's manual change brought into the repo): maxRetries = 1 on the two chat models (checked below)
@@ -582,9 +586,9 @@ for (const [ch, f] of Object.entries(AGENTS)) {
   {
     const wf = docs[AGENTS.chat], by = (n) => wf.nodes.find((x) => x.name === n);
     const tgt = (from, i) => (((wf.connections[from] || {}).main || [])[i] || []).map((x) => x.node);
-    ok('chat: both agents send their error output to "Classify Chat Error" (onError = continueErrorOutput), then "Respond Chat Error", then "Fail After Reply"',
+    ok('chat: both agents send their error output to "Classify Chat Error" (onError = continueErrorOutput), then "Respond Chat Error", then the message ledger (129) and "Fail After Reply"',
       ['AI Agent', 'AI Agent Palma'].every((a) => by(a).onError === 'continueErrorOutput' && JSON.stringify(tgt(a, 0)) === '["Respond to Webhook"]' && JSON.stringify(tgt(a, 1)) === '["Classify Chat Error"]')
-      && JSON.stringify(tgt('Classify Chat Error', 0)) === '["Respond Chat Error"]' && JSON.stringify(tgt('Respond Chat Error', 0)) === '["Fail After Reply"]' && by('Fail After Reply').type.endsWith('stopAndError'));
+      && JSON.stringify(tgt('Classify Chat Error', 0)) === '["Respond Chat Error"]' && JSON.stringify(tgt('Respond Chat Error', 0)) === '["Guardar Resultado?","Fail After Reply"]' && by('Fail After Reply').type.endsWith('stopAndError'));
     ok('chat: both OpenAI chat models have options.maxRetries = 1', ['OpenAI Chat Model', 'OpenAI Chat Model Palma'].every((m) => by(m).parameters.options && by(m).parameters.options.maxRetries === 1));
     ok('chat: "Venta Palma XML" keeps the repo placeholder id (the production id is set by hand after importing, never committed)', by('Venta Palma XML').parameters.workflowId.value === 'PalmSaleXml0001a');
   }
@@ -597,8 +601,8 @@ for (const [ch, f] of Object.entries(AGENTS)) {
   const tg = (from) => ((wf.connections[from] || {}).main || []).map((g) => g.map((x) => x.node));
   const ROUTER = ['XML adjunto?', 'Preparar XML del router', 'XML del router OK', 'CFDI Parse del router', 'Parse del router OK', 'RFC del comprobante', 'Clasificar comprobante', 'Ruta del comprobante', 'Texto fijo del comprobante'];
   ok('chat: the XML router has its 9 nodes and node names stay unique', ROUTER.every((n) => byName(n)) && new Set(wf.nodes.map((n) => n.name)).size === wf.nodes.length);
-  ok('chat: "Empresa Valida" feeds the router IF (the only rewired edge); "Dominio" keeps its PALM / OTHER outputs; no XML goes to "Dominio" as before',
-    JSON.stringify(tg('Empresa Valida')) === JSON.stringify([['XML adjunto?'], ['Respond Empresa No Valida']]) && JSON.stringify(tg('Dominio')) === JSON.stringify([['Palma: XML adjunto'], ['Trae Factura']])
+  ok('chat: "Empresa Valida" feeds the message ledger (129), which feeds the router IF; "Dominio" keeps its PALM / OTHER outputs; no XML goes to "Dominio" as before',
+    JSON.stringify(tg('Empresa Valida')) === JSON.stringify([['Trae Id de Mensaje'], ['Respond Empresa No Valida']]) && JSON.stringify(tg('Trae Id de Mensaje')) === JSON.stringify([['Registrar Mensaje'], ['XML adjunto?']]) && JSON.stringify(tg('Mensaje Nuevo')) === JSON.stringify([['XML adjunto?'], ['Respond Mensaje Repetido']]) && JSON.stringify(tg('Dominio')) === JSON.stringify([['Palma: XML adjunto'], ['Trae Factura']])
     && JSON.stringify(tg('XML adjunto?')[1]) === '["Dominio"]');
   const cls = byName('Clasificar comprobante');
   ok('chat: the classifier is sp_cfdi_classify with the session tenant and e-mail and the voucher RFCs as query parameters (no chatInput, no model)',

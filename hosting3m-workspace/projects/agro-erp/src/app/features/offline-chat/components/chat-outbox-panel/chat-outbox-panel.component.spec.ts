@@ -6,7 +6,7 @@ import { ChatOutboxPanelComponent } from './chat-outbox-panel.component';
 
 const item = (id: string, over: Partial<ChatOutboxItem> = {}): ChatOutboxItem => ({
   id, user: 'ana', id_company: 7, text: `mensaje ${id}`, capturedAt: '2026-12-28T15:00:00Z', capturedDay: '2026-12-28',
-  dateAdded: false, status: 'pending', sendingAt: null, schemaVersion: 1, ...over,
+  status: 'pending', sendingAt: null, schemaVersion: 1, ...over,
 });
 
 describe('ChatOutboxPanelComponent', () => {
@@ -14,7 +14,7 @@ describe('ChatOutboxPanelComponent', () => {
   const chat = {
     enabled: signal(true), online: signal(true), items: signal<ChatOutboxItem[]>([]), isLoading: signal(false),
     isFromEarlierDay: vi.fn(), refresh: vi.fn().mockResolvedValue(undefined), sendSaved: vi.fn().mockResolvedValue(true),
-    discardSaved: vi.fn().mockResolvedValue(true), addCapturedDate: vi.fn().mockResolvedValue(true), editSaved: vi.fn().mockResolvedValue(true),
+    discardSaved: vi.fn().mockResolvedValue(true), editSaved: vi.fn().mockResolvedValue(true),
   };
 
   beforeEach(() => {
@@ -60,13 +60,19 @@ describe('ChatOutboxPanelComponent', () => {
     expect(chat.sendSaved).toHaveBeenCalledWith('1');
   });
 
-  it('asks for the date of a message of an earlier day', () => {
+  it('retries without asking when the server recognizes the message', () => {
+    chat.items.set([item('1', { status: 'unconfirmed', safeRetry: true })]);
+    openPanel();
+    button('Reintentar')!.click();
+    expect(chat.sendSaved).toHaveBeenCalledWith('1');
+  });
+
+  it('says that a message of an earlier day keeps its date', () => {
     chat.isFromEarlierDay.mockReturnValue(true);
     chat.items.set([item('1')]);
     openPanel();
-    expect(button('Enviar')).toBeUndefined();
-    button('Agregar fecha')!.click();
-    expect(chat.addCapturedDate).toHaveBeenCalledWith('1');
+    expect(el().textContent).toContain('con la fecha en que lo escribiste');
+    expect(button('Enviar')).toBeDefined();
   });
 
   it('asks before deleting and cannot send offline', () => {
