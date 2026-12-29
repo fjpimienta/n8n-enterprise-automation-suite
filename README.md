@@ -16,7 +16,9 @@ Suite de automatización empresarial de **grado industrial** diseñada bajo la f
 2. **Calidad Enterprise:** Uso de modelos comerciales robustos.
 3. **Formalización Digital:** Generación de documentos PDF profesionales (`ui-pdf-export`) directamente desde el cliente.
 4. **Seguridad Corporativa:** Gestión de identidad RBAC Multi-Tenant, Context Switcher centralizado y validación RS256.
-5. **Interfaz Pública:** Sitio del hotel integrado con chat y servicios n8n; la búsqueda de disponibilidad/reserva online está pausada por un kill switch documentado.
+5. **Interfaz Pública:** Sitio del hotel con reserva en línea conectada a n8n (encendida desde el 2026-12-26); el chat está oculto y las reseñas, apagadas.
+
+> 📚 Mapa de toda la documentación: [`docs/README.md`](docs/README.md).
 
 ---
 
@@ -36,11 +38,11 @@ El ecosistema opera en un entorno de alta densidad, maximizando los recursos del
 
 ---
 
-## 📦 Catálogo de módulos y proyectos (documentación auditada al 2026-12-28)
+## 📦 Catálogo de módulos y proyectos (documentación auditada al 2026-12-29)
 
 El changelog raíz registra los cambios de suite por fecha desde 2026-08-14; no existe una
 versión SemVer global vigente. Cada módulo conserva su versión independiente. La última
-entrada registrada en el changelog raíz es 2026-12-28.
+entrada registrada en el changelog raíz es 2026-12-29.
 
 ### Proyectos Angular del workspace
 
@@ -51,7 +53,7 @@ producción y no forma parte del ciclo activo.
 | Tipo | Proyecto | Estado | Función |
 |---|---|---|---|
 | SPA principal | `agro-erp` | Activo — v1.20.0 | ERP agropecuario y agrícola; ver [README del producto](hosting3m-workspace/projects/agro-erp/README.md). |
-| SPA principal | `hotel-erp` | Activo — v0.12.0 | Operación administrativa del hotel; ver [README](hosting3m-workspace/projects/hotel-erp/README.md). |
+| SPA principal | `hotel-erp` | Activo — v0.12.0 más lo publicado en diciembre, aún sin número | Operación administrativa del hotel; ver [README](hosting3m-workspace/projects/hotel-erp/README.md). |
 | SPA pública | `hotel-website` | Activo, con reserva en línea; chat oculto y reseñas deshabilitadas en el código | Sitio público del hotel; ver [README](hosting3m-workspace/projects/hotel-website/README.md). |
 | Sitio público estático | `hosting3m-site` | Activo | Sitio público de Hosting3M (reemplaza al export de Sitejet); despliegue por rama de artefacto construida en CI; ver [README](hosting3m-workspace/projects/hosting3m-site/README.md). |
 | SPA histórica | `pista-hielo` | **Legacy / fuera de producción** | Aplicación histórica; ver [README](hosting3m-workspace/projects/pista-hielo/README.md). |
@@ -75,8 +77,9 @@ graph LR
     Chat["ui-chat"]
     PDF["ui-pdf-export"]
     RFID["ui-rfid-scanner\nWeb Serial"]
-    V6["n8n Meta-CRUD v6\nAgro ERP"]
-    V5["n8n Meta-CRUD v5\nhotel-erp / website"]
+    V6["n8n Meta-CRUD v6\nAgro ERP y Personal del hotel"]
+    V5["n8n Meta-CRUD v5\nhotel-erp"]
+    Booking["Public Booking Engine v4\nsin sesión"]
     Auth["Auth Gateway\nJWT / tenant context"]
     Media["Media Server\nJWT or internal auth"]
     UploadHost["Host app with an implemented upload flow"]
@@ -94,12 +97,14 @@ graph LR
     Dashboard --> Auth
     Agro --> V6
     Dashboard --> V5
-    Website --> V5
+    Dashboard -. "solo Personal" .-> V6
+    Website --> Booking
     UploadHost --> Media
     CoreAuth -. "JWT interceptor for configured upload URL" .-> Media
     Legacy -. historical only .-> Chat
     V6 --> DB
     V5 --> DB
+    Booking --> DB
 ```
 
 Los gateways Meta-CRUD son componentes distintos y se documentan según los proyectos que
@@ -132,7 +137,9 @@ Capa de abstracción SQL que actúa como un **Backend as a Service (BaaS)** con 
 Implementación del **Model Context Protocol** para consultas de inventario mediante IA en lenguaje natural.
 
 ### 🏨 08. Hotel ERP (`hotel-erp`, antes AdminHotel Dashboard)
-ERP integral evolucionado a una **Arquitectura Distribuida** con motor financiero, pagos en cascada (Waterfall) y escudos contra *Timezone Offsets*.
+Operación diaria del hotel: panel, reservas, check-in y check-out, cobros, corte de caja, limpieza, mantenimiento, huéspedes, personal, caja y gastos, indicadores,
+conciliación, cierre de meses y bitácora. Cómo se usa: [guía de operación](hosting3m-workspace/projects/hotel-erp/docs/GUIA-OPERACION.md). Qué decide el sistema y por qué:
+[reglas de negocio](hosting3m-workspace/projects/hotel-erp/docs/REGLAS-DE-NEGOCIO.md).
 
 ### ⛸️ 09. PistaHielo Operations Center — Legacy / Histórico
 Aplicación Angular histórica para gestión de centros de entretenimiento. **Fuera de
@@ -146,9 +153,8 @@ Librería agnóstica de chat IA inyectada transversalmente en el ecosistema (`CH
 Librería para la estandarización de documentos salientes con motor de cálculo fiscal automático (IVA/ISH).
 
 ### 🌍 12. Hotel Eco-Website
-Sitio público Eco-Boutique con chat. La búsqueda de disponibilidad/reserva online está
-temporalmente deshabilitada por un kill switch en el código, y las reseñas están apagadas
-(`reviewsEnabled = false` en `app.ts`).
+Sitio público del hotel. La reserva en línea está encendida desde el 2026-12-26 (`bookingEnabled`): consulta fechas, muestra el total y envía una solicitud que recepción
+atiende en el Hotel ERP. El chat está oculto (`chatEnabled = false`) y las reseñas, apagadas (`reviewsEnabled = false`), las dos en `app.ts`.
 
 ### 🌾 13. Agro ERP Suite (Ganadería & Agricultura Digital)
 *Documentación de producto actualizada para agro-erp v1.20.0 — ver
@@ -178,9 +184,9 @@ rate limiting, sanitización de extensión de archivo y protección contra path 
 (detectada por análisis estático CodeQL). Exige JWT válido o el secreto interno compartido
 (`INTERNAL_SECRET`; detalles operativos de credenciales no se publican aquí) en toda subida y
 lectura — mismo mecanismo de confianza que ya usa el Auth Gateway (módulo 1), sin un
-mecanismo paralelo. El Media Server no tiene número de módulo propio en la tabla técnica —
-es infraestructura compartida, no un proyecto con README independiente — de ahí que su
-documentación viva aquí, junto a la librería que lo protege.
+mecanismo paralelo. El Media Server no tiene número de módulo propio en la tabla técnica porque
+es infraestructura compartida; sus endpoints, límites y despliegue están en
+[`infrastructure/upload-file/README.md`](infrastructure/upload-file/README.md).
 
 ### 🌐 16. Hosting3M Site (`hosting3m-site`)
 Sitio público de marketing de Hosting3M (Angular 21, Tailwind v4, prerenderizado, sin lógica de servidor). Consume tres webhooks públicos de n8n (`v6/contact`, `v6/news`, `v6/plans`) y no envía identificadores de empresa desde el navegador. Se construye en GitHub Actions y se publica como artefacto (rama `deploy/prod`, solo producción) que el panel de hosting descarga en modo manual; el script de servidor verifica sumas SHA-256, respalda y copia sin borrar. Ver el [registro de cambios](hosting3m-workspace/projects/hosting3m-site/docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md) y el [runbook de despliegue](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md).
@@ -192,7 +198,7 @@ Librería que lee el lector de chips FDX-B (ISO 11784, 15 dígitos) directamente
 
 ### 🧩 Microservicios de backend
 
-Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`, sin puertos publicados (solo red interna de Docker):
+Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`, sin puertos publicados (solo red interna de Docker). Contenedores, variables y scripts: [`infrastructure/README.md`](infrastructure/README.md).
 
 | Servicio | Stack | Función | Documentación |
 |---|---|---|---|
@@ -202,7 +208,9 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 
 ### ⚙️ Workflows de soporte
 
-* **`00-global-error-handler`:** workflow de errores (`errorWorkflow`) de los gateways CRUD y otros; avisa por ntfy y registra en `n8n_error_logs`. Ver [README](workflows/00-global-error-handler/README.md).
+Índice completo, con la versión en uso de cada uno: [`workflows/README.md`](workflows/README.md).
+
+* **`00-global-error-handler`:** workflow de errores (`errorWorkflow`) de los gateways CRUD y otros; registra en `n8n_error_logs` y avisa por correo al administrador. Ver [README](workflows/00-global-error-handler/README.md).
 * **`08-public-booking-engine`:** motor público de reservas del sitio del hotel (`/public/lead`, [v4](workflows/08-public-booking-engine/v4/README.md)) y la cancelación programada de pre-reservas vencidas ([v5](workflows/08-public-booking-engine/v5/README.md)).
 * **`10-hotel-phone-agent`:** agente telefónico del hotel (Retell AI + Twilio): precios, disponibilidad, recados y resumen por correo. Publicado en n8n y probado por voz; en pausa hasta enero de 2027, sin número telefónico. Ver [README](workflows/10-hotel-phone-agent/v1/README.md).
 
@@ -255,8 +263,15 @@ Servicios propios que corren junto a n8n en `infrastructure/docker-compose.yml`,
 ### ✅ Completado (2026-10, ver módulos 06 y 13 arriba)
 * [x] **Hotfix de seguridad de cuentas de usuario:** cerrado el secuestro de cuentas entre empresas en el gateway Meta-CRUD (afectaba a agro-erp y al `hotel-erp` del hotel); membresías solo vía procedimientos con reglas en la base y bitácora `access_audit_log` (migración 073; introducido en agro-erp v1.16.1 e integrado en la documentación vigente v1.20.0; fecha de liberación al desplegarse).
 
-### 🏗️ En Progreso / Backlog (Q3 / Q4 2026)
-* [ ] **Huéspedes CRM:** Segmentación eco-boutique y analítica de comportamiento.
+### ✅ Completado (2026-12, Hotel)
+* [x] **Operación del hotel:** reservas por etapa de pago, directorio de huéspedes, personal y accesos, corte de caja, corrección de pagos, resumen del día y disponibilidad ([registro](hosting3m-workspace/projects/hotel-erp/docs/changes/2026-12-27_hotel-operation-release.md)).
+* [x] **Reserva en línea** en el sitio del hotel, con total y aviso por correo.
+* [x] **Respaldos:** los archivos subidos entran al respaldo diario; primera prueba de recuperación de la base de las aplicaciones ([`docs/ops/`](docs/README.md#operación-del-servidor-ops)).
+
+### 🏗️ En Progreso / Backlog
+* [ ] **IVA e ISH en reservas con factura (Hotel):** enero de 2027, por decisión del dueño.
+* [ ] **Hotel de `v5/CRUD` a `v6/CRUD`:** por etapas; Personal ya usa `v6`.
+* [ ] **Huéspedes CRM:** Segmentación y analítica de comportamiento (el directorio y el historial ya existen).
 * [ ] **Eco-Metrics:** Módulo de sustentabilidad para medición de huella hídrica y eléctrica en instalaciones.
 * [ ] **Conversion & Sales:** A/B Testing en la landing page y conexión con pasarelas de pago directo (Stripe/PayPal).
 * [ ] **Agro-Finance (OPEX Consolidation):** Abstracción del módulo `cattle_expenses` para consolidar costos transversales por kilo de biomasa o litro de agroquímico en la nueva vertical.

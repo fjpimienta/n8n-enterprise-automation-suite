@@ -32,3 +32,13 @@ El cliente debe enviar el siguiente JSON para activar el servidor:
 Para configurar el Webhook del Servidor:
 1. Asegúrate de que el servidor esté corriendo.
 2. Configura el Webhook en el cliente para apuntar a `https://n8n.hosting3m.com/mcp/v3/hotel-management`.
+
+## ⚠️ Estado y límites (2026-12-29)
+
+- **Autenticación:** en producción el disparador exige Bearer Auth (comprobado por el dueño en n8n el 2026-12-28). El export del repositorio **no la incluye**: no lo importes
+  encima del de producción y, en una instalación nueva, configúrala antes de publicar.
+- **`Query Available` y `Query Rooms` no reciben fechas:** solo ven habitaciones libres y limpias en este momento. Para disponibilidad por fechas, la regla correcta es la del
+  [motor público de reservas](../../08-public-booking-engine/v4/README.md).
+- Las consultas no filtran por empresa. TODO(verify) antes de usarlo con más de un hotel.
+- `v3-mcp.json` y `v3_MCP_Server_Hotel.json` son dos exports del mismo servidor. TODO(verify): cuál coincide con producción.
+- Los archivos `*pista*` pertenecen a PistaHielo (legacy, fuera de uso).
