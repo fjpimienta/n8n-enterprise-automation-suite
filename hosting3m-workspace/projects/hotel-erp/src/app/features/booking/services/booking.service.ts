@@ -402,7 +402,7 @@ export class BookingService {
             country: 'México', state: '', city: '', notes: 'Captura atrasada', vip_status: false, requires_invoice: false
           }
         }, { headers: this.adminService.getAuthHeaders() }));
-        if (guestRes?.error) throw new Error(guestRes.message || 'Fallo DB: Insertar Huésped');
+        assertWritten(guestRes, 'El servidor no confirmó el huésped. Actualice la lista antes de intentar de nuevo.');
         const newId = guestRes?.data?.[0]?.id || guestRes?.id || guestRes?.data?.id;
         if (!newId) throw new Error('No se pudo obtener el ID del huésped');
         // Kept on the value so that a retry after a failed booking reuses this guest instead of adding another one.
@@ -418,7 +418,7 @@ export class BookingService {
           notes: 'Captura atrasada', is_invoiced: false, id_company: tenant
         }
       }, { headers: this.adminService.getAuthHeaders() }));
-      if (insertRes?.error) throw new Error(insertRes.message || 'Fallo DB: Insertar Reserva');
+      assertWritten(insertRes, 'El servidor no confirmó la reserva. Actualice la lista antes de intentar de nuevo.');
       const row = Array.isArray(insertRes?.data) ? insertRes.data[0] : insertRes?.data;
       const id = Number(row?.id ?? insertRes?.id);
       await this.recordInitialPayment(insertRes, v.paid, v.method, eventDay);
@@ -516,7 +516,7 @@ export class BookingService {
               }
             }, { headers: this.adminService.getAuthHeaders() })
           );
-          if (guestRes?.error) throw new Error(guestRes.message);
+          assertWritten(guestRes, 'El servidor no confirmó el huésped. Actualice la lista antes de intentar de nuevo.');
           guestId = guestRes?.data?.[0]?.id || guestRes?.id || guestRes?.data?.id;
         }
 
@@ -541,7 +541,7 @@ export class BookingService {
             }
           }, { headers: this.adminService.getAuthHeaders() })
         );
-        if (insertRes?.error) throw new Error(insertRes.message || 'Fallo DB: Insertar Reserva');
+        assertWritten(insertRes, 'El servidor no confirmó la reserva. Actualice la lista antes de intentar de nuevo.');
         // Cash ledger: the walk-in's collection (the booking row exists now, so it can be referenced).
         await this.recordInitialPayment(insertRes, amountPaid, formData.payment_method, eventDay);
       }
@@ -559,7 +559,7 @@ export class BookingService {
           }
         }, { headers: this.adminService.getAuthHeaders() })
       );
-      if (roomRes?.error) throw new Error(roomRes.message || 'Fallo DB: Ocupar Habitación');
+      assertWritten(roomRes, 'El servidor no confirmó la ocupación de la habitación. Actualice la lista antes de intentar de nuevo.');
       await this.completeGuest(formData.guest_id, formData.guest_patch);
 
       this.loadRooms();
@@ -639,7 +639,7 @@ export class BookingService {
           }, { headers: this.adminService.getAuthHeaders() })
         );
         // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS (Detiene todo si PostgreSQL falla)
-        if (resOut?.error) throw new Error(`Fallo DB al cerrar reserva: ${resOut.message}`);
+        assertWritten(resOut, 'El servidor no confirmó la salida. Actualice la lista antes de intentar de nuevo.');
       }
 
       if (options.backfill) { this.loadRooms(); return { collected, balanceLeft: balance, alreadyOut }; }
@@ -666,7 +666,7 @@ export class BookingService {
           fields: { status: hasPendingTickets ? 'maintenance' : 'available', cleaning_status: 'dirty' }
         }, { headers: this.adminService.getAuthHeaders() })
       );
-      if (resRoom?.error) throw new Error(`Fallo DB al actualizar habitación: ${resRoom.message}`);
+      assertWritten(resRoom, 'La salida quedó registrada, pero el servidor no confirmó el estado de la habitación. Actualice la lista.');
 
       this.loadRooms();
       return { collected, balanceLeft: balance, alreadyOut };
@@ -688,7 +688,7 @@ export class BookingService {
       }, { headers: this.adminService.getAuthHeaders() })
     );
     // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-    if (res?.error) throw new Error(res.message || 'Fallo DB: Update Limpieza');
+    assertWritten(res, 'El servidor no confirmó el estado de limpieza. Actualice la lista antes de intentar de nuevo.');
 
     this.loadRooms();
   }
@@ -769,6 +769,7 @@ export class BookingService {
           }, { headers: this.adminService.getAuthHeaders() })
         );
 
+        assertWritten(guestRes, 'El servidor no confirmó el huésped. Actualice la lista antes de intentar de nuevo.');
         // 🛡️ PATCH: Detección inteligente de la estructura de la respuesta
         if (guestRes && !guestRes.error && guestRes.data) {
           guestIdToUse = Array.isArray(guestRes.data) ? guestRes.data[0]?.id : guestRes.data?.id;
@@ -800,7 +801,7 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-      if (bookingRes?.error) throw new Error(bookingRes.message || 'Fallo DB: Insert Reserva');
+      assertWritten(bookingRes, 'El servidor no confirmó la reserva. Actualice la lista antes de intentar de nuevo.');
       await this.recordInitialPayment(bookingRes, Number(formData.amount_paid) || 0, formData.payment_method);
       await this.completeGuest(guestIdToUse, formData.guest_patch);
 
@@ -880,7 +881,7 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-      if (res?.error) throw new Error(res.message || 'Fallo DB: Update Reserva');
+      assertWritten(res, 'El servidor no confirmó el cambio de la reserva. Actualice la lista antes de intentar de nuevo.');
     } catch (error) {
       console.error("Error al actualizar reserva:", error);
       throw error;
@@ -935,7 +936,7 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-      if (res?.error) throw new Error(res.message || 'Fallo DB: Mover Reserva');
+      assertWritten(res, 'El servidor no confirmó el movimiento de la reserva. Actualice la lista antes de intentar de nuevo.');
     } catch (error) {
       console.error('Error al mover reserva:', error);
       throw error;
@@ -976,7 +977,7 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-      if (res?.error) throw new Error(res.message || 'Fallo DB: Agregar cargo extra');
+      assertWritten(res, 'El servidor no confirmó el cargo extra. Actualice la lista antes de intentar de nuevo.');
       return { id: Number(row.id), total_amount: newTotal, amount_paid: paid, payment_status, notes };
     } catch (error) {
       console.error('Error al agregar cargo extra:', error);
@@ -1251,7 +1252,7 @@ export class BookingService {
         }, { headers: this.adminService.getAuthHeaders() })
       );
       // 🛑 ESCUDO ANTI-ERRORES SILENCIOSOS
-      if (res?.error) throw new Error(res.message || 'Fallo DB: Cancelar Reserva');
+      assertWritten(res, 'El servidor no confirmó la cancelación. Actualice la lista antes de intentar de nuevo.');
     } catch (error) {
       console.error("Error al cancelar reserva:", error);
       throw error;
