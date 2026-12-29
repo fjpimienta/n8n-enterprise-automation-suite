@@ -1,0 +1,49 @@
+/* Left of the chat button of ui-chat (65px wide, 20px from the edge). */
+.outbox-pill {
+  position: fixed;
+  right: 95px;
+  bottom: 30px;
+  z-index: 1055;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  max-width: calc(100vw - 110px);
+  padding: 0 1rem;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: 22px;
+  background: var(--tblr-bg-surface, #fff);
+  color: var(--tblr-body-color);
+  font-weight: 600;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+.outbox-pill.offline {
+  border-color: var(--tblr-warning);
+}
+
+.outbox {
+  position: fixed;
+  right: 20px;
+  bottom: 95px;
+  z-index: 1056;
+  width: min(380px, calc(100vw - 40px));
+  max-height: min(560px, calc(100vh - 115px));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+}
+
+.outbox-body {
+  overflow-y: auto;
+  padding: 0.75rem;
+}
+
+.outbox-item {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--tblr-border-color);
+}
+
+.outbox-text {
+  margin-bottom: 0.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

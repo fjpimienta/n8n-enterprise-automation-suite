@@ -8,6 +8,7 @@ import { PinSetupPromptComponent } from '@features/offline-session/components/pi
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { AiChatComponent } from 'ui-chat';
+import { ChatOutboxPanelComponent } from '@features/offline-chat/components/chat-outbox-panel/chat-outbox-panel.component';
 import { LayoutService } from '@shared/services/layout.service';
 import { ToastContainerComponent } from '@shared/components/toast-container/toast-container.component';
 import { themeClassFor } from '@shared/utils/business-domain.util';
@@ -15,7 +16,7 @@ import { themeClassFor } from '@shared/utils/business-domain.util';
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, NgClass, SidebarComponent, HeaderComponent, AiChatComponent, ToastContainerComponent, PinSetupPromptComponent],
+  imports: [RouterOutlet, NgClass, SidebarComponent, HeaderComponent, AiChatComponent, ToastContainerComponent, PinSetupPromptComponent, ChatOutboxPanelComponent],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

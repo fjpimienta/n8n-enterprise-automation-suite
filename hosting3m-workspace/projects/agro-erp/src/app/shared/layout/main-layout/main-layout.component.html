@@ -17,7 +17,8 @@
     </div>
 
     @if (!inGrace()) {
-        <lib-ai-chat></lib-ai-chat>
+        <lib-ai-chat #chat></lib-ai-chat>
+        <app-chat-outbox-panel (sending)="chat.isOpen.set(true)"></app-chat-outbox-panel>
     }
 
     <app-toast-container></app-toast-container>

@@ -649,12 +649,26 @@ Hosting3M Automation Suite
   empresa activa. Al cerrar sesión se borra la caché de lectura. **Al vencer el token** (pasado `exp` más la gracia,
   o 0 sin gracia) también se borra, en producción y sin HTTP: ver "Borrado al vencer el token" abajo.
 - **Limitación conocida:** en gracia el resto de las pantallas que consultan el gateway (p. ej. lotes y UPP) muestran un
-  error de red. Las mutaciones no se guardan sin conexión (no hay cola todavía).
+  error de red. Los formularios no guardan sin conexión (no hay cola todavía).
 - **PIN de desbloqueo (dormido en producción):** solo se activa al configurar `offlineGraceMs`, que el repo **no** fija.
   Sin esa opción no hay aviso de PIN, `/seguridad/pin` redirige a inicio, `createPin` no escribe nada y no se abre la
   base `agroerp-pin`. En gracia se pide un PIN de 6 dígitos para abrir la copia; el PIN protege la interfaz, no la caché
   (que no está cifrada). Detalle, lista completa de lo que cambia con la gracia activa y modelo de amenazas en `CLAUDE.md`,
   sección "PIN de desbloqueo en gracia". Las pantallas de admin y de palma no están disponibles en gracia.
+
+### 💬 Chat sin conexión (fase 1, solo empresa de pruebas)
+
+`features/offline-chat/` guarda en el dispositivo los mensajes de texto del chat escritos sin red; el usuario los revisa y los envía
+uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modificar esa librería.
+
+- **Interruptor:** `OFFLINE_CHAT_ENABLED_COMPANIES` en `offline-chat.config.ts`. `[]` = apagado para todas, una lista de
+  `id_company` (hoy `[3]`, la empresa de pruebas), o `'ALL'`. Agregar empresas es decisión del dueño. Apagarlo no borra lo guardado.
+- **Estados:** *Pendiente* (seguro que no llegó), *Enviando* y *Sin confirmar* (pudo registrarse). Lo que quedó sin confirmar solo se
+  reenvía si el usuario lo confirma.
+- **Antes de enviar** se pide un archivo pequeño del propio sitio para saber si hay conexión de verdad (`ConnectionProbeService`).
+- **Límites de esta fase:** el asistente toma «hoy» como el día en que recibe el mensaje, así que uno de otro día pide agregar la fecha;
+  los pesajes y eventos de salud generales por chat siempre quedan con la fecha de envío; el servidor no detecta duplicados; no
+  guarda adjuntos; con la sesión vencida se necesita internet para volver a entrar. La fecha y los duplicados se resuelven en la fase 2.
 
 ## 💾 Almacén de lectura offline (Refs #1087, fase 1b-ii) — usado solo por el inventario
 

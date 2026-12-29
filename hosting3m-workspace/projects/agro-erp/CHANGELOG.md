@@ -11,6 +11,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
+### Chat: text messages written without a connection (phase 1, test company only)
+
+* The web chat can keep text messages on the device when there is no connection, and the user reviews and sends them one by one later. **It is on only for company 3, the test company** (`features/offline-chat/offline-chat.config.ts`); for every other company the chat behaves as before.
+* Nothing is sent or resent by itself. A message whose answer was lost is kept as "Sin confirmar", because it may already be recorded.
+* Messages belong to one user and one company, stay on the device after logout and are never sent under another user or company. They are stored unencrypted. Attachments are not saved.
+* Frontend only, inside `agro-erp`: `ui-chat`, the database and n8n are not modified. Known limits: `README.md`, "Chat sin conexión".
+
 ### Gateway: a sale or a death is not accepted as a plain edit
 
 * `v6/CRUD` (shared gateway): a direct `insert` or `update` of `cattle_livestock` that sets a sold, dead or removed status is answered with `error: true`, for every role. A status sent for an animal that already left the herd changes nothing.
