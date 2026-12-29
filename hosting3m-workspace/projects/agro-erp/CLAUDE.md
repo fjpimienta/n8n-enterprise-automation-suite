@@ -493,6 +493,15 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
   se midió en CPU throttled; medir en Chrome DevTools (CPU 4× o 6×) antes de activar la gracia en producción.
 
 
+## Chat sin conexión (fase 1, apagado)
+- `features/offline-chat/`: `OfflineChatService` (extiende `AiService`; `app.config.ts` lo provee en su lugar), base IndexedDB propia
+  **`agroerp-chat-outbox`** y `app-chat-outbox-panel` en el layout. Funcionamiento y límites: `README.md`, "Chat sin conexión".
+- **No enciendas `OFFLINE_CHAT_ENABLED_COMPANIES` sin decisión del dueño** (una prueba exige que esté vacío; se cambia en el mismo PR).
+- La base **no** se borra al cerrar sesión ni al vencer el token (decisión del dueño, #1087: lo pendiente se conserva). No la agregues a los
+  borrados de `agroerp-offline`. Cada operación filtra por usuario y empresa, y el envío vuelve a comparar ambos justo antes del POST.
+- **Nunca reenvíes solo** un mensaje `unconfirmed`: el servidor no detecta duplicados. Solo un 4xx o `TENANT_FORBIDDEN` cuentan como "no enviado".
+- Usa el `sessionId` privado de `AiService` (`this['sessionId']`) para que mensajes y facturas compartan conversación; lo cubre una prueba.
+
 ## Convenciones de frontend (fase 1 de mejoras, desplegada 2026-12-18)
 - **Mensajes y confirmaciones:** nunca `alert()` / `confirm()` del navegador. Avisos con `ToastService`
   (`@shared/services/toast.service`) y confirmaciones con `app-confirm-action-modal` (usa sus entradas `busy` y

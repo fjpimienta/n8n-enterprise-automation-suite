@@ -24,6 +24,7 @@ import { AUTH_ENV_CONFIG, tenantInterceptor } from 'core-auth';
 // ✅ 1. Importar el Token y el Servicio desde la librería ui-chat
 import { AiService, CHAT_CONFIG_TOKEN, CHAT_SCANNER_TOKEN } from 'ui-chat';
 import { RfidScannerService } from 'ui-rfid-scanner';
+import { OfflineChatService } from '@features/offline-chat/services/offline-chat.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -68,7 +69,8 @@ export const appConfig: ApplicationConfig = {
     },
 
     // 🚀 2. Registrar el Servicio y Proveer el Token para ui-chat
-    AiService,
+    // Same contract as AiService; adds saved messages without connection only where offline-chat.config.ts enables it.
+    { provide: AiService, useExisting: OfflineChatService },
     {
       provide: CHAT_CONFIG_TOKEN,
       useValue: {

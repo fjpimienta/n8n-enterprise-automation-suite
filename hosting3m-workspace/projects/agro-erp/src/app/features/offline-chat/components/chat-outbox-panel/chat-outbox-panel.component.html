@@ -1,0 +1,105 @@
+@if (visible()) {
+<button type="button" class="outbox-pill" data-testid="outbox-pill" [class.offline]="!chat.online()" (click)="toggle()"
+  [attr.aria-expanded]="open()" aria-controls="chat-outbox">
+  <i class="ti" [class.ti-wifi-off]="!chat.online()" [class.ti-message-2-up]="chat.online()" aria-hidden="true"></i>
+  <span role="status">{{ label() }}</span>
+</button>
+
+@if (open()) {
+<section id="chat-outbox" class="outbox card" aria-label="Mensajes pendientes del asistente" data-testid="outbox">
+  <div class="card-header py-2">
+    <h3 class="card-title">Mensajes pendientes</h3>
+    <button type="button" class="btn-close ms-auto" aria-label="Cerrar" (click)="toggle()"></button>
+  </div>
+  <div class="outbox-body">
+    @if (error(); as message) {
+    <div class="alert alert-danger py-2 mb-2" role="alert">{{ message }}</div>
+    }
+    @if (!chat.online()) {
+    <p class="text-secondary small">Sin conexión. Escribe en el chat y tus mensajes de texto se guardan aquí.</p>
+    } @else if (chat.items().length) {
+    <p class="text-secondary small">Se envían de uno en uno. Si el asistente te pregunta algo, contéstale antes de enviar el siguiente.</p>
+    }
+
+    @for (item of chat.items(); track item.id) {
+    <article class="outbox-item" data-testid="outbox-item">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <small class="text-secondary">{{ item.capturedAt | date:'dd/MM/yyyy HH:mm' }}</small>
+        @switch (item.status) {
+        @case ('pending') { <span class="badge bg-blue-lt ms-auto">Pendiente</span> }
+        @case ('sending') { <span class="badge bg-azure-lt ms-auto">Enviando…</span> }
+        @case ('unconfirmed') { <span class="badge bg-yellow-lt ms-auto">Sin confirmar</span> }
+        }
+      </div>
+
+      @if (editingId() === item.id) {
+      <label class="visually-hidden" for="outbox-edit">Editar mensaje</label>
+      <textarea id="outbox-edit" class="form-control mb-2" rows="3" maxlength="4000" [value]="editText()"
+        (input)="editText.set($any($event.target).value)"></textarea>
+      <div class="btn-list">
+        <button type="button" class="btn btn-primary" [disabled]="!editText().trim()" (click)="saveEdit()">Guardar</button>
+        <button type="button" class="btn" (click)="resetActions()">Cancelar</button>
+      </div>
+      } @else {
+      <p class="outbox-text">{{ item.text }}</p>
+
+      @if (item.status === 'unconfirmed') {
+      <p class="small mb-2">Pudo haberse registrado. Revísalo en el sistema antes de reenviarlo.</p>
+      @if (asks(item.id, 'resend')) {
+      <p class="small fw-bold mb-2">Si ya se registró, quedará duplicado. ¿Reenviar?</p>
+      <div class="btn-list">
+        <button type="button" class="btn btn-warning" [disabled]="!chat.online() || chat.isLoading()" (click)="send(item.id)">Sí, reenviar</button>
+        <button type="button" class="btn" (click)="resetActions()">Cancelar</button>
+      </div>
+      } @else {
+      <div class="btn-list">
+        <button type="button" class="btn" (click)="discard(item.id)">Ya se registró, quitar</button>
+        <button type="button" class="btn" [disabled]="!chat.online() || chat.isLoading()" (click)="ask(item.id, 'resend')">Reenviar</button>
+      </div>
+      }
+      }
+
+      @if (item.status === 'pending') {
+      @if (needsDate(item)) {
+      <p class="small mb-2">Es de otro día y el asistente tomaría «hoy» como la fecha de envío. Agrega la fecha. Los pesajes y
+        eventos de salud generales captúralos en su formulario: por chat siempre quedan con la fecha de envío.</p>
+      }
+      @if (asks(item.id, 'discard')) {
+      <p class="small fw-bold mb-2">¿Borrar este mensaje sin enviarlo?</p>
+      <div class="btn-list">
+        <button type="button" class="btn btn-danger" (click)="discard(item.id)">Sí, borrar</button>
+        <button type="button" class="btn" (click)="resetActions()">Cancelar</button>
+      </div>
+      } @else if (asks(item.id, 'send-undated')) {
+      <p class="small fw-bold mb-2">Se registrará con la fecha de hoy. ¿Enviar así?</p>
+      <div class="btn-list">
+        <button type="button" class="btn btn-warning" [disabled]="!chat.online() || chat.isLoading()" (click)="send(item.id)">Sí, enviar</button>
+        <button type="button" class="btn" (click)="resetActions()">Cancelar</button>
+      </div>
+      } @else {
+      <div class="btn-list">
+        @if (needsDate(item)) {
+        <button type="button" class="btn btn-primary" (click)="addDate(item.id)">Agregar fecha</button>
+        }
+        @if (item.id === firstPendingId()) {
+        @if (needsDate(item)) {
+        <button type="button" class="btn" [disabled]="!chat.online() || chat.isLoading()" (click)="ask(item.id, 'send-undated')">Enviar sin fecha</button>
+        } @else {
+        <button type="button" class="btn btn-primary" data-testid="outbox-send" [disabled]="!chat.online() || chat.isLoading()"
+          (click)="send(item.id)">Enviar</button>
+        }
+        }
+        <button type="button" class="btn" (click)="startEdit(item)">Editar</button>
+        <button type="button" class="btn" (click)="ask(item.id, 'discard')">Borrar</button>
+      </div>
+      }
+      }
+      }
+    </article>
+    } @empty {
+    <p class="mb-0">No tienes mensajes pendientes.</p>
+    }
+  </div>
+</section>
+}
+}
