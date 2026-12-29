@@ -219,7 +219,7 @@ adicionales. Los huecos se conservan explícitamente.
 | `126` | Edad de los animales y reportes de partos con el día de Ciudad de México. Aplicada en producción el 2026-12-25, junto con cuatro herramientas de n8n: [`126_RUNBOOK.md`](database/migrations/126_RUNBOOK.md) |
 | `127` | La venta directa desde el censo solo la acepta el servidor de un `ADMIN`. Aplicada en producción el 2026-12-25: [`127_RUNBOOK.md`](database/migrations/127_RUNBOOK.md) |
 | `128` | "Parto Registrado" en Sanidad da de alta a la cría (`sp_register_birth_panel`). Aplicada en producción el 2026-12-25, junto con el gateway `v6/CRUD`: [`128_RUNBOOK.md`](database/migrations/128_RUNBOOK.md) |
-| `129` | El chat web reconoce mensajes repetidos y respeta el día en que se escribieron (`agro_chat_messages`). **Sin aplicar:** ver [`129_RUNBOOK.md`](database/migrations/129_RUNBOOK.md) |
+| `129` | El chat web reconoce mensajes repetidos y respeta el día en que se escribieron (`agro_chat_messages`). Aplicada en producción el 2026-12-29, junto con n8n y la pantalla: [`129_RUNBOOK.md`](database/migrations/129_RUNBOOK.md) |
 
 > **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. No existen `113` ni `121` en `develop` (la `121` está en un PR abierto de otro proyecto). Esa consulta no revisa n8n: los workflows se compararon aparte y coinciden con el repositorio (2026-12-25; [`docs/OPERACION.md`](docs/OPERACION.md), sección 4).
 >

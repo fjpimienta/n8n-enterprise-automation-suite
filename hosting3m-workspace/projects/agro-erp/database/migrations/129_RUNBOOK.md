@@ -1,8 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, "Reintentar" puede registrar dos veces.
 
-> **Estado: preparado, sin aplicar en ningún ambiente.** Integra el PR a `develop` el mismo día que vayas a aplicar las tres partes: mientras esté en
-> `develop` sin aplicar, no se puede hacer ningún otro release. Está en borrador para evitarlo: `gh pr ready N` lo habilita.
+> **Estado: en producción desde el 2026-12-29**, solo con la empresa 3 encendida. Falta la prueba de la fecha al día siguiente. Ver "Resultados".
 
 # Runbook 129: el chat web reconoce mensajes repetidos y respeta el día en que se escribieron
 
@@ -125,6 +124,7 @@ Son los mismos pasos, salvo el 4: aquí hay nodos nuevos y el `build` de esa gu�
 
    Esperado, y nada más: 6 nodos agregados (`Trae Id de Mensaje`, `Registrar Mensaje`, `Mensaje Nuevo`, `Respond Mensaje Repetido`,
    `Guardar Resultado?`, `Guardar Resultado`), 0 quitados, 2 cambiados (`AI Agent` y `AI Agent Palma`, solo `parameters`), 62 idénticos y 7 conexiones.
+   Si además salen nodos cambiados **solo** en `position`, es normal: están dibujados en otro lugar del lienzo.
 4. Vacía el lienzo, importa `CHAT_129.json`, revisa que ningún nodo marque una credencial faltante, **Save** y **Publish**.
 5. Descárgalo otra vez y compara con `CHAT_129.json`: `No differences.`
 
@@ -175,6 +175,18 @@ Siempre en este orden: pantalla, n8n y base. Si se regresa n8n con la pantalla n
   copias simultáneas, conexión cortada, error del agente, texto con comas y comillas, fecha de otro día, otra empresa y Palma.
 - **Navegador (Pixel 7 simulado) contra ese n8n:** el navegador mandó cuatro veces el mismo mensaje; hubo una ejecución y "Reintentar" mostró su respuesta.
 - **No probado:** el modelo de lenguaje, sus herramientas dentro de n8n, el servicio de tokens y teléfonos reales.
+
+## Resultados del 2026-12-29
+
+| Paso | Resultado |
+|---|---|
+| Respaldo de producción | Legible, 136 tablas con datos |
+| Aplicar en LOCAL y en producción | `129 COMMITTED`; `STATE OK: applied`; las tres huellas iguales antes y después |
+| `v6/MCP Server Cattle` | Igual a `main` antes de importar; `No differences.` después |
+| `v6/ai/chat cattle` | Solo difería `Venta Palma XML`; `No differences.` después de importar. Los 64 nodos tenían otra `position` |
+| Release #1699 | Publicado; cambió el nombre de `main-*.js` |
+| Pruebas en el chat y en pantalla | Aprobadas por el dueño |
+| Mensajes enviados al día siguiente | **Pendiente** (2026-12-30) |
 
 ## Límites
 
