@@ -158,7 +158,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Migración 126, aplicada en producción el 2026-12-25:** edad de los animales, reportes de partos y confirmaciones del agente con el día de Ciudad de México. Base y
   n8n: [`126_RUNBOOK.md`](../database/migrations/126_RUNBOOK.md). Probada con el agente el 2026-12-25 después de las 18:00: partos y vacuna con el día correcto.
 - **Pendientes sin empezar, en orden sugerido:**
-  1. **Arete, fuego y chip se pueden cambiar con el lápiz sin autorización**, contra la regla acordada ([reglas de negocio](REGLAS-DE-NEGOCIO.md), secciones 6 y 12).
+  1. **Que el lápiz pida autorización para cambiar arete, fuego y chip** (decisión del dueño, 2026-12-29; sin fecha). Hoy los cambia directo ([reglas de negocio](REGLAS-DE-NEGOCIO.md), secciones 6 y 12).
   2. **Revertir una venta registrada por error** (trabajo futuro): hoy no hay pantalla ni procedimiento para hacerlo, y el lápiz ya no regresa
      al hato un animal que salió. Requiere diseño y aprobación del dueño antes de escribir código.
   3. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.

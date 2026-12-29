@@ -88,7 +88,8 @@ No existe forma de revertir una venta registrada por error (ver sección 12).
   autorización y se aprueba **solo en el panel**, nunca por chat (dueño; 115, 116). El motivo lleva de 3 a 500 letras y el historial no se edita ni
   se borra (114).
 - ⚠️ **Esa regla hoy solo se cumple en los agentes.** El lápiz de Censo Biológico guarda arete, fuego y chip directo, sin autorización
-  (`cattle-detail-modal.component.ts`, `updateLivestock`). El cambio queda en el historial. Ver la sección 12.
+  (`cattle-detail-modal.component.ts`, `updateLivestock`). El cambio queda en el historial. El dueño confirmó el 2026-12-29 que ahí también debe pedirse
+  autorización; mientras se programa, el lápiz sigue igual. Ver la sección 12.
 - El número a fuego **puede repetirse**: se avisa, no se bloquea (dueño, regla 4).
 
 ## 7. Reproducción
@@ -143,7 +144,8 @@ Al resolver una, muévela a su sección con fecha y bórrala de aquí.
 
 **Del dueño**
 
-1. **Cambio de identificadores desde el lápiz:** bloquearlo en la pantalla y en el gateway, o aceptarlo para el ADMIN. Hoy contradice la regla de la sección 6.
+1. **Cambio de identificadores desde el lápiz:** decidido el 2026-12-29 que también debe pedir autorización y que no se bloquea por ahora. Falta decidir
+   cuándo se programa que el lápiz genere la solicitud.
 2. **Revertir una venta registrada por error:** no hay pantalla ni procedimiento. Requiere diseño aprobado antes de programar.
 3. **Uso sin conexión en empresas de clientes:** cuándo y en cuáles encenderlo, después de la prueba en un teléfono real ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3).
 4. **Número de versión:** todo lo posterior a la v1.20.0 sigue en `[Unreleased]`, aunque la base ya está en producción.
