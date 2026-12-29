@@ -11,7 +11,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
 
-### Palm counts and expenses without a connection (migration 130, test companies only, not applied yet)
+### Palm counts and expenses without a connection (migration 130, test companies only)
 
 * Row counts and palm expenses can be captured without a connection. They stay on the device, in the new screen `/pendientes`, until the user reviews and sends them.
 * The server records each one once (`sp_offline_capture`), also when the answer is lost. It asks before recording an old date, an equal expense or a count of a row that changed.

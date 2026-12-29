@@ -1,6 +1,8 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, en las empresas 3 y 10 no se podrán registrar conteos ni gastos de palma.
 
+> **Estado:** base aplicada en LOCAL y en producción el 2026-12-29 (`STATE OK: applied`, huellas iguales, respaldo legible con 137 tablas).
+
 # Runbook 130: conteos y gastos de palma sin señal
 
 ## Por qué
@@ -87,6 +89,9 @@ DESCARGA="$HOME/Descargas/v6_CRUD.json"     # ajusta al nombre del archivo desca
 ARCHIVO=workflows/06-dynamic-crud-engine/v6/v6-crud.json
 NODOS=("Build Query")
 ```
+
+Si el PR todavía no está en `develop`, `develop.json` no trae el cambio: en el paso 2 de la guía usa la rama del PR (`git show origin/<rama-del-PR>:"$ARCHIVO" > "$B/develop.json"`).
+
 
 - Producción contra `main` debe decir `No differences.` Si no, **detente**: hay un cambio hecho a mano.
 - El respaldo contra `NUEVO.json` debe marcar **solo** `Build Query`.

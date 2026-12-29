@@ -871,7 +871,7 @@ Esta sección decía (2026-09-16) que `sp_register_birth_event` existía en **do
   ⚠️ **Esto cambió a partir de v1.15.0/v1.16.0** conforme se usa el módulo de Lotes y
   `move_livestock` — ver la entrada de `production_unit_lots` arriba.
 
-### `offline_capture_ledger` y `sp_offline_capture` (migración 130, pendiente de aplicar)
+### `offline_capture_ledger` y `sp_offline_capture` (migración 130, en producción desde el 2026-12-29)
 
 `offline_capture_ledger`: registros enviados desde un dispositivo. PK `(id_company, user_email, capture_id)`; `kind` (`PALM_EXPENSE`, `PALM_CENSUS`), `payload_md5`, `result`
 (solo ids), `accepted`, `recorded_at`. Sin montos ni notas. Cerrada en `crud_models`.
