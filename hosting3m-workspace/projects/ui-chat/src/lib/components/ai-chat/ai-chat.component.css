@@ -86,8 +86,13 @@
     bottom: 95px;
     /* Un poco arriba del botón */
     right: 20px;
-    width: 350px;
-    height: 500px;
+    /* Never wider than the screen. */
+    width: min(350px, calc(100vw - 40px));
+    /* Fills the space above `bottom` up to 500px and stays next to the button, also when a host changes `bottom`. */
+    top: 20px;
+    height: auto;
+    max-height: 500px;
+    margin-top: auto;
     display: flex;
     flex-direction: column;
     z-index: 1049;
@@ -127,6 +132,17 @@
 
 .bg-green {
     background-color: #2fb344;
+}
+
+/* Hollow, so the state does not depend on color alone. */
+.status-dot-offline {
+    background: transparent;
+    border: 2px solid currentColor;
+}
+
+.card-actions {
+    flex: none;
+    white-space: nowrap;
 }
 
 /* Cuerpo del chat (Mensajes) */
