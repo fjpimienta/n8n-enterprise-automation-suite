@@ -153,7 +153,7 @@ Al resolver una, muévela a su sección con fecha y bórrala de aquí.
 8. **"Nueva Empresa"** sigue oculta hasta que exista un administrador de plataforma.
 9. **Chip como identificador principal:** casi todo el hato registrado no lo tiene (medición del 2026-07-29).
 10. **Qué puede hacer OWNER en ganadería:** hoy depende de la pantalla (sección 2). Falta decidir si ve palpaciones y si aprueba cambios de arete.
-11. **Migración 089** (cerrar el alta antigua de nacimientos) es opcional. `TODO(verify)` si se aplicó; se comprueba con su runbook.
+11. **Migración 089** (cerrar el alta antigua de nacimientos) es opcional. No está aplicada (comprobado por el dueño el 2026-12-29); falta decidir si se aplica.
 
 **Del cliente o de un especialista**
 
