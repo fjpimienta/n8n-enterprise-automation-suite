@@ -28,7 +28,7 @@ It is currently the core communication module for:
 
 ## 🛠 Installation & Integration
 
-> **Dependency:** `AiService` injects `TenantService` from `core-auth` (`ai.service.ts:6`, `:22`). `TenantService` is `providedIn: 'root'` (`core-auth/src/lib/services/tenant.service.ts:11`), so the host needs `core-auth` installed and `HttpClient` provided; `AiService` itself must be provided explicitly (see step 2).
+> **Dependency:** `AiService` injects `TenantService` from `core-auth`. `TenantService` is `providedIn: 'root'` (`core-auth/src/lib/services/tenant.service.ts:11`), so the host needs `core-auth` installed and `HttpClient` provided; `AiService` itself must be provided explicitly (see step 2).
 
 ### 1. Import the Component
 In your application's layout or feature component (e.g., `main-layout.component.ts`):
@@ -133,60 +133,58 @@ The Base64 exists only inside the in-flight request: never in the message histor
 
 ### `<lib-ai-chat>`
 
-`AiChatComponent` currently declares **no `@Input()` or `@Output()`**. Configuration comes only from `CHAT_CONFIG_TOKEN`.
+| Member | Type | Notes |
+|---|---|---|
+| `[sessionId]` | `string`, optional | Conversation id chosen by the host; it is not stored. Without it, `AiService` creates and keeps its own. A company change or logout replaces it: the host must then give a new one. |
+| `[(isOpen)]` | `boolean`, default `false` | Open/closed state, two-way. |
+| `(onMessageSent)` | `string` | Text of each message accepted for sending. |
+| `(onClose)` | `void` | The user minimized the widget. |
 
-* **Open/closed state:** `isOpen` is an internal signal toggled by the widget itself (`toggleChat()`); the host cannot bind it.
-* **Session ID:** generated inside `AiService` as `'web-' + crypto.randomUUID()` when the service is created (private, in memory only). It is not an input and is not persisted, so a new service instance means a new conversation.
-* **Events:** no `onMessageSent` / `onClose` outputs exist.
-* **Send:** the "Enter" key (`keyup.enter`, `ai-chat.component.html:70`) and the send button call `send()` (`ai-chat.component.ts:45`); the message list auto-scrolls on updates (`ai-chat.component.ts:35-38`).
-* **Loader:** while `isLoading()` is true the widget shows "Escribiendo" followed by three animated dots (`ai-chat.component.html:36-40`).
-* **Attachments:** see "Optional File Attachments" above. The paperclip and file input only exist when `attachments.enabled` is true (`ai-chat.component.html:45`, `:63`).
+* **Markdown:** the assistant's answers show `**bold**`, headings (as bold text), bullet lists and numbered lists. Any other syntax, HTML included, is shown as plain text: `chat-markdown.util.ts` returns data and the template writes text nodes only, never `innerHTML`. The user's own messages are not parsed.
+* **Color:** `primaryColor` paints the header, the user's bubbles and the send button. With a hex value the text on it is dark or white, whichever has more contrast.
+* **Texts:** `texts` in `ChatConfig` replaces any of the default Spanish messages (`ChatTexts`, `DEFAULT_CHAT_TEXTS`). The labels of the template and of the reader are still fixed in Spanish.
+* **Send:** the Enter key and the send button call `send()`; the message list auto-scrolls on updates.
+* **Loader:** while `isLoading()` is true the widget shows "Escribiendo" and three animated dots.
+* **Attachments:** see "Optional File Attachments" above. The paperclip and file input only exist when `attachments.enabled` is true.
 
-Items documented in earlier revisions that do not exist in the source (`[sessionId]`, `[isOpen]`, `(onMessageSent)`, `(onClose)`, markdown rendering, `ChatService`, streaming) are listed in "Documented but not implemented (#1038)" at the end of this file.
+### Conversation and session (#1038)
+
+* The id is `'web-' + crypto.randomUUID()`. n8n uses it as the key of the assistant's memory.
+* It is kept in the tab's `sessionStorage` (`ui-chat.session`) with the user and company that started it, so a page reload continues the same conversation. Closing the tab ends it. **Messages are never stored:** after a reload the assistant remembers, but the window starts empty.
+* When the active company changes or the user logs out, `AiService` clears the messages and starts another id, and an answer that arrives late is dropped. Without this, the next user of the same tab saw the previous conversation.
+* Without `AUTH_ENV_CONFIG`, a signed-in user or an active company, nothing is stored.
 
 ### `AiService` and `ChatMessage`
 
-`AiService` is exported and not `providedIn: 'root'` (`ai.service.ts:17-18`). It exposes the `messages` and `isLoading` signals (`ai.service.ts:27-30`) and `sendMessage(query, file?): Promise<boolean>` (`ai.service.ts:36`). Its resolved value means different things by path:
+`AiService` is exported and not `providedIn: 'root'`. It exposes the `messages` and `isLoading` signals and `sendMessage(query, file?): Promise<boolean>`. Its resolved value means different things by path:
 
-* **Text message:** resolves `true` as soon as the HTTP request is dispatched (`ai.service.ts:60`), before the answer arrives. It resolves `false` only when the query is blank or `apiUrl_ai` is empty (`:38`). HTTP failures are not reported through the return value; they are shown as a bot message (`:52-55`).
+* **Text message:** resolves `true` as soon as the HTTP request is dispatched, before the answer arrives. It resolves `false` only when the query is blank or `apiUrl_ai` is empty (`:38`). HTTP failures are not reported through the return value; they are shown as a bot message (`:52-55`).
 * **Message with file:** resolves `true` only after the response is received and shown (`:93-94`), and `false` on validation failure (`:65-72`) or HTTP failure (`:95-99`), so the caller can keep the draft and file for a retry.
 
-`ChatMessage` is `{ text, sender: 'user' | 'bot', timestamp, file? }` (`ai.service.ts:9-15`), where `file` holds metadata only (`name`, `type`, `size`, optional `previewUrl`).
+`ChatMessage` is `{ text, sender: 'user' | 'bot', timestamp, file? }`, where `file` holds metadata only (`name`, `type`, `size`, optional `previewUrl`).
 
 ### Errors and states (as implemented)
 
-* **Text, HTTP error:** the user message stays and a Spanish bot message is added (`ai.service.ts:52-55`). No retry, no toast.
-* **Text, empty server response:** a Spanish fallback bot message replaces it (`ai.service.ts:51`).
+* **Text, HTTP error:** the user message stays and the configured bot message is added. No retry, no toast.
+* **Text, empty server response:** the configured fallback message replaces it.
 * **Text, `apiUrl_ai` empty:** `sendMessage` returns `false` without any message, and the component gives the draft back.
 * **One message at a time:** while `isLoading()` is true, `sendMessage` resolves to `false` without a request, and Enter leaves the draft and the file as they are (#1081).
-* **File, validation failure:** a Spanish bot message is added and the draft is kept (`ai.service.ts:70`); the component shows the reason inline (`ai-chat.component.ts:70-78`).
+* **File, validation failure:** the configured bot message is added and the draft is kept; the component shows the reason inline.
 
 ## 🏗 Architecture
 
 The library is structured to enforce separation of concerns:
 
 * **`/tokens`**: Contains `InjectionToken` definitions to avoid circular dependencies.
-* **`/interfaces`**: `ChatConfig` and `ChatAttachmentsConfig`.
+* **`/interfaces`**: `ChatConfig`, `ChatAttachmentsConfig` and `ChatTexts`.
 * **`/services`**: `AiService` handles HTTP POST communication with the n8n Orchestrator (no WebSocket code exists).
-* **`/utils`**: `attachment.util.ts` (internal, not exported from `public-api.ts`): size/type checks, file-name sanitizing, Base64 reading.
+* **`/utils`**: `attachment.util.ts` (internal, not exported from `public-api.ts`): size/type checks, file-name sanitizing, Base64 reading. `chat-markdown.util.ts`, `contrast.util.ts` and `session-store.util.ts`: answer formatting, text color and conversation id.
 * **`/components`**: Standalone components responsible for rendering.
 
-## Documented but not implemented (#1038)
+## Known limits
 
-Behavior that earlier docs (`CLAUDE.md`, `INFRASTRUCTURE.md`) described but the source does not have. Each line gives what was documented, what exists, and where to look. Tracked in issue #1038; the code is intentionally unchanged. Possible future plan, not decided.
-
-* **`[sessionId]` input** (`CLAUDE.md`, Public Component Interface): documented as a settable input defaulting to `uuid()`. Actual: no `input()`/`@Input()` (`ai-chat.component.ts:15-20`); the id is a private `AiService` field, `'web-' + crypto.randomUUID()` (`ai.service.ts:24`).
-* **`[isOpen]` input** (`CLAUDE.md`): documented as a settable input defaulting to `false`. Actual: internal `isOpen = signal(false)` (`ai-chat.component.ts:19`), flipped only by `toggleChat()` (`:41-43`).
-* **`(onMessageSent)` output** (`CLAUDE.md`): documented as emitting the message text. Actual: no `output()`/`@Output()`/`EventEmitter` in `src/lib`; `sendMessage` (`ai.service.ts:36`) emits nothing.
-* **`(onClose)` output** (`CLAUDE.md`): documented as emitting on minimize. Actual: not implemented; `toggleChat()` (`ai-chat.component.ts:41-43`) only changes the internal signal.
-* **Markdown rendering of replies** (`CLAUDE.md`, UI UX Requirements; `INFRASTRUCTURE.md`, Rendering): documented as bold and list rendering. Actual: plain text interpolation `{{ msg.text }}` (`ai-chat.component.html:25`); no markdown parser, no `innerHTML`, no `DomSanitizer` in `src/lib`. If implemented, model output must be sanitized (issue #1038 acceptance criterion).
-* **`ChatService`** (`CLAUDE.md`, Tech Stack; `INFRASTRUCTURE.md`, Componentes Clave): documented as the owner of session and webhook logic. Actual: only `AiService` exists (`ai.service.ts:19`).
-* **Webhook streaming** (`CLAUDE.md`, Tech Stack): documented as streaming from n8n. Actual: one `http.post` per message that resolves with the full `output` (`ai.service.ts:46-59`, `:87-93`); no streaming code.
-* **Signals-only state** (`CLAUDE.md`, State Management; `INFRASTRUCTURE.md`, Reactive State): documented as signals exclusively. Actual: `userInput` (`ai-chat.component.ts:20`) and `destroyed` (`:30`) are plain fields; the draft uses `[(ngModel)]` (`ai-chat.component.html:69`).
-* **Stateless component** (`CLAUDE.md`, Design Pattern): documented as holding no draft or file state. Actual: the component holds `userInput`, `selectedFile`, `previewUrl`, `attachmentError` (`ai-chat.component.ts:20-29`) and creates object URLs (`:113`).
-* **Session persistence** (`CLAUDE.md`, Session Lifecycle Stability): documented as requiring "proper persistence mechanisms". Actual: none; `src/lib` has no `localStorage`/`sessionStorage`, so a new `AiService` instance starts a new conversation (`ai.service.ts:24`).
-* **English-only code and i18n of user-facing text** (`CLAUDE.md`, Language Guardrail): documented as English. Actual: Spanish comments at `ai.service.ts:6`, `:17`, `:21-22`, `:43`; Spanish user messages at `ai.service.ts:54`, `:70`, `:98` and `ai-chat.component.ts:73-75`.
-* **`primaryColor` applied to the widget** (`CLAUDE.md`, Token Configuration; `INFRASTRUCTURE.md`, Configurable Injection): documented as styling the widget. Actual: declared in `chat-config.ts:14` and never read in `src/lib`; the stylesheet uses `var(--primary-color, #206bc4)` (`ai-chat.component.css:171`), and nothing in `src/lib` sets that variable.
+* **No streaming:** each message is one `http.post` that resolves with the full `output`. Streaming would need changes in the n8n workflows.
+* The component holds the draft, the selected file and its preview; everything else is in `AiService`.
 
 ## 📦 Authors
 

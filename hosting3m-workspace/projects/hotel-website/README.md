@@ -103,15 +103,13 @@ Tareas técnicas. Lo que necesita una decisión del dueño está en las [reglas 
 2. **Tarifas sin pantalla:** Hotel ERP muestra la tarifa de cada habitación, pero no tiene dónde cambiarla
    ([cómo cambiar una tarifa](docs/OPERACION.md#cambiar-una-tarifa)).
 3. **Medir el diseño nuevo en PageSpeed:** ya está publicado y falta la medición. El CLS anterior era 0.113; lo recomendado es 0.1 o menos.
-4. **Contraste del título del chat:** 3.6:1; el mínimo es 4.5:1. Ya no se ve en este sitio; sigue en `ui-chat`, que usan otras
-   apps.
-5. **Límite de memoria para la publicación automática:** un build pesado todavía puede dejar sin memoria al servidor. Toca el
+4. **Límite de memoria para la publicación automática:** un build pesado todavía puede dejar sin memoria al servidor. Toca el
    servidor y las otras apps, fuera de este proyecto.
-6. **Fotos originales publicadas:** los tres `IMG2026*.jpg` (5.8 MB) están en `public/images`, así que se publican aunque la
+5. **Fotos originales publicadas:** los tres `IMG2026*.jpg` (5.8 MB) están en `public/images`, así que se publican aunque la
    página no los descarga. Podrían guardarse fuera de `public/`.
-7. **Validación de la solicitud:** ni el sitio ni n8n comprueban los 10 dígitos del teléfono, y n8n acepta hasta 20 personas en cualquier
+6. **Validación de la solicitud:** ni el sitio ni n8n comprueban los 10 dígitos del teléfono, y n8n acepta hasta 20 personas en cualquier
    habitación.
-8. **`robots.txt`** bloquea `/dashboard/`, una ruta que este sitio no tiene. No causa daño; se puede quitar.
+7. **`robots.txt`** bloquea `/dashboard/`, una ruta que este sitio no tiene. No causa daño; se puede quitar.
 
 ## Autor
 
