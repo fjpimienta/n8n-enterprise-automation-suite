@@ -4,6 +4,10 @@ Angular 21 (standalone, Signals), Tailwind CSS v4 (CSS-first tokens in `src/styl
 Replaces the Sitejet export at https://hosting3m.com. Public, static, client-side only.
 There is no beta environment (removed 2026-11-27, reported by owner); `docs/deploy/README.md` section 9 says what recreating one takes.
 
+## Read the documentation first (owner's rule, 2026-12-29)
+**Before any analysis, proposal or change, read the index [`docs/README.md`](docs/README.md)** and the documents it lists for the task. Check them against the code: if one is outdated, say so and fix it in
+the same PR. Say which ones you read. Published facts and pending decisions: [`docs/BUSINESS-FACTS.md`](docs/BUSINESS-FACTS.md). Day-to-day guide: [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
+
 ## Hard rules
 - The browser only calls three public endpoints on the n8n host: `POST {apiBase}/v6/contact` (`core/contact.ts`), `POST .../v6/news` (`core/news.ts`) and
   `POST .../v6/plans` with body `{}` (`core/plans.ts`). `apiBase` is `RUNTIME.apiBase` in `core/runtime-config.ts`.
@@ -104,20 +108,14 @@ There is no beta environment (removed 2026-11-27, reported by owner); `docs/depl
 - GitHub Actions (`.github/workflows/hosting3m-site-artifact.yml`) runs on push to `main` only: tests, both guards, production build, then force-pushes **only the built output**
   (plus `SHA256SUMS` and `BUILD_INFO`) as an orphan commit to `deploy/prod`.
 - Never commit to `deploy/*` by hand and never put source or secrets on those branches.
-- The hosting panel pulls the artifact branch in **manual** mode into a staging directory; its one-line post-deploy action calls the root-owned `deploy-site.sh` (template in `docs/deploy/`,
+- A server timer fetches the artifact branch and calls the root-owned `deploy-site.sh` (template in `docs/deploy/`,
   installed by hand, never run from the repo). It verifies the checksums, backs up the docroot, copies with `rsync` **without `--delete`** (excluding `/webcard` and `/g`) and prints the rollback.
-- Production only: the owner fetches **and then** deploys `deploy/prod` in the panel (a deploy without a fresh fetch copies the previous artifact), runs the script as a dry run,
+- Manual fallback, production only: the owner fetches **and then** deploys `deploy/prod` in the panel (a deploy without a fresh fetch copies the previous artifact), runs the script as a dry run,
   checks that `BUILD_INFO` shows the new commit, then runs it with `--apply`. The build and the site tests run in CI; the dry run shows what would change. The manual `rsync` of the cutover runbook is the fallback.
 - Automatic deploy (installed by the owner on 2026-12-21): a server timer runs `docs/deploy/auto-deploy.sh`, which calls the same `deploy-site.sh` and restores the backup if the copy fails;
-  the CI job `verify-live` then purges the CDN. Once installed, a merge to `main` publishes with no other step. Install, pause and rollback: `docs/deploy/README.md`, section 10.
-- The panel's Git for `hotel-website`, `agro-erp` and the dashboard works differently (build of `main` on the VPS, see `docs/ops/panel_autodeploy/`); see section 7 of `docs/deploy/README.md`.
+  the CI job `verify-live` then purges the CDN. A merge to `main` publishes with no other step. Install, pause and rollback: `docs/deploy/README.md`, section 10.
+- The panel's Git for `hotel-website`, `agro-erp` and `hotel-erp` works differently (build of `main` on the VPS, see `docs/ops/panel_autodeploy/`); see section 7 of `docs/deploy/README.md`.
 
 ## Docs
-- `docs/HANDOFF.md` (handoff guide for a new maintainer of this site, in Spanish) and `docs/STARTER_PROMPT.md` (first prompt for their assistant). Update both when the release flow or the list of accesses changes.
-- `docs/changes/2026-12-28_contact-numbers-and-hours.md` (latest: WhatsApp numbers and support hours).
-- `docs/changes/2026-12-21_consulting-and-docs-status.md` (consulting page, legal date, and the verified status of every older pending item; start here).
-- `docs/changes/2026-12-18_jornada-and-service-pages.md` (December change record: Jornada, articles, product and service pages, diagnosis, GA4,
-  release flow with the branch rulesets) and `docs/content/jornada-legal.md` (legal facts and sources for Jornada copy).
-- `docs/changes/2026-11-27_hosting3m-site-rebuild-and-launch.md` (change record), `docs/deploy/README.md` (git-based deploy runbook), `docs/deploy/deploy-site.sh` (server script template) and `docs/deploy/cloudflare.md` (zone settings read on 2026-12-21 and the differences to resolve).
-- `docs/phase-1-report.md`, `docs/phase-2/report.md`, `docs/phase-2/TODO.md` and `docs/phase-3/TODO.md` (historical pending lists, closed on 2026-12-21); `docs/phase-3/beta-runbook.md` (historical beta deploy);
-  `docs/phase-4/cutover-runbook.md` (production cutover); `docs/nginx-*.conf` (manual paste in Plesk; the redirects and security-headers files match the live production directives, enforcing CSP included, as pasted by the owner on 2026-12-24; change the panel and the files together).
+The index is [`docs/README.md`](docs/README.md); see "Read the documentation first" at the top. Update `docs/HANDOFF.md` and `docs/STARTER_PROMPT.md` when the release flow or the list of accesses changes. The nginx files match
+the live directives as pasted by the owner on 2026-12-24; change the panel and the files together.

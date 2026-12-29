@@ -12,7 +12,7 @@ Prompt para empezar con un asistente de IA: [`docs/STARTER_PROMPT.md`](STARTER_P
 
 - Sitio de marketing estático en Angular 21 + Tailwind 4, prerenderizado (cada ruta sale como HTML con su título, descripción y datos estructurados).
 - Sin backend propio: el navegador solo llama tres webhooks públicos de n8n (`v6/contact`, `v6/news`, `v6/plans`). Sus exports están en
-  `workflows/02-leads-contact/v6/` (contacto y planes). Cambiar esos workflows es trabajo de n8n, fuera de este traspaso, salvo acuerdo.
+  `workflows/02-leads-contact/v6/` (contacto y planes) y `workflows/03-rag-news-intelligence/v6/` (noticias). Cambiar esos workflows es trabajo de n8n, fuera de este traspaso, salvo acuerdo.
 - Páginas: home (`#sistemas`, `#diagnostico`), `/jornada`, `/erp-hotelero`, `/agro-erp`, `/paginas-web-merida`, `/automatizacion-con-ia`,
   `/vps-administrado`, `/asesoria-tecnologica-merida`, el artículo `/registro-electronico-de-jornada-laboral-2027`, `/portfolio`, `/fjpimienta` y las páginas legales.
   Mapa de páginas y de dónde sale cada texto: `CLAUDE.md` de esta carpeta, sección "Pages and where their copy lives".
@@ -20,13 +20,14 @@ Prompt para empezar con un asistente de IA: [`docs/STARTER_PROMPT.md`](STARTER_P
 
 ## 2. Orden de lectura (primer día)
 
-1. [`README.md`](../README.md) de esta carpeta: páginas y enlaces.
-2. [`CLAUDE.md`](../CLAUDE.md) de esta carpeta: **reglas duras**, reglas de contenido, comandos, lecciones aprendidas. Es el documento más importante.
-3. [`docs/deploy/README.md`](deploy/README.md): cómo se libera (sección 3.0) y cómo se publica en producción (3.1), rollback y qué no hacer.
-4. [`docs/content/jornada-legal.md`](content/jornada-legal.md): hechos legales que el texto de Jornada debe respetar.
-5. Registros de cambios: [`docs/changes/`](changes/) (lanzamiento de noviembre y trabajo de diciembre).
-6. Del repositorio raíz: `CONTRIBUTING.md` (commits, secretos) y la sección "Despliegue" del `CLAUDE.md` raíz.
-7. Referencia, solo si hace falta: `docs/phase-4/cutover-runbook.md` (Cloudflare, cabeceras, SEO, pruebas de humo).
+1. [`docs/README.md`](README.md): índice; dice qué leer según la tarea.
+2. [`README.md`](../README.md) de esta carpeta: páginas y enlaces.
+3. [`CLAUDE.md`](../CLAUDE.md) de esta carpeta: **reglas duras**, reglas de contenido, comandos, lecciones aprendidas. Es el documento más importante.
+4. [`docs/BUSINESS-FACTS.md`](BUSINESS-FACTS.md) y [`docs/OPERATIONS.md`](OPERATIONS.md): datos publicados, decisiones pendientes y guía diaria. Para el detalle, [`docs/deploy/README.md`](deploy/README.md): cómo se libera (sección 3.0) y cómo se publica en producción (3.1), rollback y qué no hacer.
+5. [`docs/content/jornada-legal.md`](content/jornada-legal.md): hechos legales que el texto de Jornada debe respetar.
+6. Registros de cambios: [`docs/changes/`](changes/) (lanzamiento de noviembre y trabajo de diciembre).
+7. Del repositorio raíz: `CONTRIBUTING.md` (commits, secretos) y la sección "Despliegue" del `CLAUDE.md` raíz.
+8. Referencia, solo si hace falta: `docs/phase-4/cutover-runbook.md` (Cloudflare, cabeceras, SEO, pruebas de humo).
 
 ## 3. Accesos que hay que entregar
 
@@ -37,7 +38,7 @@ y rota lo que se haya compartido.
 |---|---|---|
 | GitHub: colaborador del repositorio | ramas, PRs, revisar CI | escritura; sin permiso para saltarse las reglas de rama |
 | Panel de hosting (Plesk) de la suscripción del sitio | traer la rama `deploy/prod` (fetch y deploy) | solo esa suscripción |
-| SSH al servidor | correr el script de despliegue (simulacro y `--apply`) | solo si el nuevo responsable va a publicar; si no, publica el dueño |
+| SSH al servidor | rollback, pausar la tarea automática o publicar a mano si falla | solo si el nuevo responsable va a operar el servidor; publicar no lo requiere: basta el merge a `main` |
 | Cloudflare (zona del dominio) | purgar caché, revisar reglas, Turnstile | rol limitado a caché y lectura si es posible |
 | Google Analytics 4 (propiedad del sitio) | ver conversiones, marcar eventos clave | editor |
 | Google Search Console | indexación, sitemap | usuario completo |
@@ -83,7 +84,7 @@ Si las tres cosas funcionan, abre un PR pequeño de prueba (por ejemplo, una cor
 
 ## 7. Estado y pendientes al momento del traspaso
 
-Se mantiene en el registro de cambios más reciente de `docs/changes/` (hoy `2026-12-28_contact-numbers-and-hours.md`, sección "Pending", que enlaza los anteriores) y en la sección "Lessons" de `CLAUDE.md`.
+Las decisiones pendientes están en [`BUSINESS-FACTS.md`](BUSINESS-FACTS.md), sección 5; el detalle histórico, en `docs/changes/`, y las lecciones, en la sección "Lessons" de `CLAUDE.md`.
 Actualiza esta guía si cambia el flujo o la lista de accesos.
 
 ## 8. Checklist de entrega
