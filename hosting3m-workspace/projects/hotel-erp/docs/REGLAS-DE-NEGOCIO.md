@@ -88,7 +88,8 @@ cobros de la caja, el cierre se rechaza y primero se corrige el pago. Los [indic
 - El total lo calcula el servidor: noches × (precio + cargo por persona adicional). La regla está en dos lugares que se cambian juntos: el
   [motor público](../../../../workflows/08-public-booking-engine/v4/README.md) y `hotel-website`.
 - Una tarea de n8n cancela cada 15 minutos las reservas `pending` sin pago con más de 2 horas cuyo `source` no sea `direct`
-  ([`v5/Clean Prereservas`](../../../../workflows/08-public-booking-engine/v5/README.md)). TODO(verify) en producción: que las solicitudes web queden con `direct`.
+  ([`v5/Clean Prereservas`](../../../../workflows/08-public-booking-engine/v5/README.md)). Las solicitudes web quedan con `direct`, el valor por omisión de la
+  columna, así que **no** se cancelan solas (comprobado por el dueño en producción el 2026-12-29).
 - El hotel recibe un correo por cada solicitud guardada; lo envía n8n, no el ERP.
 
 ## 7. Mensajes de WhatsApp

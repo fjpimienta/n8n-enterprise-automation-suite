@@ -226,8 +226,8 @@ Procesa la intención de reserva, valida el correo electrónico, asegura la disp
   guardada, con los datos de la estancia y si el correo del huésped no salió. Corre después de responder, así que no retrasa ni cambia la
   respuesta del sitio. Responder al aviso le escribe al huésped. Reintenta 3 veces; si no sale, la ejecución termina en error y avisa el
   Global Error Handler. Aplicación: [`RUNBOOK_hotel-notice.md`](RUNBOOK_hotel-notice.md).
-* **Vencimiento:** la reserva web no define `source` y [`v5/Clean Prereservas`](../v5/README.md) solo cancela las que no son `direct`. TODO(verify)
-  en producción: que el valor por omisión de la columna sea `direct`; con otro valor se cancelarían a las 2 horas.
+* **Vencimiento:** la reserva web no define `source` y [`v5/Clean Prereservas`](../v5/README.md) solo cancela las que no son `direct`. El valor
+  por omisión de la columna en producción es `direct` (comprobado por el dueño el 2026-12-29), así que no se cancelan solas. Si ese valor cambia, se cancelarían a las 2 horas.
 * **Sin cambios:** las reservas web nacen `pending` y la disponibilidad solo cuenta `confirmed`/`checked_in`
   (*soft block*): dos leads pueden pedir la misma habitación y fechas; el personal confirma una.
 

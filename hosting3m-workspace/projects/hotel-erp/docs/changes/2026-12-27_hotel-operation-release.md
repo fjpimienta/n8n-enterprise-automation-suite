@@ -48,5 +48,6 @@ Fecha: del 2026-12-25 al 2026-12-27. Alcance: `hotel-erp`, con cambios en `v5/CR
 ## Sin comprobar
 
 - El aislamiento entre dos cobros simultáneos de la misma reserva (límite conocido).
-- TODO(verify): que las solicitudes web no se cancelen solas a las 2 horas; depende del valor por omisión de `hotel_bookings.source` en producción
-  ([motor público](../../../../../workflows/08-public-booking-engine/v4/README.md), "Vencimiento").
+
+Comprobado después (2026-12-29, consulta de solo lectura del dueño): `hotel_bookings.source` vale `direct` por omisión, así que las solicitudes web no se cancelan
+solas a las 2 horas ([motor público](../../../../../workflows/08-public-booking-engine/v4/README.md), "Vencimiento").
