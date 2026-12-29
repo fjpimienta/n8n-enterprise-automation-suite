@@ -5,11 +5,11 @@ import { CompanyRollout, isCompanyInRollout } from '@core/utils/company-rollout.
 export type OfflineChatCompanies = CompanyRollout;
 
 /**
- * Rollout switch of the chat outbox. Now ON only for company 3 (test company). EMPTY = OFF for everybody (the chat behaves exactly as in `ui-chat`).
- * Turning it on is an owner decision: first the test company only, then `'ALL'`. Turning it off again never
+ * Rollout switch of the chat outbox. Now ON only for the test companies: 3 (livestock) and 10 (palm). EMPTY = OFF for everybody (the chat behaves exactly as in `ui-chat`).
+ * Turning it on is an owner decision: first the test companies only, then `'ALL'`. Turning it off again never
  * deletes messages already saved on a device; they reappear when it is turned back on.
  */
-export const OFFLINE_CHAT_ENABLED_COMPANIES: OfflineChatCompanies = [3];
+export const OFFLINE_CHAT_ENABLED_COMPANIES: OfflineChatCompanies = [3, 10];
 
 export const OFFLINE_CHAT_COMPANIES = new InjectionToken<OfflineChatCompanies>('OFFLINE_CHAT_COMPANIES', {
   providedIn: 'root',
