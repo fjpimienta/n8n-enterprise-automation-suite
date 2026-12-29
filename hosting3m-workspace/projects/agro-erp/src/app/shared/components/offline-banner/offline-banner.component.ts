@@ -12,13 +12,13 @@ import { OfflineSessionService } from '@core/services/offline-session.service';
     @if (visible()) {
       <div class="alert alert-warning d-print-none mb-3" role="status">
         @if (grace()) {
-          Sesión vencida. Mostrando datos guardados{{ savedLabel() }} sin conexión. Los cambios no se guardarán
-          hasta iniciar sesión en línea.
+          Sesión vencida. Mostrando datos guardados{{ savedLabel() }} sin conexión.
+          {{ captureNote() || 'Los cambios no se guardarán hasta iniciar sesión en línea.' }}
           @if (online()) {
             <a routerLink="/login" class="alert-link">Iniciar sesión</a>
           }
         } @else {
-          Mostrando datos guardados{{ savedLabel() }}. Sin conexión: los cambios no se guardarán.
+          Mostrando datos guardados{{ savedLabel() }}. Sin conexión{{ captureNote() ? '. ' + captureNote() : ': los cambios no se guardarán.' }}
         }
       </div>
     }
@@ -27,6 +27,8 @@ import { OfflineSessionService } from '@core/services/offline-session.service';
 export class OfflineBannerComponent {
   readonly servedFromCache = input<boolean>(false);
   readonly savedAt = input<string | null>(null);
+  /** Set by the screens whose captures are kept on the device: replaces the "changes are not saved" text. */
+  readonly captureNote = input<string | null>(null);
 
   private readonly session = inject(OfflineSessionService);
 

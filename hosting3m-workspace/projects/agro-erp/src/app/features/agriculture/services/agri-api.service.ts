@@ -31,7 +31,7 @@ import {
   ExpenseUnit,
 } from '@core/models/agri-expense.model';
 import { AgriSale, SaleBalance, SaleBalanceQuery, SaleListQuery } from '@core/models/agri-sale.model';
-import { buildCategoryFields, buildExpenseFields, parseExpenseBalance } from '../utils/expense.util';
+import { buildCategoryFields, buildExpenseFields, canCaptureExpense, parseExpenseBalance } from '../utils/expense.util';
 import { normalizeVoidReason, parseSalesBalance, validateSaleVoidReason } from '../utils/sale.util';
 import {
   UNCONFIRMED_MESSAGE,
@@ -51,12 +51,18 @@ import { PalmCopyService, PalmStructure } from './palm-copy.service';
 
 const LOT_NOT_FOUND = 'El lote no existe o no pertenece a la empresa activa.';
 const NO_COPY_MESSAGE = 'Sin conexión, y no hay datos guardados en este dispositivo. Con señal, usa «Preparar para salir sin señal».';
+const NO_CATALOG_COPY_MESSAGE = 'Los datos guardados en este dispositivo no traen las categorías de gasto. Con señal, usa «Preparar para salir sin señal».';
 /** 40 pages of 1500 records. */
 const STRUCTURE_MAX_PAGES = 40;
 
 const compareEs = (a: string, b: string): number => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
 const byActiveThen = <T extends { isActive: boolean }>(next: (a: T, b: T) => number) =>
   (a: T, b: T): number => Number(b.isActive) - Number(a.isActive) || next(a, b);
+
+function savedCatalog<T>(list: T[] | undefined): T[] {
+  if (!list) throw new Error(NO_CATALOG_COPY_MESSAGE);
+  return list;
+}
 
 /** Raised when there is no active company, or a record does not belong to it. */
 export class AgriTenantContextError extends Error {}
@@ -118,11 +124,17 @@ export class AgriApiService {
         this.rows(await this.post(model, { operation: 'getall', filters: { id_company: tenant }, ...page })), { maxPages: STRUCTURE_MAX_PAGES });
       return stripPhantomRows(raw, 'id').filter(r => toInt(r['id_company']) === tenant).map(mapRow);
     };
-    const [plantations, plantationSummaries, lotSummaries, rows] = await Promise.all([
+    // Names only, never amounts. The gateway denies the catalogs to roles that do not capture.
+    const captures = canCaptureExpense(this.tenantService.activeTenant()?.role);
+    const [plantations, plantationSummaries, lotSummaries, rows, catalogs] = await Promise.all([
       all('agri_plantations', r => this.mapPlantation(r)), all('agri_plantation_summary', r => this.mapPlantationSummary(r)),
       all('agri_lot_summary', r => this.mapLotSummary(r)), all('agri_rows', r => this.mapRow(r)),
+      captures ? Promise.all([this.fetchExpenseCategories(), this.fetchExpenseUnits()]) : null,
     ]);
-    return { plantations, plantationSummaries, lotSummaries, rows };
+    return {
+      plantations, plantationSummaries, lotSummaries, rows,
+      ...(catalogs ? { expenseCategories: catalogs[0].items, expenseUnits: catalogs[1].items } : {}),
+    };
   }
 
   getPlantations(): Promise<ListResult<Plantation>> {
@@ -320,17 +332,26 @@ export class AgriApiService {
   // ------------------------------------------------------------------------------------------------
 
   /** Global, read-only unit catalog (active units only). */
-  async getExpenseUnits(): Promise<ExpenseUnit[]> {
+  getExpenseUnits(): Promise<ListResult<ExpenseUnit>> {
+    return this.orCopy(() => this.fetchExpenseUnits(), d => savedCatalog(d.expenseUnits));
+  }
+
+  private async fetchExpenseUnits(): Promise<ListResult<ExpenseUnit>> {
     this.requireTenant();
     const res = await this.post('agri_unit_catalog', { operation: 'getall', filters: { is_active: true } });
-    return stripPhantomRows(this.rows(res), 'unit_code')
+    const items = stripPhantomRows(this.rows(res), 'unit_code')
       .filter(r => toBool(r['is_active']))
       .map(r => ({ code: r['unit_code'], name: r['unit_name'] ?? r['unit_code'], sortOrder: toInt(r['sort_order'], 100) }))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+    return { items, possiblyTruncated: false };
   }
 
   /** Expense categories of the active company (EDITOR reads them to capture). */
-  async getExpenseCategories(): Promise<ListResult<ExpenseCategory>> {
+  getExpenseCategories(): Promise<ListResult<ExpenseCategory>> {
+    return this.orCopy(() => this.fetchExpenseCategories(), d => savedCatalog(d.expenseCategories));
+  }
+
+  private async fetchExpenseCategories(): Promise<ListResult<ExpenseCategory>> {
     const tenant = this.requireTenant();
     const res = await this.post('agri_expense_categories', { operation: 'getall', filters: { id_company: tenant } });
     const raw = stripPhantomRows(this.rows(res), 'id');
@@ -657,6 +678,7 @@ export class AgriApiService {
       previousAlive: toNumber(r['previous_alive']), newAlive: toInt(r['new_alive']),
       reason: r['reason'] as HistoryReason, changedBy: r['changed_by'] ?? null, notes: r['notes'] ?? null,
       changedAt: r['changed_at'] ?? '',
+      censusDate: r['census_date'] ? String(r['census_date']).slice(0, 10) : null,
     };
   }
 }

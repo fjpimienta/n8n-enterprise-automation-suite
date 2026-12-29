@@ -15,6 +15,9 @@ import {
   LotSummary,
   STAGE_OPTIONS,
 } from '@core/models/agri.model';
+import { CaptureItem } from '@features/offline-capture/models/capture.model';
+import { OfflineCaptureService } from '@features/offline-capture/services/offline-capture.service';
+import { censusDraft } from '@features/offline-capture/utils/palm-capture.util';
 import { AgriApiService } from '../services/agri-api.service';
 import { PlantationContextService } from '../services/plantation-context.service';
 import { canAdministerPalm, canRecordCensus, todayCdmx, validateCensus, validateRowRange } from '../utils/agri.util';
@@ -42,11 +45,13 @@ export class AgriRowListComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   context = inject(PlantationContextService);
+  protected readonly captures = inject(OfflineCaptureService);
 
   private lotId = toSignal(this.route.paramMap.pipe(map(p => p.get('lotId'))));
 
   canAdminister = computed(() => !this.savedAt() && canAdministerPalm(this.tenantService.activeTenant()?.role));
-  canCount = computed(() => !this.savedAt() && canRecordCensus(this.tenantService.activeTenant()?.role));
+  /** Without a connection a count can still be captured where the device keeps it to send it later. */
+  canCount = computed(() => (!this.savedAt() || this.captures.enabled()) && canRecordCensus(this.tenantService.activeTenant()?.role));
   readonly reasonOptions = CENSUS_REASON_OPTIONS;
   today = todayCdmx();
 
@@ -61,6 +66,9 @@ export class AgriRowListComponent {
   possiblyTruncated = signal(false);
   busyId = signal<string | null>(null);
   activeRows = computed(() => this.rows().filter(r => r.isActive));
+  /** Counts of these rows still on this device, by row. */
+  pendingCounts = computed(() => new Map(this.captures.items()
+    .filter((i): i is CaptureItem & { kind: 'PALM_CENSUS' } => i.kind === 'PALM_CENSUS').map(i => [i.input.rowId, i])));
   nextRowNumber = computed(() => this.activeRows().reduce((max, r) => Math.max(max, r.rowNumber), 0) + 1);
 
   // Create rows
@@ -188,7 +196,8 @@ export class AgriRowListComponent {
   // Census --------------------------------------------------------------------------------------------
 
   openCensus(row: AgriRow) {
-    if (!this.canCount() || !row.isActive) return;
+    if (!this.canCount() || !row.isActive || this.pendingCounts().has(row.id)) return;
+    this.today = todayCdmx(); // the app may have stayed open since another day
     this.censusRow.set(row);
     this.censusForm.set({ alive: String(row.alivePlants), positions: String(row.plantingPositions), reason: 'CENSO', censusDate: this.today, notes: '' });
     this.censusError.set(null);
@@ -219,15 +228,27 @@ export class AgriRowListComponent {
     const positions = f.positions.trim() === '' ? row.plantingPositions : Number(f.positions);
     this.censusSubmitting.set(true);
     this.censusError.set(null);
+    // Only ADMIN / OWNER send positions; the procedure rejects a change from anyone else anyway.
+    const plantingPositions = canChange && positions !== row.plantingPositions ? positions : null;
     try {
-      const { changed } = await this.api.recordCensus(row.id, {
-        alivePlants: Number(f.alive),
-        reason: f.reason as CensusReason,
-        censusDate: f.censusDate || null,
-        notes: f.notes.trim() || null,
-        // Only ADMIN / OWNER send positions; the procedure rejects a change from anyone else anyway.
-        plantingPositions: canChange && positions !== row.plantingPositions ? positions : null,
-      });
+      let changed: boolean;
+      if (this.captures.enabled()) {
+        const outcome = await this.captures.submit(censusDraft({
+          rowId: row.id, alive: f.alive.trim(), reason: f.reason as CensusReason, censusDate: f.censusDate || todayCdmx(), notes: f.notes,
+          baseAlive: row.alivePlants, basePositions: row.plantingPositions, positions: plantingPositions,
+        }, `Fila ${row.rowNumber} · Lote ${this.lot()?.code ?? ''} · ${this.context.activePlantation()?.name ?? ''}`));
+        if (outcome.kind === 'refused') throw new Error(outcome.message);
+        if (outcome.kind === 'saved') {
+          this.censusRow.set(null);
+          this.actionSuccess.set(`Fila ${row.rowNumber}: ${outcome.message}`);
+          return;
+        }
+        changed = outcome.changed !== false;
+      } else {
+        ({ changed } = await this.api.recordCensus(row.id, {
+          alivePlants: Number(f.alive), reason: f.reason as CensusReason, censusDate: f.censusDate || null, notes: f.notes.trim() || null, plantingPositions,
+        }));
+      }
       this.censusRow.set(null);
       this.actionSuccess.set(changed ? `Conteo de la fila ${row.rowNumber} registrado.` : `Conteo de la fila ${row.rowNumber} confirmado sin cambios.`);
       await this.reload();

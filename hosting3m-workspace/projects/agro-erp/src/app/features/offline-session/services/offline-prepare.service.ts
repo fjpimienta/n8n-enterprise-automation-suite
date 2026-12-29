@@ -34,7 +34,8 @@ export class OfflinePrepareService {
       const copy = await this.palmCopy.read();
       return copy && {
         savedAt: copy.savedAt,
-        summary: `${copy.data.plantations.length} plantación(es), ${copy.data.lotSummaries.length} lote(s) y ${copy.data.rows.length} fila(s)`,
+        summary: `${copy.data.plantations.length} plantación(es), ${copy.data.lotSummaries.length} lote(s) y ${copy.data.rows.length} fila(s)`
+          + (copy.data.expenseCategories ? `; ${copy.data.expenseCategories.length} categoría(s) de gasto` : ''),
       };
     }
     const copy = await this.store.get<unknown>('livestock');

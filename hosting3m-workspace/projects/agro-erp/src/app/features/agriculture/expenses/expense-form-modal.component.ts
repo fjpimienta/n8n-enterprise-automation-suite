@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Lot, Plantation } from '@core/models/agri.model';
+import { LotSummary, Plantation } from '@core/models/agri.model';
 import { ExpenseCategory, ExpenseInput, ExpenseUnit } from '@core/models/agri-expense.model';
 import { CategoryChipsComponent } from '@shared/expenses-ui/category-chips.component';
 import { formatAmountInput, formatMoney, parseAmountText } from '../utils/expense.util';
@@ -36,7 +36,7 @@ import { addDays, dateShortcutOf, isCaptureReady } from '../utils/expense-view.u
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down">
         <div class="modal-content exp-theme shadow-lg border-0">
           <div class="modal-header">
-            <h5 class="modal-title" id="exp-form-title"><i class="ti ti-receipt me-2" aria-hidden="true"></i>Registrar gasto</h5>
+            <h5 class="modal-title" id="exp-form-title"><i class="ti ti-receipt me-2" aria-hidden="true"></i>{{ title() }}</h5>
             <button type="button" class="btn-close exp-touch" aria-label="Cerrar" [disabled]="isSubmitting()" (click)="onClose.emit()"></button>
           </div>
           <div class="modal-body p-3 p-md-4">
@@ -134,6 +134,7 @@ import { addDays, dateShortcutOf, isCaptureReady } from '../utils/expense-view.u
                   <input id="exp-form-folio" type="text" class="form-control exp-touch" maxlength="60" placeholder="Opcional" [disabled]="isSubmitting()"
                     [ngModel]="data().invoiceFolio" (ngModelChange)="set('invoiceFolio', $event)">
                 </div>
+                <p class="col-12 small text-muted mb-2">Si vas a subir el XML de esta factura, no registres aquí el gasto: quedaría doble.</p>
                 }
               </div>
             </details>
@@ -154,7 +155,8 @@ import { addDays, dateShortcutOf, isCaptureReady } from '../utils/expense-view.u
 export class ExpenseFormModalComponent {
   isOpen = input.required<boolean>();
   plantations = input<Plantation[]>([]);
-  lots = input<Lot[]>([]);
+  lots = input<Pick<LotSummary, 'id' | 'code' | 'name'>[]>([]);
+  title = input('Registrar gasto');
   lotsLoading = input<boolean>(false);
   categories = input<ExpenseCategory[]>([]);
   units = input<ExpenseUnit[]>([]);
@@ -180,7 +182,7 @@ export class ExpenseFormModalComponent {
   ready = computed(() => isCaptureReady(this.data()));
   saveLabel = computed(() => {
     const amount = this.parsedAmount();
-    return this.ready() && amount !== null ? `Registrar gasto · ${formatMoney(amount)}` : 'Registrar gasto';
+    return this.ready() && amount !== null ? `${this.title()} · ${formatMoney(amount)}` : this.title();
   });
 
   pickToday() { this.forceOther.set(false); this.set('expenseDate', this.today()); }

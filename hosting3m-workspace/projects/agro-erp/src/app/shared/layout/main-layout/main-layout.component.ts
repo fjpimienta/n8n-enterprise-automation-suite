@@ -9,6 +9,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { AiChatComponent } from 'ui-chat';
 import { ChatOutboxPanelComponent } from '@features/offline-chat/components/chat-outbox-panel/chat-outbox-panel.component';
+import { CapturePendingNoticeComponent } from '@features/offline-capture/components/capture-pending-notice/capture-pending-notice.component';
 import { OfflineChatService } from '@features/offline-chat/services/offline-chat.service';
 import { LogoutService } from '@core/services/logout.service';
 import { ConfirmActionModalComponent } from '@shared/components/confirm-action-modal/confirm-action-modal.component';
@@ -19,7 +20,7 @@ import { themeClassFor } from '@shared/utils/business-domain.util';
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, NgClass, SidebarComponent, HeaderComponent, AiChatComponent, ToastContainerComponent, PinSetupPromptComponent, ChatOutboxPanelComponent, ConfirmActionModalComponent],
+  imports: [RouterOutlet, NgClass, SidebarComponent, HeaderComponent, AiChatComponent, ToastContainerComponent, PinSetupPromptComponent, ChatOutboxPanelComponent, CapturePendingNoticeComponent, ConfirmActionModalComponent],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
