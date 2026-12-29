@@ -129,6 +129,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   leído las reservas) el indicador no se apagaba nunca. Ahora termina con la lectura; si esta falla o tarda más de 45 s,
   se muestra el error con un botón «Reintentar».
 * Al editar una reserva desde la página 2 en adelante, la lista ya no aparece vacía.
+* **Una respuesta vacía del servidor ya no cuenta como éxito** al registrar entrada o salida, crear, editar, mover o cancelar una reserva, agregar un
+  cargo, cambiar la limpieza o resolver un reporte de mantenimiento. La pantalla avisa que no se confirmó y pide actualizar la lista antes de
+  reintentar, porque el cambio pudo haberse guardado. Sin cambios de base de datos ni de n8n (#1039).
 
 ### Documentación
 

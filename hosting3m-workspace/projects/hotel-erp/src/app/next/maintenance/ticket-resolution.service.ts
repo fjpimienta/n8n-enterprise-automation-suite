@@ -5,6 +5,7 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { readRows } from '@features/finance/logic/gateway-error';
 import { lastValueFrom } from 'rxjs';
 import { RoomWrite, buildResolveFields } from '../logic/resolution';
+import { assertWritten } from '../../features/finance/logic/gateway-error';
 
 /**
  * The only writes of the `next` maintenance board. Three calls, each one a single gateway request:
@@ -22,8 +23,8 @@ export class TicketResolutionService {
 
   private async post(table: string, body: object): Promise<any> {
     const res: any = await lastValueFrom(this.http.post(`${this.base}/${table}`, body, { headers: this.admin.getAuthHeaders() }));
-    // 🛑 Silent Error Shield: Postgres errors arrive as HTTP 200 with error:true.
-    if (res?.error) throw new Error(res.message || 'Gateway error');
+    // 🛑 Silent Error Shield: Postgres errors arrive as HTTP 200 with error:true, a failed run as an empty 200.
+    assertWritten(res, 'El servidor no confirmó la operación. Actualiza la lista antes de intentar de nuevo.');
     return res;
   }
 

@@ -38,7 +38,7 @@ inglés (`docs/changes/`, runbooks `H###`) se quedan como están; los documentos
     `created_at`) en `booking.service.ts`, `maintenance.service.ts`, `dashboard.component.ts` y
     `maintenance-monitor-modal.component.ts`. La política de zona para timestamps guardados no está decidida.
 - **Errores silenciosos del gateway.** `v5` responde HTTP 200 con `error: true`. Toda mutación nueva debe revisar
-  el cuerpo y mostrar el error al usuario. `BookingService` ya lanza excepción en todas sus mutaciones; usa
+  el cuerpo y mostrar el error al usuario. `BookingService` ya lanza excepción en todas sus mutaciones, también con una respuesta vacía (`assertWritten`); usa
   [`gateway-error.ts`](src/app/features/finance/logic/gateway-error.ts) para traducir códigos (`PERIOD_CLOSED`, etc.).
   Para guardar usa `assertWritten`; para leer listas, `readRows`. Códigos y detalles: [docs/contrato-backend.md](docs/contrato-backend.md),
   secciones 4 y 5.

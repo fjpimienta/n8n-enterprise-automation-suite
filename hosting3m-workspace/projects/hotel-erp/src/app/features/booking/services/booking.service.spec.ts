@@ -65,6 +65,51 @@ describe('BookingService', () => {
     });
   }
 
+  // A failed gateway run answers HTTP 200 with an empty body: no write may take it as success (issue #1039).
+  describe('an empty HTTP 200 answer to a write', () => {
+    const stay = { id: 1, id_company: 1, room_id: 7, guest_id: 9, status: 'confirmed', payment_status: 'pending', total_amount: 500, amount_paid: 0,
+      check_in: '2099-12-01T00:00:00.000Z', check_out: '2099-12-02T00:00:00.000Z' };
+    const room = { id: 7, status: 'occupied' } as any;
+    const newGuest = { full_name: 'Test Guest', check_in: '2099-12-01', check_out: '2099-12-02', total_amount: 500 };
+
+    /** Answers reads with `booking` and writes with a normal row, except the writes to `emptyFor`, which get an empty body. */
+    async function run(call: () => Promise<unknown>, emptyFor: string, booking: object = stay): Promise<{ error?: Error; emptied: number }> {
+      let done = false, error: Error | undefined, emptied = 0;
+      const p = call().catch(e => { error = e; }).finally(() => { done = true; });
+      for (let i = 0; i < 40 && !done; i++) {
+        await new Promise(r => setTimeout(r));
+        for (const req of http.match(() => true)) {
+          const { operation } = req.request.body;
+          if (operation === 'getone') req.flush({ error: false, data: booking });
+          else if (operation === 'getall') req.flush({ error: false, data: [{}] });
+          else if (req.request.url.endsWith(emptyFor)) { emptied++; req.flush(null); }
+          else req.flush({ error: false, data: [{ id: 9 }] });
+        }
+      }
+      expect(done).toBe(true);
+      await p;
+      return { error, emptied };
+    }
+
+    const inHouse = { ...stay, status: 'checked_in', payment_status: 'paid', amount_paid: 500, check_in: '2026-12-01T18:00:00.000Z' };
+    const writes: Array<[string, () => Promise<unknown>, string, object?]> = [
+      ['updateCleaningStatus', () => service.updateCleaningStatus(7, 'clean'), '/hotel_rooms'],
+      ['createFutureReservation (guest)', () => service.createFutureReservation({ ...newGuest }, 7), '/hotel_guests'],
+      ['createFutureReservation (booking)', () => service.createFutureReservation({ ...newGuest }, 7), '/hotel_bookings'],
+      ['updateReservation', () => service.updateReservation({ ...stay, check_in: '2099-12-01', check_out: '2099-12-02' }), '/hotel_bookings'],
+      ['moveReservation', () => service.moveReservation(1, { room_id: 8, check_in: '2099-12-01', check_out: '2099-12-02' }), '/hotel_bookings'],
+      ['cancelReservation', () => service.cancelReservation(1), '/hotel_bookings'],
+      ['processCheckout (booking)', () => service.processCheckout(room, 1, '', null), '/hotel_bookings', inHouse],
+      ['processCheckout (room)', () => service.processCheckout(room, 1, '', null), '/hotel_rooms', inHouse],
+    ];
+
+    it.each(writes)('%s rejects', async (_name, call, table, booking) => {
+      const { error, emptied } = await run(call, table, booking);
+      expect(emptied).toBe(1);
+      expect(error?.message).toContain('no confirmó');
+    });
+  });
+
   it('createFutureReservation rejects when the booking insert returns error:true', async () => {
     const tick = () => new Promise(r => setTimeout(r));
     const p = service.createFutureReservation({
