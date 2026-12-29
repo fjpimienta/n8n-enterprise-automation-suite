@@ -6,6 +6,17 @@
 
 **Referencia:** Auditoría v3.0 (2026-02-15)
 
+> ⚠️ **Nota posterior (2026-12-29): no editar el cuerpo de este reporte, solo leerlo junto con esta nota.** El estado
+> "CERTIFICADO PARA PRODUCCIÓN" y los "0 pendientes" valen solo para los flujos y la fecha de esa auditoría. No describen el
+> estado actual:
+>
+> 1. La auditoría de origen tiene límites conocidos, descritos en la nota del 2026-08-15 de
+>    [`AUDIT_REPORT_n8n_workflows.md`](AUDIT_REPORT_n8n_workflows.md): no cubre `01-auth-jwt-gateway/v4` y dio por bueno un
+>    secreto interno que `jwt-service` no validaba.
+> 2. Después del cierre se encontraron y corrigieron otras fallas de seguridad en el gateway CRUD (contención v1.17.1,
+>    2026-10-17). Lo vigente y la deuda abierta están en [`CLAUDE.md`](CLAUDE.md) y en
+>    [`workflows/README.md`](workflows/README.md).
+
 ## 📊 Resumen de Acciones
 
 Se han aplicado parches de seguridad, optimización de lógica y robustez en los 5 flujos críticos identificados.

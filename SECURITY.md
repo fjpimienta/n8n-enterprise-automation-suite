@@ -3,7 +3,8 @@
 ## Alcance
 
 Esta política cubre el código propio de esta suite: workflows de n8n, los microservicios
-en `infrastructure/` (Auth Gateway, Media Server), el monorepo Angular
+en `microservices/` (`jwt-service`, `cfdi-service` y `fea-signer-service`, este último sin operar), el Media Server
+(`infrastructure/upload-file/`), el monorepo Angular
 (`hosting3m-workspace/`), y la configuración de despliegue en este repo.
 
 **Fuera de alcance:** vulnerabilidades en n8n Core, PostgreSQL, o cualquier dependencia de

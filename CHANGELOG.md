@@ -345,6 +345,41 @@ Las sesiones abiertas se cerraron; los detalles operativos de credenciales no se
 
 ---
 
+## [2026-08-15]
+
+### 🔐 jwt-service: cierre de brecha en `/verify-token` y rotación de secretos
+
+> **Alcance de esta entrada:** `jwt-service` y `upload-file` (infraestructura compartida).
+> Continuación directa de la entrada `[2026-08-14]` — separada por fecha real, no por
+> tamaño del cambio, siguiendo la convención fijada en ella.
+
+* **`/verify-token` ahora valida `internal_secret`.** El nodo n8n `Verify Token` ya mandaba
+  este header desde antes; el endpoint lo recibía y lo ignoraba por completo. Cualquier
+  llamador con cualquier JWT válido podía antes preguntar "¿es válido este token?" sin
+  restricción sobre quién preguntaba. Ahora exige el mismo secreto interno que ya usan
+  `/generate-token` y `upload-file`.
+* **Corregido un bug de "fail open" no relacionado, encontrado al revisar el archivo.**
+  `/generate-token` comparaba `internal_secret !== INTERNAL_SECRET` sin verificar antes que
+  la variable de entorno existiera — si `INTERNAL_SECRET` no estuviera configurada,
+  `undefined !== undefined` es `false`, y la validación pasaría en silencio para cualquier
+  llamador que simplemente omitiera el campo. Sin evidencia de que se haya explotado nunca
+  (la variable ha estado configurada en ambos ambientes todo este tiempo), pero sin ninguna
+  red de seguridad ante un despliegue mal configurado en el futuro. Se agregó el mismo
+  chequeo de arranque fail-closed que ya tenía `upload-file`.
+* **`INTERNAL_SECRET` rotado por segunda vez.** La rotación confirmada en `[2026-08-14]`
+  resultó incompleta: cubrió producción, pero el `.env.local` del espejo local seguía con
+  el valor ya comprometido. Rotado correctamente esta vez en ambos servicios y ambos
+  ambientes, verificado con una prueba funcional que nunca requiere copiar el secreto a
+  ningún lado — genera un JWT de prueba y lee las variables directo de `process.env` dentro
+  del propio contenedor.
+* **Corrección de higiene en `.gitignore`:** la regla `*.bak-*` agregada durante este
+  trabajo se había concatenado sin salto de línea a la regla anterior, reduciendo su
+  alcance real a `infrastructure/n8n_data/executions/*.bak-*` en vez de aplicar a todo el
+  repositorio. Un archivo `.bak` de esta misma sesión estuvo a punto de subirse por
+  accidente antes de detectarlo.
+
+---
+
 ## [2026-08-14]
 
 ### 🚚 Agro ERP: Motor de Movimientos SENASICA-REEMO & Endurecimiento de Almacenamiento
@@ -387,41 +422,6 @@ Las sesiones abiertas se cerraron; los detalles operativos de credenciales no se
 
 ---
 
-## [2026-08-15]
-
-### 🔐 jwt-service: cierre de brecha en `/verify-token` y rotación de secretos
-
-> **Alcance de esta entrada:** `jwt-service` y `upload-file` (infraestructura compartida).
-> Continuación directa de la entrada `[2026-08-14]` — separada por fecha real, no por
-> tamaño del cambio, siguiendo la convención fijada arriba.
-
-* **`/verify-token` ahora valida `internal_secret`.** El nodo n8n `Verify Token` ya mandaba
-  este header desde antes; el endpoint lo recibía y lo ignoraba por completo. Cualquier
-  llamador con cualquier JWT válido podía antes preguntar "¿es válido este token?" sin
-  restricción sobre quién preguntaba. Ahora exige el mismo secreto interno que ya usan
-  `/generate-token` y `upload-file`.
-* **Corregido un bug de "fail open" no relacionado, encontrado al revisar el archivo.**
-  `/generate-token` comparaba `internal_secret !== INTERNAL_SECRET` sin verificar antes que
-  la variable de entorno existiera — si `INTERNAL_SECRET` no estuviera configurada,
-  `undefined !== undefined` es `false`, y la validación pasaría en silencio para cualquier
-  llamador que simplemente omitiera el campo. Sin evidencia de que se haya explotado nunca
-  (la variable ha estado configurada en ambos ambientes todo este tiempo), pero sin ninguna
-  red de seguridad ante un despliegue mal configurado en el futuro. Se agregó el mismo
-  chequeo de arranque fail-closed que ya tenía `upload-file`.
-* **`INTERNAL_SECRET` rotado por segunda vez.** La rotación confirmada en `[2026-08-14]`
-  resultó incompleta: cubrió producción, pero el `.env.local` del espejo local seguía con
-  el valor ya comprometido. Rotado correctamente esta vez en ambos servicios y ambos
-  ambientes, verificado con una prueba funcional que nunca requiere copiar el secreto a
-  ningún lado — genera un JWT de prueba y lee las variables directo de `process.env` dentro
-  del propio contenedor.
-* **Corrección de higiene en `.gitignore`:** la regla `*.bak-*` agregada durante este
-  trabajo se había concatenado sin salto de línea a la regla anterior, reduciendo su
-  alcance real a `infrastructure/n8n_data/executions/*.bak-*` en vez de aplicar a todo el
-  repositorio. Un archivo `.bak` de esta misma sesión estuvo a punto de subirse por
-  accidente antes de detectarlo.
-
----
-
 ## [1.6.0] - 2026-06-18
 
 ### 🌾 Agro ERP & Multi-Domain Architecture (Suite Evolution)
@@ -433,11 +433,6 @@ Esta liberación marca la transición del módulo vertical `cattle-dashboard` ha
 * **Standalone UI-Chat (Bugfix):** Corrección arquitectónica en la librería compartida `@hosting3m/ui-chat`. Se ajustó el selector estricto a `<lib-ai-chat>` y se purgaron etiquetas huérfanas (`NG5002`, `NG8113`), restaurando la disponibilidad del Agente IA en toda la suite.
 
 ---
-
-## [1.5.0] - 2026-06-02
-
-### 🏢 Arquitectura Multi-Tenant & 🤖 AI Zero-Hallucination (Suite Core Update)
-*(El resto del historial se mantiene intacto...)*
 
 ## [1.5.0] - 2026-06-02
 
