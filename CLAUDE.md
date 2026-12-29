@@ -26,7 +26,7 @@ Aplica a todo análisis, propuesta o cambio, por pequeño que sea:
 
 1. **Busca** en [`docs/README.md`](docs/README.md) los documentos del tema y léelos antes de proponer o escribir código. No hace falta leerlos todos.
 2. **Lee el `CLAUDE.md` y el índice del proyecto que vas a tocar.** Para el Hotel ERP: su [índice](hosting3m-workspace/projects/hotel-erp/docs/README.md) y sus
-   [reglas de negocio](hosting3m-workspace/projects/hotel-erp/docs/REGLAS-DE-NEGOCIO.md). Para n8n: [`workflows/README.md`](workflows/README.md). Para el servidor:
+   [reglas de negocio](hosting3m-workspace/projects/hotel-erp/docs/REGLAS-DE-NEGOCIO.md). Para el sitio del hotel: su [índice](hosting3m-workspace/projects/hotel-website/docs/README.md). Para n8n: [`workflows/README.md`](workflows/README.md). Para el servidor:
    [`infrastructure/README.md`](infrastructure/README.md) y el runbook que corresponda.
 3. **Compara con el código.** Si un documento no coincide, dilo y corrígelo en el mismo PR; no repitas el dato atrasado.
 4. **Al terminar, actualiza el documento** de lo que cambió y, si es nuevo, agrégalo a su índice.
@@ -399,8 +399,8 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   hotel a la empresa 2 es una migración aparte (datos, usuarios, `Site Config`), por decidir.
 - ⚠️ **Public Booking Engine (`/public/lead`, sin autenticación):**
   - Un tercero puede crear reservas `pending` a nombre de un correo ajeno. Desde v1.18.3 el huésped existente
-    ya no se modifica, pero la reserva queda ligada a él; y como `hotel_guests.email` es UNIQUE **global**, ese
-    huésped puede pertenecer a otra empresa.
+    ya no se modifica, pero la reserva queda ligada a él. El correo es único **por empresa** desde el 2026-11-29 (H003), así que
+    ese huésped siempre es de la misma empresa.
   - **Validación de campos antes del `INSERT`** (nombre, fechas, tipo de habitación, huéspedes → 400 con `code`): en
     producción desde el 2026-12-26 ([`RUNBOOK_lead-validation.md`](workflows/08-public-booking-engine/v4/RUNBOOK_lead-validation.md)). Sin
     ella, una petición sin `name` falla en `Upsert Guest & Book` (`n8n_error_logs` 1779, 2026-10-19).
