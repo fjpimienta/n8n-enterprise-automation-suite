@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, la pantalla nueva falla en producción.
 
-> **Estado: pendiente de importar en producción.** Este PR sí se puede integrar a `develop`: no cambia ninguna pantalla.
+> **Estado: importado en producción el 2026-12-29.** El dueño comparó la descarga con el archivo importado: `No differences.` No cambia ninguna pantalla.
 
 # Runbook: mensaje claro cuando falta un dato obligatorio (#1054)
 
@@ -60,4 +60,3 @@ En n8n vacía el lienzo, importa el respaldo de la Parte 2, **Save** y **Publish
 ## Pruebas hechas
 
 `tests/test_v6_required_field.mjs` ejecuta el código real de los dos nodos y comprueba el texto del error con un Postgres desechable (PGlite).
-La importación en n8n está pendiente.
