@@ -137,7 +137,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 ## 7. Estado y pendientes (2026-12-29)
 
 - **Uso sin señal (migraciones 129 y 130): encendido solo en las empresas de pruebas 3 y 10.** La 129 (chat) está en producción completa. La 130 (conteos y gastos
-  de palma) tiene la base y el gateway en producción desde el 2026-12-29; al escribir esto su pantalla espera el release #1710 y la prueba en un teléfono real
+  de palma) tiene la base y el gateway en producción desde el 2026-12-29; el dueño la probó en un teléfono real ese día, sin fallas
   ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3).
 
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19

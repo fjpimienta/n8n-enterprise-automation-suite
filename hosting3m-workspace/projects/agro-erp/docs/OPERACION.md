@@ -126,7 +126,9 @@ conserva valores propios (credenciales, el subflujo de `Venta Palma XML` y ajust
 **Después de importar, lleva `develop` a `main`** aunque la pantalla no cambie. Si no, la siguiente comparación del paso 3 marcará una diferencia.
 
 **Comparados con producción el 2026-12-25:** el gateway `v6/CRUD` (103, 107, 128 y el bloqueo de estatus; archivo `workflows/06-dynamic-crud-engine/v6/v6-crud.json`)
-dio `No differences.` El 2026-12-29 se importó de nuevo con `sp_offline_capture` ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md)). El gateway es compartido: solo se importa con un runbook propio. `v6/palm sale from xml` (117) tiene la misma lógica,
+dio `No differences.` El 2026-12-29 se importó dos veces: con `sp_offline_capture`
+([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md)) y con el mensaje de dato obligatorio
+([`REQUIRED_FIELD_RUNBOOK.md`](../../../../workflows/06-dynamic-crud-engine/v6/REQUIRED_FIELD_RUNBOOK.md)). El gateway es compartido: solo se importa con un runbook propio. `v6/palm sale from xml` (117) tiene la misma lógica,
 credenciales y conexiones; con `--meta` marca el nodo de entrada y los ajustes. Es normal si solo son estos valores:
 
 | Dónde | Producción | Repositorio | Por qué no importa |
