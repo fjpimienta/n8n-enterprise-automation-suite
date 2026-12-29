@@ -5,7 +5,7 @@ Replaces the manual `rsync` release of `docs/phase-4/cutover-runbook.md` (sectio
 
 Status: **in use for production** (reported by owner, see section 8). There is **no beta environment**: the beta subdomain, docroot and panel repository were deleted by the owner on 2026-11-27
 (reported by owner); section 9 says what to create to bring one back.
-**Automatic deploy:** section 10 replaces the manual steps of 3.1 (2 to 5) once it is installed; until then the manual flow applies.
+**Automatic deploy:** running since 2026-12-21 (section 10). It replaces steps 2 to 5 of section 3.1, which stay as the fallback. Short daily guide: [`../OPERATIONS.md`](../OPERATIONS.md).
 This file only documents the procedure: it does not run anything against the VPS, Plesk or Cloudflare. Placeholders: `<SUBSCRIPTION_USER>`,
 `<ARTIFACT_DIR_PROD>`, `<SERVER_BIN>`. Never paste a token in a chat or a file.
 
@@ -23,8 +23,8 @@ flowchart LR
     T["tests + both guards"] --> B["production build"] --> P["SHA256SUMS + BUILD_INFO"]
   end
   P --> X["branch deploy/prod (orphan, force-pushed by CI)"]
-  X -->|"owner pulls in the hosting panel (manual mode)"| S["staging directory outside any docroot"]
-  S -->|"owner runs the root-owned script: dry run, then --apply"| R["verify checksums, verified backup, rsync (no --delete), checksum check, rollback command"]
+  X -->|"server timer fetches it (fallback: the owner pulls in the panel)"| S["staging directory outside any docroot"]
+  S -->|"root-owned script: dry run, then --apply"| R["verify checksums, verified backup, rsync (no --delete), checksum check, rollback command"]
   R --> D["production docroot"]
 ```
 
@@ -120,7 +120,7 @@ gh pr merge N -R $REPO --merge
 - Do not chain the release onto the sync before the sync is merged. A merge refused with "required status checks are queued" means the
   checks had not started: wait and repeat. A single `401` on `gh pr merge` is transient: repeat it (or `gh auth login`).
 - Before merging the release, look at what else it carries: `git diff --stat origin/main origin/develop -- . ':!hosting3m-workspace/projects/hosting3m-site'`.
-  A merge to `main` also deploys `hotel-website`, `agro-erp` and `hotel-erp` (panel in automatic mode, section 7), and changes that depend on the
+  A merge to `main` also deploys `hotel-website`, `agro-erp` and `hotel-erp` (server timer, section 7), and changes that depend on the
   database or n8n must not reach `main` before their runbook (root `CLAUDE.md`, "Despliegue").
 - **Rule (approved by the owner, 2026-12-18):** release the whole of `develop` by default. Use a branch cut from `main` plus
   cherry-picks (as PR #1168) only when that diff shows work of another app that is not ready for production. This replaces the older rule
@@ -144,7 +144,7 @@ gh pr merge N -R $REPO --merge
    artifact against `SHA256SUMS` and lists what would change. Check that the commit it reports (from `BUILD_INFO`) is the new one and not the previous release; if it is the same, the fetch did not happen: go back to step 2. Read the list: only site files; any line for `webcard/` or `g/` means something is wrong: stop.
 4. **Apply [servidor]:** `cd /tmp && sudo -u <SUBSCRIPTION_USER> <SERVER_BIN>/hosting3m-deploy-site prod --apply`. It takes a verified backup first, copies, checks the docroot against the manifest and prints the rollback command
    and the list of backups. Note the backup path.
-5. **Verify** (section 4), purge the CDN for the changed unhashed URLs (Cloudflare dashboard, Caching > Purge; the free plan has no API token here), and keep the 48-hour watch list of cutover runbook section 9.
+5. **Verify** (section 4), purge the CDN for the changed unhashed URLs (Cloudflare dashboard, Caching > Purge; in the automatic flow `verify-live` does it), and keep the 48-hour watch list of cutover runbook section 9.
 
 The Cloudflare/nginx directives, redirects, CORS, Turnstile hostnames and Search Console steps are not part of this flow: they stay in the cutover runbook.
 
@@ -222,7 +222,7 @@ the panel UI** (no copy in the repo), so the descriptions below are summaries of
 [`docs/ops/panel_autodeploy/README.md`](../../../../../docs/ops/panel_autodeploy/README.md) (running since 2026-12-23).
 
 Common traits: the **build runs on the VPS** and the three actions are separate (and `hosting3m-site`
-is not part of that, because its `main` is only built by CI and deployed by hand through this runbook). The environment files these builds need are not in the repo and are not described here.
+is not part of that, because its `main` is only built by CI and deployed through this runbook). The environment files these builds need are not in the repo and are not described here.
 
 Backlog (documented, **not changed here**):
 - The hotel action deletes the document-root contents before copying and takes no backup: a failure after the delete can leave the public site empty.
@@ -238,9 +238,9 @@ Everything in this section about the server and the hosting panel is **reported 
 
 - **Hosting-panel git repository for this site**, in manual mode and with no post-deploy action, tracking `deploy/prod` (production host). A second repository tracked `deploy/beta` on the beta host until the
   beta environment was removed on 2026-11-27. The repository deploys into a staging directory outside any docroot. The server script then copies from the staging directory to the docroot: dry run by default, `--apply` to execute, a verified
-  backup first, checksum verification after, and the rollback command printed at the end. Because the panel actions are empty, the owner runs the script by hand after each pull.
-- **The other suite sites work differently:** they track `main` in automatic mode and build on the server, so merging to `main` triggers their deploys. This site does not: a merge to `main`
-  only makes CI publish `deploy/prod`; nothing reaches the production docroot until the owner pulls it and runs the script (section 7 lists those sites).
+  backup first, checksum verification after, and the rollback command printed at the end. Since 2026-12-21 the timer of section 10 runs that script; the panel repository is only used in the manual flow.
+- **The other suite sites work differently:** they build `main` on the server, started by another timer (section 7). For this site a merge to `main` makes CI publish
+  `deploy/prod`, and the timer of section 10 copies that artifact.
 - **Panel CLI notes:**
   - The `create` command ignores the active-branch option. Set the branch with `update`, then fetch and deploy.
   - The UI "Deploy now" button can hang; the CLI deploy is reliable.

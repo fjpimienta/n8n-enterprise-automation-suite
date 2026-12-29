@@ -10,23 +10,25 @@ servidor Node.
 
 | Documento | Para quién | Contenido |
 |---|---|---|
-| Este README | Todos | Estado, instalación, comandos y pendientes |
+| **[docs/README.md](docs/README.md)** | Todos | **Índice. Empieza aquí:** qué leer según lo que vas a hacer |
+| Este README | Todos | Estado, instalación, comandos y pendientes técnicos |
+| [docs/REGLAS-DE-NEGOCIO.md](docs/REGLAS-DE-NEGOCIO.md) | Dueño y desarrollo | Datos del hotel, tarifas, reserva en línea, qué se puede publicar y decisiones pendientes |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Desarrollo | Estructura, build, contratos con n8n, recursos, estilos y accesibilidad |
-| [docs/OPERACION.md](docs/OPERACION.md) | Dueño y soporte | Publicar, comprobar, regresar a la versión anterior, cambiar tarifas o fotos y atender fallas |
+| [docs/OPERACION.md](docs/OPERACION.md) | Dueño y soporte | Publicar, comprobar, regresar a la versión anterior, cambiar tarifas o fotos, atender solicitudes y fallas |
 | [CLAUDE.md](CLAUDE.md) | Asistente y desarrollo | Reglas que no se deben romper |
 | [CHANGELOG.md](CHANGELOG.md) | Todos | Lista de cambios |
-| [docs/changes/2026-12-24_mejoras-del-sitio.md](docs/changes/2026-12-24_mejoras-del-sitio.md) | Todos | Registro de las mejoras del 24 de diciembre de 2026: qué, por qué y con qué resultado |
+| [docs/changes/](docs/README.md#históricos) | Todos | Registros por fecha: qué se hizo, por qué y con qué resultado |
 
 ## Estado de cada función
 
-Revisado en el código el 2026-12-28 (hora UTC). El diseño con el mural está en línea desde el 2026-12-27 y lo aprobó el dueño.
+Revisado en el código y en la página publicada el 2026-12-29. El diseño con el mural está en línea desde el 2026-12-27 y lo aprobó el dueño.
 
 | Función | Estado | Detalle |
 |---|---|---|
 | Página informativa | Activa | Secciones `#cotiza` (hora de llegada y cuántos vienen), `#contacto` (reserva), `#tarifas` y `#servicios` |
 | Contacto por WhatsApp y teléfono | Activo | Botón «Preguntar por WhatsApp», con la habitación y las personas ya escritas, y enlaces para llamar |
 | Chat de atención (`ui-chat`) | Oculto | `chatEnabled = false`. Es obsoleto y se va a sustituir; ver [Pendientes](#pendientes), punto 1 |
-| Reserva en línea | Activa | Consulta fechas y envía una solicitud pendiente de pago. Se apaga con `bookingEnabled = false` |
+| Reserva en línea | Activa | Consulta fechas y envía una solicitud pendiente de pago, que [no aparta la habitación](docs/REGLAS-DE-NEGOCIO.md#3-reserva-en-línea). Se apaga con `bookingEnabled = false` |
 | Reseñas | Deshabilitadas | `reviewsEnabled = false` |
 | Pagos en línea y otros idiomas | No existen | Solo son ideas a futuro |
 
@@ -83,9 +85,9 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 
 ### Resultado esperado
 
-- **Build:** termina bien, con un aviso porque el CSS del chat pasa de 4 kB (4.16 kB, en `ui-chat`). El resultado queda en
+- **Build:** termina bien, con un aviso porque el CSS del chat pasa de 4 kB (4.34 kB el 2026-12-29, en `ui-chat`). El resultado queda en
   `dist/hotel-website/browser`.
-- **Pruebas:** pasan las 28. El CI compila este sitio, pero **no corre sus pruebas**.
+- **Pruebas:** pasan las 29. El CI compila este sitio, pero **no corre sus pruebas**.
 
 ## Cómo se trabaja un cambio
 
@@ -97,22 +99,23 @@ No hace falta compilar `ui-chat` antes: `tsconfig.json` la toma de su código fu
 
 ## Pendientes
 
+Tareas técnicas. Lo que necesita una decisión del dueño está en las [reglas de negocio, sección 6](docs/REGLAS-DE-NEGOCIO.md#6-decisiones-pendientes).
+
 1. **Sustituir el chat.** El actual es obsoleto y está oculto. No podía enviar mensajes, porque `AiService` de `ui-chat` exige
    una empresa activa y este sitio, que no tiene inicio de sesión, nunca la define. El nuevo debe fijar la empresa en n8n, no en
    el navegador, y atender a visitantes anónimos sin acceso a datos de huéspedes.
-2. **Nombre en el correo:** el sitio dice «Matrimonial» y el correo de n8n dice «Sencilla», como Hotel ERP.
+2. **Tarifas sin pantalla:** Hotel ERP muestra la tarifa de cada habitación, pero no tiene dónde cambiarla
+   ([cómo cambiar una tarifa](docs/OPERACION.md#cambiar-una-tarifa)).
 3. **Medir el diseño nuevo en PageSpeed:** ya está publicado y falta la medición. El CLS anterior era 0.113; lo recomendado es 0.1 o menos.
-   Faltan también las fotos de las habitaciones: mientras, el sitio usa el mural y la fachada.
 4. **Contraste del título del chat:** 3.6:1; el mínimo es 4.5:1. Ya no se ve en este sitio; sigue en `ui-chat`, que usan otras
    apps.
 5. **Límite de memoria para la publicación automática:** un build pesado todavía puede dejar sin memoria al servidor. Toca el
    servidor y las otras apps, fuera de este proyecto.
 6. **Fotos originales publicadas:** los tres `IMG2026*.jpg` (5.8 MB) están en `public/images`, así que se publican aunque la
    página no los descarga. Podrían guardarse fuera de `public/`.
-
-## Ideas a futuro
-
-Sin fecha ni compromiso: pagos por n8n, inglés y español, y pruebas A/B de la portada.
+7. **Validación de la solicitud:** ni el sitio ni n8n comprueban los 10 dígitos del teléfono, y n8n acepta hasta 20 personas en cualquier
+   habitación.
+8. **`robots.txt`** bloquea `/dashboard/`, una ruta que este sitio no tiene. No causa daño; se puede quitar.
 
 ## Autor
 

@@ -9,7 +9,7 @@ hosting3m-workspace/projects/hosting3m-site dentro del repositorio n8n-enterpris
 Solo me toca ese sitio: no cambies otros proyectos del repositorio.
 
 Antes de cambiar cualquier cosa:
-1. Lee, en este orden: hosting3m-workspace/projects/hosting3m-site/docs/HANDOFF.md, el README.md y el CLAUDE.md
+1. Lee, en este orden: hosting3m-workspace/projects/hosting3m-site/docs/README.md (índice), docs/HANDOFF.md, docs/BUSINESS-FACTS.md, el README.md y el CLAUDE.md
    de esa carpeta, docs/deploy/README.md (secciones 3, 5 y 6), docs/content/jornada-legal.md, el registro de cambios
    más reciente en docs/changes/, CONTRIBUTING.md y la sección "Despliegue" del CLAUDE.md raíz.
 2. Dame un resumen corto: qué páginas tiene el sitio, de dónde sale cada texto, cómo se libera y cómo se publica,
