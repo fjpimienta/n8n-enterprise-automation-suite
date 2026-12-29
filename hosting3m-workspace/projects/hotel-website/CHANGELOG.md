@@ -5,6 +5,11 @@ written. Background and decisions: [`docs/changes/`](docs/README.md#históricos)
 
 ## [Unreleased]
 
+### Fixed
+
+* Development builds (`ng serve`, `--configuration development`) always use the new `environment.local.ts`, which points at this machine.
+  They used to read the production addresses from `environment.ts` and `environment.prod.ts` (#1042). The production build does not change.
+
 ### Documentation
 
 * New documentation index (`docs/README.md`), business and content rules with the pending decisions (`docs/REGLAS-DE-NEGOCIO.md`) and the record of

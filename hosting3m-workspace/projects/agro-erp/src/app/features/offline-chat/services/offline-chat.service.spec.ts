@@ -168,6 +168,18 @@ describe('OfflineChatService', () => {
     await vi.waitFor(() => expect(chat.items()).toHaveLength(1));
   });
 
+  it('a company switch starts a new conversation and a late answer is not shown in it', async () => {
+    const before = (chat as unknown as { sessionId: string }).sessionId;
+    const sent = chat.sendMessage('dato de C7');
+    const request = await nextRequest();
+    TestBed.inject(TenantService).setActiveTenant(company(8));
+    request.flush({ output: 'respuesta de C7' });
+    await sent;
+    expect(chat.messages()).toHaveLength(1);
+    expect(lastText()).toContain('Hola');
+    expect((chat as unknown as { sessionId: string }).sessionId).not.toBe(before);
+  });
+
   it('a company switch while checking the connection cancels the send', async () => {
     const item = await saveOffline();
     reachable.mockImplementation(async () => { TestBed.inject(TenantService).setActiveTenant(company(8)); return true; });

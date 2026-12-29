@@ -113,6 +113,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Corregido
 
+* **PDF de Corte de caja:** «TOTAL NETO» sumaba 18 % de impuestos sin mostrarlo, contaba dos veces los importes al agrupar e incluía las reservas
+  canceladas. Ahora es la suma de los ingresos menos los gastos listados; las canceladas se imprimen, pero no suman. En reportes largos, los totales
+  ya no quedan fuera de la hoja. No cambia el PDF de reservas con factura. Sin cambios de base de datos ni de n8n (#1041).
 * Los encabezados de las tablas no se leían en modo oscuro.
 
 * **Abono grupal sin cobro doble.** Si el pago fallaba a la mitad, reintentar volvía a cobrar las primeras habitaciones. Ahora
@@ -126,6 +129,9 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
   leído las reservas) el indicador no se apagaba nunca. Ahora termina con la lectura; si esta falla o tarda más de 45 s,
   se muestra el error con un botón «Reintentar».
 * Al editar una reserva desde la página 2 en adelante, la lista ya no aparece vacía.
+* **Una respuesta vacía del servidor ya no cuenta como éxito** al registrar entrada o salida, crear, editar, mover o cancelar una reserva, agregar un
+  cargo, cambiar la limpieza o resolver un reporte de mantenimiento. La pantalla avisa que no se confirmó y pide actualizar la lista antes de
+  reintentar, porque el cambio pudo haberse guardado. Sin cambios de base de datos ni de n8n (#1039).
 
 ### Documentación
 

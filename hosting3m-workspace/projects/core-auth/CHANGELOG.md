@@ -43,6 +43,7 @@ Designed to act as a unified security bridge for applications like the Hotel App
 ### ✨ Features
 - **Tenant Management:** Created `CompanyContext` interface and `TenantService` for multi-company operations[cite: 27, 29].
 - **UI Components:** Implemented `TenantSelectorComponent` for dynamic context switching[cite: 27].
+  - *Note (2026-12-29):* the component is not in this library today; only `agro-erp` has its own (#1043).
 - **Security:** Added `AuthGuard` to protect application routes[cite: 27].
 - **HTTP Interception:** Shipped functional `AuthInterceptor` to automatically inject authentication tokens[cite: 27].
 

@@ -136,14 +136,18 @@ export class CattleListComponent implements OnInit {
   // último lote capturado por sp_procesar_salida_ganado en historico_movimientos.lot_origen_anterior,
   // justo antes de que la venta limpie lot_id. Fallback solo cuando lot_name viene vacío y el
   // animal ya no está ACTIVO — nunca se usa como si fuera la ubicación actual.
-  private lotHistory = signal<Map<string, string>>(new Map());
+  // It keeps the company it was read for and is ignored under any other one (#1115).
+  private lotHistory = signal<{ tenantId: number | null; lots: Map<string, string> }>({ tenantId: null, lots: new Map() });
 
   public historicalLotFor(animal: any): string | null {
     if (!animal || animal.lot_name || animal.current_status === 'ACTIVO') return null;
-    return this.lotHistory().get(animal.id) ?? null;
+    const history = this.lotHistory();
+    if (history.tenantId !== this.tenantService.activeTenantId()) return null;
+    return history.lots.get(animal.id) ?? null;
   }
 
   private async loadLotHistory() {
+    const tenantId = this.tenantService.activeTenantId();
     const rows = await this.cattleApi.getCattleLotHistory();
     const map = new Map<string, string>();
     for (const row of rows) {
@@ -151,7 +155,7 @@ export class CattleListComponent implements OnInit {
         map.set(row.livestock_id, row.lot_origen_anterior);
       }
     }
-    this.lotHistory.set(map);
+    this.lotHistory.set({ tenantId, lots: map });
   }
 
   // Modal de detalle de metadata (JSONB variable por animal — sin shape fijo)

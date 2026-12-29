@@ -11,7 +11,7 @@ Si usas Claude Code, buena parte de esto ya está reforzado en `CLAUDE.md` (raí
 ## 1. Antes de empezar
 
 **Requisitos:**
-- Node.js 18+ (recomendado vía `nvm`, evita `sudo npm install -g`)
+- Node.js 22.12 o posterior para el workspace Angular, la versión que usa el CI; cada microservicio fija la suya en su `Dockerfile` (recomendado vía `nvm`, evita `sudo npm install -g`)
 - Docker + Docker Compose (para el stack local de n8n/Postgres/MySQL)
 - Angular CLI (`npm install -g @angular/cli`)
 

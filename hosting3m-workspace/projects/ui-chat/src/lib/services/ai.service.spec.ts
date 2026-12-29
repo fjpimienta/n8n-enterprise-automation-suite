@@ -39,6 +39,17 @@ describe('AiService', () => {
     req.flush({ output: 'ok' });
   });
 
+  it('sends one message at a time and stays loading until its answer arrives (#1081)', async () => {
+    const { service, http } = setup();
+    expect(await service.sendMessage('uno')).toBe(true);
+    expect(await service.sendMessage('dos')).toBe(false);
+    const req = http.expectOne(URL_AI);
+    expect(service.isLoading()).toBe(true);
+    expect(service.messages().some(m => m.text === 'dos')).toBe(false);
+    req.flush({ output: 'ok' });
+    expect(service.isLoading()).toBe(false);
+  });
+
   it('refuses to send a message without a valid active tenant', async () => {
     const { service, http } = setup({}, null);
     expect(await service.sendMessage('hola')).toBe(false);

@@ -2,6 +2,8 @@
 
 ### 🚜 Sistema de Trazabilidad Biométrica, Meta-CRUD, Agricultura y Movilización REEMO
 
+> **Antes de analizar o cambiar algo, lee el [índice de la documentación](docs/README.md) y las [reglas de negocio](docs/REGLAS-DE-NEGOCIO.md).**
+>
 > ¿Recibes el mantenimiento del proyecto? Empieza por la [guía de traspaso](docs/HANDOFF.md) y el [prompt de arranque](docs/STARTER_PROMPT.md).
 
 ## 📝 Descripción
@@ -18,10 +20,9 @@ La última versión identificada como liberada en el [CHANGELOG.md](./CHANGELOG.
 **v1.20.0** (migración 083). Las notas de esta sección describen código y SQL versionados:
 que un archivo exista en el repositorio no significa que se haya aplicado en cada ambiente.
 
-Sin liberar (sección `[Unreleased]` de [CHANGELOG.md](./CHANGELOG.md)): pantalla de ventas de palma y
-ventas desde CFDI (migraciones 104–107), altas por chat y regularización de padrón (099–103), repasto con
-retorno (098) y cumplimiento de venta por especie (096). El estado de cada migración en producción no se
-infiere de este README: `TODO(verify)` contra el ambiente (ver la tabla de migraciones).
+Lo posterior a esa versión está en la sección `[Unreleased]` del [CHANGELOG.md](./CHANGELOG.md): `[Unreleased]` quiere decir **sin número de
+versión**, no sin publicar. Al 2026-12-29, según el CHANGELOG, los runbooks y la consulta del dueño del 2026-12-19, están aplicadas en producción
+096 a 130 (no hay 113 ni 121 en esta rama); 100 y 101 las comprobó el dueño ese día. La 089, opcional, **no** está aplicada. La pantalla de la 130 espera su release (#1710).
 
 ### 🌴 Palma: estructura y gastos (migraciones 080–083)
 * La migración 080 define la jerarquía por empresa de plantaciones, lotes, filas y conteos con historial append-only. La 081 agrega unidades, categorías por empresa, gastos agrícolas, anulaciones y consultas de balance.
@@ -410,9 +411,8 @@ está en la configuración `production`). `ngsw-config.json` define `assetGroups
 `index.html`, manifest, iconos, `*.css`, `*.js` y los chunks lazy) y `assets` (lazy: `/assets/**` y `/media/**`,
 donde quedan las fuentes de íconos).
 
-- **Límite explícito: todavía no hay datos offline.** Ninguna respuesta del gateway se cachea (todas las
-  llamadas son `POST` y `dataGroups` solo cachea `GET`/`HEAD`). Sin red, la app abre pero las pantallas no
-  cargan datos. Lectura offline y cola de escrituras son la fase 1b/2 (#1087).
+- **El service worker no guarda datos:** las llamadas al gateway son `POST` y `dataGroups` solo cachea `GET`/`HEAD`. Los datos sin
+  conexión (inventario, copia de palma, chat y captura) viven en IndexedDB y se describen en las secciones "sin conexión" de este archivo.
 - **Migración desde el `sw.js` anterior** (caché `agroerp-pwa-v2`): `public/sw.js` ahora es un worker de
   transición sin `fetch`; los clientes ya instalados lo reciben en su siguiente revisión de actualización
   (el navegador compara `/sw.js` byte a byte), borra la caché antigua y toma el control. La app registra
@@ -489,7 +489,7 @@ Después, recarga la página o cambia de pestaña: la caché `agroerp-offline` d
 configurada solo vence cuando pasa la ventana. La `exp` reescrita queda inválida para el servidor: vuelve a iniciar
 sesión para seguir usando la app.
 
-### 4. Entorno de build (⚠️ riesgo abierto)
+### 5. Entorno de build (⚠️ riesgo abierto)
 
 * La app lee sus URLs de `src/environments/environment.ts` (alias `@env/*` en `tsconfig.app.json`). Ese archivo **no está en git** (`.gitignore` excluye `projects/**/src/environments/environment.ts`): cada clon y el servidor tienen el suyo, y el repo no confirma su contenido. CI genera uno de marcador con `https://example.invalid` antes de compilar (`.github/workflows/ci.yml`, paso "Generate agro-erp environment file"); para compilar en local, ver [`docs/HANDOFF.md`](docs/HANDOFF.md). No existe `environment.production.ts` y `angular.json` no declara `fileReplacements` para `agro-erp`, así que `--configuration=production` compila el `environment.ts` que haya en esa copia.
 * `TODO(verify)`: cómo se genera el artefacto que publica Plesk desde `main` (si se sustituye el entorno antes de publicar). Mientras no se confirme, no asumir que el build de producción apunta al gateway de producción.
@@ -505,10 +505,13 @@ La app no exporta API pública (no es una librería). Esta sección documenta c�
 | Ruta | Guarda | Quién entra |
 |---|---|---|
 | `/login` | — | Pública |
-| `/ganaderia/*` (`dashboard`, `inventario`, `pesajes`) | `authGuard`, `livestockDomainGuard` | Empresa de dominio ganadero ([livestock.routes.ts](./src/app/features/livestock/livestock.routes.ts), [livestock-domain.guard.ts](./src/app/shared/guards/livestock-domain.guard.ts)) |
-| `/agricultura/*` | `authGuard`; guardas por pantalla (`palmDomainGuard`, `palmAdminGuard`, `palmExpenseGuard`, `palmSalesGuard`) | Empresa de dominio palma ([agriculture.routes.ts](./src/app/features/agriculture/agriculture.routes.ts)) |
-| `/admin/tenants`, `/admin/personal`, `/admin/razas`, `/admin/etapas-vida`, `/admin/precios-referencia`, `/admin/autorizaciones` | `roleGuard(['ADMIN'])` (de `core-auth`) | ADMIN; las cuatro últimas además `livestockDomainGuard` ([admin.routes.ts](./src/app/features/admin/admin.routes.ts)) |
-| `/admin/tenants/:tenantId/production-units` y `.../:uppId/lots` | `roleGuard(['ADMIN'])`, `activeTenantRouteGuard`, `livestockDomainGuard` | ADMIN, y solo si `:tenantId` es la empresa activa ([active-tenant-route.guard.ts](./src/app/features/admin/guards/active-tenant-route.guard.ts)) |
+| `/unlock` | `unlockRouteGuard` | Pide el PIN cuando la sesión venció y la empresa usa la ventana sin conexión |
+| `/seguridad/pin`, `/seguridad/preparar` | `pinSetupRouteGuard` | Crear el PIN y preparar los datos sin señal; solo empresas con la ventana encendida |
+| `/pendientes` | sesión (`offlineSessionGuard`) | Registros de palma capturados sin señal, por enviar |
+| `/ganaderia/*` (`dashboard`, `inventario`, `pesajes`, `palpaciones`) | `offlineSessionGuard`, `livestockDomainGuard` | Empresa de dominio ganadero; `palpaciones` solo lee con rol ADMIN o EDITOR ([livestock.routes.ts](./src/app/features/livestock/livestock.routes.ts), [livestock-domain.guard.ts](./src/app/shared/guards/livestock-domain.guard.ts)) |
+| `/agricultura/*` | `offlineSessionGuard`; guardas por pantalla (`palmDomainGuard`, `palmAdminGuard`, `palmExpenseGuard`, `palmSalesGuard`) | Empresa de dominio palma ([agriculture.routes.ts](./src/app/features/agriculture/agriculture.routes.ts)) |
+| `/admin/tenants`, `/admin/personal`, `/admin/razas`, `/admin/etapas-vida`, `/admin/precios-referencia`, `/admin/autorizaciones` | `notInGraceGuard`, `roleGuard(['ADMIN'])` (de `core-auth`) | ADMIN con sesión vigente; las cuatro últimas además `livestockDomainGuard` ([admin.routes.ts](./src/app/features/admin/admin.routes.ts)) |
+| `/admin/tenants/:tenantId/production-units` y `.../:uppId/lots` | `notInGraceGuard`, `roleGuard(['ADMIN'])`, `activeTenantRouteGuard`, `livestockDomainGuard` | ADMIN, y solo si `:tenantId` es la empresa activa ([active-tenant-route.guard.ts](./src/app/features/admin/guards/active-tenant-route.guard.ts)) |
 | `/cumplimiento/upp`, `/cumplimiento/upp/:id` | `livestockDomainGuard` | Solo lectura ([compliance.routes.ts](./src/app/features/compliance/compliance.routes.ts)) |
 
 Las guardas son solo UX. El aislamiento real lo hace `id_company` en el gateway (comentario explícito en [admin.routes.ts](./src/app/features/admin/admin.routes.ts) y [livestock-domain.guard.ts](./src/app/shared/guards/livestock-domain.guard.ts)).
@@ -559,9 +562,8 @@ La validación del cliente es una defensa en profundidad: el filtro de la base y
 ### Riesgos abiertos de tenant (RISK)
 
 * **RISK — `tenantInterceptor` no es fail-closed.** Si no hay empresa activa, deja pasar la petición sin el header en lugar de detenerla. La protección depende de que el gateway rechace la petición. Esto contradice la guardia de fail-closed de `core-auth` (ver [CLAUDE.md](../core-auth/CLAUDE.md)); el cambio, si se decide, vive en `core-auth`, no en esta app.
-* **RISK — escrituras de ganado sin comprobación de empresa en el cliente** (`cattle-api.service.ts`, ver tabla). Hoy dependen solo del gateway.
+* **Escrituras de ganado:** `cattle-api.service.ts` comprueba que haya una empresa activa antes de enviar (#1040). Es una comprobación de cliente; la barrera real sigue siendo el gateway.
 * **RISK — empresa activa en `localStorage`.** Cualquiera con acceso al navegador puede editar `active_tenant_context`. El gateway debe validar la membresía en cada petición. Verificado en `v6-crud.json`: la única rama de `If` que no pasa por `Verify Token` es el listado público de `companys` (`model_name` `companys` con `operation` `getall`, #1064), que se salta el token y la membresía y va directo a `Get Model Config`. `Build Query` (`PUBLIC_COMPANYS_COLUMNS`, [`v6-crud.json`](../../../workflows/06-dynamic-crud-engine/v6/v6-crud.json), línea 463) la limita a devolver solo `id_company` y `company_name`; `Extract Auth Context` (línea 273) la describe como el selector de empresa del login, y un comentario de `Build Query` dice que ya no queda consumidor. El resto pasa por `IsValid` → `Get Membresia` → `Existe Membresia`, y sin fila de membresía responde `Respond Tenant Forbidden`.
-* **RISK — `AdminService.saveUserCompany`** (marcado `@deprecated`). Según su comentario en [admin.service.ts](./src/app/features/admin/services/admin.service.ts), desde la migración `073` el gateway rechaza las escrituras a `user_companies` (las membresías se escriben solo vía `sp_access_*`), y su único llamador (alta de empresa en [tenant-list.component.ts](./src/app/features/admin/components/tenant-list/tenant-list.component.ts), línea 132) es inalcanzable porque `canCreateCompany = false` (línea 55). Las migraciones confirman la retirada de `INSERT`/`UPDATE`/`DELETE` sobre `user_companies` en `073`; la `065` es un borrador (según su cabecera, no aplicado en producción) que solo restringe esas operaciones a ADMIN. El método sigue en el código, así que el riesgo residual es que otro llamador lo use. `TODO(verify)`: que el correo en `user` (y no en `email`) impida la ejecución no está confirmado; `authorization-actions.util.ts:11` lee `user ?? email`. `TODO(verify)`: `allowed_ops` de `user_companies` en el `crud_models` vivo.
 * **RISK — build de producción con URLs de desarrollo** (ver "Entorno de build").
 
 ### Fechas y zona horaria
@@ -574,15 +576,19 @@ producción y qué hacer con un registro mal fechado: [`docs/FECHAS_Y_ZONA_HORAR
 Publicar, aplicar una migración, importar un workflow, comprobar, regresar una versión y atender incidentes, paso a paso:
 [`docs/OPERACION.md`](docs/OPERACION.md).
 
+### Reglas de negocio
+
+Qué permite el sistema, por qué y qué falta decidir: [`docs/REGLAS-DE-NEGOCIO.md`](docs/REGLAS-DE-NEGOCIO.md).
+
 ### Manual para la gente del rancho
 
 Altas, pesos, vacunas, partos, ventas, gastos y uso del asistente, sin tecnicismos:
-[`docs/MANUAL_USUARIO.md`](docs/MANUAL_USUARIO.md). Actualízalo cuando cambie una pantalla o una regla del agente.
+[`docs/MANUAL_USUARIO.md`](docs/MANUAL_USUARIO.md). Actualízalo cuando cambie una pantalla o una regla del agente. Solo cubre ganadería; no hay manual de palma.
 
 ### Limitaciones y TODO(verify)
 
 * `TODO(verify)`: tratamiento de `Fiscal`/impuestos. La app no contiene lógica de IVA ni ISH (búsqueda vacía en `src/app`); los importes de venta (`agri_sales`, `sp_agri_sales_balance`) llegan del servidor. Ubicar el cálculo real en `cfdi-service` o en la base antes de documentarlo. No recalcular nada desde el cliente.
-* `TODO(verify)`: versión de PostgreSQL usada en producción (la sección de arquitectura menciona 15+).
+* PostgreSQL de producción: 15.4, registrado el 2026-11-05 en el [CHANGELOG](CHANGELOG.md) (migración 098).
 
 ---
 
@@ -634,11 +640,8 @@ Altas, pesos, vacunas, partos, ventas, gastos y uso del asistente, sin tecnicism
 
 ---
 
-## 📦 Authors
+## 📶 Uso sin conexión
 
-**Francisco Jesus Pérez Pimienta**
-*Senior Systems Architect & Project Lead*
-Hosting3M Automation Suite
 ### 📶 Inventario sin conexión (Refs #1087, fase 1b-iii-a)
 
 `CattleDataService` sirve el inventario desde la caché local cuando no hay red (solo ganado; nunca dinero):
@@ -651,7 +654,7 @@ Hosting3M Automation Suite
   empresa activa. Al cerrar sesión se borra la caché de lectura. **Al vencer el token** (pasado `exp` más la gracia,
   o 0 sin gracia) también se borra, en producción y sin HTTP: ver "Borrado al vencer el token" abajo.
 - **Limitación conocida:** en gracia el resto de las pantallas que consultan el gateway (p. ej. lotes y UPP) muestran un
-  error de red. Los formularios no guardan sin conexión (no hay cola todavía).
+  error de red. En ganadería los formularios no guardan sin conexión; en palma, conteos y gastos sí (abajo).
 - **PIN de desbloqueo (encendido solo en las empresas de pruebas, 3 y 10):** 8 h de sesión y 16 h más con PIN. Se enciende por empresa en
   `OFFLINE_GRACE_ENABLED_COMPANIES` (`core/config/offline-grace.config.ts`), por decisión del dueño. Donde está apagado no hay aviso de PIN, `/seguridad/pin` redirige a inicio, `createPin` no escribe nada y no se abre la
   base `agroerp-pin`. En gracia se pide un PIN de 6 dígitos para abrir la copia; el PIN protege la interfaz, no la caché
@@ -684,7 +687,7 @@ envía solo.
 ### 💬 Chat sin conexión (solo empresas de pruebas)
 
 `features/offline-chat/` guarda en el dispositivo los mensajes de texto del chat escritos sin red; el usuario los revisa y los envía
-uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modificar esa librería.
+uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat`, que empieza otra conversación al cambiar de empresa o cerrar sesión.
 
 - **Interruptor:** `OFFLINE_CHAT_ENABLED_COMPANIES` en `offline-chat.config.ts`. `[]` = apagado para todas, una lista de
   `id_company` (hoy `[3, 10]`, las empresas de pruebas), o `'ALL'`. Agregar empresas es decisión del dueño. Apagarlo no borra lo guardado.
@@ -700,7 +703,7 @@ uno por uno. `OfflineChatService` extiende `AiService` de `ui-chat` sin modifica
 
 `OfflineStoreService` (`src/app/core/services/offline-store.service.ts`) es la caché de **solo lectura**
 sobre IndexedDB (librería `idb`, base `agroerp-offline`, un object store). **Lo usan `PalmCopyService` (palma) y
-`CattleDataService` (inventario, ver arriba)**; no hay cola de escrituras. Se borra al cerrar sesión (`wipeAll()`) y
+`CattleDataService` (inventario, ver arriba)**. Las escrituras pendientes van en bases aparte (chat y captura). Se borra al cerrar sesión (`wipeAll()`) y
 al vencer el token (ver abajo).
 
 - **API (promesas):** `put(dataset, data, expectedScope): Promise<boolean>`, `get(dataset): Promise<{ data, savedAt } | null>`,
@@ -714,9 +717,17 @@ al vencer el token (ver abajo).
   `encodeURIComponent` para que un `|` no pueda mezclar particiones). Cada entrada guarda además su scope,
   dataset, `savedAt` (ISO UTC) y `schemaVersion`; `get()` los verifica contra el scope **actual** (también
   después de la lectura asíncrona) y devuelve `null` si no coinciden.
-- **Allowlist cerrada:** `'livestock' | 'catalogs'` (tipo y validación en tiempo de ejecución). Cualquier otro
+- **Allowlist cerrada:** `'livestock' | 'catalogs' | 'palm'` (tipo y validación en tiempo de ejecución). Cualquier otro
   nombre se rechaza. **No se cachean datasets de dinero** (gastos, ventas, ingresos), nunca.
 - **Resiliencia:** IndexedDB no disponible, cuota, bloqueo o datos corruptos no lanzan excepciones; los logs solo
   llevan el nombre del error, nunca datos, scope ni tokens.
 - Texto plano en IndexedDB (decisión del dueño); no hay cifrado.
 - Pruebas: `fake-indexeddb` (devDependency) en `offline-store.service.spec.ts`.
+
+---
+
+## 📦 Authors
+
+**Francisco Jesus Pérez Pimienta**
+*Senior Systems Architect & Project Lead*
+Hosting3M Automation Suite

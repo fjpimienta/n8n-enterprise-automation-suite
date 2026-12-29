@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, effect } from '@angular/core';
+import { Component, inject, signal, computed, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { lastValueFrom } from 'rxjs';
@@ -83,7 +83,7 @@ export class UserListComponent {
       this.successMessage.set(null);
       this.errorMessage.set(null);
       if (activeTenant?.role === 'ADMIN') {
-        this.adminService.loadMembers();
+        untracked(() => this.adminService.loadMembers());
       }
     }, { allowSignalWrites: true });
   }

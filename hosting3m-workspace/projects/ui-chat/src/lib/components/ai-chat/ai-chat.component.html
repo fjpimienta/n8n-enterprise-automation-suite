@@ -10,7 +10,7 @@
 
 <div class="chat-window" *ngIf="isOpen()">
 
-    <div class="card-header bg-primary text-white">
+    <div class="card-header chat-header">
         <h3 class="card-title">{{ config.title }}</h3>
         <div class="card-actions" role="status" data-testid="chat-connection">
             @if (online()) {
@@ -23,11 +23,30 @@
 
     <div class="chat-body" #scrollContainer>
 
-        @for (msg of aiService.messages(); track $index) {
+        @for (item of rendered(); track $index) {
+        @let msg = item.msg;
         <div class="chat-bubble" [ngClass]="{'user': msg.sender === 'user', 'bot': msg.sender === 'bot'}">
+            @if (msg.sender === 'bot') {
+            <div class="message-content">
+                @for (block of item.blocks; track $index) {
+                @switch (block.type) {
+                @case ('ul') {
+                <ul>@for (line of block.items; track $index) {<li><ng-container *ngTemplateOutlet="inline; context: { $implicit: line }"></ng-container></li>}</ul>
+                }
+                @case ('ol') {
+                <ol [attr.start]="block.start">@for (line of block.items; track $index) {<li><ng-container *ngTemplateOutlet="inline; context: { $implicit: line }"></ng-container></li>}</ol>
+                }
+                @case ('text') {
+                <p><ng-container *ngTemplateOutlet="inline; context: { $implicit: block.segments }"></ng-container></p>
+                }
+                }
+                }
+            </div>
+            } @else {
             <div class="message-content">
                 {{ msg.text }}
             </div>
+            }
             @if (msg.file) {
             <div class="file-badge" [attr.aria-label]="'Archivo adjunto: ' + msg.file.name">
                 <span aria-hidden="true">📎</span> {{ msg.file.name }}
@@ -100,3 +119,6 @@
         </div>
     </div>
 </div>
+
+<!-- Plain text nodes only: the assistant's text is never written as HTML. -->
+<ng-template #inline let-segments>@for (part of segments; track $index) {@if (part.bold) {<strong>{{ part.text }}</strong>} @else {<span>{{ part.text }}</span>}}</ng-template>

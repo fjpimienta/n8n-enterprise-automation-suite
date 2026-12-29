@@ -151,6 +151,25 @@ describe('AiChatComponent tenant guard', () => {
     http.expectNone('http://localhost:test/chat');
   });
 
+  it('ignores Enter while a message is pending and keeps the new draft (#1081)', () => {
+    const { cmp, http, fixture } = create();
+    cmp.isOpen.set(true);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('.chat-footer input[type=text]') as HTMLInputElement;
+    const enter = () => input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+    cmp.userInput = 'uno';
+    enter();
+    const first = http.expectOne('http://localhost:test/chat');
+    cmp.userInput = 'dos';
+    enter();
+    http.expectNone('http://localhost:test/chat');
+    expect(cmp.userInput).toBe('dos');
+
+    first.flush({ output: 'ok' });
+    enter();
+    expect(http.expectOne('http://localhost:test/chat').request.body.chatInput).toBe('dos');
+  });
+
   it('clears the draft when a message is sent successfully', async () => {
     const { cmp, http } = create();
     cmp.userInput = 'hola';

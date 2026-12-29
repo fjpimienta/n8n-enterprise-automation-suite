@@ -43,7 +43,7 @@ Always execute these scripts from the workspace root:
 - **Local development server:** `npx ng serve hotel-website`
 - **Production build (required before every PR):** `npx ng build hotel-website --configuration production`
 - **Tests:** `npx ng test hotel-website --watch=false`. All must pass.
-- `ui-chat` does not need a previous build. Both environment files are required; see `README.md`.
+- `ui-chat` does not need a previous build. Both environment files (`environment.ts`, `environment.prod.ts`) must exist, but development builds replace them with `environment.local.ts` (this machine only); see `README.md`.
 
 ## 📝 Code Style & UI Optimization Checklist
 - **AI Chat Provisioning:** Never instantiate `<lib-ai-chat>` without checking its `CHAT_CONFIG_TOKEN` token definition providing `apiUrl_ai`, `title: 'Asistente Hotel San José'`, `logoUrl`, and `primaryColor: '#6c9a40'` (values as defined in `src/app/app.config.ts`).

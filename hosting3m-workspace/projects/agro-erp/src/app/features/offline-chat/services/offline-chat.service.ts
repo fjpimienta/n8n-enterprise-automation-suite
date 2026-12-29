@@ -24,7 +24,7 @@ const RUNNING_RETRIES = 18;
 
 /**
  * Agro ERP's chat service: `ui-chat`'s `AiService` plus an outbox for text messages written without a connection.
- * `ui-chat` is not modified. With the feature off for the active company every call goes straight to `AiService`.
+ * With the feature off for the active company every call goes straight to `AiService`.
  *
  * Nothing is sent by itself: the user reviews and sends each saved message, because the assistant records routine events
  * without asking for confirmation. A message is sent only under the user and company that wrote it. Every message carries an id,
@@ -238,22 +238,24 @@ export class OfflineChatService extends AiService {
 
   private async settle(scope: SessionScope, id: string | null, outcome: ChatDelivery, bubble: ChatMessage,
     before: 'pending' | 'unconfirmed', wasSafe: boolean): Promise<boolean> {
+    // `AiService` starts a new conversation when the user or company changes: an answer that arrives later is not shown there.
+    const answer = (text: string) => { if (isSameScope(scope, this.activeScope())) this.say(text, 'bot'); };
     if (outcome.kind === 'delivered') {
       if (id) await this.store.remove(scope, id, 'sending');
-      this.say(outcome.text, 'bot');
+      answer(outcome.text);
       return true;
     }
     if (outcome.kind === 'not-sent') {
       // A refused resend says nothing about the first attempt: it goes back to the state it had.
       if (id) await this.store.release(scope, id, before, wasSafe);
       this.unsay(bubble);
-      this.say(outcome.text ?? (id ? REFUSED_MESSAGE : '⚠️ El servidor no aceptó el mensaje.'), 'bot');
+      answer(outcome.text ?? (id ? REFUSED_MESSAGE : '⚠️ El servidor no aceptó el mensaje.'));
       return !!id;
     }
     const failed = outcome.kind === 'failed';
     if (id) await this.store.release(scope, id, 'unconfirmed', !failed);
-    if (failed && outcome.text) this.say(outcome.text, 'bot');
-    this.say(!id ? UNKNOWN_UNSAVED_MESSAGE : failed ? FAILED_MESSAGE : UNKNOWN_MESSAGE, 'bot');
+    if (failed && outcome.text) answer(outcome.text);
+    answer(!id ? UNKNOWN_UNSAVED_MESSAGE : failed ? FAILED_MESSAGE : UNKNOWN_MESSAGE);
     return true;
   }
 
