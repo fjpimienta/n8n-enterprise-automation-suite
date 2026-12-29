@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Optional barcode/RFID source** (`CHAT_SCANNER_TOKEN`, provided by the host app, for example with `ui-rfid-scanner`): reader status, scan-to-draft, USB and Bluetooth connect actions with neutral status texts, and a disconnect button. Hosts that do not provide the token see no change.
 
 ### 🐛 Fixed
+- One message at a time: Enter no longer sends a second message while the first is waiting for its answer, and the draft is kept (#1081).
 - The header says "Sin conexión" when the device reports no connection; it used to always say "Online". It reads `navigator.onLine`, so a network without internet still shows "Online".
 - The chat window no longer goes past the left or top edge on small phones; where there is room it keeps its 350×500 size.
 - Messages are not sent without an active tenant (#1083).
