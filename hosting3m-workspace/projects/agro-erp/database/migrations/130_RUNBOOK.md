@@ -148,7 +148,8 @@ Siempre en este orden: pantalla, n8n y base.
 - **Gateway:** `test_v6_panel_sp.mjs` y `test_agri_sale_sp.mjs` ejecutan el código real de `Build Query`.
 - **Navegador (pantalla de teléfono) con esa base y el código real de `Build Query`:** capturar sin red, enviar con la respuesta perdida, reintentar sin duplicar, y
   confirmar un gasto repetido y un conteo que cambió.
-- **No probado:** n8n completo, la copia de producción, un teléfono real y el registro de gastos desde WhatsApp después del cambio.
+- **Teléfono real:** probado por el dueño el 2026-12-29, sin fallas.
+- **No probado:** n8n completo, la copia de producción y el registro de gastos desde WhatsApp después del cambio.
 
 ## Límites
 

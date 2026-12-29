@@ -162,12 +162,23 @@ console.log('change control: only the two new entries, the parent-scope block an
     for (const node of Object.keys(herdEdits)) {
       ok(hasHerd(node, wf.nodes.find((n) => n.name === node).parameters.jsCode), `${node}: the herd-status guard is present exactly as pinned in herd_status_edits.json`);
     }
+    // Same rule for the missing-column answer of #1054 (Schema Validate and Normalize Data), pinned in required_field_edits.json.
+    const requiredEdits = JSON.parse(fs.readFileSync(path.join(here, 'required_field_edits.json'), 'utf8'));
+    const hasRequired = (node, src) => requiredEdits[node].every((e) => src.split(e.after).length === 2);
+    const undoRequired = (node, src) => (hasRequired(node, src) ? requiredEdits[node].reduce((c, e) => c.split(e.after).join(e.before), src) : src);
+    for (const node of Object.keys(requiredEdits)) {
+      ok(hasRequired(node, wf.nodes.find((n) => n.name === node).parameters.jsCode), `${node}: the change of #1054 is present exactly as pinned in required_field_edits.json`);
+    }
     const strip = (w) => {
       const copy = JSON.parse(JSON.stringify({ ...w, nodes: w.nodes.filter((n) => n.name !== 'Build Query') }));
       const cond = copy.nodes.find((n) => n.name === 'If').parameters.conditions.conditions.find((c) => c.id === IF_OPERATION_CONDITION_ID);
       if (cond) cond.leftValue = '<IF_OPERATION>';
       const security = copy.nodes.find((n) => n.name === 'Security Validation');
       security.parameters.jsCode = undoHerd('Security Validation', security.parameters.jsCode);
+      for (const name of Object.keys(requiredEdits)) {
+        const node = copy.nodes.find((n) => n.name === name);
+        node.parameters.jsCode = undoRequired(name, node.parameters.jsCode);
+      }
       return copy;
     };
     ok(JSON.stringify(strip(base)) === JSON.stringify(strip(wf)), `every other node, the connections and the workflow settings are identical to ${baseRef}`);
