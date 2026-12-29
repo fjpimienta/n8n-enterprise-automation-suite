@@ -61,9 +61,8 @@ No los uses como única fuente de verdad.
   repositorio no tiene webhooks, 2026-12-23): los publica la tarea del servidor de `docs/ops/panel_autodeploy/`,
   encendida desde el 2026-12-23. Trata todo merge a `main` como publicación (la acción del panel compila en el servidor). `hosting3m-site` no funciona así: su `main` solo
   publica la rama `deploy/prod` por CI y otra tarea del servidor la despliega (ver
-  `hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md`). Mientras haya trabajo de agro-erp sin liberar en `develop`, un release
-  solo del sitio usa una rama cortada desde `main` más cherry-picks (PR como #1168), y el check "Agent workflow consistency" queda en rojo
-  como se espera hasta que se libere agro-erp; documéntalo en el PR. El backend (compose, n8n y base de datos) se despliega manualmente en el VPS
+  `hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md`). Por defecto se libera todo `develop`; solo si trae trabajo
+  de otra app que no está listo se usa una rama desde `main` más cherry-picks (regla del 2026-12-18, `CLAUDE.md`, "Despliegue"). El backend (compose, n8n y base de datos) se despliega manualmente en el VPS
   con su runbook.
 - `deploy.sh` despliega solo los servicios indicados: ejecuta `./deploy.sh [--yes] <service>...`.
   Confirma antes del despliegue, etiqueta las imágenes actuales para rollback e imprime los
