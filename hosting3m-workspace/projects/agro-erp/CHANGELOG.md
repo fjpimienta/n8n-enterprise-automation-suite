@@ -7,9 +7,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 > Versions 1.16.0 to 1.20.0 have their own headings below (1.16.x dates added on 2026-12-21 from the release PRs). Dates come from `CLAUDE.md` of this app and from the text of each entry (split on 2026-12-21, approved by the owner).
 
-> **Migrations 102 to 120 (there is no 113) are applied in production**, checked by the owner on 2026-12-19 with `database/migrations/migration_status_check.sql`; 122, 123 and 124 since 2026-12-24, and 125 to 128 since 2026-12-25. Entries below that say "not applied" keep the text of the day they were written. That check does not cover n8n: `v6/palm sale from xml` (117) and `v6/CRUD` (103, 107, 128) match production as of 2026-12-25 (`docs/OPERACION.md`, section 4).
+> **Migrations 102 to 120 (there is no 113) are applied in production**, checked by the owner on 2026-12-19 with `database/migrations/migration_status_check.sql`; 122, 123 and 124 since 2026-12-24, 125 to 128 since 2026-12-25, and 129 and 130 since 2026-12-29. On 2026-12-29 the owner also checked that 100 and 101 are applied and that 089 (optional) is not. Entries below that say "not applied" keep the text of the day they were written. That check does not cover n8n: `v6/palm sale from xml` (117) and `v6/CRUD` (103, 107, 128) match production as of 2026-12-25 (`docs/OPERACION.md`, section 4).
 
 > **Deployed to production on 2026-12-18** (#1387, release #1388), frontend only: the five sections from "Tabler styles and icons served from the build" down to "In-app dialogs and toasts instead of native alert/confirm". No version number was cut for them (owner's decision, 2026-12-19) because other `[Unreleased]` entries include migrations that are not applied yet. The site did not deploy automatically after the merge; it was published by hand over SSH (see the root `CLAUDE.md`, Despliegue).
+
+### Documentation index and business rules
+
+* New `docs/README.md`: index of every document and runbook, with what to read for each kind of task. `CLAUDE.md` now requires reading it before analyzing or changing anything.
+* New `docs/REGLAS-DE-NEGOCIO.md`: business rules with their origin and source, permissions by role, and the list of pending decisions.
+* Corrected against the code: routes and guards, offline sections, the identifier change flow (migrations 114 to 116) and rules or debts of `CLAUDE.md` that were already closed.
+* `docs/DATABASE_SCHEMA.md` now covers migrations 059, 098, 108 to 111, 114 to 116 and 127. `docs/OPERACION.md` covers the offline switches and their common problems.
 
 ### Palm counts and expenses without a connection (migration 130, test companies only)
 
