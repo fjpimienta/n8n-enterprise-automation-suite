@@ -10,6 +10,8 @@
  *  - Tanda (savings scheme) moves balances but is never operating result.
  *  - Balances are cumulative: closing(period) = opening + movements up to its end,
  *    so closing(period N) === opening(period N+1) in every view.
+ *  - An OPENING row says what an account REALLY had when its day started: it replaces the
+ *    accumulated balance of that account, it is never added on top of it (see `anchorOpenings`).
  *
  * Fiscal math (IVA 16 %, ISH 2 %) is not involved here.
  */
@@ -45,6 +47,8 @@ export interface Movement {
   note?: string;
   /** Direction of a transfer leg. */
   transfer?: 'CASH_TO_BANK' | 'BANK_TO_CASH';
+  /** Balance typed in an OPENING row. `amount` is then the difference against the accumulated balance. */
+  declared?: number;
 }
 
 export type PeriodFilter = 'day' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
@@ -348,8 +352,9 @@ export function buildMovements(src: LedgerSource): Movement[] {
   for (const m of src.cashMovements ?? []) {
     const date = plainDay(m?.movement_date);
     const amount = cents(Number(m?.amount) || 0) / 100;
-    if (!date || !amount) continue;
     const type = String(m?.type ?? '').trim().toUpperCase();
+    // An account may open at 0.00: that row still replaces the accumulated balance.
+    if (!date || (!amount && type !== 'OPENING')) continue;
     const base = { date, sourceId: `ledger:${m.id}`, derived: !!m.derived, note: m.note ? String(m.note) : undefined };
     if (type === 'TRANSFER_CASH_TO_BANK' || type === 'TRANSFER_BANK_TO_CASH') {
       const toBank = type === 'TRANSFER_CASH_TO_BANK';
@@ -357,12 +362,37 @@ export function buildMovements(src: LedgerSource): Movement[] {
       const direction = toBank ? 'CASH_TO_BANK' : 'BANK_TO_CASH';
       out.push({ ...base, cls: 'TRANSFER', account: 'CASH', amount: toBank ? -abs : abs, transfer: direction });
       out.push({ ...base, cls: 'TRANSFER', account: 'BANK', amount: toBank ? abs : -abs, transfer: direction });
-    } else if (type === 'ADJUSTMENT' || type === 'OPENING') {
-      out.push({ ...base, cls: type === 'ADJUSTMENT' ? 'AJUSTE' : 'APERTURA', account: accountFromLedger(m.account), amount });
+    } else if (type === 'ADJUSTMENT') {
+      out.push({ ...base, cls: 'AJUSTE', account: accountFromLedger(m.account), amount });
+    } else if (type === 'OPENING') {
+      out.push({ ...base, cls: 'APERTURA', account: accountFromLedger(m.account), amount, declared: amount });
     }
   }
 
-  return out;
+  return anchorOpenings(out);
+}
+
+/**
+ * Turns each OPENING into the difference between the balance the person typed and what the account had accumulated
+ * before that day, so the account starts the day exactly at the typed balance. When BANK and CASH open on the same day,
+ * all the real money is in those two balances: what was accumulated without a known account is cancelled too.
+ * Without earlier movements (the reconciliation screen) the difference is the typed balance itself.
+ */
+function anchorOpenings(movements: Movement[]): Movement[] {
+  const openings = movements.filter(m => m.cls === 'APERTURA' && m.date >= ACCOUNTING_START).sort((a, b) => a.date.localeCompare(b.date));
+  if (openings.length === 0) return movements;
+  const before = (account: Account, day: string): number => movements
+    .filter(m => m.account === account && m.date >= ACCOUNTING_START && m.date < day)
+    .reduce((sum, m) => sum + cents(m.amount), 0);
+
+  for (const o of openings) o.amount = (cents(o.declared ?? 0) - before(o.account, o.date)) / 100;
+
+  for (const day of new Set(openings.map(o => o.date))) {
+    const opened = (a: Account) => openings.some(o => o.date === day && o.account === a);
+    const rest = opened('CASH') && opened('BANK') ? before('UNMAPPED', day) : 0;
+    if (rest !== 0) movements.push({ date: day, cls: 'APERTURA', account: 'UNMAPPED', amount: -rest / 100, sourceId: `opening-rest:${day}` });
+  }
+  return movements;
 }
 
 /* ------------------------------------------------------------------ */
@@ -491,8 +521,10 @@ export function summarize(movements: Movement[], range: DateRange, today: string
 
     if (m.cls === 'TRANSFER' && m.account === 'CASH') {
       entries.push({ date: m.date, kind: m.transfer === 'CASH_TO_BANK' ? 'TRANSFER_CASH_TO_BANK' : 'TRANSFER_BANK_TO_CASH', amount: Math.abs(m.amount), derived: !!m.derived, note: m.note });
-    } else if (m.cls === 'AJUSTE' || m.cls === 'APERTURA') {
-      entries.push({ date: m.date, kind: m.cls === 'AJUSTE' ? 'ADJUSTMENT' : 'OPENING', account: m.account, amount: m.amount, derived: !!m.derived, note: m.note });
+    } else if (m.cls === 'AJUSTE') {
+      entries.push({ date: m.date, kind: 'ADJUSTMENT', account: m.account, amount: m.amount, derived: !!m.derived, note: m.note });
+    } else if (m.cls === 'APERTURA' && m.declared !== undefined) {
+      entries.push({ date: m.date, kind: 'OPENING', account: m.account, amount: m.declared, derived: !!m.derived, note: m.note });
     }
   }
 

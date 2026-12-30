@@ -45,6 +45,9 @@ La etapa que ve el usuario **no siempre es** el valor guardado en `hotel_booking
 - **Dos registros del mismo dinero:** `hotel_bookings.amount_paid` (lo pagado de la reserva) y `hotel_booking_payments` (cada cobro en caja). Deben
   coincidir. Si no, **Caja y gastos** avisa "tienen un «Pagado» distinto de la suma de sus cobros en caja". Ocurre, por ejemplo, si una reserva se marca pagada directamente en
   la base; se arregla con **Corregir pago**, no con SQL.
+- **Saldo inicial de Conciliación:** es lo que la cuenta tenía de verdad al empezar ese día. En **Caja y gastos** reemplaza lo acumulado de esa cuenta, no se
+  suma; la diferencia aparece como «Ajuste de conciliación» en el periodo que incluye ese día. Los periodos anteriores no cambian (`finance/logic/cash-ledger.ts`,
+  `anchorOpenings`; [registro](changes/2026-12-29_opening-balance-anchor.md)).
 - **Abono grupal:** se reparte en orden, cubriendo cada saldo antes de pasar al siguiente. Un reintento parte del saldo guardado en el servidor.
 - **Corregir pago** (solo ADMIN, dueño 2026-12-26; H018): se captura cuánto se cobró **en total**, con motivo de 5 a 300 caracteres. La base calcula la
   diferencia y actualiza cobro y reserva en la misma transacción. No admite reservas canceladas, montos mayores que el total, fechas futuras ni meses

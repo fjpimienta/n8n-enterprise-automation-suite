@@ -206,6 +206,8 @@ había contado en un corte de hoy, explícalo en la nota del siguiente. Las rese
 1. Revisa **Conciliación**: compara los saldos de banco y efectivo del sistema con tu estado de cuenta y tu caja. El
    sistema no se conecta al banco; solo calcula con lo que capturas. Si un cobro tiene el método equivocado, usa
    **Corregir método** con su motivo.
+   La primera vez, el día en que empieza el seguimiento, usa **Registrar saldos iniciales** con lo que de verdad había en caja y en el banco al empezar ese
+   día, antes de los movimientos del día. **Caja y gastos** toma esas cifras como nuevo punto de partida.
 2. Cuando el mes cuadre, ve a **Cierre de periodos** y usa **Cerrar mes** (solo meses completos). Desde ese momento
    cobros, caja y gastos con fecha igual o anterior ya no se pueden crear, cambiar ni borrar.
 3. Si necesitas corregir algo de un mes cerrado, usa **Reabrir** con un motivo (mínimo 5 caracteres), corrige y
