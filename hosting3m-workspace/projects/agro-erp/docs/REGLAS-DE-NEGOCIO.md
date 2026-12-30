@@ -23,7 +23,7 @@ está construido y no encontré registrada una decisión del dueño; confírmala
 |---|---|---|---|---|
 | Registrar nacimiento, destete, peso, vacuna, suplemento, palpación, inseminación o compra | Sí | Parcial | Sí | No |
 | Pedir una venta o un cambio de arete | Sí | No | Sí | No |
-| Reportar una muerte | Sí | `TODO(verify)` | Sí | No |
+| Reportar una muerte | Sí | Sí, por el chat | Sí | No |
 | Aprobar o rechazar una venta, una baja o un cambio de arete | Sí | No | No | No |
 | Ver gastos y ventas de ganado, y la Bitácora | Sí | No | No | No |
 | Ver el reporte de palpaciones | Sí | No | Sí | No |
@@ -35,6 +35,7 @@ está construido y no encontré registrada una decisión del dueño; confírmala
 
 - **El caporal (EDITOR) no se limita en la captura diaria** (dueño, 2026-10-06). Solo la muerte y la venta piden autorización. Las
   restricciones de dinero aplican a **ver**, no a registrar. Matriz completa: [`CLAUDE.md`](../CLAUDE.md), "Event authorization matrix".
+- **Bajas (muerte o venta):** solo ADMIN autoriza, también después de revisarlo el 2026-12-29 (dueño). OWNER puede reportar una muerte por el chat, pero no autorizarla.
 - **OWNER en ganadería está a medias:** da de alta animales y registra regresos de repasto (102, 098), pero no registra partos en el panel ni pide
   ventas o cambios de arete (128, 074, 115), ni ve el reporte de palpaciones (108). Ver la sección 12.
 - Cuenta el rol en la **empresa activa**. Excepción conocida: las rutas de `/admin` usan el rol con que se inició sesión (deuda, regla 18).

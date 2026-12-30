@@ -492,7 +492,7 @@ sesión para seguir usando la app.
 ### 5. Entorno de build (⚠️ riesgo abierto)
 
 * La app lee sus URLs de `src/environments/environment.ts` (alias `@env/*` en `tsconfig.app.json`). Ese archivo **no está en git** (`.gitignore` excluye `projects/**/src/environments/environment.ts`): cada clon y el servidor tienen el suyo, y el repo no confirma su contenido. CI genera uno de marcador con `https://example.invalid` antes de compilar (`.github/workflows/ci.yml`, paso "Generate agro-erp environment file"); para compilar en local, ver [`docs/HANDOFF.md`](docs/HANDOFF.md). No existe `environment.production.ts` y `angular.json` no declara `fileReplacements` para `agro-erp`, así que `--configuration=production` compila el `environment.ts` que haya en esa copia.
-* `TODO(verify)`: cómo se genera el artefacto que publica Plesk desde `main` (si se sustituye el entorno antes de publicar). Mientras no se confirme, no asumir que el build de producción apunta al gateway de producción.
+* Producción compila con el `environment.ts` del servidor. El sitio publicado apunta a `n8n.hosting3m.com` y `upload.hosting3m.com`, sin direcciones locales (leído en sus archivos el 2026-12-29).
 
 ---
 
@@ -539,7 +539,7 @@ sequenceDiagram
 1. **Origen:** la lista de empresas y la empresa activa vienen de la respuesta de login ([login.component.ts](./src/app/features/admin/components/login/login.component.ts), `res.data.companies` y `res.data.company`). Si hay varias y no hay una activa, se toma la primera; con `select_company` el usuario elige.
 2. **Estado cliente:** `TenantService` guarda la lista en `user_tenants` y la activa en `active_tenant_context` (localStorage). `activeTenantId()` es el único id que usa la app ([tenant.service.ts](../core-auth/src/lib/services/tenant.service.ts)). El selector de empresa cambia la activa sin volver a pedir el token ([tenant-selector.component.ts](./src/app/shared/components/tenant-selector/tenant-selector.component.ts)).
 3. **Envío:** `tenantInterceptor` añade `X-Tenant-ID` y `x-tenant-id` solo a las peticiones cuyo origen coincide exactamente con `apiUrl_crud`, `apiUrl_token`, `apiUrl_ai` o `apiUrl_upload` mientras haya empresa activa, incluidas las de `upload-file` y `ui-chat` ([tenant.interceptor.ts](../core-auth/src/lib/interceptors/tenant.interceptor.ts)). El `Authorization` lo añade `authInterceptor` con la misma regla de origen ([auth.interceptor.ts](../core-auth/src/lib/auth/auth.interceptor.ts)).
-4. **Gateway:** el tenant de una petición es el header, no el cuerpo. [v6-crud.json](../../../workflows/06-dynamic-crud-engine/v6/v6-crud.json) (nodo `Build Query`, código minificado) lee `x-tenant-id`, agrega el filtro `id_company`/`tenant_id` solo a modelos cuyo `allowed_fields` lo incluye, y lanza error si falta el header en `update`/`insert` de esos modelos. Según el mismo código, `getone`/`delete` filtran solo si el header llega. `TODO(verify)`: el comentario del propio workflow dice que la membresía (`Get Membresia`) ya rechaza peticiones sin `x-tenant-id`; confirmarlo contra el `workflow_entity` vivo.
+4. **Gateway:** el tenant de una petición es el header, no el cuerpo. [v6-crud.json](../../../workflows/06-dynamic-crud-engine/v6/v6-crud.json) (nodo `Build Query`, código minificado) lee `x-tenant-id`, agrega el filtro `id_company`/`tenant_id` solo a modelos cuyo `allowed_fields` lo incluye, y lanza error si falta el header en `update`/`insert` de esos modelos. Según el mismo código, `getone`/`delete` filtran solo si el header llega. Antes de eso, `Get Membresia` busca una membresía activa en la empresa del header: sin `x-tenant-id` no la encuentra y la petición se rechaza (leído en el export de producción del 2026-12-29).
 
 ### Qué valida el cliente frente al gateway
 
@@ -585,10 +585,10 @@ Qué permite el sistema, por qué y qué falta decidir: [`docs/REGLAS-DE-NEGOCIO
 Altas, pesos, vacunas, partos, ventas, gastos y uso del asistente, sin tecnicismos:
 [`docs/MANUAL_USUARIO.md`](docs/MANUAL_USUARIO.md). Actualízalo cuando cambie una pantalla o una regla del agente. Solo cubre ganadería; no hay manual de palma.
 
-### Limitaciones y TODO(verify)
+### Limitaciones
 
-* `TODO(verify)`: tratamiento de `Fiscal`/impuestos. La app no contiene lógica de IVA ni ISH (búsqueda vacía en `src/app`); los importes de venta (`agri_sales`, `sp_agri_sales_balance`) llegan del servidor. Ubicar el cálculo real en `cfdi-service` o en la base antes de documentarlo. No recalcular nada desde el cliente.
-* PostgreSQL de producción: 15.4, registrado el 2026-11-05 en el [CHANGELOG](CHANGELOG.md) (migración 098).
+* **Impuestos:** la app no calcula IVA ni ISH. Los importes de una factura se leen del XML con `cfdi-service`, y los de venta (`agri_sales`, `sp_agri_sales_balance`) llegan de la base. No recalcular nada desde el cliente.
+* PostgreSQL de producción: 15.20 (leído por el dueño el 2026-12-29).
 
 ---
 

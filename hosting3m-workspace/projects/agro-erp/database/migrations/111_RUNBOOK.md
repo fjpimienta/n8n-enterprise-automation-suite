@@ -120,7 +120,7 @@ Not part of this pull request. Only after Part 1 is verified in production may t
 
 ## Risks
 
-* **Fuel product keys.** The category map is seeded with the `1510` product-key prefix only; the exact SAT family is marked `TODO(verify)` in `fn_agri_cfdi_category`. A voucher whose keys are not mapped gets a preview that lists the company categories and asks; nothing is invented. Adding a family is one line.
+* **Fuel product keys.** The category map is seeded with the `1510` product-key prefix only; Checked on 2026-12-29 against a [published list of the SAT keys](https://idconline.mx/fiscal-contable/2020/02/17/claves-del-cfdi-aplicable-a-hidrocarburos-y-petroliferos): diesel (`15101505`), regular and premium gasoline (`15101514`, `15101515`) and fuel oil (`15101701`) start with `1510`; LP and natural gas start with `1511` and are not mapped. A voucher whose keys are not mapped gets a preview that lists the company categories and asks; nothing is invented. Adding a family is one line.
 * **Palm RFCs are platform-managed.** A company that has no active issuer RFC row cannot register anything here (every voucher is `ROLE_UNKNOWN`). There is no self-registration.
 * **Quantity and unit** are filled only for a single-concept voucher with a mapped unit; the rest of the quantity information stays in the voucher stored in the link table.
 * **The link table is the record of the voucher**, not a copy of the expense: the expense stays editable only by voiding it (as before).

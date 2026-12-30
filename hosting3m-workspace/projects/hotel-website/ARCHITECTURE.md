@@ -69,7 +69,7 @@ Está oculto con `chatEnabled = false` porque es obsoleto y se va a sustituir. T
 `TenantService`, `AiService` rechaza el mensaje antes de la petición, y este sitio nunca define una. ⛔ No lo reactives enviando la
 empresa desde el navegador ([pendientes del README](README.md#pendientes)).
 
-TODO(verify): qué workflow atiende `apiUrl_ai` en producción y cómo usa `tenant_id`.
+Como el chat está oculto y no puede enviar, hoy ningún workflow recibe mensajes de este sitio. Su reemplazo debe definir de dónde sale la empresa.
 
 ### 4.2 Disponibilidad y pre-reserva (`apiUrl_public`)
 
@@ -104,7 +104,7 @@ reseñas con `is_approved === true`.
 
 **Empresa:** según el export de [`v5/CRUD`](../../../workflows/06-dynamic-crud-engine/v5/README.md) en el repositorio,
 `hotel_reviews` es la única tabla **sin aislamiento por empresa**: no tiene esa columna y su código la marca como decisión
-pendiente. Además, el gateway exige un token que el sitio no envía. TODO(verify): que lo publicado en n8n coincida con el export.
+pendiente. Además, el gateway exige un token que el sitio no envía. Las reseñas están apagadas; antes de reactivarlas, compara el gateway publicado con el export.
 
 ## 5. Reserva en línea y funciones deshabilitadas
 

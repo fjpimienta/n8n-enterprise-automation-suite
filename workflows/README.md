@@ -20,8 +20,24 @@ demuestra. Revisado el 2026-12-29.
 | `09-MCP-Agent-Cattle` | Agente de campo por WhatsApp y chat | [`v6`](09-MCP-Agent-Cattle/v6/README.md) | Agro ERP |
 | `10-hotel-phone-agent` | Agente telefónico del hotel | [`v1`](10-hotel-phone-agent/v1/README.md) | En pausa hasta enero de 2027 |
 
-Las carpetas con versiones menores se conservan como historia. TODO(verify): cuáles siguen activas en producción; los motores CRUD `v1` a `v4` están en
+Las carpetas con versiones menores se conservan como historia. Los motores CRUD `v1` a `v4` están en
 [retiro](../hosting3m-workspace/projects/hotel-erp/docs/changes/2026-11-29_legacy-crud-retirement-plan.md).
+
+### Publicados en producción (leído el 2026-12-29)
+
+Leído en la base de n8n por versión publicada (`activeVersionId`). La columna `active` de n8n 2.x no es confiable para esto.
+
+| Grupo | Publicados |
+|---|---|
+| Autenticación | `v3/GeneraToken`, `v3/ValidaToken`, `v3/Normalize`, `v3/SW Genera Token`, `v3/SW Genera Token FIX`, `v3/SW ValidaToken`, `v4/GeneraToken` |
+| Gateway de datos | `v5/CRUD`, `v6/CRUD`; en retiro: `v4/CRUD`, `v4/Build Query`, `v4/Normalize` |
+| Hosting3M | `v6/contact`, `v6/plans`, `v6/news`, `v6/news-ingest`, campaña Jornada 2026; en retiro: `v4/news`; por decidir: `Mayo Contact` |
+| Hotel | `v4/Public Booking Engine (B2C)`, `v5/Clean Prereservas`, `v1/Hotel Phone Agent (Retell)` (en pausa) |
+| Agro ERP | `v6/ai/chat cattle`, `v6/MCP Server Cattle`, `v6/WhatsApp Agent`, `v6/Expiración Diaria`, `V6/Notificación de Autorizaciones Pendientes`, `v6/palm sale from xml` |
+| Errores | `Global Error Handler`, `Global Error Handler v2` |
+
+Lo que no está en la tabla no estaba publicado ese día, aunque su carpeta siga aquí: por ejemplo, el servidor MCP del hotel, la publicación en redes
+`v4` y el agente de WhatsApp `v4` de Hosting3M.
 
 ## Cambiar un workflow
 

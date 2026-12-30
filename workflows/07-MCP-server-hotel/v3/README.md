@@ -39,6 +39,7 @@ Para configurar el Webhook del Servidor:
   encima del de producción y, en una instalación nueva, configúrala antes de publicar.
 - **`Query Available` y `Query Rooms` no reciben fechas:** solo ven habitaciones libres y limpias en este momento. Para disponibilidad por fechas, la regla correcta es la del
   [motor público de reservas](../../08-public-booking-engine/v4/README.md).
-- Las consultas no filtran por empresa. TODO(verify) antes de usarlo con más de un hotel.
-- `v3-mcp.json` y `v3_MCP_Server_Hotel.json` son dos exports del mismo servidor. TODO(verify): cuál coincide con producción.
+- Las consultas no filtran por empresa. ⛔ No lo uses con más de un hotel sin agregar ese filtro.
+- `v3-mcp.json` y `v3_MCP_Server_Hotel.json` son dos exports del mismo servidor, con los mismos nodos. No estaba publicado en producción
+  el 2026-12-29. Antes de usarlo, descarga el de n8n y compáralo.
 - Los archivos `*pista*` pertenecen a PistaHielo (legacy, fuera de uso).
