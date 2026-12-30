@@ -7,8 +7,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ### Who reports and who authorizes a death (2026-12-30, documentation only)
 
-* Owner's rule recorded: anyone with access to the company may report a death; only owners or administrators authorize it. Reporting already works that way in the assistant.
-* Difference with the code, not changed: only the ADMIN role can authorize; OWNER cannot.
+* Owner's rule recorded: anyone with access to the company may report a death; only an ADMIN authorizes it. Reporting already works that way in the assistant.
+* No code change needed: ranch owners hold the ADMIN role, which already authorizes. Nobody has the OWNER role in production (checked by the owner, 2026-12-30).
 
 ### Palm user manual and documentation gaps (2026-12-30)
 
