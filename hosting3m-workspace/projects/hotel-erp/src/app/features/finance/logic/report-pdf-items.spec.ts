@@ -26,4 +26,10 @@ describe('buildReportItems', () => {
     expect(counted(grouped)).toBe(counted(input()));
     expect(buildReportItems(grouped).filter(r => r.concept.includes('[GRUPO]')).map(r => r.total)).toEqual([1000, -150]);
   });
+
+  it('prints the person responsible only when it is known', () => {
+    const describe = (ex: any) => buildReportItems(input({ transactions: [], expenses: [ex] }))[0].description;
+    expect(describe(expense)).toContain('| Resp: Ana');
+    expect(describe({ ...expense, registered_by_name: undefined })).toBe('Jabón | Método: cash');
+  });
 });

@@ -53,6 +53,6 @@ export function buildReportItems(input: ReportItemsInput): PdfExportItem[] {
       : input.transactions.map(t => income(t, '[INGRESO]'))),
     ...(input.expenseGroups
       ? input.expenseGroups.flatMap(g => [groupHeader(g.label, -g.total), ...g.items.map(ex => expense(ex, '   ↳', ''))])
-      : input.expenses.map(ex => expense(ex, '[GASTO]', ` | Resp: ${ex.registered_by_name}`)))
+      : input.expenses.map(ex => expense(ex, '[GASTO]', ex.registered_by_name ? ` | Resp: ${ex.registered_by_name}` : '')))
   ];
 }
