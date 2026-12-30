@@ -194,6 +194,9 @@ Si el cambio tocó varias capas, regresa al revés: pantalla, n8n y al final la 
 | No se ven CURP o RFC | No repitas la rotación. Corre `122_state_check.sql` con `expect=applied` ([`122_RUNBOOK.md`](../database/migrations/122_RUNBOOK.md)) |
 | Un usuario ve datos de otra empresa | **Es un incidente de seguridad.** Anota usuario, empresa, pantalla y hora, y avisa al dueño de inmediato |
 
+Para pedir ayuda, manda: empresa (número, no nombre), usuario (rol, no correo), pantalla o mensaje exacto, y hora. Sin aretes, CURP, RFC ni capturas con
+datos de clientes.
+
 ### WhatsApp no recibe mensajes
 
 1. En n8n, abre las ejecuciones de `v6/WhatsApp Agent Catlte`. Si aparecen al mandar un mensaje, el problema está dentro del workflow: abre la que falló.
@@ -204,9 +207,6 @@ Si el cambio tocó varias capas, regresa al revés: pantalla, n8n y al final la 
 
 No publiques `v6/infra-whatsapp-trigger-resync` para resolverlo:
 [por qué](../../../../workflows/09-MCP-Agent-Cattle/v6/README.md#por-qué-no-se-publica-el-reinicio-automático).
-
-Para pedir ayuda, manda: empresa (número, no nombre), usuario (rol, no correo), pantalla o mensaje exacto, y hora. Sin aretes, CURP, RFC ni capturas con
-datos de clientes.
 
 ## 8. Respaldos y claves
 
