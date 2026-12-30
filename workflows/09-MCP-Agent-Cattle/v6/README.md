@@ -4,7 +4,7 @@ Este directorio contiene un servidor de herramientas MCP (`v6_MCP_Server_Cattle`
 
 * **WhatsApp Agent** (`v6_WhatsApp_Agent_Cattle`): captura de campo vía WhatsApp (texto/audio), con resolución de identidad por número telefónico.
 * **AgroERP Web Chat** (`v6_ai_chat_cattle`): chat embebido en `https://agroerp.hosting3m.com`, con autenticación por Bearer token vía la sub-rutina `v3/SW ValidaToken`.
-* **Infra Watchdog** (`v6/infra-whatsapp-trigger-resync`): reinicia periódicamente el workflow de WhatsApp para evitar que su suscripción de webhook con Meta se caiga silenciosamente.
+* **Infra Watchdog** (`v6/infra-whatsapp-trigger-resync`): **apagado, y así debe quedarse** (ver "Por qué no se publica el reinicio automático", abajo). Su idea era reiniciar cada 2 horas el workflow de WhatsApp.
 
 Ambos agentes comparten el mismo endpoint MCP (`/mcp/v6/cattle-management`) y el mismo motor de reglas de negocio en Postgres, pero **no comparten el mismo nivel de gobernanza de rol** — ver la sección de Seguridad, en particular el hallazgo crítico del canal WhatsApp.
 
@@ -73,7 +73,7 @@ El **agente de palma** tiene 7 herramientas propias en los dos canales: `list_pl
 | `v6/palm sale from xml` | Subflujo: venta de palma desde un XML adjunto en el Chat Web, sin IA |
 | `V6/Notificación de Autorizaciones Pendientes` | Correo al ADMIN por cada solicitud |
 | `v6/Expiración Diaria` | Vence las solicitudes sin respuesta |
-| `v6/infra-whatsapp-trigger-resync` | Reinicia el disparador de WhatsApp |
+| `v6/infra-whatsapp-trigger-resync` | **Apagado; no publicar.** Reiniciaba el disparador de WhatsApp |
 
 ### Detalle de las primeras herramientas
 
@@ -179,14 +179,25 @@ El panel "Test <tool>" de un nodo `postgresTool` y el panel "Chat" interno del e
 * **Base de Datos**: Postgres (UUIDs, Vistas SQL, JSONB; RBAC de tenant embebido de forma inconsistente entre tools — ver Seguridad). Downstream de `cattle_health_logs`: la vista `vw_cattle_kpi` (consumida por el dashboard, fuera del alcance de este directorio) lee `medicines_json` de los eventos `PALPACION` — ver `database/migrations/061_vw_cattle_kpi_palpation_json_keys_fix.sql` por un bug de nombres de llave corregido el 2026-09-26.
 * **Orquestador**: n8n.
 * **Sub-rutina de autenticación**: `v3/SW ValidaToken` (workflow `RSz6L3aXj3NfumwG`) — usada exclusivamente por el canal Web Chat.
-* **API de n8n (uso interno de infraestructura)**: consumida por `v6/infra-whatsapp-trigger-resync` vía credencial `n8n account` para activar/desactivar el workflow de WhatsApp.
+* **API de n8n (uso interno de infraestructura)**: la usaría `v6/infra-whatsapp-trigger-resync` (apagado) vía credencial `n8n account` para activar/desactivar el workflow de WhatsApp.
 * **Workflow de errores**: `9SrVXdATmlrZemJT` — confirmado configurado en `v6/infra-whatsapp-trigger-resync`; heredado de versiones anteriores de este README como configurado también en los otros tres workflows, pero no confirmable desde los exports revisados (no incluyen el bloque `settings`).
-* **`v6/infra-whatsapp-trigger-resync`**: reinicia el workflow de WhatsApp (id `lqgFIeTbSdPRT8zz`) cada 2 horas — lo desactiva, espera 3 segundos y lo reactiva. Solo actúa si lo encuentra activo. ⚠️ **El propio workflow trae `"active": false` en este export** — confirmar que se activó manualmente en n8n tras el deploy, o el watchdog nunca corre.
+* **`v6/infra-whatsapp-trigger-resync`** (apagado): cada 2 horas despublica el workflow de WhatsApp, espera 3 segundos y lo vuelve a publicar. Solo actúa si lo encuentra publicado.
+
+### Por qué no se publica el reinicio automático
+
+No estaba publicado en producción el 2026-12-30 (consulta del dueño a la base de n8n) y el dueño decidió dejarlo así. Publicarlo tiene más riesgo que beneficio:
+
+- **Puede apagar WhatsApp.** Si la segunda mitad del reinicio falla, el agente queda despublicado. En la siguiente vuelta lo encuentra apagado y no hace nada.
+- **Puede publicar un borrador.** Vuelve a publicar la última versión **guardada**, aunque nadie la haya aprobado.
+- **Interrumpe el servicio** unos segundos, 12 veces al día.
+- **n8n ya registra la suscripción con Meta** al arrancar y al publicar el workflow (código de n8n 2.29.0).
+
+Si se quiere vigilancia, conviene un aviso que solo revise y alerte, sin tocar el workflow. No está hecho.
 
 ## 📖 Interface de API
 
 ### Canal WhatsApp
-Disparado por el trigger nativo de WhatsApp (`v6_WhatsApp_Agent_Cattle`) — no requiere invocación manual. Mantenido vivo por `v6/infra-whatsapp-trigger-resync`.
+Disparado por el trigger nativo de WhatsApp (`v6_WhatsApp_Agent_Cattle`) — no requiere invocación manual. Si deja de recibir mensajes, sigue los pasos de [`docs/OPERACION.md`](../../../hosting3m-workspace/projects/agro-erp/docs/OPERACION.md#whatsapp-no-recibe-mensajes).
 
 ### Canal Web Chat (AgroERP)
 ```
@@ -220,5 +231,5 @@ El cliente (WhatsApp Agent o Web Chat Agent) se conecta como MCP Client al sigui
 1. Asegúrate de que `v6_MCP_Server_Cattle` esté activo en n8n.
 2. Configura el nodo *MCP Client* del agente correspondiente para apuntar a `https://n8n.hosting3m.com/mcp/v6/cattle-management`.
 3. Confirma que `v3/SW ValidaToken` (workflow `RSz6L3aXj3NfumwG`) esté activa y accesible desde `v6_ai_chat_cattle`, y que el dominio consumidor esté en `allowedOrigins`.
-4. Activa manualmente `v6/infra-whatsapp-trigger-resync` en n8n.
+4. No publiques `v6/infra-whatsapp-trigger-resync`: ver "Por qué no se publica el reinicio automático".
 5. El diccionario de herramientas (punto 8bis) y el bug de `event_date` (punto 9) ya están resueltos. Para cambiar un workflow que ya está en producción, sigue [`docs/OPERACION.md`](../../../hosting3m-workspace/projects/agro-erp/docs/OPERACION.md), sección 4.

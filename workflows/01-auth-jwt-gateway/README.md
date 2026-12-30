@@ -13,6 +13,8 @@ This folder holds the n8n workflows that issue and validate the tokens used by t
 | `v3/SW Genera Token` | `v3/v3_SW Genera Token.json` | Sub-workflow (execute-workflow trigger) that gets a token for a caller that passes the user data; used by workflows such as the news and omnichannel ones. | **Live and used**. **New in the repository** (there was no copy). |
 | `v3/SW ValidaToken` | `v3/v3_SW ValidaToken.json` | Sub-workflow that validates the token of a request against the internal token service and answers the validation result with the user data. Called by the CRUD engines that are still live (`v5/CRUD`, `v6/CRUD`) and by others. | **Live and used**. This is the **live version** (seven nodes, including a review-bypass branch, see below). It is never retired. |
 
+**Published but not in this repository:** `v3/ValidaToken` and `v3/SW Genera Token FIX` were published in production on 2026-12-29 ([workflow index](../README.md)) and have no export here. TODO(verify): what they do and who calls them. They need a download from n8n before they are documented, changed or retired.
+
 `v1/` and `v2/` hold older versions kept for history; whether any of them is live is **not verified**.
 
 ## How these files were sanitized

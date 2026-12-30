@@ -1,5 +1,7 @@
 # WhatsApp Agent Workflow
 
+> **Estado:** no estaba publicado en producción el 2026-12-29 ([índice de workflows](../../README.md)). Se conserva como referencia.
+
 ## Diagrama de Flujo
 
 ```mermaid

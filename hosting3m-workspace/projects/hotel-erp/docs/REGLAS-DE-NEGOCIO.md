@@ -34,7 +34,7 @@ La etapa que ve el usuario **no siempre es** el valor guardado en `hotel_booking
 |---|---|---|
 | El día se calcula en la Ciudad de México. Una fecha guardada a las 00:00 UTC es una fecha sin hora y conserva su día | Diseño | `bookingDay()` en `finance/logic/cash-ledger.ts` |
 | Dos estancias de la misma habitación chocan si comparten al menos una noche; con hora real en las dos, si se cruzan en el tiempo | Diseño | `booking/logic/overlap.ts` |
-| Convención: entrada 15:00 y salida 12:00 cuando solo hay fecha | Diseño | `booking/logic/overlap.ts` |
+| Convención: entrada 15:00 y salida 12:00 cuando solo hay fecha. ⚠️ La salida correcta es a las **11:00** (dueño, 2026-12-30); el código todavía usa 12:00 (sección 11) | Diseño | `booking/logic/overlap.ts` |
 | Una renta con total mayor que 0 y menor que 400 se trata como renta por hora | Diseño | `booking/logic/overlap.ts`, `finance/logic/hotel-kpis.ts` |
 | Mover conserva el número de noches y no toca importes; solo reservas pendientes o confirmadas, y nunca si tocan un mes cerrado | Diseño | `booking/logic/move-rules.ts` |
 | Solo ADMIN modifica una reserva cuya salida ya pasó | Dueño, 2026-12-14 | `booking/logic/reservation-rules.ts` |
@@ -144,4 +144,5 @@ el gateway y, en caja y cierres, la base.
 |---|---|
 | **IVA e ISH en reservas con factura** | El PDF suma 16 % + 2 % sobre el total guardado y el sistema lleva el saldo sin ese 18 %. El dueño lo pospuso a enero de 2027 y pidió no tocarlo antes. El dueño confirmó el 2026-12-27 que el precio capturado **ya los incluye**, así que el PDF los suma dos veces |
 | **Migrar el resto de las pantallas a `crud/v6`** | Por etapas, después de lo anterior. Etapa 1 lista: `v5` revisa el acceso vigente en cada petición |
+| **Hora de salida: 11:00** | El dueño la confirmó el 2026-12-30 y el sitio ya la publica. El sistema aún usa 12:00 en `overlap.ts`, `stay-account.ts`, `stay-capture.ts` y `backfill.ts` (`booking/logic/`). Falta el cambio de código, en un PR aparte |
 | **Reseñas del sitio público** | Apagadas; falta decidir si serán públicas |

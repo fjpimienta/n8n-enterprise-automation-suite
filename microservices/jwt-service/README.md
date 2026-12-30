@@ -22,7 +22,8 @@ Respuestas de `/generate-token`:
   `companies` siempre trae la lista completa para que el frontend reemplace la de una sesión anterior.
 - `403` si el `id_company` pedido no está entre las empresas activas del usuario.
 
-El token lleva `user`, `name`, `id_company`, `role` y `system_id`, y vence en **8 horas**.
+El token lleva `user`, `name`, `id_company`, `role` y `system_id`, y vence en **8 horas**. Se firma con HS256 (el valor por
+defecto de `jsonwebtoken`) y `JWT_SECRET`: quien tenga ese secreto puede emitir tokens válidos.
 
 ## Comportamiento que conviene saber
 

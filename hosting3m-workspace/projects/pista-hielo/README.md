@@ -102,7 +102,7 @@ ng build pista-hielo --configuration=production
 
 Este app es el componente `app/pistahielo` dentro del ecosistema n8n Enterprise Suite. Se comunica directamente con los siguientes servicios:
 
-* **JWT Service:** Validación de tokens RS256 para seguridad RBAC.
+* **JWT Service:** Validación de tokens (HS256) para seguridad RBAC.
 * **PostgreSQL + pgvector:** Persistencia transaccional y memoria de la IA.
 * **WhatsApp Bridge:** Alertas inmediatas para reportes de cierre de caja o incidencias en pista.
 

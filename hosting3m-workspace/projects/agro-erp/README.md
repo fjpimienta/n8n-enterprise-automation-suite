@@ -583,7 +583,7 @@ Qué permite el sistema, por qué y qué falta decidir: [`docs/REGLAS-DE-NEGOCIO
 ### Manual para la gente del rancho
 
 Altas, pesos, vacunas, partos, ventas, gastos y uso del asistente, sin tecnicismos:
-[`docs/MANUAL_USUARIO.md`](docs/MANUAL_USUARIO.md). Actualízalo cuando cambie una pantalla o una regla del agente. Solo cubre ganadería; no hay manual de palma.
+[`docs/MANUAL_USUARIO.md`](docs/MANUAL_USUARIO.md). Actualízalo cuando cambie una pantalla o una regla del agente. Cubre ganadería; el de palma es [`docs/MANUAL_USUARIO_PALMA.md`](docs/MANUAL_USUARIO_PALMA.md).
 
 ### Limitaciones
 

@@ -19,6 +19,14 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-30]
+
+* Documentation check of the whole suite, documents only. New [palm user manual](hosting3m-workspace/projects/agro-erp/docs/MANUAL_USUARIO_PALMA.md); the database schema of `agro-erp`
+  covers migrations 069, 071, 073, 099 and 100.
+* The WhatsApp guide no longer asks to turn on `v6/infra-whatsapp-trigger-resync`, which stays off, and explains how to recover the agent by hand.
+* Tokens are signed with HS256; the README said RS256.
+* `hotel-erp`: the owner confirmed that check-out is at 11:00. The code still uses 12:00; the change is pending.
+
 ## [2026-12-29]
 
 * Documentation: new suite map [`docs/README.md`](docs/README.md), index of workflows, and READMEs for `infrastructure/`, the Media Server (`upload-file`) and the hourly
@@ -28,6 +36,8 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
   deploy documents describe the automatic publishing in use since 2026-12-21.
 * `agro-erp`: the web chat recognizes repeated messages and keeps the day they were written (migration 129, in production), and the full day without signal is on for the test
   companies only. Detail: [changelog](hosting3m-workspace/projects/agro-erp/CHANGELOG.md).
+* `v6/CRUD`: a missing required field gets a clear message (#1726).
+* `hotel-erp`: the opening balance replaces the accumulated one in Caja y gastos (#1730) and its PDF omits an unknown responsible (#1732).
 * `ui-chat`: the header shows when the device is offline and the window stays on screen on small phones.
 * `hotel-website`: [documentation index](hosting3m-workspace/projects/hotel-website/docs/README.md), business and content rules with the pending decisions, how to attend web
   requests, and the record of December 26 and 27.
