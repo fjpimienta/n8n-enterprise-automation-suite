@@ -1,6 +1,6 @@
 /**
  * Pure rules of creating, editing, moving and extending a reservation. No Angular, no HTTP.
- * Night reservations keep storing a plain date; "12:00" is only the check-out convention (validation and display).
+ * Night reservations keep storing a plain date; "11:00" is only the check-out convention (validation and display).
  */
 import { can } from '../../../next/logic/permissions';
 import { bookingDay, todayInMexico } from '../../finance/logic/cash-ledger';
@@ -28,12 +28,12 @@ export function previousDayOf(day: string): string {
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) - 1)).toISOString().slice(0, 10);
 }
 
-/** Default check-out for a night reservation: the next day (shown and validated as 12:00). */
+/** Default check-out for a night reservation: the next day (shown and validated as 11:00). */
 export function defaultCheckOutDay(checkInDay: string): string {
   return nextDayOf(checkInDay);
 }
 
-/** "Salida a las 12:00" hint text. */
+/** "Salida a las 11:00" hint text. */
 export const CHECKOUT_HINT = `Salida a las ${CHECK_OUT_HOUR}`;
 
 export type DatesResult = { ok: true; checkInDay: string; checkOutDay: string } | { ok: false; error: string };

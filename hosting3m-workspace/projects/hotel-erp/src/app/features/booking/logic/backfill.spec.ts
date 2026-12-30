@@ -47,21 +47,22 @@ describe('validateCompletedStay', () => {
 });
 
 describe('defaults and status', () => {
-  it('suggests a night: 15:00 in, 12:00 next day out', () => {
-    expect(defaultTimes('2026-12-31', '2027-01-05T09:00')).toEqual({ arrival: '2026-12-31T15:00', departure: '2027-01-01T12:00' });
+  it('suggests a night: 15:00 in, 11:00 next day out', () => {
+    expect(defaultTimes('2026-12-31', '2027-01-05T09:00')).toEqual({ arrival: '2026-12-31T15:00', departure: '2027-01-01T11:00' });
   });
-  it('capturing yesterday before noon leaves the departure empty, and saving asks for it', () => {
+  it('capturing yesterday before the check-out time leaves the departure empty, and saving asks for it', () => {
     const t = defaultTimes('2026-12-25', '2026-12-26T09:00');
     expect(t).toEqual({ arrival: '2026-12-25T15:00', departure: '' });
-    expect(defaultTimes('2026-12-25', '2026-12-26T12:00').departure).toBe('2026-12-26T12:00');
+    expect(defaultTimes('2026-12-25', '2026-12-26T10:59').departure).toBe('');
+    expect(defaultTimes('2026-12-25', '2026-12-26T11:00').departure).toBe('2026-12-26T11:00');
     expect(validateCompletedStay({ ...ok, ...t, now: '2026-12-26T09:00' })).toMatchObject({ ok: false, error: expect.stringMatching(/cuándo salió.*check-in/) });
     // The same stay with its real departure, this morning, is accepted.
     expect(validateCompletedStay({ ...ok, ...t, departure: '2026-12-26T08:30', now: '2026-12-26T09:00' }).ok).toBe(true);
   });
   it('never suggests a departure before the arrival', () => {
-    expect(defaultDeparture('2026-12-25T15:00', '2026-12-25', '2026-12-26T13:00')).toBe('2026-12-26T12:00');
+    expect(defaultDeparture('2026-12-25T15:00', '2026-12-25', '2026-12-26T13:00')).toBe('2026-12-26T11:00');
     expect(defaultDeparture('2026-12-25T15:00', '2026-12-25', '2026-12-26T09:00')).toBe('');
-    expect(defaultDeparture('2026-12-23T15:00', '2026-12-25', '2026-12-26T09:00')).toBe('2026-12-25T12:00');
+    expect(defaultDeparture('2026-12-23T15:00', '2026-12-25', '2026-12-26T09:00')).toBe('2026-12-25T11:00');
   });
   it('reads the local arrival of a booking stored with or without time', () => {
     expect(arrivalOf('2026-12-25T00:00:00.000Z')).toBe('2026-12-25T15:00');

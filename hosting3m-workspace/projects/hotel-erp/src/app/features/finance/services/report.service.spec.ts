@@ -26,6 +26,17 @@ describe('ReportService', () => {
     expect(service).toBeTruthy();
   });
 
+  it('a date-only check-out takes the hotel check-out time (11:00 = 17:00Z); a real one is not touched', async () => {
+    post.mockReturnValue(of({ data: [
+      { id: 1, check_in: '2026-12-10T00:00:00.000Z', check_out: '2026-12-11T00:00:00.000Z' },
+      { id: 2, check_in: '2026-12-10T21:00:00.000Z', check_out: '2026-12-11T18:25:00.000Z' },
+    ] }));
+    expect(await service.getRawBookingsForReport()).toEqual([
+      { id: 1, check_in: '2026-12-10T15:00:00.000Z', check_out: '2026-12-11T17:00:00.000Z' },
+      { id: 2, check_in: '2026-12-10T21:00:00.000Z', check_out: '2026-12-11T18:25:00.000Z' },
+    ]);
+  });
+
   describe('fetchAllPages', () => {
     const rows = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: from + i }));
 

@@ -3,10 +3,10 @@
  * Pure: no Angular, no HTTP. It wraps `isDoubleBooking` (the criterion of the hotel KPIs) without changing it:
  *
  *  1. Only stays of the same room that share at least one night can clash (nights = `[inDay, outDay)`, same-day = 1 night).
- *  2. Both with real times: they clash when they overlap as instants. A check-out stored as a plain date means 12:00.
+ *  2. Both with real times: they clash when they overlap as instants. A check-out stored as a plain date means 11:00.
  *  3. Any one stored as a date only (no time of day): sharing a night is a clash (`'date-only'`).
  *  4. Hourly stays (0 < total < 400): compared only by real instants; against a date-only stay the conventional window
- *     15:00 (check-in) to 12:00 (check-out), Mexico City, is used. Same heuristic the KPIs use to classify them.
+ *     15:00 (check-in) to 11:00 (check-out), Mexico City, is used. Same heuristic the KPIs use to classify them.
  *
  * `cancelled` and `checked_out` stays never block (a closed stay keeps the real check-out time, but its check-in may be a date).
  */
@@ -14,7 +14,8 @@ import { NightStay, instant, isDateOnlyCheckIn, isDoubleBooking, isHourlyRental,
 import { bookingDay } from '../../finance/logic/cash-ledger';
 
 export const CHECK_IN_HOUR = '15:00';
-export const CHECK_OUT_HOUR = '12:00';
+/** Check-out time of the hotel (owner, 2026-12-30). Single source: every screen and rule reads it from here. */
+export const CHECK_OUT_HOUR = '11:00';
 const CDMX = '-06:00'; // no DST since 2022-10-30
 
 /** The stay-like shape this module reads (gateway rows and form values both fit). */
@@ -52,7 +53,7 @@ export interface Normalised {
   hourly: boolean;
   inDay: string;
   outDay: string;
-  /** Instants used for real-time comparison: a date-only check-out counts as 12:00 of that day. */
+  /** Instants used for real-time comparison: a date-only check-out counts as 11:00 of that day. */
   ci: number;
   co: number;
 }
@@ -70,7 +71,7 @@ export function normalise(row: StayRow): Normalised | null {
   return { id: row.id ?? null, dateOnly, hourly, inDay, outDay, ci, co };
 }
 
-/** Real-time interval of a stay; a date-only (or invalid) one uses the conventional 15:00 to 12:00 window. */
+/** Real-time interval of a stay; a date-only (or invalid) one uses the conventional 15:00 to 11:00 window. */
 function interval(n: Normalised): [number, number] {
   if (n.dateOnly || !(n.co > n.ci)) return [atLocal(n.inDay, CHECK_IN_HOUR), atLocal(n.outDay, CHECK_OUT_HOUR)];
   return [n.ci, n.co];

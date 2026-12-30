@@ -188,8 +188,8 @@ describe('the same room-night sold twice is counted once', () => {
     expect(k.quality.duplicateNights).toEqual([{ roomId: 11, night: '2026-11-17', bookingIds: [1558, 1559], reason: 'date-only' }]);
     expect(k.soldNights).toBe(1);
   });
-  it('the report service rewrite (00:00Z to 15:00Z / 18:00Z) keeps the date-only rule', () => {
-    const a = { ...P1558, check_in: '2026-11-17T15:00:00.000Z', check_out: '2026-11-18T18:00:00.000Z' };
+  it('the report service rewrite (00:00Z to 15:00Z / 17:00Z) keeps the date-only rule', () => {
+    const a = { ...P1558, check_in: '2026-11-17T15:00:00.000Z', check_out: '2026-11-18T17:00:00.000Z' };
     expect(computeHotelKpis([a, P1559], 20, nov).quality.duplicateNights.map(d => d.reason)).toEqual(['date-only']);
   });
   it('two real stays that only touch (check-out equals the next check-in) do not overlap', () => {

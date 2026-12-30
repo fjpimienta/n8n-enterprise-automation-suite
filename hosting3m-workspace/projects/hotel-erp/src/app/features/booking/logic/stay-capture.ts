@@ -11,6 +11,7 @@
  */
 import { HOURLY_PRICE_THRESHOLD, isHourlyRental } from '../../finance/logic/hotel-kpis';
 import { hasTenant } from './payment-form';
+import { CHECK_OUT_HOUR } from './overlap';
 
 export type StayMode = 'night' | 'hourly';
 
@@ -21,8 +22,6 @@ export const MAX_HOURLY_HOURS = 12;
 /** Suggested (editable) price of an hourly rental: middle of the $200-$300 range the owner reported. Not a pricing rule. */
 export const HOURLY_SUGGESTED_PRICE = 250;
 export const HOURLY_GUEST_NAME = 'Descanso';
-/** Night stays are checked against the usual check-out time of the hotel (12:00). Only used for validation. */
-export const NIGHT_CHECKOUT_HOUR = '12:00';
 export const MIN_STAY_MINUTES = 5;
 /** An arrival this far behind "now" is flagged as a late capture. */
 export const LATE_CAPTURE_MINUTES = 30;
@@ -102,9 +101,9 @@ export function defaultGuestName(mode: StayMode, current: unknown): string {
   return mode === 'hourly' && !name ? HOURLY_GUEST_NAME : String(current ?? '');
 }
 
-/** Instant a night check-out date stands for in the validation (12:00 CDMX of that day). */
+/** Instant a night check-out date stands for in the validation (the hotel check-out time, CDMX of that day). */
 export function nightCheckOutMs(day: string): number {
-  return DATE_RE.test(day) ? localToMs(`${day}T${NIGHT_CHECKOUT_HOUR}`) : NaN;
+  return DATE_RE.test(day) ? localToMs(`${day}T${CHECK_OUT_HOUR}`) : NaN;
 }
 
 export type IssueCode =

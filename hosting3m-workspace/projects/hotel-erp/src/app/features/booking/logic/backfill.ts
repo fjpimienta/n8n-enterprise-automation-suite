@@ -8,10 +8,10 @@ import { isDateOnlyCheckIn } from '../../finance/logic/hotel-kpis';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
 import { addDays, bookingDay, collectedBefore } from '../../finance/logic/cash-ledger';
 import { atHour } from './backdate';
+import { CHECK_OUT_HOUR } from './overlap';
 import { onlyTenant } from './tenant-rows';
 
 export const BACKFILL_DEFAULT_ARRIVAL_HOUR = '15:00';
-export const BACKFILL_DEFAULT_DEPARTURE_HOUR = '12:00';
 
 /** What to do with a guest who has not left: this screen only records stays that ended. */
 export const STILL_IN_HOUSE_TEXT = 'Si el huésped sigue hospedado, haga el check-in desde la habitación con su fecha real de llegada.';
@@ -86,16 +86,16 @@ export function validateCompletedStay(i: CompletedStayInput): CompletedStayResul
 }
 
 /**
- * Suggested departure of a stay that arrived at `arrival`: 12:00 of the captured day, or of the day after the arrival when that
+ * Suggested departure of a stay that arrived at `arrival`: 11:00 of the captured day, or of the day after the arrival when that
  * would be before arriving. '' when that moment has not come yet: the person must say when the guest left, never a guess.
  */
 export function defaultDeparture(arrival: string, day: string, now: string): string {
-  const noon = atHour(day, BACKFILL_DEFAULT_DEPARTURE_HOUR);
-  const suggested = localToMs(noon) > localToMs(arrival) ? noon : atHour(addDays(arrival.slice(0, 10), 1), BACKFILL_DEFAULT_DEPARTURE_HOUR);
+  const sameDay = atHour(day, CHECK_OUT_HOUR);
+  const suggested = localToMs(sameDay) > localToMs(arrival) ? sameDay : atHour(addDays(arrival.slice(0, 10), 1), CHECK_OUT_HOUR);
   return localToMs(suggested) <= localToMs(now) ? suggested : '';
 }
 
-/** Default times of a row for `day`: arrival 15:00 and departure 12:00 the next day (a night), if that already happened. */
+/** Default times of a row for `day`: arrival 15:00 and departure 11:00 the next day (a night), if that already happened. */
 export function defaultTimes(day: string, now: string): { arrival: string; departure: string } {
   const arrival = atHour(day, BACKFILL_DEFAULT_ARRIVAL_HOUR);
   return { arrival, departure: defaultDeparture(arrival, day, now) };

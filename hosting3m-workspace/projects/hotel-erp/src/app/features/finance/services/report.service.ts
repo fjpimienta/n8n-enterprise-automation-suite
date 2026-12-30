@@ -5,6 +5,7 @@ import { AdminService } from '@features/admin/services/admin.service';
 import { TenantService } from 'core-auth';
 import { lastValueFrom } from 'rxjs';
 import { gatewayErrorCode, isModelUnavailable } from './payment-ledger.service';
+import { CHECK_OUT_HOUR } from '@features/booking/logic/overlap';
 import { withEffectiveExpenseMethods } from '../logic/expense-method';
 import {
   isCancelled, bookingCollected, bookingDay, bookingPending, DateRange, inRange,
@@ -32,6 +33,9 @@ export interface ExpenseFilters {
 
 const ALL_INCOME_FILTERS: IncomeFilters = { billing: 'Todos', room: 'Todos', status: 'Todos', payment: 'Todos' };
 const ALL_EXPENSE_FILTERS: ExpenseFilters = { payment: 'Todos', concept: '', category: 'Todas' };
+
+/** Hotel check-out time (Mexico City) as the UTC time part of a stored timestamp: `T17:00:00.000Z` for 11:00. */
+const DATE_ONLY_CHECK_OUT_TIME = new Date(`2000-01-01T${CHECK_OUT_HOUR}:00-06:00`).toISOString().slice(10);
 
 @Injectable({
   providedIn: 'root',
@@ -200,7 +204,7 @@ export class ReportService {
   }
 
   // Midnight UTC is how date-only bookings are stored; show them at 15:00Z so the
-  // day does not slip back in Mexico City time.
+  // day does not slip back in Mexico City time. A date-only check-out takes the hotel check-out time.
   async getRawBookingsForReport(_start?: string, _end?: string): Promise<any[]> {
     const data = await this.fetchAllPages('hotel_bookings');
 
@@ -212,7 +216,7 @@ export class ReportService {
         b.check_in = ci.replace(/T00:00:00(\.000Z)?| 00:00:00(\+00)?/g, 'T15:00:00.000Z');
       }
       if (co.includes('T00:00:00') || co.includes(' 00:00:00')) {
-        b.check_out = co.replace(/T00:00:00(\.000Z)?| 00:00:00(\+00)?/g, 'T18:00:00.000Z');
+        b.check_out = co.replace(/T00:00:00(\.000Z)?| 00:00:00(\+00)?/g, DATE_ONLY_CHECK_OUT_TIME);
       }
       return b;
     });

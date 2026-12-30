@@ -61,7 +61,7 @@ describe('BackfillCaptureComponent: registered guests', () => {
   it('a stay and a reservation that arrived yesterday are suggested a departure after the arrival, or none', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
-      for (const [now, expected] of [['2026-01-11T19:00:00Z', '2026-01-11T12:00'], ['2026-01-11T15:00:00Z', '']]) { // 13:00 and 09:00 in Mexico City
+      for (const [now, expected] of [['2026-01-11T19:00:00Z', '2026-01-11T11:00'], ['2026-01-11T15:00:00Z', '']]) { // 13:00 and 09:00 in Mexico City
         vi.setSystemTime(new Date(now));
         const c = TestBed.createComponent(BackfillCaptureComponent).componentInstance;
         expect(c.day()).toBe('2026-01-10');
