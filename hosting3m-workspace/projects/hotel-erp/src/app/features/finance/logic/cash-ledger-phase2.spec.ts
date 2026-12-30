@@ -1,4 +1,4 @@
-import { buildMovements, buildPeriodReport, ledgerEntryText, LedgerEntry, paymentDrift, summarize } from './cash-ledger';
+import { buildMovements, buildPeriodReport, ledgerEntryText, LedgerEntry, LedgerSource, paymentDrift, summarize } from './cash-ledger';
 
 const R = (start: string, end: string) => ({ start, end });
 const booking = (o: any = {}) => ({ id: 1, status: 'checked_out', payment_status: 'paid', total_amount: 1000, amount_paid: 1000, payment_method: 'cash', check_in: '2026-03-10T15:00:00Z', ...o });
@@ -105,6 +105,52 @@ describe('cash ledger phase 2', () => {
     it('flags a booking with collected money and no payments', () => {
       expect(paymentDrift([booking()], []).length).toBe(1);
     });
+  });
+});
+
+describe('opening balances', () => {
+  const YEAR = R('2026-01-01', '2026-12-31'), JAN = R('2027-01-01', '2027-01-31'), T27 = '2027-01-31';
+  const opening = (id: number, account: string, amount: string) => ({ id, movement_date: '2027-01-01', type: 'OPENING', account, amount });
+  const books = (cashMovements: any[], extra: Partial<LedgerSource> = {}) => buildMovements({
+    bookings: [], expenses: [{ id: 1, expense_date: '2026-12-20', amount: '1500', status: 'APPROVED', payment_method: 'Efectivo' }], capital: [],
+    payments: [
+      { id: 1, booking_id: 1, paid_at: '2026-03-02', amount: '1000', method: 'cash' }, { id: 2, booking_id: 1, paid_at: '2026-03-02', amount: '700', method: 'transfer' },
+      { id: 3, booking_id: 2, paid_at: '2027-01-01', amount: '100', method: 'cash' }
+    ], cashMovements, ...extra
+  });
+
+  it('replace the accumulated balance instead of adding to it', () => {
+    const m = books([opening(1, 'CASH', '300'), opening(2, 'BANK', '5000')]);
+    const y = summarize(m, YEAR, T27), j = summarize(m, JAN, T27);
+    expect([y.balances.CASH.closing, y.balances.BANK.closing]).toEqual([-500, 700]);
+    expect([j.balances.CASH.opening, j.balances.BANK.opening]).toEqual([-500, 700]);
+    expect([j.balances.CASH.adjustments, j.balances.CASH.closing]).toEqual([800, 400]); // 300 typed + 100 collected that day
+    expect(j.balances.BANK.closing).toBe(5000);
+    expect(j.closing).toBe(5400);
+    expect(j.operatingResult).toBe(100);
+    expect(j.ledgerEntries.map(e => [e.kind, e.account, e.amount])).toEqual([['OPENING', 'CASH', 300], ['OPENING', 'BANK', 5000]]);
+  });
+
+  it('an account that opens at zero starts from zero', () => {
+    expect(summarize(books([opening(1, 'CASH', '0.00')]), JAN, T27).balances.CASH.closing).toBe(100);
+  });
+
+  it('an account without an opening keeps its accumulated balance', () => {
+    expect(summarize(books([opening(1, 'CASH', '300')]), JAN, T27).balances.BANK.closing).toBe(700);
+  });
+
+  it('money without a known account leaves the total only when both accounts open', () => {
+    const capital = [{ id: 1, amount: '900', description: 'Aporte', injection_date: '2026-05-01' }];
+    const one = summarize(books([opening(1, 'CASH', '300')], { capital }), JAN, T27);
+    const both = summarize(books([opening(1, 'CASH', '300'), opening(2, 'BANK', '5000')], { capital }), JAN, T27);
+    expect(one.closing).toBe(400 + 700 + 900);
+    expect(both.closing).toBe(5400);
+    expect(both.ledgerEntries.length).toBe(2);
+  });
+
+  it('changes nothing in the periods before the opening', () => {
+    const without = summarize(books([]), YEAR, T27), withOpening = summarize(books([opening(1, 'CASH', '300'), opening(2, 'BANK', '5000')]), YEAR, T27);
+    expect(withOpening).toEqual(without);
   });
 });
 

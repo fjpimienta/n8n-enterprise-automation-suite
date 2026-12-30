@@ -52,6 +52,7 @@ en inglés porque se escribieron antes de pasar la documentación a español (20
 | 2026-12-12 | [Conciliación banco y efectivo (H015)](changes/2026-12-12_bank-cash-reconciliation.md) |
 | 2026-12-13 | [Motivo obligatorio al corregir el método de un gasto (H016)](changes/2026-12-13_expense-method-correction.md) |
 | 2026-12-27 | [Operación del hotel: reservas, huéspedes, personal, corte y correcciones](changes/2026-12-27_hotel-operation-release.md) |
+| 2026-12-29 | [El saldo inicial reemplaza lo acumulado en Caja y gastos](changes/2026-12-29_opening-balance-anchor.md) |
 
 ## Reglas para documentar
 

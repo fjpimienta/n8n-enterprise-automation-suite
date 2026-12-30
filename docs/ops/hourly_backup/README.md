@@ -4,7 +4,7 @@
 [respaldo diario](../daily_backup/README.md), que es el completo: el de cada hora **no** incluye `n8n_db`, la configuración, los XML de CFDI ni los archivos subidos.
 
 > **Estado (2026-12-26):** en operación, en el minuto 7 de cada hora, según la revisión del servidor hecha con el dueño. El encabezado del script todavía dice
-> `PROPOSAL (not installed)`; es un texto anterior a la instalación. TODO(verify): que la copia instalada sea idéntica a la del repositorio.
+> `PROPOSAL (not installed)`; es un texto anterior a la instalación. La copia instalada es idéntica a la del repositorio (SHA-256 comparado el 2026-12-29).
 
 ## Qué hace
 

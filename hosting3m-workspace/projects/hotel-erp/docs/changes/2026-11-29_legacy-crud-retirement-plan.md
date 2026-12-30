@@ -132,3 +132,11 @@ News ingestion has inserted nothing since 2026-01-31 (owner-reported). The cause
 | 6. Repository hygiene | **Pending**: banners, corrected examples; this record is updated as steps close | open |
 
 Next steps, from 2026-12-07 and only after one clean week of the new v6 news ingestion workflow: unpublish v4 news, then v4 CRUD and v4 Build Query, verifying by active version and never deleting; then tighten the edge fence (step 4). The edge security events of the whole period are reviewed before step 4.
+
+## 12. Status read on 2026-12-29 (owner-run, read-only query by active version)
+
+- **The remaining steps have not been executed.** `v4/news`, `v4/CRUD`, `v4/Build Query` and `v4/Normalize` are still published, although they could be unpublished from 2026-12-07.
+- The replacement works: `v6/news-ingest` ran the same day with no error executions. `v4/news` also ran the same day, on its schedule.
+- `v4/CRUD`, `v4/Build Query` and `v4/Normalize` have no executions in the retained history. `Mayo Contact` is published and has none either; it calls `v4/CRUD`, so it stops working when that engine is unpublished.
+- The v3 engines, CRUD 1.0 and CRUD-Delete are not published. The v3 authentication workflows are, on purpose (decision P6).
+- Order that remains: `v4/news`, then `Mayo Contact` (owner decision) and `v4/CRUD`, then `v4/Build Query` and `v4/Normalize`; then step 4. Unpublish only, never delete.

@@ -21,7 +21,8 @@ el panel de hosting y en el servidor.
   [environment.md](environment.md).
 - **Salida:** `dist/hotel-erp/browser`.
 
-Confirmado por el dueño (2026-12-19): el sitio está en uso desde hace varios días. TODO(verify): comando exacto de la acción y carpeta publicada.
+Confirmado por el dueño (2026-12-19): el sitio está en uso desde hace varios días. Leído en el servidor el 2026-12-29: repositorio en modo manual, rama
+`main`, acciones post-despliegue encendidas y clon en la carpeta `git-repo` del subdominio. El texto de la acción solo se ve en el panel.
 
 **Subdominio anterior:** el dueño lo eliminó del panel el 2026-12-19, con respaldo previo de sus archivos fuera
 del repositorio. Ya no hay otro sitio que despliegue el ERP desde `main`.
