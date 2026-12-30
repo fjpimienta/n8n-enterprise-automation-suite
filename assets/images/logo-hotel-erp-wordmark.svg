@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 64" width="232" height="64" role="img" aria-label="Hotel ERP">
+  <rect width="64" height="64" rx="14" fill="#206bc4"/>
+  <path d="M16 46V34a16 16 0 0 1 32 0v12z" fill="#fff"/>
+  <rect x="12" y="49" width="40" height="4" rx="2" fill="#fff" fill-opacity="0.85"/>
+  <circle cx="32" cy="35" r="5" fill="#206bc4"/>
+  <text x="80" y="42" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="28" font-weight="700" fill="#206bc4">Hotel ERP</text>
+</svg>
