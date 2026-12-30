@@ -39,7 +39,7 @@ Leído en la base de n8n por versión publicada (`activeVersionId`). La columna 
 Lo que no está en la tabla no estaba publicado ese día, aunque su carpeta siga aquí: por ejemplo, el servidor MCP del hotel, la publicación en redes
 `v4` y el agente de WhatsApp `v4` de Hosting3M. Tampoco lo está `v6/infra-whatsapp-trigger-resync`, y [debe quedarse apagado](09-MCP-Agent-Cattle/v6/README.md#por-qué-no-se-publica-el-reinicio-automático).
 
-**Publicados sin copia en el repositorio:** `v3/ValidaToken` y `v3/SW Genera Token FIX`. TODO(verify): qué hacen y quién los llama; hace falta descargarlos de n8n.
+**Publicados sin copia en el repositorio:** `v3/ValidaToken` y `v3/SW Genera Token FIX`. Qué hacen, y por qué parecen no tener uso: [README de autenticación](01-auth-jwt-gateway/README.md#published-without-an-export-here).
 
 ## Cambiar un workflow
 
