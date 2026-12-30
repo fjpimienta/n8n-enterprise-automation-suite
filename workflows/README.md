@@ -30,8 +30,8 @@ Leído en la base de n8n por versión publicada (`activeVersionId`). La columna 
 | Grupo | Publicados |
 |---|---|
 | Autenticación | `v3/GeneraToken`, `v3/ValidaToken`, `v3/Normalize`, `v3/SW Genera Token`, `v3/SW Genera Token FIX`, `v3/SW ValidaToken`, `v4/GeneraToken` |
-| Gateway de datos | `v5/CRUD`, `v6/CRUD`; en retiro: `v4/CRUD`, `v4/Build Query`, `v4/Normalize` |
-| Hosting3M | `v6/contact`, `v6/plans`, `v6/news`, `v6/news-ingest`, campaña Jornada 2026; en retiro: `v4/news`; por decidir: `Mayo Contact` |
+| Gateway de datos | `v5/CRUD`, `v6/CRUD`; se conservan solo para `Mayo Contact`: `v4/CRUD`, `v4/Build Query`, `v4/Normalize` |
+| Hosting3M | `v6/contact`, `v6/plans`, `v6/news`, `v6/news-ingest`, campaña Jornada 2026; `Mayo Contact`, de otro proyecto (en uso, confirmado por el dueño). `v4/news` se despublicó ese mismo día |
 | Hotel | `v4/Public Booking Engine (B2C)`, `v5/Clean Prereservas`, `v1/Hotel Phone Agent (Retell)` (en pausa) |
 | Agro ERP | `v6/ai/chat cattle`, `v6/MCP Server Cattle`, `v6/WhatsApp Agent`, `v6/Expiración Diaria`, `V6/Notificación de Autorizaciones Pendientes`, `v6/palm sale from xml` |
 | Errores | `Global Error Handler`, `Global Error Handler v2` |
