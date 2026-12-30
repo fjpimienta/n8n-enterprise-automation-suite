@@ -9,17 +9,17 @@ describe('stayOverlap', () => {
     it('overlap -> time-overlap', () => {
       expect(stayOverlap(real('2026-12-10T15:00:00-06:00', '2026-12-12T12:00:00-06:00'), real('2026-12-11T15:00:00-06:00', '2026-12-13T12:00:00-06:00', { id: 2 }))).toBe('time-overlap');
     });
-    it('same-day turnover (out 12:00, in 15:00) does not clash', () => {
-      expect(stayOverlap(real('2026-12-10T15:00:00-06:00', '2026-12-12T12:00:00-06:00'), real('2026-12-12T15:00:00-06:00', '2026-12-13T12:00:00-06:00', { id: 2 }))).toBeNull();
+    it('same-day turnover (out 11:00, in 15:00) does not clash', () => {
+      expect(stayOverlap(real('2026-12-10T15:00:00-06:00', '2026-12-12T11:00:00-06:00'), real('2026-12-12T15:00:00-06:00', '2026-12-13T12:00:00-06:00', { id: 2 }))).toBeNull();
     });
-    it('a plain-date check-out counts as 12:00: a real arrival at 18:00 that day does not clash', () => {
+    it('a plain-date check-out counts as 11:00: a real arrival at 18:00 that day does not clash', () => {
       expect(stayOverlap(real('2026-12-10T15:00:00-06:00', '2026-12-12'), real('2026-12-12T18:00:00-06:00', '2026-12-13', { id: 2 }))).toBeNull();
     });
     it('same-day turnover is not a clash even for an early arrival (they share no night; same criterion as the KPIs)', () => {
       expect(stayOverlap(real('2026-12-10T15:00:00-06:00', '2026-12-12'), real('2026-12-12T10:00:00-06:00', '2026-12-13', { id: 2 }))).toBeNull();
     });
-    it('a plain-date check-out counts as 12:00 for stays that do share a night', () => {
-      // A: nights 10, 11, 12 (out 12:00 on the 13th); B arrives on the 12th at 10:00 -> overlaps A until 12:00 of the 13th.
+    it('a plain-date check-out counts as 11:00 for stays that do share a night', () => {
+      // A: nights 10, 11, 12 (out 11:00 on the 13th); B arrives on the 12th at 10:00 -> overlaps A until 11:00 of the 13th.
       expect(stayOverlap(real('2026-12-10T15:00:00-06:00', '2026-12-13'), real('2026-12-12T10:00:00-06:00', '2026-12-14', { id: 2 }))).toBe('time-overlap');
       expect(stayOverlap(real('2026-12-10T15:00:00-06:00', '2026-12-13'), real('2026-12-13T10:00:00-06:00', '2026-12-14', { id: 2 }))).toBeNull();
     });
@@ -54,12 +54,12 @@ describe('stayOverlap', () => {
       expect(stayOverlap(hourly('2026-12-14T10:00:00-06:00', '2026-12-14T12:00:00-06:00'), hourly('2026-12-14T12:00:00-06:00', '2026-12-14T13:00:00-06:00'))).toBeNull();
       expect(stayOverlap(hourly('2026-12-14T10:00:00-06:00', '2026-12-14T12:00:00-06:00'), hourly('2026-12-14T11:00:00-06:00', '2026-12-14T13:00:00-06:00'))).toBe('time-overlap');
     });
-    it('against a date-only night stay it uses the 15:00 to 12:00 window', () => {
+    it('against a date-only night stay it uses the 15:00 to 11:00 window', () => {
       const night = dated('2026-12-14', '2026-12-15');
       expect(stayOverlap(hourly('2026-12-14T10:00:00-06:00', '2026-12-14T12:00:00-06:00'), night)).toBeNull();   // before 15:00
       expect(stayOverlap(hourly('2026-12-14T14:00:00-06:00', '2026-12-14T16:00:00-06:00'), night)).toBe('time-overlap'); // crosses 15:00
-      expect(stayOverlap(hourly('2026-12-15T12:00:00-06:00', '2026-12-15T14:00:00-06:00'), night)).toBeNull();   // after the 12:00 check-out
-      expect(stayOverlap(hourly('2026-12-15T10:00:00-06:00', '2026-12-15T11:30:00-06:00'), night)).toBe('time-overlap'); // before 12:00 of the out day
+      expect(stayOverlap(hourly('2026-12-15T11:00:00-06:00', '2026-12-15T13:00:00-06:00'), night)).toBeNull();   // from the 11:00 check-out
+      expect(stayOverlap(hourly('2026-12-15T10:00:00-06:00', '2026-12-15T11:30:00-06:00'), night)).toBe('time-overlap'); // before 11:00 of the out day
     });
   });
 

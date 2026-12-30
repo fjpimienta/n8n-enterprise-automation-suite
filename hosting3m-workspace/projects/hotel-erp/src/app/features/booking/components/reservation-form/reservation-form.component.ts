@@ -67,7 +67,7 @@ export class ReservationFormComponent implements OnInit, OnChanges { // 2. Agreg
   customTotal: number = 0;
   requiresInvoice: boolean = false;       // Nuevo control para requerir factura
 
-  /** Entry date changed: a missing or non-later check-out becomes the next day (displayed as 12:00). */
+  /** Entry date changed: a missing or non-later check-out becomes the next day (displayed as 11:00). */
   setStart(value: string) {
     this.dates.start = value;
     if (value && (!this.dates.end || this.dates.end <= value)) this.dates.end = defaultCheckOutDay(value);

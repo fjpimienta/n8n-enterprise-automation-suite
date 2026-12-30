@@ -4,6 +4,7 @@
  */
 import { BalanceBooking, balanceOf, bookingBalance } from '../../../next/logic/balance-due';
 import { CollectionMethod } from '../../finance/services/payment-ledger.service';
+import { CHECK_OUT_HOUR } from './overlap';
 import { hasTenant, isKnownMethod } from './payment-form';
 
 export type AccountStatus = 'paid' | 'partial' | 'pending' | 'courtesy';
@@ -72,13 +73,13 @@ export function checkinSummary(total: unknown, paidAfter: unknown, paidBefore: u
   return { total: t, paidAfter: after, balance: bookingBalance(t, after), collectNow: Math.max(0, Math.round((after - before) * 100) / 100) };
 }
 
-/** Time shown for a check-out: the real time when the stored value has one, otherwise the "12:00" convention. */
+/** Time shown for a check-out: the real time when the stored value has one, otherwise the hotel check-out time. */
 export function checkoutTimeLabel(value: unknown): string {
   const raw = String(value ?? '').trim();
   if (!raw) return '';
   const t = raw.replace(' ', 'T');
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(t) || /T00:00(:00(\.0+)?)?(Z|\+00(:?00)?)?$/.test(t);
-  if (dateOnly) return '12:00';
+  if (dateOnly) return CHECK_OUT_HOUR;
   const ms = Date.parse(/T.*(Z|[+-]\d{2}(:?\d{2})?)$/.test(t) ? t : `${t}Z`);
   if (Number.isNaN(ms)) return '';
   return new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' }).format(new Date(ms));

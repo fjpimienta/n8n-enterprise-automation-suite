@@ -128,7 +128,7 @@ export function instant(value: unknown): number {
   return Date.parse(/T.*(Z|[+-]\d{2}(:?\d{2})?)$/.test(t) || /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : `${t}Z`);
 }
 
-/** Exact instants the date-only values take: midnight UTC as stored, and the 15:00Z / 18:00Z the report service rewrites them to. */
+/** Exact instants a date-only check-in takes: midnight UTC as stored, and the 15:00Z the report service rewrites it to. */
 const DATE_ONLY_CHECK_IN = /T(00|15):00:00(\.0+)?(Z|\+00(:?00)?)?$/;
 
 /** A check-in captured as a plain date (no time of day). */

@@ -27,12 +27,12 @@ function setup(role: string | null, edit: Record<string, unknown> | null = null)
 }
 
 describe('ReservationFormComponent validation', () => {
-  it('picking the entry date defaults the check-out to the next day and shows the 12:00 hint', () => {
+  it('picking the entry date defaults the check-out to the next day and shows the 11:00 hint', () => {
     const f = setup('ADMIN');
     f.componentInstance.setStart('2026-12-14');
     f.detectChanges();
     expect(f.componentInstance.dates.end).toBe('2026-12-15');
-    expect(f.nativeElement.textContent).toContain('Salida a las 12:00');
+    expect(f.nativeElement.textContent).toContain('Salida a las 11:00');
     expect(f.componentInstance.dateError).toBe('');
   });
 

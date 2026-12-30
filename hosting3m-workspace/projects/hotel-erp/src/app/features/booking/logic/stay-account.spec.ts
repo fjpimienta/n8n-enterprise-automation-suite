@@ -37,10 +37,10 @@ describe('checkinSummary', () => {
 });
 
 describe('checkoutTimeLabel', () => {
-  it('uses 12:00 for date-only values', () => {
-    expect(checkoutTimeLabel('2026-12-14')).toBe('12:00');
-    expect(checkoutTimeLabel('2026-12-14T00:00:00.000Z')).toBe('12:00');
-    expect(checkoutTimeLabel('2026-12-14 00:00:00')).toBe('12:00');
+  it('uses 11:00 for date-only values', () => {
+    expect(checkoutTimeLabel('2026-12-14')).toBe('11:00');
+    expect(checkoutTimeLabel('2026-12-14T00:00:00.000Z')).toBe('11:00');
+    expect(checkoutTimeLabel('2026-12-14 00:00:00')).toBe('11:00');
   });
   it('shows the real time in Mexico City', () => {
     expect(checkoutTimeLabel('2026-12-14T18:30:00Z')).toBe('12:30'); // UTC-6

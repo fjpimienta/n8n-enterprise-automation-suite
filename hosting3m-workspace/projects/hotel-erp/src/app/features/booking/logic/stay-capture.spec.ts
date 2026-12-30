@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HOURLY_GUEST_NAME, HOURLY_PRESETS, StayInput, addHoursLocal, defaultCheckOut, defaultGuestName, formatLocal, localToMs,
-  nextDay, normalizeHours, nowInMexico, stayTimestamps, toStoredTimestamp, validateStay
+  nextDay, nightCheckOutMs, normalizeHours, nowInMexico, stayTimestamps, toStoredTimestamp, validateStay
 } from './stay-capture';
 
 const base: StayInput = {
@@ -92,8 +92,13 @@ describe('validateStay', () => {
     expect(r.canSubmit).toBe(true);
     expect(r.warnings.map(w => w.code)).toContain('checkout_not_after_arrival');
   });
+  it('a night check-out date stands for 11:00 (owner, 2026-12-30): arriving that day at 11:00 or later is not a stay', () => {
+    expect(nightCheckOutMs('2026-12-14')).toBe(localToMs('2026-12-14T11:00'));
+    const r = validateStay({ ...base, arrival: '2026-12-13T11:30', now: '2026-12-13T11:30', checkOut: '2026-12-13' });
+    expect(r.errors.map(e => e.code)).toContain('checkout_not_after_arrival');
+  });
   it('warns, without blocking, when a night stay ends less than 5 minutes after arrival', () => {
-    const r = validateStay({ ...base, arrival: '2026-12-13T11:57', now: '2026-12-13T11:57', checkOut: '2026-12-13' });
+    const r = validateStay({ ...base, arrival: '2026-12-13T10:57', now: '2026-12-13T10:57', checkOut: '2026-12-13' });
     expect(r.canSubmit).toBe(true);
     expect(r.warnings.map(w => w.code)).toContain('night_too_short');
   });
