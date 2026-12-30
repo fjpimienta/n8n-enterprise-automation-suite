@@ -1,6 +1,6 @@
 # Dynamic CRUD Engine v6
 
-`v6/CRUD` is the Meta-CRUD gateway workflow used by `agro-erp` (per the root `CLAUDE.md`; TODO(verify): not provable from this export). It exposes one webhook, `POST crud/v6/:model`,
+`v6/CRUD` is the Meta-CRUD gateway workflow used by `agro-erp` and by the staff screen of `hotel-erp`. On 2026-12-29 its production export matched `main`. It exposes one webhook, `POST crud/v6/:model`,
 and turns a JSON request into a parameterized SQL statement (or a stored procedure call) for the model named in
 the URL. The model definition (table, allowed fields, allowed operations, allowed roles, joins, default filter)
 lives in the `crud_models` table, not in the workflow.
@@ -67,8 +67,8 @@ Side branches:
   (`crud_*`, `pg_*`, `n8n*`, `*_backup_*`), and takes columns from the real catalog, not from the model output.
   The chain re-enters `Extract Auth Context` and then `Security Validation`, which reads `Schema Validate`
   (`v6-crud.json`: `Execute a SQL query` and `Schema Validate` both connect to `Extract Auth Context`, which
-  connects to `Security Validation`). TODO(verify): a live execution that completes this path for a new model
-  has not been run.
+  connects to `Security Validation`). A live execution that completes this path for a new model
+  has not been run; new models are registered by migration.
 * `If1` (`error` true) is connected to `Respond to Webhook`; nothing in the export connects into `If1`.
 
 ## Operations
@@ -102,8 +102,8 @@ Other rules in the same node:
   (`action` first, then `operation`; `getall`, `list` and `select` count as `getall`), so a request is public only
   when the operation that is authorized is the public one. `Build Query` forces the columns to `id_company` and `company_name` only (no
   `metadata`, notes or revenue). Current callers do not rely on it without a token: `loadCompanies` in `agro-erp`
-  is cancelled when there is no token, and `hotel-erp` has no callers. TODO(verify): no external client or workflow
-  calls this route without a token.
+  is cancelled when there is no token, and `hotel-erp` has no callers. An external client that
+  calls it without a token cannot be ruled out from this repository.
 
 ## Tenant, actor and roles
 
@@ -169,9 +169,9 @@ Notes:
   (`sp_access_*`), role, company and parent rules (palm procedures) and preview/commit rules
   (`sp_register_livestock_panel`) are enforced inside the procedures.
 * `sp_resolver_autorizacion` has `tenantPosition: null`; the comment in the code says the procedure validates
-  tenant and role itself. TODO(verify): this relies on `sp_requires_tenant = false` in its `crud_models` row; with
-  `true`, `splice(null, 0, tenant)` would insert the tenant at position 0. The row is not in this repository
-  export.
+  tenant and role itself. This relies on `sp_requires_tenant = false` in its `crud_models` row, which is
+  its value in production (read by the owner on 2026-12-29); with `true`, `splice(null, 0, tenant)` would insert the
+  tenant at position 0.
 * The `crud_models` rows (operations, roles, `sp_requires_tenant`) are database state and are not described by
   the workflow export. For the palm sales models see the runbook below.
 
@@ -188,8 +188,8 @@ Notes:
 * `call_sp` returns the `resultado` column of the first row as `data`.
 * Rejections from `Extract Auth Context`, `Security Validation` and the membership gate carry `error: true` and
   an HTTP status (`400`, `401`, `403`, `500` for missing role configuration). A `throw` inside `Build Query`
-  ends the execution with an error instead (no `Respond to Webhook`); TODO(verify): the HTTP response a caller
-  sees in that case (v5 documents an empty `200`).
+  ends the execution with an error instead (no `Respond to Webhook`). The HTTP response in that case was
+  not measured (v5 documents an empty `200`): a client must treat an empty body as not confirmed.
 
 ## Differences from v5 (visible in the exports)
 

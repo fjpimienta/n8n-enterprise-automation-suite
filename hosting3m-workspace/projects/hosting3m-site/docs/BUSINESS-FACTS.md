@@ -43,7 +43,7 @@ two differ, search engines and visitors without JavaScript see the snapshot. A p
 **News.** `v6/news` returns the six most recent active articles. A scheduled workflow reads eight feeds at 6:00 and 14:00. If the endpoint fails, the site shows three own cards
 (`news-fallback.json`). The query has no company filter: `news_articles` is read as one shared table.
 
-**Consent.** Google Analytics loads only after "Aceptar". WhatsApp clicks, form submissions and diagnoses from visitors who did not accept are not counted.
+**Consent.** Google Analytics loads only after "Aceptar". WhatsApp clicks, form submissions and diagnoses from visitors who did not accept are not counted. `whatsapp_click`, `generate_lead` and `diagnosis_complete` are key events in GA4 (owner, 2026-12-29).
 
 ## 4. Facts repeated outside `business.ts`
 
@@ -61,9 +61,8 @@ two differ, search engines and visitors without JavaScript see the snapshot. A p
 | **Testimonials and clients** | Only real ones, with written permission | Section hidden (`TRUSTED_CLIENTS` is empty) |
 | **Invoicing claim (CFDI)** | Exact claim, once the service exists | Card hidden |
 | **Offline use** (Agro ERP, Jornada) | Move out of "En desarrollo" only when it is available to clients. In Agro ERP it is on for the test companies only (2026-12-29) | Listed as in development |
-| **GA4 key events** | Mark `whatsapp_click`, `generate_lead` and `diagnosis_complete` in GA4. TODO(verify): whether it was done | Not recorded |
 | **Legacy WAF rule on `v3/contact`** | Retire it or keep it | On |
 | **Cloudflare e-mail obfuscation** | Keep it or turn it off | On |
 
-Technical items without a decision: the removed beta origin is still in `allowedOrigins` of `v6/contact` (TODO(verify) in `v6/plans` and `v6/news`), and the first automatic renewal of
+Technical items without a decision: the removed beta origin is still in `allowedOrigins` of `v6/contact`; `v6/plans` and `v6/news` carry it in the repository exports, and production was not compared, and the first automatic renewal of
 the origin certificates is due around February 2027.

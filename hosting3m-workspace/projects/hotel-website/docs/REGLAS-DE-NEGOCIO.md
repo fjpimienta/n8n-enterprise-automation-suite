@@ -16,8 +16,8 @@ En la columna "Origen", **Dueño** es una decisión o un dato que dio el dueño 
 | Factura sin costo extra | Dueño, 2026-12-27 |
 | A 1.5 km de la carretera Villahermosa-Escárcega, y el enlace de Google Maps | Dueño, 2026-12-27 |
 | Paneles solares que cubren **parte** del consumo | Dueño, 2026-12-27 |
-| Aire acondicionado en todas las habitaciones, limpieza diaria y atención en recepción | En el sitio; TODO(verify) con el dueño, no hay registro de cuándo lo confirmó |
-| "A unos pasos de la Laguna de Catazajá" (solo en los datos para buscadores de `index.html`) | En el sitio; TODO(verify) con el dueño |
+| Aire acondicionado en todas las habitaciones, limpieza diaria y atención en recepción | Dueño, 2026-12-29 |
+| "A unos pasos de la Laguna de Catazajá" (solo en los datos para buscadores de `index.html`). Está a unos 600 m | Dueño, 2026-12-29 |
 
 El público principal es quien maneja entre el centro del país y la península, encuentra el hotel en Google Maps y se queda una noche.
 
@@ -33,8 +33,8 @@ El público principal es quien maneja entre el centro del país y la península,
 - **Los precios ya incluyen IVA (16 %) e impuesto sobre hospedaje (2 %)**, también los de Hotel ERP (dueño, 2026-12-27). No se suman encima ni cambian
   si piden factura.
 - **No suben en enero de 2027.** Esa idea se descartó el 2026-12-27; no la retomes sin que lo pida el dueño.
-- **Persona extra: $100 por noche** arriba de las incluidas. El dueño confirmó que el cargo existe; el importe y las personas incluidas son los que ya
-  estaban publicados. TODO(verify) con el dueño.
+- **Persona extra: $100 por noche** arriba de las incluidas. El importe y las personas incluidas de la tabla los confirmó el
+  dueño el 2026-12-29.
 - **La tarifa vive en dos lugares.** La página muestra la de `ROOM_TYPES` (`app.ts`); la reserva cobra la de `hotel_rooms.price_night`. Si no son iguales, el
   visitante ve un precio y recibe otro.
 - **Todas las habitaciones de un tipo deben costar lo mismo:** la disponibilidad muestra la más cara del tipo y la solicitud aparta esa misma tarifa.

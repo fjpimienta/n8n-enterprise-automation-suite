@@ -29,7 +29,7 @@ Decision: the database owns the rule.
 - After H016 nobody can change `payment_method` of an existing expense except through a correction, including a DBA tool that uses plain `UPDATE`. A deliberate fix needs `ALTER TABLE hotel_expenses DISABLE TRIGGER trg_hotel_h016_method_guard` inside a transaction (H013 still audits the update). The first method of a legacy expense with a NULL method is also set through a correction (`old_method` stays NULL).
 - A hard `DELETE` of an expense that has corrections is refused by the foreign key; expenses are removed with `status = 'DELETED'` as today. A correction of a deleted expense is refused (`EXPENSE_METHOD_DELETED`).
 - EDITOR can read the corrections (reason and who corrected) of their own company only. The audit log stays ADMIN only.
-- TODO(verify): the live `hotel_expenses` columns match the preconditions (`id` and `id_company` integer, `id_company NOT NULL`, `payment_method`, `expense_date`, `status`); the script aborts before changing anything if not. Confirm against production with the state check; the repo's schema files are not a source of truth.
+- Read by the owner on 2026-12-29: the live `hotel_expenses` columns match the preconditions (`id` and `id_company` integer, `id_company NOT NULL`, `payment_method`, `expense_date`, `status`); the script aborts before changing anything if not.
 
 ## 2. Order (do not reorder)
 

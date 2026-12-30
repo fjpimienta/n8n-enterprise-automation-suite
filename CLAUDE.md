@@ -188,7 +188,7 @@ No repitas aquí la lista de los 17 módulos — vive y se mantiene actualizada 
      **instalada y encendida** el 2026-12-23 (salida del dueño). Un merge a `main` que toque una de estas apps la publica sin más pasos. Resumen
      por sitio y deuda en la sección 7 de [`docs/deploy/README.md`](hosting3m-workspace/projects/hosting3m-site/docs/deploy/README.md).
      ⚠️ **`hotel-erp` en producción:** se publica en `hotelerp.hosting3m.com` desde `main`, con `production-next` (su repositorio del
-     panel estaba en modo manual, leído por el dueño 2026-12-23). TODO(verify) en el panel: comando exacto y carpeta publicada. El
+     panel está en modo manual, con la acción post-despliegue encendida; leído por el dueño 2026-12-29). El texto de la acción solo se ve en el panel. El
      subdominio anterior (`admin.sanjose`) se eliminó el 2026-12-19. Detalle: `projects/hotel-erp/docs/deploy/produccion.md`.
      ⚠️ **`agro-erp` (agroerp.hosting3m.com) no se desplegó solo el 2026-12-18:** tras el merge del release #1388 a `main`,
      el sitio siguió sirviendo la versión anterior (también con la caché de Cloudflare purgada). Se publicó a mano por SSH,
@@ -391,7 +391,7 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   (`http://localhost:5678`), así que `ng serve` no toca producción. Los archivos que usa el build de producción (`environment.ts` y, en el
   sitio, también `environment.prod.ts`) están fuera de git: servir esa configuración en local sí lee y escribe la base de producción si
   traen las URL reales. El build `development` de `hotel-erp` también lee su `environment.ts`. `pista-hielo` (legacy) no tiene archivo local
-  y puede apuntar a producción incluso en desarrollo; TODO(verify) en cada clon.
+  y puede apuntar a producción incluso en desarrollo: revisa su `environment.ts` antes de correrlo.
 - ⚠️ **El hotel vive en la empresa 1 ("Hosting3m"), no en la 2 ("Hotel San Jose").** Todos sus datos y
   usuarios están en `id_company = 1`, y el Public Booking Engine lo toma de `Site Config` (v1.18.3). Mover el
   hotel a la empresa 2 es una migración aparte (datos, usuarios, `Site Config`), por decidir.
@@ -439,7 +439,7 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   `Build Query` fuerza solo `id_company`/`company_name`. Detalle en
   [`workflows/06-dynamic-crud-engine/v6/README.md`](workflows/06-dynamic-crud-engine/v6/README.md). Los llamadores
   actuales no la usan sin token (`loadCompanies` de `agro-erp` cancela sin token; `hotel-erp` no tiene llamadores).
-  TODO(verify): ningún cliente externo o workflow la usa sin token.
+  En este repositorio nadie la llama sin token; un cliente externo no se puede descartar desde aquí.
 - `SECURITY.md` contiene el proceso vigente de reporte privado de vulnerabilidades;
   mantenerlo sincronizado con el alcance, el contacto y los límites reales de la suite.
 - ⚠️ **`N8N_BLOCK_ENV_ACCESS_IN_NODE=false`:** cualquier workflow (y quien pueda editarlos) lee con
