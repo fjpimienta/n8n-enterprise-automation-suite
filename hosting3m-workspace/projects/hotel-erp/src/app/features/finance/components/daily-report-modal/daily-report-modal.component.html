@@ -537,7 +537,7 @@
                   <div class="mt-1"><span class="badge" [ngClass]="getRoomStatus(t.room_id).badge"
                       style="font-size: 0.65rem;">{{ getRoomStatus(t.room_id).text }}</span></div>
                 </td>
-                <td class="text-muted">{{ getNights(t.check_in, t.check_out) }} noches</td>
+                <td class="text-muted">{{ nightsLabel(t) }}</td>
                 <td>
                   @if (t.status === 'cancelled') { <span class="badge bg-danger-lt">CANCELADO</span> }
                   @else if (t.status === 'no_show') { <span class="badge bg-secondary-lt">NO LLEGÓ · PAGADO</span> }
@@ -574,7 +574,7 @@
                 <td class="ps-5 text-muted"><i class="ti ti-corner-down-right me-2"></i> {{ t.check_in | date:'dd/MM
                   HH:mm' }}</td>
                 <td>Hab. {{ getRoomNumber(t.room_id) }}</td>
-                <td class="text-muted">{{ getNights(t.check_in, t.check_out) }} noches</td>
+                <td class="text-muted">{{ nightsLabel(t) }}</td>
                 <td>
                   @if (t.status === 'cancelled') { <span class="badge bg-danger-lt">CANCELADO</span> }
                   @else if (t.status === 'no_show') { <span class="badge bg-secondary-lt">NO LLEGÓ · PAGADO</span> }

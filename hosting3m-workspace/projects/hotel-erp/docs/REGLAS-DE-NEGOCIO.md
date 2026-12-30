@@ -34,7 +34,9 @@ La etapa que ve el usuario **no siempre es** el valor guardado en `hotel_booking
 |---|---|---|
 | El día se calcula en la Ciudad de México. Una fecha guardada a las 00:00 UTC es una fecha sin hora y conserva su día | Diseño | `bookingDay()` en `finance/logic/cash-ledger.ts` |
 | Dos estancias de la misma habitación chocan si comparten al menos una noche; con hora real en las dos, si se cruzan en el tiempo | Diseño | `booking/logic/overlap.ts` |
-| Convención: entrada 15:00 y salida 12:00 cuando solo hay fecha | Diseño | `booking/logic/overlap.ts` |
+| Hora de salida: **11:00**, la misma que publica el sitio del hotel. Se usa cuando la salida guardada solo tiene fecha; una hora real guardada se respeta. Está en un solo lugar, `CHECK_OUT_HOUR` | Dueño, 2026-12-30 | `booking/logic/overlap.ts` |
+| Entrada 15:00 cuando solo hay fecha | Diseño | `booking/logic/overlap.ts` |
+| Las noches se cuentan por días de calendario, no por horas; una estancia del mismo día cuenta como 1 | Diseño | `stayNights()` en `finance/logic/hotel-kpis.ts` |
 | Una renta con total mayor que 0 y menor que 400 se trata como renta por hora | Diseño | `booking/logic/overlap.ts`, `finance/logic/hotel-kpis.ts` |
 | Mover conserva el número de noches y no toca importes; solo reservas pendientes o confirmadas, y nunca si tocan un mes cerrado | Diseño | `booking/logic/move-rules.ts` |
 | Solo ADMIN modifica una reserva cuya salida ya pasó | Dueño, 2026-12-14 | `booking/logic/reservation-rules.ts` |

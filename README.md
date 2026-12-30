@@ -15,7 +15,7 @@ Suite de automatización empresarial de **grado industrial** diseñada bajo la f
 1. **Soberanía Total:** Despliegue 100% Self-Hosted.
 2. **Calidad Enterprise:** Uso de modelos comerciales robustos.
 3. **Formalización Digital:** Generación de documentos PDF profesionales (`ui-pdf-export`) directamente desde el cliente.
-4. **Seguridad Corporativa:** Gestión de identidad RBAC Multi-Tenant, Context Switcher centralizado y validación RS256.
+4. **Seguridad Corporativa:** Gestión de identidad RBAC Multi-Tenant, Context Switcher centralizado y sesiones con JWT firmado (HS256).
 5. **Interfaz Pública:** Sitio del hotel con reserva en línea conectada a n8n (encendida desde el 2026-12-26); el chat está oculto y las reseñas, apagadas.
 
 > 📚 Mapa de toda la documentación: [`docs/README.md`](docs/README.md).

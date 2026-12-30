@@ -112,6 +112,15 @@ function nightsBetween(start: string, end: string): number {
   return daysInRange({ start, end: addDays(end, -1) });
 }
 
+/**
+ * Nights of one stay, counted by calendar day in Mexico City (never by hours: a date-only stay has no real times).
+ * Same rule as the KPIs: a same-day, inverted or unreadable stay counts as 1.
+ */
+export function stayNights(checkIn: unknown, checkOut: unknown): number {
+  const inDay = bookingDay(checkIn), outDay = bookingDay(checkOut);
+  return inDay && outDay > inDay ? nightsBetween(inDay, outDay) : 1;
+}
+
 /** Previous period of the same length, immediately before `range`. */
 export function previousRange(range: DateRange): DateRange {
   const n = daysInRange(range);
@@ -128,7 +137,7 @@ export function instant(value: unknown): number {
   return Date.parse(/T.*(Z|[+-]\d{2}(:?\d{2})?)$/.test(t) || /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : `${t}Z`);
 }
 
-/** Exact instants the date-only values take: midnight UTC as stored, and the 15:00Z / 18:00Z the report service rewrites them to. */
+/** Exact instants a date-only check-in takes: midnight UTC as stored, and the 15:00Z the report service rewrites it to. */
 const DATE_ONLY_CHECK_IN = /T(00|15):00:00(\.0+)?(Z|\+00(:?00)?)?$/;
 
 /** A check-in captured as a plain date (no time of day). */

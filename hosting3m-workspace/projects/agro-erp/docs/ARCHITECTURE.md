@@ -333,7 +333,7 @@ A continuación se detalla el comportamiento del motor para los modelos vigentes
 * **RBAC Operativo:**
 * *Invocación:* `ADMIN` desde la migración 127 (2026-12-25; antes `ADMIN, EDITOR`)
 * *Update/Delete:* `ADMIN` (sin efecto práctico, el modelo no expone esas operaciones)
-* **Efecto Colateral:** Cada invocación exitosa muta `cattle_livestock` (`current_status = VENDIDO`, `upp_origen = NULL`) e inserta un registro `VENTA` en `historico_movimientos`. Ver [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md#sp_procesar_salida_ganadop_electronic_rfid) para las reglas normativas de rechazo (TB/Brucelosis > 60 días).
+* **Efecto Colateral:** Cada invocación exitosa muta `cattle_livestock` (`current_status = VENDIDO`, `upp_origen = NULL`) e inserta un registro `VENTA` en `historico_movimientos`. Ver [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md#sp_procesar_salida_ganadop_electronic_rfid--overload-legacy-de-1-parámetro) para las reglas normativas de rechazo (TB/Brucelosis > 60 días).
 * **Registrado:** 2026-07-02, como parte del Sprint 1 de trazabilidad de salida de ganado (300 cabezas / empresas 5 y 6).
 * **Reglas actualizadas dos veces desde el registro original** *(añadido en v1.9.0)*:
   - Migración 024 (2026-07-29): agrega validación de arete oficial SINIIGA

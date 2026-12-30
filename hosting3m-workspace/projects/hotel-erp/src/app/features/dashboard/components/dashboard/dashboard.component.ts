@@ -608,14 +608,6 @@ export class DashboardComponent {
     return labels[this.reportFilter()];
   }
 
-  /* Calcula el número de noches entre dos fechas */
-  getNights(checkIn: string, checkOut: string): number {
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-    const diff = Math.ceil(Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-    return diff === 0 ? 1 : diff;
-  }
-
   /* Obtiene el estado de pago de la reserva seleccionada */
   getSelectedRoomPaymentStatus(): string {
     const booking = this.activeBooking(); // <--- Leemos el Signal con ()

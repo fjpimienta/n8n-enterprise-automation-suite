@@ -135,7 +135,7 @@ export class HomeNextComponent extends DashboardComponent {
   private readonly guests = computed(() => roomGuests(this.roomViews(), this.reservationRows(), this.dates.todayStr));
   guestOf(roomId: number): string { return this.guests().get(roomId) ?? ''; }
 
-  /** Check-out time of each occupied room: the real time when stored, otherwise the "12:00" convention. */
+  /** Check-out time of each occupied room: the real time when stored, otherwise the hotel check-out time. */
   private readonly departureTimes = computed(() => {
     const out = new Map<number, string>();
     for (const r of this.reservationRows()) {

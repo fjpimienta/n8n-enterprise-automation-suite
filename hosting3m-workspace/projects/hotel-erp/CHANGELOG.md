@@ -6,7 +6,7 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 ## [Sin publicar]
 
 > Todo lo de esta sección **ya está en producción** (releases #1590 a #1678, del 2026-12-25 al 2026-12-27). "Sin publicar" solo significa que no se le ha asignado número de
-> versión. Resumen por PR: [`docs/changes/2026-12-27_hotel-operation-release.md`](docs/changes/2026-12-27_hotel-operation-release.md).
+> versión. Los puntos marcados con #1730 y #1732 son posteriores: están en `main` desde el 2026-12-29. Resumen por PR: [`docs/changes/2026-12-27_hotel-operation-release.md`](docs/changes/2026-12-27_hotel-operation-release.md).
 
 ### Agregado
 
@@ -113,6 +113,13 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Corregido
 
+* **Hora de salida a las 11:00** (antes 12:00; todavía sin publicar en producción): se corrige la hora que se muestra en el Panel, Reservas y Disponibilidad, la salida sugerida
+  en Captura atrasada, y las revisiones de choques, de check-in y de noches duplicadas en Indicadores. Las horas reales ya guardadas no cambian. Sin cambios de base de datos ni de n8n.
+* **Noches en Caja y gastos:** la lista de ingresos mostraba "2 noches" en reservas de una sola noche. Ahora cuenta días de calendario, igual que los Indicadores. Los importes no
+  cambian. Todavía sin publicar en producción. Sin cambios de base de datos ni de n8n.
+* **Saldo inicial en Caja y gastos:** el saldo inicial capturado sustituye a lo acumulado hasta ese día, en lugar de sumarse, y la diferencia aparece como «Ajuste de
+  conciliación». Los periodos anteriores no cambian. Sin cambios de base de datos ni de n8n (#1730, [registro](docs/changes/2026-12-29_opening-balance-anchor.md)).
+* El PDF de Caja y gastos ya no imprime `Resp: undefined` en los gastos sin responsable (#1732).
 * **PDF de Corte de caja:** «TOTAL NETO» sumaba 18 % de impuestos sin mostrarlo, contaba dos veces los importes al agrupar e incluía las reservas
   canceladas. Ahora es la suma de los ingresos menos los gastos listados; las canceladas se imprimen, pero no suman. En reportes largos, los totales
   ya no quedan fuera de la hoja. No cambia el PDF de reservas con factura. Sin cambios de base de datos ni de n8n (#1041).
