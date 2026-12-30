@@ -32,7 +32,7 @@ Lo que va entre corchetes lo cambias por tu dato. Por ejemplo, donde dice `[aret
 |---|---|
 | **Administrador** | Todo. Además aprueba ventas y bajas, y ve los gastos y precios |
 | **Operador / Caporal** | Registra lo del día. Las ventas y las muertes las pide y el administrador las aprueba |
-| **Solo lectura** | Consulta; no debe registrar |
+| **Solo lectura** | Consulta. Lo único que puede reportar es una muerte, con el asistente; el administrador la aprueba |
 
 Tu rol lo pone el administrador. Al entrar al sistema puede aparecer en inglés: `ADMIN`, `EDITOR` (operador) o `CUSTOMER` (solo lectura).
 

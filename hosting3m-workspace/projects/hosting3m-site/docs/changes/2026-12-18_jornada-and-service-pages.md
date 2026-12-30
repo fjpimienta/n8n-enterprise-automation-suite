@@ -39,7 +39,8 @@ Sync PRs `main` → `develop`: #1363, #1366, #1369, #1376, #1381 and #1384 (need
 ## 3. Analytics
 
 GA4 events, all sent through `ConsentService.track()` and only after consent: `whatsapp_click`, `generate_lead`, `need_select`, `need_cta`,
-`diagnosis_complete`, `jornada_calendar`. **Pending (owner, in GA4):** mark `whatsapp_click`, `generate_lead` and `diagnosis_complete` as key events.
+`diagnosis_complete`, `jornada_calendar`. `whatsapp_click`, `generate_lead` and `diagnosis_complete` are
+marked as key events in GA4 (owner, confirmed 2026-12-30).
 
 ## 4. Release flow
 
