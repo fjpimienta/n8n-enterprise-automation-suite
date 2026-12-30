@@ -5,6 +5,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Who reports and who authorizes a death (2026-12-30, documentation only)
+
+* Owner's rule recorded: anyone with access to the company may report a death; only owners or administrators authorize it. Reporting already works that way in the assistant.
+* Difference with the code, not changed: only the ADMIN role can authorize; OWNER cannot.
+
 ### Palm user manual and documentation gaps (2026-12-30)
 
 * New `docs/MANUAL_USUARIO_PALMA.md` (Spanish): row counts, expenses, sales, plantation set-up and the assistant, for palm companies.

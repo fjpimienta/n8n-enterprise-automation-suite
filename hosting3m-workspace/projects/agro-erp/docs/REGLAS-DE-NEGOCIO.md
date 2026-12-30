@@ -23,7 +23,7 @@ está construido y no encontré registrada una decisión del dueño; confírmala
 |---|---|---|---|---|
 | Registrar nacimiento, destete, peso, vacuna, suplemento, palpación, inseminación o compra | Sí | Parcial | Sí | No |
 | Pedir una venta o un cambio de arete | Sí | No | Sí | No |
-| Reportar una muerte | Sí | Sí, por el chat | Sí | No |
+| Reportar una muerte (solo con el asistente; el panel no tiene botón) | Sí | Sí | Sí | Sí |
 | Aprobar o rechazar una venta, una baja o un cambio de arete | Sí | No | No | No |
 | Ver gastos y ventas de ganado, y la Bitácora | Sí | No | No | No |
 | Ver el reporte de palpaciones | Sí | No | Sí | No |
@@ -35,11 +35,13 @@ está construido y no encontré registrada una decisión del dueño; confírmala
 
 - **El caporal (EDITOR) no se limita en la captura diaria** (dueño, 2026-10-06). Solo la muerte y la venta piden autorización. Las
   restricciones de dinero aplican a **ver**, no a registrar. Matriz completa: [`CLAUDE.md`](../CLAUDE.md), "Event authorization matrix".
-- **Bajas (muerte o venta):** solo ADMIN autoriza, también después de revisarlo el 2026-12-29 (dueño). OWNER puede reportar una muerte por el chat, pero no autorizarla.
+- **Muerte de un animal:** cualquier persona con acceso activo a la empresa la reporta; solo los dueños o administradores la autorizan (dueño, 2026-12-30).
+  ⚠️ **El código todavía no deja autorizar al rol OWNER:** la base y la pantalla de autorizaciones exigen ADMIN (069). Un dueño autoriza hoy si su rol es ADMIN. Ver la sección 12.
+- **Venta:** solo ADMIN autoriza (dueño, 2026-12-29).
 - **OWNER en ganadería está a medias:** da de alta animales y registra regresos de repasto (102, 098), pero no registra partos en el panel ni pide
   ventas o cambios de arete (128, 074, 115), ni ve el reporte de palpaciones (108). Ver la sección 12.
 - Cuenta el rol en la **empresa activa**. Excepción conocida: las rutas de `/admin` usan el rol con que se inició sesión (deuda, regla 18).
-- "Solo lectura" (CUSTOMER) hoy solo se aplica en el panel web; falta en los agentes ([README](../README.md), Roadmap).
+- "Solo lectura" (CUSTOMER) hoy solo se aplica en el panel web; falta en los agentes ([README](../README.md), Roadmap). Al aplicarlo ahí, conserva el reporte de una muerte.
 - Una cuenta se desactiva, no se borra. Ninguna empresa puede quedarse sin un ADMIN activo y nadie cambia su propio rol. Una empresa no puede
   modificar la cuenta de alguien que también pertenece a otra (073, 119).
 
@@ -155,7 +157,8 @@ Al resolver una, muévela a su sección con fecha y bórrala de aquí.
 7. **Catálogos de razas y etapas:** son globales, y cualquier ADMIN de cualquier empresa los modifica para todas.
 8. **"Nueva Empresa"** sigue oculta hasta que exista un administrador de plataforma.
 9. **Chip como identificador principal:** casi todo el hato registrado no lo tiene (medición del 2026-07-29).
-10. **Qué puede hacer OWNER en ganadería:** hoy depende de la pantalla (sección 2). Falta decidir si ve palpaciones y si aprueba cambios de arete.
+10. **Qué puede hacer OWNER en ganadería:** hoy depende de la pantalla (sección 2). La regla del 2026-12-30 dice que los dueños autorizan muertes, pero el código solo acepta ADMIN: falta
+    decidir si se programa para el rol OWNER. También falta decidir si ve palpaciones y si aprueba cambios de arete.
 11. **Migración 089** (cerrar el alta antigua de nacimientos) es opcional. No está aplicada (comprobado por el dueño el 2026-12-29); falta decidir si se aplica.
 
 **Del cliente o de un especialista**

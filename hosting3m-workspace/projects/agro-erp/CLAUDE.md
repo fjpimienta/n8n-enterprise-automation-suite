@@ -655,5 +655,8 @@ register every event below; only the two marked events require ADMIN authorizati
 | Inseminación | No |
 | Transferencia de embrión | No |
 
+Deaths (project owner, 2026-12-30): anyone with an active membership may report one, CUSTOMER included; only owners or administrators authorize it. The
+code still accepts only ADMIN (`fn_is_active_company_admin`, `/admin/autorizaciones`), so the OWNER role cannot authorize yet: see `docs/REGLAS-DE-NEGOCIO.md`, section 12.
+
 Rule for future migrations and gateway changes: role restrictions on financial data apply to
 READ access (select) only. Do not restrict INSERT/UPDATE of operational events for EDITOR.
