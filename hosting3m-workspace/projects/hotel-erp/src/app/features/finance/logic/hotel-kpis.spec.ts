@@ -1,4 +1,4 @@
-import { HOURLY_PRICE_THRESHOLD, compareHotelKpis, isCourtesy, computeHotelKpis, daysInRange, isHourlyRental, pctChange, previousRange } from './hotel-kpis';
+import { HOURLY_PRICE_THRESHOLD, compareHotelKpis, isCourtesy, computeHotelKpis, daysInRange, isHourlyRental, pctChange, previousRange, stayNights } from './hotel-kpis';
 
 const bk = (check_in: string, check_out: string, total_amount: number, status = 'confirmed') =>
   ({ check_in, check_out, total_amount, status });
@@ -388,4 +388,17 @@ describe('a mixed month keeps the three indicators on night stays only', () => {
   it('is deterministic whatever the order of the rows', () => {
     expect(computeHotelKpis([...all].reverse(), 20, nov)).toEqual(k);
   });
+});
+
+describe('stayNights', () => {
+  it.each([
+    ['one night stored as dates, as the report service hands it over', '2026-12-10T15:00:00.000Z', '2026-12-11T17:00:00.000Z', 1],
+    ['one night stored as dates', '2026-12-10T00:00:00.000Z', '2026-12-11T00:00:00.000Z', 1],
+    ['real times, more than 24 hours apart', '2026-12-10T15:00:00.000Z', '2026-12-11T18:30:00.000Z', 1],
+    ['arrival after 18:00, when UTC is already the next day', '2026-12-11T03:00:00.000Z', '2026-12-12T17:00:00.000Z', 2],
+    ['three nights over a month end', '2026-11-29T15:00:00.000Z', '2026-12-02T17:00:00.000Z', 3],
+    ['same day (hourly)', '2026-12-10T18:00:00.000Z', '2026-12-10T20:00:00.000Z', 1],
+    ['inverted', '2026-12-12', '2026-12-10', 1],
+    ['no check-out', '2026-12-12', null, 1],
+  ])('%s', (_name, checkIn, checkOut, nights) => expect(stayNights(checkIn, checkOut)).toBe(nights));
 });

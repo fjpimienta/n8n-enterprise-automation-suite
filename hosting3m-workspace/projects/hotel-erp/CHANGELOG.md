@@ -115,6 +115,8 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 * **Hora de salida a las 11:00** (antes 12:00; todavía sin publicar en producción): se corrige la hora que se muestra en el Panel, Reservas y Disponibilidad, la salida sugerida
   en Captura atrasada, y las revisiones de choques, de check-in y de noches duplicadas en Indicadores. Las horas reales ya guardadas no cambian. Sin cambios de base de datos ni de n8n.
+* **Noches en Caja y gastos:** la lista de ingresos mostraba "2 noches" en reservas de una sola noche. Ahora cuenta días de calendario, igual que los Indicadores. Los importes no
+  cambian. Todavía sin publicar en producción. Sin cambios de base de datos ni de n8n.
 * **Saldo inicial en Caja y gastos:** el saldo inicial capturado sustituye a lo acumulado hasta ese día, en lugar de sumarse, y la diferencia aparece como «Ajuste de
   conciliación». Los periodos anteriores no cambian. Sin cambios de base de datos ni de n8n (#1730, [registro](docs/changes/2026-12-29_opening-balance-anchor.md)).
 * El PDF de Caja y gastos ya no imprime `Resp: undefined` en los gastos sin responsable (#1732).

@@ -112,6 +112,15 @@ function nightsBetween(start: string, end: string): number {
   return daysInRange({ start, end: addDays(end, -1) });
 }
 
+/**
+ * Nights of one stay, counted by calendar day in Mexico City (never by hours: a date-only stay has no real times).
+ * Same rule as the KPIs: a same-day, inverted or unreadable stay counts as 1.
+ */
+export function stayNights(checkIn: unknown, checkOut: unknown): number {
+  const inDay = bookingDay(checkIn), outDay = bookingDay(checkOut);
+  return inDay && outDay > inDay ? nightsBetween(inDay, outDay) : 1;
+}
+
 /** Previous period of the same length, immediately before `range`. */
 export function previousRange(range: DateRange): DateRange {
   const n = daysInRange(range);
