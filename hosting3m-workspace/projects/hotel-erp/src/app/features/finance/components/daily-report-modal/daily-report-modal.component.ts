@@ -10,6 +10,7 @@ import {
   ACCOUNTING_START, bookingDay, buildMovements, buildPeriodReport, CashSummary, LedgerEntry, ledgerEntryText, LedgerSource, Movement, PaymentDrift,
   paymentDrift, PeriodFilter, periodRange, plainDay, quarterOf, summarize, todayInMexico
 } from '../../logic/cash-ledger';
+import { stayNights } from '../../logic/hotel-kpis';
 import { buildReportItems } from '../../logic/report-pdf-items';
 import { correctionsServed } from '../../logic/payment-correction';
 import { PaymentCorrectionModalComponent } from '../payment-correction-modal/payment-correction-modal.component';
@@ -377,12 +378,9 @@ export class DailyReportModalComponent implements OnInit {
     }
   }
 
-  getNights(checkIn: string, checkOut: string): number {
-    if (!checkIn || !checkOut) return 1;
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-    const diffDays = Math.ceil(Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-    return diffDays === 0 ? 1 : diffDays;
+  nightsLabel(booking: { check_in?: unknown; check_out?: unknown }): string {
+    const nights = stayNights(booking.check_in, booking.check_out);
+    return `${nights} ${nights === 1 ? 'noche' : 'noches'}`;
   }
 
   private getPeriodLabel(): string {
