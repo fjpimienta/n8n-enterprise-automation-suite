@@ -242,7 +242,7 @@ The project has eight spec files under [`src/lib`](src/lib/). The runner is Vite
 `@angular/build:unit-test` builder (`test` target in `angular.json`). On `fix/1037-core-auth-fail-closed`,
 `ng test core-auth --watch=false` passes 46 of 46 tests. The `core-auth tests` job in CI passes on `main` (verified after the release of #1085).
 
-## Limitations and TODO(verify)
+## Limitations
 
 - **RISK-1 (fail-closed).** See [Multi-tenant behavior](#multi-tenant-behavior). The governance rule
   and the implementation differ.
@@ -257,14 +257,14 @@ The project has eight spec files under [`src/lib`](src/lib/). The runner is Vite
   receives the credentials.
 - **RISK-5 (missing peer dependencies).** `package.json` declares only `@angular/common` and
   `@angular/core` as peers. The source imports `@angular/router`, `rxjs` and `jwt-decode`.
-  TODO(verify): confirm how consumers get `jwt-decode` and whether the build bundles it.
+  The applications of this workspace get `jwt-decode` from the root `package.json` (`^4.0.0`). A project outside it has to install the three.
 - **Placeholder component.** `CoreAuth` (`lib-core-auth`) is re-exported by
   [`src/lib/core-auth.ts`](src/lib/core-auth.ts) and renders
-  placeholder text. TODO(verify): remove it from the public API in a separate change.
+  placeholder text. No application of this repository uses it; only its own spec does. Remove it with the next change of the public API.
 - **Two company shapes.** `CompanyContext` (`auth.config.ts`) and `TenantContext` (`tenant.service.ts`)
   describe the same concept with different fields. The `companies` list in the `select_company` response carries `id_company`, `company_name`, `role` and `industry` (`jwt-service/index.js:122-126`): `TenantContext` is the closer match (it also requires `business_type`), and `CompanyContext` has no `industry`.
-- **Role source.** `roleGuard` reads the JWT role, not the active company role. TODO(verify): confirm
-  the intended behavior with consuming apps.
+- **Role source.** `roleGuard` reads the JWT role, not the active company role. `agro-erp` uses it in `/admin` and has its own
+  guards, by the role of the active company, for palm. Moving `/admin` is a known debt of its [CLAUDE.md](../agro-erp/CLAUDE.md).
 - **`localStorage.role`** is removed on logout but never written by the library. No file in this repository writes it;
   `agro-erp` only reads it (`sidebar.component.ts:42`, fallback `EDITOR`). Writers outside this repository are not checked.
 

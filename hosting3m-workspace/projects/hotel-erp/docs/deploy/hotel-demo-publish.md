@@ -5,8 +5,8 @@
 > (el subdominio de la demo) y `<DEMO_DOCROOT>` (su raíz de documentos en el panel).
 
 > **Situación actual (2026-12-29):** el subdominio de la demo se eliminó del panel el 2026-12-19
-> ([registro](../../../hosting3m-site/docs/deploy/README.md)). CI sigue construyendo la rama `deploy/demo` en cada release, pero ningún sitio la muestra. Para
-> publicarla otra vez, sigue la sección 2. Lo que sigue describe la publicación del 2026-11-28. TODO(verify): si el dueño quiere volver a tener la demo en línea.
+> ([registro](../../../hosting3m-site/docs/deploy/README.md)). CI sigue construyendo la rama `deploy/demo` en cada release, pero ningún sitio la muestra. **Está
+> retirada: el dueño confirmó el 2026-12-29 que ya no se usa.** Lo que sigue describe la publicación del 2026-11-28 y se conserva como registro.
 
 Estado al 2026-11-28: **publicada** ( reportado y revisado por el dueño; el subdominio no se nombra aquí). El workflow,
 los scripts de empaquetado y los archivos de reglas están en el repositorio (PR #1181 y #1183); la primera ejecución

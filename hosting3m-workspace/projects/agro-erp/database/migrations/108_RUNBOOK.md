@@ -71,7 +71,7 @@ Notes on this record:
 ### Open items
 
 1. **Should the `OWNER` role see the report?** Today only `ADMIN` and `EDITOR` can read both models, and the screen shows "sin permiso" to an `OWNER`. Allowing `OWNER` changes the two production models (`allowed_roles_select`), so it needs a new reviewed change with new fingerprints, and the screen constant `PALPATION_ALLOWED_ROLES` must change together with it. Undecided.
-2. **Models without a tenant column.** The gateway only filters by company when `id_company` or `tenant_id` is in `allowed_fields` (see "Why the models MUST carry `id_company`"). Several existing cattle models have no such column and are readable across companies by any authorised role. It is **out of scope of 108** and is tracked separately (branch `security/gateway-v6-tenant-less-models`). TODO(verify): the issue number, to be added by the owner.
+2. **Models without a tenant column.** The gateway only filters by company when `id_company` or `tenant_id` is in `allowed_fields` (see "Why the models MUST carry `id_company`"). Several existing cattle models have no such column and are readable across companies by any authorised role. It is **out of scope of 108** and is tracked separately (branch `security/gateway-v6-tenant-less-models`). It has no issue number.
 
 ## Order of execution
 

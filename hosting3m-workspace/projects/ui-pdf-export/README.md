@@ -130,17 +130,17 @@ The library is structured to enforce separation of concerns between Data and Ren
 ## 🔒 Multi-tenant Behavior
 
 - The library has no tenant context. `PdfExportConfig` has no `id_company` field, and `PdfExportService` performs no data access or network calls. It renders only what the host passes.
-- Tenant validation is the host's responsibility: the host must build `items` only from rows of the active company before calling `generate()`. TODO(verify) that each caller ([reservation-manager](../hotel-erp/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts), [daily-report-modal](../hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)) filters by `id_company` upstream.
+- Tenant validation is the host's responsibility: the host must build `items` only from rows of the active company before calling `generate()`. The two callers ([reservation-manager](../hotel-erp/src/app/features/booking/components/reservation-manager/reservation-manager.component.ts), [daily-report-modal](../hotel-erp/src/app/features/finance/components/daily-report-modal/daily-report-modal.component.ts)) use rows of the `v5` gateway, which limits them to the company of the verified token.
 - `companyName` and `companyAddress` are free text supplied by the host. Nothing checks them against the active company, so a wrong mapping prints another issuer's name without an error.
 
 ## ⚠️ Error Handling
 
 - `generate()` returns `void`. There is no error object or Promise.
-- `total` and `amountPaid` are validated before drawing: an invalid amount throws and nothing is downloaded. Other required fields are not validated. `config.title.toUpperCase()` and `config.items.map()` throw a `TypeError` in the caller's context when `title` or `items` is undefined. A missing `fileName` throws a `TypeError` after the document is built and before `save()`, so nothing is downloaded. Other missing fields are not validated; how jsPDF renders them is TODO(verify).
+- `total` and `amountPaid` are validated before drawing: an invalid amount throws and nothing is downloaded. Other required fields are not validated. `config.title.toUpperCase()` and `config.items.map()` throw a `TypeError` in the caller's context when `title` or `items` is undefined. A missing `fileName` throws a `TypeError` after the document is built and before `save()`, so nothing is downloaded. A missing `companyName`, `companyAddress` or `clientName` makes jsPDF throw, so nothing is downloaded (tested).
 - The Meta-CRUD gateway returns numerics as strings (root `CLAUDE.md`). The library converts numeric text in `total` and `amountPaid`, but callers should still map their data to `number`.
 - `dailyRate || 0` and `nights || 1` treat falsy values as absent.
-- `doc.save()` triggers the browser download. A blocked download is not reported to the caller. TODO(verify).
-- Empty `items`: TODO(verify) how the table and totals render.
+- `doc.save()` triggers the browser download. It returns nothing, so the caller cannot know if the browser blocked it.
+- Empty `items`: the document is downloaded with an empty table and a total of `$0.00` (tested). The daily cash report stops before that with a notice.
 
 ## 🧪 Testing
 
@@ -148,11 +148,11 @@ The library is structured to enforce separation of concerns between Data and Ren
 - Build check (required before building any consumer, see [CLAUDE.md](CLAUDE.md)): `ng build ui-pdf-export` from `hosting3m-workspace/`.
 - Manual check: generate a quote from the reservation manager with and without an invoice, and the daily cash report from the finance module.
 
-## 🚧 Limitations & TODO(verify)
+## 🚧 Limitations
 
 - **Hard-coded text.** Labels are fixed in Spanish ("PREPARADO PARA:", "Fecha de emisión", table headers, "Cotización válida por 15 días"). The closing line defaults to the hotel text and a host can replace it with `closingMessage`. The other strings cannot be changed, so the library is not domain-agnostic yet. RISK.
 - **Taxes and totals.** IVA (`taxRate`, default `0.16`) and ISH (`ishRate`, default `0.02`) are applied to the sum of `total`. `showTaxes` and `showTotals` only hide the breakdown lines; TOTAL NETO still includes both taxes. The daily cash report therefore sends both rates as `0`: its amounts are final (#1041).
-- **Rounding.** Each figure is formatted separately with `DecimalPipe` (`1.2-2`). The displayed IVA, ISH and TOTAL NETO may differ by 0.01 from the sum of the displayed lines. TODO(verify) with a test case.
+- **Rounding.** Each figure is formatted separately with `DecimalPipe` (`1.2-2`). The displayed IVA, ISH and TOTAL NETO may differ by 0.01 from the sum of the displayed lines: a base of 1.03 prints 0.16, 0.02 and a total of 1.22 (tested).
 - **Pagination.** Totals and footer move to a new page when they do not fit. The company header is drawn only on page 1, and the closing line only on the last page.
 - **Unused field.** `unitPrice` is not read by the service.
 - **Locale.** Dates use `es-MX`. Amounts use `en-US` separators with the symbol from `currencySymbol` (default `$`).

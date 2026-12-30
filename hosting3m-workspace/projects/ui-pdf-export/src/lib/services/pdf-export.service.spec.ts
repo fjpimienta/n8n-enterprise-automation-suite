@@ -74,4 +74,19 @@ describe('PdfExportService', () => {
     expect(render([row(1)]).drawn.at(-1)?.text).toBe(PDF_CLOSING_MESSAGE);
     expect(render([row(1)], { closingMessage: 'Gracias' }).drawn.at(-1)?.text).toBe('Gracias');
   });
+
+  it('rounds each figure on its own, so the total can differ by 0.01 from the printed lines', () => {
+    const { after } = render([row(1.03)]);
+    expect([after('IVA (16%):'), after('ISH (2%):'), after('TOTAL NETO:')]).toEqual(['$0.16', '$0.02', '$1.22']);
+  });
+
+  it('downloads a document with a total of zero when there are no items', () => {
+    const { after, saved } = render([]);
+    expect(after('TOTAL NETO:')).toBe('$0.00');
+    expect(saved).toBe(1);
+  });
+
+  it.each(['companyName', 'companyAddress', 'clientName'])('throws when %s is missing', field => {
+    expect(() => render([row(1)], { [field]: undefined })).toThrow();
+  });
 });

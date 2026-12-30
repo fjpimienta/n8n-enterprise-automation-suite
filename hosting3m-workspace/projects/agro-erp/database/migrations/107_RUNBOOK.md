@@ -66,7 +66,7 @@ P='docker exec -w /root/repro/vps107 -i n8n-enterprise-db psql -X -U n8n_user -d
 ```
 Apply and roll back **without** `--single-transaction`. Without `-v apply=true` every file is a dry run (it ends in `ROLLBACK`).
 
-0. **Files.** Copy the `107_*` files to the host and compare `md5sum` with the repo. `bash 107_static_check.sh` must print three `OK` lines. TODO(verify): `$P` reads the files from `/root/repro/vps107` inside the container (`-w`); how they get there from the host is not described.
+0. **Files.** Copy the `107_*` files to the host and compare `md5sum` with the repo. `bash 107_static_check.sh` must print three `OK` lines. `$P` reads the files from `/root/repro/vps107` inside the container (`-w`). How they were copied there was not recorded; 107 is already applied, and newer runbooks send the file through `stdin` instead.
 1. **Backup and size check.** `docker exec n8n-enterprise-db pg_dump -U n8n_user -d hosting3m_db -Fc > backup_pre107_$(date +%Y%m%d_%H%M%S).dump`; confirm the file is larger than 100 KB.
 2. **Read-only pre-check.** Migrations 104 and 105 must be applied, and nothing may already serve these objects:
    `SELECT model_name, table_name, allowed_ops FROM crud_models WHERE model_name IN ('agri_sale_void','agri_sale_balance') OR table_name IN ('sp_agri_void_sale','sp_agri_sales_balance');` → **0 rows**.
@@ -134,7 +134,7 @@ Not part of this pull request. The dashboard "Ventas" section and the void dialo
 - **Tenant isolation.** The company is always the verified `x-tenant-id` header (after the membership check), the models have `sp_requires_tenant = true`, and the procedures check the `ADMIN` role again. The generic rule "every model whose table has a tenant column lists it" does **not** cover these two models, because a `call_sp` model names a procedure in `table_name`; any future check that relies on that rule will not see them.
 - **Verification writes data.** Part 2, step 7 voids a sale. Use only the test company 10 and a synthetic sale. A void is not undone by the rollback.
 - **Rollback scope.** The database rollback disables the two rows (no operation, no role); they stay registered and nothing is deleted.
-- **Unverified.** How the `107_*` files reach `/root/repro/vps107` inside the container, and the current deployment state (see the `TODO(verify)` notes).
+- **State.** Applied in production: migrations 102 to 120 (without 113) were confirmed by the owner on 2026-12-19, and the gateway on 2026-12-25 ([`HANDOFF.md`](../../docs/HANDOFF.md)). How the files reached the container was not recorded.
 
 ## Results of the local run (throwaway database, PostgreSQL 15.4, schema + the gateway model definitions copied from a local clone, migrations 104, 105 and 106 applied, synthetic data)
 
