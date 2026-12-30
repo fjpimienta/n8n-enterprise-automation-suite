@@ -140,3 +140,8 @@ Next steps, from 2026-12-07 and only after one clean week of the new v6 news ing
 - `v4/CRUD`, `v4/Build Query` and `v4/Normalize` have no executions in the retained history. `Mayo Contact` is published and has none either; it calls `v4/CRUD`, so it stops working when that engine is unpublished.
 - The v3 engines, CRUD 1.0 and CRUD-Delete are not published. The v3 authentication workflows are, on purpose (decision P6).
 - Order that remains: `v4/news`, then `Mayo Contact` (owner decision) and `v4/CRUD`, then `v4/Build Query` and `v4/Normalize`; then step 4. Unpublish only, never delete.
+
+**Owner decisions (2026-12-29, later the same day):**
+- `v4/news` was **unpublished** (reported by the owner). It is kept, not deleted; rollback: publish it again.
+- `Mayo Contact` **stays**: another project uses it. It calls `v4/CRUD`, which uses `v4/Build Query` and `v4/Normalize`, so those three stay published too and must not be unpublished.
+- What is left of the retirement depends on moving that form to its own workflow, like `v6/contact`. Until then the exception for its path stays in the edge fence (step 4).
