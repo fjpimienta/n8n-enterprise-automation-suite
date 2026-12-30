@@ -1,6 +1,6 @@
 # Manual de Agro ERP para la gente del rancho
 
-Cómo registrar animales, pesos, vacunas, partos, ventas y gastos, paso a paso. Es para ranchos de **ganado**; no cubre palma.
+Cómo registrar animales, pesos, vacunas, partos, ventas y gastos, paso a paso. Es para ranchos de **ganado**. Si tu empresa es de palma, usa el [manual de palma](MANUAL_USUARIO_PALMA.md).
 
 Lo que va entre corchetes lo cambias por tu dato. Por ejemplo, donde dice `[arete]` escribes el número del arete.
 

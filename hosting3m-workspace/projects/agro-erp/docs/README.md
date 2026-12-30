@@ -11,7 +11,7 @@ Siempre primero: [`CLAUDE.md` raíz](../../../../CLAUDE.md), [`CLAUDE.md` del pr
 | Voy a tocar… | Lee además |
 |---|---|
 | Una pantalla de ganadería | [README](../README.md) (rutas y empresa activa), `CLAUDE.md` reglas 12, 14 y 22, [manual de usuario](MANUAL_USUARIO.md) |
-| Una pantalla de palma | `CLAUDE.md` reglas 18 y 19, [ARCHITECTURE.md](ARCHITECTURE.md) secciones 9, 10, 12 y 13 |
+| Una pantalla de palma | `CLAUDE.md` reglas 18 y 19, [ARCHITECTURE.md](ARCHITECTURE.md) secciones 9, 10, 12 y 13, [manual de palma](MANUAL_USUARIO_PALMA.md) |
 | Venta, baja o autorizaciones | `CLAUDE.md` reglas 3, 10 y 16 y la matriz de autorización de eventos |
 | Arete, chip o número a fuego | `CLAUDE.md` reglas 2 y 15, [control de cambios de identificadores](changes/2026-11-27_identifier-change-control.md) |
 | Reproducción y partos | [REPRO_PRODUCTION_RUNBOOK.md](REPRO_PRODUCTION_RUNBOOK.md), [reproduction-discovery.md](reproduction-discovery.md) |
@@ -35,7 +35,8 @@ Describen el estado actual y se actualizan con cada cambio.
 | [README del proyecto](../README.md) | Desarrollo | Funciones, rutas y permisos, empresa activa, uso sin conexión, inventario de migraciones |
 | [CLAUDE.md](../CLAUDE.md) | Asistente y desarrollo | Reglas técnicas, errores ya cometidos, deuda, matriz de autorización de eventos |
 | [CHANGELOG.md](../CHANGELOG.md) | Todos | Registro de cambios |
-| [MANUAL_USUARIO.md](MANUAL_USUARIO.md) | Gente del rancho | Uso diario de ganadería. **No cubre palma** |
+| [MANUAL_USUARIO.md](MANUAL_USUARIO.md) | Gente del rancho | Uso diario de ganadería |
+| [MANUAL_USUARIO_PALMA.md](MANUAL_USUARIO_PALMA.md) | Gente de la plantación | Uso diario de palma: conteos, gastos, ventas y asistente |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Desarrollo | Capas, modelos del gateway y motivo de cada decisión de diseño |
 | [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | Desarrollo | Tablas, vistas y procedimientos |
 | [FECHAS_Y_ZONA_HORARIA.md](FECHAS_Y_ZONA_HORARIA.md) | Desarrollo y dueño | Qué significa "hoy", y qué hacer con un registro mal fechado |

@@ -5,6 +5,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Palm user manual and documentation gaps (2026-12-30)
+
+* New `docs/MANUAL_USUARIO_PALMA.md` (Spanish): row counts, expenses, sales, plantation set-up and the assistant, for palm companies.
+* `docs/DATABASE_SCHEMA.md` now covers migrations 069 (who approves and who cancels), 071 (sale income), 073 (users and access) and 099/100 (registrations from the assistant).
+* `docs/OPERACION.md`: steps to recover WhatsApp by hand. It no longer says that `v6/infra-whatsapp-trigger-resync` must be active: it is off in production and stays off (owner, 2026-12-30).
+
+### Clear message for a missing required field (#1726)
+
+* The `v6/CRUD` gateway answers `Falta un dato obligatorio: <field>.` instead of the raw database text. What is saved or refused does not change. Record: `workflows/06-dynamic-crud-engine/v6/REQUIRED_FIELD_RUNBOOK.md`.
+
 > Versions 1.16.0 to 1.20.0 have their own headings below (1.16.x dates added on 2026-12-21 from the release PRs). Dates come from `CLAUDE.md` of this app and from the text of each entry (split on 2026-12-21, approved by the owner).
 
 > **Migrations 102 to 120 (there is no 113) are applied in production**, checked by the owner on 2026-12-19 with `database/migrations/migration_status_check.sql`; 122, 123 and 124 since 2026-12-24, 125 to 128 since 2026-12-25, and 129 and 130 since 2026-12-29. On 2026-12-29 the owner also checked that 100 and 101 are applied and that 089 (optional) is not. Entries below that say "not applied" keep the text of the day they were written. That check does not cover n8n: `v6/palm sale from xml` (117) and `v6/CRUD` (103, 107, 128) match production as of 2026-12-25 (`docs/OPERACION.md`, section 4).

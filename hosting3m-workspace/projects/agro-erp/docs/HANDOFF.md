@@ -162,7 +162,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
   2. **Revertir una venta registrada por error** (trabajo futuro): hoy no hay pantalla ni procedimiento para hacerlo, y el lápiz ya no regresa
      al hato un animal que salió. Requiere diseño y aprobación del dueño antes de escribir código.
   3. `view_employee_credentials` no permite altas ni ediciones; ninguna pantalla conocida la usa.
-- **Manual del rancho** ([`MANUAL_USUARIO.md`](MANUAL_USUARIO.md)): antes de repartirlo, el dueño llena el número de WhatsApp y el contacto de soporte
+- **Manuales** ([ganadería](MANUAL_USUARIO.md) y [palma](MANUAL_USUARIO_PALMA.md)): antes de repartirlos, el dueño llena el número de WhatsApp y el contacto de soporte
   **en su copia**. En el repositorio se quedan los espacios en blanco, porque es público.
 - **Corregido en producción el 2026-12-25** (base, n8n y release #1576) y probado en pantalla por el dueño en la empresa 3:
   - **Venta directa desde el censo:** solo `ADMIN`, en la pantalla y en el servidor ([`127_RUNBOOK.md`](../database/migrations/127_RUNBOOK.md)).

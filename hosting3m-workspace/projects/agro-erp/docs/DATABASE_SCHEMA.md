@@ -742,7 +742,15 @@ permanecen estrictas.
   `pending_authorizations`.
 * Rechaza (error duro) si el animal ya está `VENDIDO` o `BAJA_MORTANDAD`.
 
-### `sp_resolver_autorizacion(p_request_id, p_decision, p_resuelto_por_email, p_notas)`
+### `sp_resolver_autorizacion(p_request_id, p_decision, p_resuelto_por_email, p_notas, p_datos_venta)`
+* **Firma vigente (071):** `p_datos_venta jsonb DEFAULT NULL`; la versión de 4 parámetros se eliminó. Aprobar una `VENTA` exige los datos de venta
+  (ver "Ingresos por venta", abajo).
+* **Decisiones (069):** `APROBADO`, `APROBADO_CON_EXCEPCION` (solo ventas, con motivo) o `RECHAZADO` (con motivo). Otra responde `P0010`.
+* **Quién resuelve (069):** solo un ADMIN activo de la empresa **de la solicitud**, revisado en la base antes de mirar su estado (`P0016`).
+* Si el procedimiento de la venta o la baja responde `success: false` (por ejemplo, rechazo sanitario), la solicitud sigue `PENDIENTE`.
+* Errores: `P0002` no existe, `P0011` ya resuelta, `P0012` vencida, `P0013` tipo sin despachador, `P0014` excepción en algo que no es venta,
+  `P0015` excepción sin motivo, `P0018` rechazo sin motivo.
+* Desde la 115 también despacha `CAMBIO_ARETE`.
 * Ver `ARCHITECTURE.md` para el diseño del despachador (whitelist fija por `tipo_evento`,
   sin SQL dinámico).
 * **Desde v1.12.0, reenvía `v_request.livestock_id` a ambos SPs despachados**
@@ -764,7 +772,46 @@ permanecen estrictas.
   usuario que la resuelve — solo valida vigencia y estado. La tool MCP
   `review_pending_request` agrega esa validación de propiedad por tenant antes de invocarlo
   (ver "Gestión Avanzada de Hato vía Agente IA" más abajo). El SP en sí no fue modificado en
-  v1.16.0 — el wrapper vive en la query del nodo n8n, no en PL/pgSQL.
+  v1.16.0 — el wrapper vive en la query del nodo n8n, no en PL/pgSQL. **Cerrado por la 069:** el procedimiento ya valida la
+  empresa y el rol de quien resuelve.
+
+### `sp_cancelar_autorizacion(p_request_id, p_tenant_id, p_cancelado_por_email, p_motivo)` (migración 069)
+* Solo quien creó la solicitud, con membresía activa, y mientras siga `PENDIENTE` y sea del mismo día. El animal no cambia.
+* Deja la solicitud en `CANCELADO`, con el motivo en `notas_resolucion`.
+* Errores: `P0003` faltan datos, `P0020` sin motivo, `P0002` no existe en esa empresa, `P0019` no es quien la creó, `P0011` ya no está pendiente,
+  `P0012` vencida. Modelo del gateway: `cancelar_autorizacion`.
+* `fn_is_active_company_admin(p_email, p_id_company)` responde si el correo es de un ADMIN activo de la empresa. La usan también los
+  procedimientos de acceso (073).
+
+### Ingresos por venta (migración 071)
+El operador pide la venta sin precio; el ADMIN captura los datos al aprobar. El ingreso se guarda en la misma transacción que la aprobación, así que
+una solicitud rechazada, cancelada o vencida nunca genera ingreso.
+
+**`cattle_sale_income`** (una fila por animal vendido):
+
+| Columna | Regla |
+|---|---|
+| `id` | UUID, PK |
+| `tenant_id`, `livestock_id` | Obligatorias; FK a `companys` y `cattle_livestock` |
+| `pending_authorization_id` | FK a la solicitud, única: una solicitud no genera dos ingresos |
+| `sale_date` | La fecha del evento pedida o, si falta, el día de la solicitud en la Ciudad de México |
+| `sale_mode` | `POR_PIEZA`, `POR_KG` o `POR_GENETICA` |
+| `amount` | Mayor que 0. Es el importe del animal |
+| `weight_kg`, `price_per_kg` | Obligatorias en `POR_KG`. El precio por kilo se calcula: importe entre peso |
+| `buyer_name`, `payment_method` | Obligatorias. Pago: `EFECTIVO` o `TRANSFERENCIA` |
+| `invoiced`, `invoice_folio` | Si se facturó, y su folio |
+| `banked` | Se deriva: verdadero si fue `TRANSFERENCIA` |
+| `guia_transito`, `requested_by_email`, `approved_by_email`, `notes`, `created_at` | Trazabilidad |
+
+Si se captura el peso, se agrega además un pesaje en `cattle_weight_logs` con `source_device = 'VENTA'`.
+
+**`cattle_sale_reference_prices`**: precio sugerido por empresa, categoría y modo de venta, con vigencia (`valid_from`, `valid_to`, `is_active`). Debe traer
+`reference_amount` o `reference_price_per_kg`. Solo llena el formulario: el importe válido es el que confirma el ADMIN.
+
+**`fn_normalize_sale_data(jsonb)`** valida los datos antes de tocar al animal: `P0021` faltan datos de venta, `P0022` modo, `P0023` importe, `P0024`
+comprador, `P0025` forma de pago o `facturado`, `P0026` peso.
+
+Las dos tablas tienen modelo en el gateway, solo para ADMIN; `cattle_sale_income` es de solo lectura.
 
 ---
 
@@ -1097,6 +1144,28 @@ its absence fails at runtime, not at deploy time (see CLAUDE.md, Contrato Meta-C
 
 ## ⚙️ Stored Procedures & Triggers (Business Logic Layer)
 
+### Altas por el asistente (migraciones 099 y 100)
+`sp_register_livestock_purchase_chat` registra una **compra** y `sp_register_livestock_regularization`, un animal que **ya estaba en el rancho** y nunca
+se capturó. La 099 solo agrega funciones: no crea tablas ni cambia registros.
+
+* **Dos pasos:** la primera llamada devuelve una vista previa y su `preview_hash`; solo se guarda con `p_confirmed = 'true'` y ese mismo hash. Si los
+  datos cambian, responde `preview_required`.
+* **Quién:** ADMIN, OWNER o EDITOR con membresía activa, en una empresa que no sea de palma (`fn_livestock_chat_ctx`). El asistente no recibe la empresa ni
+  el correo del modelo: los pone n8n desde la sesión verificada.
+* **UPP:** si hay una sola activa, se usa; si hay varias, la pregunta. El nombre o la clave deben coincidir completos. El lote es opcional y debe ser de esa UPP.
+* **Arete repetido:** no se guarda. Si es de otra empresa, lo avisa sin decir de cuál.
+
+| | Compra | Regularización |
+|---|---|---|
+| Obligatorio | Precio mayor que 0 y vendedor real | Edad aproximada (0 a 240 meses) y, en bovinos, arete de 10 dígitos y folio de la guía |
+| `metadata.source` | `COMPRA` | `REGULARIZACION_PADRON` |
+| Fecha de nacimiento | La que diga el usuario | Estimada con la edad (`birth_date_estimated`) |
+
+Estados: `preview`, `preview_required`, `recorded`, `need_info` (con todos los datos que faltan), `duplicate`, `duplicate_other_company`, `exists_without_upp`,
+`duplicate_recent`, `forbidden`, `palm` e `invalid`. Códigos: `P0114` UPP, `P0115` lote, `P0116` arete, `P0117` datos de compra, `P0118` evidencia de la regularización.
+
+La **100** guarda el folio de la guía en mayúsculas y con un solo espacio entre palabras (`fn_livestock_chat_folio`); los folios anteriores no cambian.
+
 ### `sp_register_livestock_panel` (migración 102)
 *Función nueva, sin consumidores hasta los PR 2-4 (gateway y pantalla del panel); ver `database/migrations/102_RUNBOOK.md`.*
 * **Firma:** `(p_tenant_id integer, p_upp, p_lot, p_species, p_category, p_business_model, p_ear_tag, p_fire_number,
@@ -1299,6 +1368,36 @@ firma), no una sola función con parámetros opcionales agregados con el tiempo.
   ver nota en "Identifier History Subsystem" arriba.)*
 
 ---
+
+## Usuarios y accesos por empresa (migración 073)
+
+`users` es global: una persona puede pertenecer a varias empresas. Una empresa administra su personal solo con los procedimientos `sp_access_*`; el modelo
+`users` del gateway es de solo lectura desde la 119 y `user_companies` no admite escrituras desde la 073.
+
+* **`access_audit_log`** (`id`, `id_company`, `actor_email`, `is_platform_admin`, `target_email`, `action`, `old_value`, `new_value`, `created_at`): bitácora de altas,
+  cambios de rol y de perfil, y (des)activaciones. Solo admite inserciones (`P0120`). No tiene llaves foráneas, para sobrevivir a cambios de cuenta, y
+  nunca guarda contraseñas: solo si cambió. El `CHECK` de `action` acepta también `SCOPE_GRANTED` y `SCOPE_REVOKED`, que ninguna función del
+  repositorio escribe.
+* **`vw_company_members`**: miembros de una empresa, sin `password`. `profile_managed_here = false` significa que la persona pertenece también a otra empresa,
+  sin decir a cuál. Modelo del gateway: `company_members`.
+
+| Procedimiento | Qué hace | Modelo |
+|---|---|---|
+| `sp_access_add_user(p_id_company, p_email, p_names, p_lastname, p_phone, p_role, p_password, p_actor_email)` | Agrega a la persona; crea la cuenta solo si no existe | `access_add_user` |
+| `sp_access_update_member` (mismos parámetros) | Cambia el rol; nombre, teléfono y contraseña solo si la persona no pertenece a otra empresa | `access_update_member` |
+| `sp_access_set_active(p_id_company, p_email, p_is_active, p_actor_email)` | Activa o desactiva el acceso a esa empresa | `access_set_active` |
+
+Los tres exigen un ADMIN activo de la empresa. Roles que aceptan: `ADMIN`, `EDITOR` y `CUSTOMER`; `OWNER` no.
+
+| Código | Motivo |
+|---|---|
+| `P0101`, `P0102` | Falta la empresa, o quien lo pide no es ADMIN activo de ella |
+| `P0103` a `P0106` | Correo, rol, nombre o contraseña no válidos (mínimo 8 caracteres) |
+| `P0107`, `P0108` | Ya pertenece a la empresa, o no pertenece |
+| `P0109`, `P0110` | Un ADMIN no cambia su propio rol ni se desactiva; no se puede quitar al último ADMIN activo |
+| `P0111` | Correo repetido por mayúsculas o espacios: requiere limpieza manual |
+| `P0112` | El perfil es de alguien que también está en otra empresa |
+| `P0113` | No se indicó si se activa o se desactiva |
 
 ## 🌴 Palm Plantation Subsystem (migration 080)
 *Added in migration 080 (2026-10-17). The changelog records the initial database test as LOCAL only;
