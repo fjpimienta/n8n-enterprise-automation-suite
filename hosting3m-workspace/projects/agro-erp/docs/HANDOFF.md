@@ -26,9 +26,9 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
   Los errores de la base llegan como HTTP 200 con `error: true`, las listas vacías como `data: [{}]` y los números
   como texto.
 - **La lógica de negocio vive en la base** (procedimientos `sp_*`, vistas `vw_*`, migraciones numeradas en
-  `database/migrations/`, la última es la 130). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
+  `database/migrations/`, la última es la 131, preparada y sin aplicar). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
 - **PWA con lectura sin conexión** del inventario y PIN de desbloqueo; sin conexión solo se
-  capturan mensajes del chat y, en las empresas de pruebas, conteos y gastos de palma (migración 130). En ganadería no hay cola.
+  capturan mensajes del chat y, en las empresas de pruebas, conteos y gastos de palma (migración 130). La cola de ganado (131) está preparada, sin aplicar.
 
 ## 2. Orden de lectura (primer día)
 
@@ -139,6 +139,8 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Uso sin señal (migraciones 129 y 130): encendido solo en las empresas de pruebas 3 y 10.** La 129 (chat) está en producción completa. La 130 (conteos y gastos
   de palma) tiene la base y el gateway en producción desde el 2026-12-29; el dueño la probó en un teléfono real ese día, sin fallas
   ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3).
+- **Migración 131 (pesajes, sanidad, partos y gastos de ganado sin señal): preparada, sin aplicar.** Falta correr la base y después publicar la pantalla
+  ([`131_RUNBOOK.md`](../database/migrations/131_RUNBOOK.md)). También cambia el peso actual: un pesaje de un día anterior ya no reemplaza a uno más reciente.
 
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
   con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). La consulta no revisa n8n.

@@ -940,6 +940,9 @@ Esta sección decía (2026-09-16) que `sp_register_birth_event` existía en **do
 transacción, con `sp_agri_record_expense` o `sp_agri_record_row_census`. Responde `recorded`, `confirm` (`OLD_DATE`, `POSSIBLE_DUPLICATE`, `COUNT_CHANGED`) o `rejected`.
 Modelo del gateway: `offline_capture`. También agrega `agri_row_census_history.census_date` (día del conteo; `NULL` en renglones anteriores).
 
+**Migración 131 (preparada, sin aplicar):** agrega los tipos `LIVESTOCK_WEIGHT`, `LIVESTOCK_HEALTH`, `LIVESTOCK_EXPENSE` y `LIVESTOCK_BIRTH`, y la pregunta
+`ANIMAL_LEFT` (el animal ya salió del hato). Los roles se leen de `allowed_roles_insert` del modelo de cada formulario. `offline_livestock_backup_131` guarda el código anterior para el rollback.
+
 ### `agro_chat_messages` (migración 129, en producción desde el 2026-12-29)
 
 Mensajes del chat web ya recibidos. PK `(id_company, user_email, message_id)`. `text_md5` (nunca el texto), `status` (`IN_PROGRESS`, `DONE`, `FAILED`), `reply`
@@ -1335,7 +1338,7 @@ firma), no una sola función con parámetros opcionales agregados con el tiempo.
 
 ### `update_current_weight()`
 * **Purpose:** Ensures `cattle_livestock.current_weight_kg` is an exact reflection of the latest `cattle_weight_logs` entry without client-side computation.
-* **Mechanism:** `AFTER INSERT` trigger on `cattle_weight_logs`.
+* **Mechanism:** `AFTER INSERT` trigger on `cattle_weight_logs`. Until migration 131 is applied it ignores `log_date`: the last *inserted* weight wins. With 131, a weigh-in of an earlier day (Mexico City) than another one of the same animal does not change the current weight.
 
 ### `trg_validate_movement_event_tenant()` / `trg_check_movement_event_tenant`
 *Añadido en v1.10.0.*

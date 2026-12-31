@@ -535,7 +535,9 @@ de un AI Agent, usar `.first()` en lugar de `.item` en `$('Node')`.
 - `features/offline-capture/`: `OfflineCaptureService` (envío), `CaptureStoreService` (base propia `agroerp-capture-outbox`) y `/pendientes`. Funcionamiento: `README.md`.
 - **No agregues empresas a `OFFLINE_CAPTURE_ENABLED_COMPANIES` sin decisión del dueño.** La base del dispositivo no se borra al cerrar sesión: no la agregues a los borrados.
 - **El `payload` se congela al capturar** y viaja igual en cada intento: el servidor compara su huella por id. Editar cambia el `payload` y conserva el id.
-- Un tipo nuevo (ganado, bloque 2) se agrega en `sp_offline_capture` con otra migración, delegando en el procedimiento que ya valida; el gateway **no** cambia.
+- Un tipo nuevo se agrega en `sp_offline_capture` con otra migración, delegando en el procedimiento que ya valida; el gateway **no** cambia. Ganado (`LIVESTOCK_*`): migración 131,
+  **preparada, sin aplicar**, con su propia lista `OFFLINE_LIVESTOCK_CAPTURE_ENABLED_COMPANIES`. No apliques la 130 sola después de la 131.
+- Con la 131, `update_current_weight` ya no deja que un pesaje de un día anterior reemplace a uno más reciente.
 - `sp_offline_capture` responde `status`: `recorded`, `confirm` (con `code`) o `rejected`. Un error que no sea de reglas (`P00xx`) sube como `error: true` y el registro se queda.
 - ⛔ La pantalla depende de la base y de n8n (`130_RUNBOOK.md`). Rollback siempre en el orden pantalla, n8n, base.
 

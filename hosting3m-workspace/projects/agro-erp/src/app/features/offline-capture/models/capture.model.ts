@@ -9,8 +9,8 @@ export const CAPTURE_SENDING_STALE_MS = 2 * 60 * 1000;
 
 /** `unconfirmed` = it left the device and no answer arrived. The server runs each id once, so sending it again is safe. */
 export type CaptureStatus = 'pending' | 'sending' | 'unconfirmed';
-/** What the user may accept after the server asks (see migration 130). */
-export type CaptureQuestion = 'OLD_DATE' | 'POSSIBLE_DUPLICATE' | 'COUNT_CHANGED';
+/** What the user may accept after the server asks (see migrations 130 and 131). */
+export type CaptureQuestion = 'OLD_DATE' | 'POSSIBLE_DUPLICATE' | 'COUNT_CHANGED' | 'ANIMAL_LEFT';
 
 /** What the user typed, kept to edit the record before sending it. */
 export interface CensusCaptureInput {
@@ -26,10 +26,35 @@ export interface CensusCaptureInput {
   positions: number | null;
 }
 
+export type LivestockCaptureKind = 'LIVESTOCK_WEIGHT' | 'LIVESTOCK_HEALTH' | 'LIVESTOCK_EXPENSE' | 'LIVESTOCK_BIRTH';
+
+/** What the user typed in a livestock form. Each kind uses only its own fields; the rest stay empty. */
+export interface LivestockCaptureInput {
+  /** Empty only in a general expense. In a birth it is the dam. */
+  livestockId: string;
+  eventDate: string;
+  /** Weigh-in, or weight at birth (optional). */
+  weightKg: string;
+  /** Notes of a health event or a birth, or description of an expense. */
+  description: string;
+  eventType: string;
+  result: string;
+  gestationDays: string;
+  uterus: string;
+  ovary: string;
+  calfSex: string;
+  category: string;
+  amount: string;
+  quantity: string;
+  unitMeasure: string;
+  healthEventId: string;
+}
+
 /** One record as the screens hand it over. `payload` is frozen: the same id always travels with the same data. */
 export type CaptureDraft = (
   | { kind: 'PALM_CENSUS'; input: CensusCaptureInput }
   | { kind: 'PALM_EXPENSE'; input: ExpenseInput }
+  | { kind: LivestockCaptureKind; input: LivestockCaptureInput }
 ) & { payload: Record<string, unknown>; title: string };
 
 /** Last answer of the server for a record that is still on the device. */

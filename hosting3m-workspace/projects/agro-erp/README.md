@@ -22,7 +22,7 @@ que un archivo exista en el repositorio no significa que se haya aplicado en cad
 
 Lo posterior a esa versión está en la sección `[Unreleased]` del [CHANGELOG.md](./CHANGELOG.md): `[Unreleased]` quiere decir **sin número de
 versión**, no sin publicar. Al 2026-12-29, según el CHANGELOG, los runbooks y la consulta del dueño del 2026-12-19, están aplicadas en producción
-096 a 130 (no hay 113 ni 121 en esta rama); 100 y 101 las comprobó el dueño ese día. La 089, opcional, **no** está aplicada. La pantalla de la 130 espera su release (#1710).
+096 a 130 (no hay 113 ni 121 en esta rama); 100 y 101 las comprobó el dueño ese día. La 089, opcional, **no** está aplicada. La pantalla de la 130 está en producción desde el 2026-12-29 (#1710). La 131 está preparada, **sin aplicar**.
 
 ### 🌴 Palma: estructura y gastos (migraciones 080–083)
 * La migración 080 define la jerarquía por empresa de plantaciones, lotes, filas y conteos con historial append-only. La 081 agrega unidades, categorías por empresa, gastos agrícolas, anulaciones y consultas de balance.
@@ -683,6 +683,15 @@ envía solo.
 - **El servidor pregunta** si la fecha tiene más de 30 días, si hay un gasto igual o si la fila cambió desde que se contó. Un rechazo se queda en la lista con su motivo.
 - **Base propia `agroerp-capture-outbox`**, por usuario y empresa. No se borra al cerrar sesión. Sin cifrar: incluye los montos que el usuario aún no envía.
 - ⚠️ **Necesita** la base y el gateway de [`130_RUNBOOK.md`](database/migrations/130_RUNBOOK.md): sin ellos, en esas empresas no se registran conteos ni gastos.
+
+### 🐄 Ganado sin señal (migración 131, preparada, sin aplicar)
+
+Pesajes, sanidad, partos y gastos de ganado usan la misma cola y la misma pantalla `/pendientes`. Un parto se envía como parto, nunca como evento de sanidad.
+
+- **Interruptor propio:** `OFFLINE_LIVESTOCK_CAPTURE_ENABLED_COMPANIES` (hoy `[3]`). La empresa también debe estar en `OFFLINE_CAPTURE_ENABLED_COMPANIES`.
+- **El servidor pregunta** si la fecha tiene más de 30 días, si hay un registro igual o si el animal ya salió del hato.
+- **Pesaje atrasado:** queda en el historial y no reemplaza un peso más reciente. Vale para todos los canales.
+- ⚠️ **Necesita** la base de [`131_RUNBOOK.md`](database/migrations/131_RUNBOOK.md); n8n no cambia.
 
 ### 💬 Chat sin conexión (solo empresas de pruebas)
 
