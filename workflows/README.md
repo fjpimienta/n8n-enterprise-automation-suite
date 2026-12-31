@@ -29,7 +29,7 @@ Leído en la base de n8n por versión publicada (`activeVersionId`). La columna 
 
 | Grupo | Publicados |
 |---|---|
-| Autenticación | `v3/GeneraToken`, `v3/ValidaToken`, `v3/Normalize`, `v3/SW Genera Token`, `v3/SW Genera Token FIX`, `v3/SW ValidaToken`, `v4/GeneraToken` |
+| Autenticación | `v3/GeneraToken`, `v3/Normalize`, `v3/SW Genera Token`, `v3/SW ValidaToken`, `v4/GeneraToken` |
 | Gateway de datos | `v5/CRUD`, `v6/CRUD`; se conservan solo para `Mayo Contact`: `v4/CRUD`, `v4/Build Query`, `v4/Normalize` |
 | Hosting3M | `v6/contact`, `v6/plans`, `v6/news`, `v6/news-ingest`, campaña Jornada 2026; `Mayo Contact`, de otro proyecto (en uso, confirmado por el dueño). `v4/news` se despublicó ese mismo día |
 | Hotel | `v4/Public Booking Engine (B2C)`, `v5/Clean Prereservas`, `v1/Hotel Phone Agent (Retell)` (en pausa) |
@@ -39,7 +39,7 @@ Leído en la base de n8n por versión publicada (`activeVersionId`). La columna 
 Lo que no está en la tabla no estaba publicado ese día, aunque su carpeta siga aquí: por ejemplo, el servidor MCP del hotel, la publicación en redes
 `v4` y el agente de WhatsApp `v4` de Hosting3M. Tampoco lo está `v6/infra-whatsapp-trigger-resync`, y [debe quedarse apagado](09-MCP-Agent-Cattle/v6/README.md#por-qué-no-se-publica-el-reinicio-automático).
 
-**Publicados sin copia en el repositorio:** `v3/ValidaToken` y `v3/SW Genera Token FIX`. TODO(verify): qué hacen y quién los llama; hace falta descargarlos de n8n.
+**Despublicados el 2026-12-30** (por el dueño; siguen en n8n, sin copia en el repositorio): `v3/ValidaToken` y `v3/SW Genera Token FIX`. Qué hacían y por qué: [README de autenticación](01-auth-jwt-gateway/README.md#unpublished-on-2026-12-30-without-an-export-here).
 
 ## Cambiar un workflow
 

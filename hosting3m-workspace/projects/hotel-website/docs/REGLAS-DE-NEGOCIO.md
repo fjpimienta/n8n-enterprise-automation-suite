@@ -16,7 +16,7 @@ En la columna "Origen", **Dueño** es una decisión o un dato que dio el dueño 
 | Factura sin costo extra | Dueño, 2026-12-27 |
 | A 1.5 km de la carretera Villahermosa-Escárcega, y el enlace de Google Maps | Dueño, 2026-12-27 |
 | Paneles solares que cubren **parte** del consumo | Dueño, 2026-12-27 |
-| Aire acondicionado en todas las habitaciones, limpieza diaria y atención en recepción | Dueño, 2026-12-29 |
+| Aire acondicionado en todas las habitaciones, limpieza diaria y atención en recepción | Dueño, 2026-12-29 y 2026-12-30 |
 | "A unos pasos de la Laguna de Catazajá" (solo en los datos para buscadores de `index.html`). Está a unos 600 m | Dueño, 2026-12-29 |
 
 El público principal es quien maneja entre el centro del país y la península, encuentra el hotel en Google Maps y se queda una noche.

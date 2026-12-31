@@ -5,6 +5,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Who reports and who authorizes a death (2026-12-30, documentation only)
+
+* Owner's rule recorded: anyone with access to the company may report a death; only an ADMIN authorizes it. Reporting already works that way in the assistant.
+* No code change needed: ranch owners hold the ADMIN role, which already authorizes. Nobody has the OWNER role in production (checked by the owner, 2026-12-30).
+
 ### Palm user manual and documentation gaps (2026-12-30)
 
 * New `docs/MANUAL_USUARIO_PALMA.md` (Spanish): row counts, expenses, sales, plantation set-up and the assistant, for palm companies.
@@ -47,6 +52,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * The offline window with PIN and the palm copy are on only for company 3 (livestock) and company 10 (palm). Company 10 also gets the chat outbox. Every other company works exactly as before.
 * Frontend only. The chat outbox needs migration 129 and its n8n workflow, already in production.
 * To turn it off: remove the company from the two lists and publish. Pending chat messages are kept.
+* The owner approved the tests with and without a connection in both test companies (2026-12-31), including the chat messages sent once the connection was back.
 
 ### Palm copy and "Preparar para salir sin señal" (phase 3, part 2)
 

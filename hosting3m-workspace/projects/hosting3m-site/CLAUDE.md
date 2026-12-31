@@ -81,7 +81,7 @@ the same PR. Say which ones you read. Published facts and pending decisions: [`d
 - GA4 (`G-MVJRDZ7TD8`) loads only after consent. Send events only through `ConsentService.track()` (`core/consent.ts`), which drops them before consent.
 - Events: `whatsapp_click` (global listener on `wa.me` links, `link_id` = the link `data-testid`), `generate_lead` (contact form success, with the
   service), `need_select` / `need_cta` (home selector), `diagnosis_complete`, `jornada_calendar` (company size).
-  Marking key events (`whatsapp_click`, `generate_lead`, `diagnosis_complete`) is done by the owner in GA4, not in code.
+  Marking key events (`whatsapp_click`, `generate_lead`, `diagnosis_complete`) is done by the owner in GA4, not in code. The three are already marked (owner, 2026-12-30).
 
 ## Lessons (do not repeat)
 - Do not use `DatePipe`, `CurrencyPipe` or any pipe with a locale (`es-MX` locale data is not registered: NG02100, which blanked the contact

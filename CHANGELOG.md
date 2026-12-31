@@ -25,6 +25,7 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
   covers migrations 069, 071, 073, 099 and 100.
 * The WhatsApp guide no longer asks to turn on `v6/infra-whatsapp-trigger-resync`, which stays off, and explains how to recover the agent by hand.
 * Tokens are signed with HS256; the README said RS256.
+* `v3/ValidaToken` and `v3/SW Genera Token FIX` were unpublished in n8n by the owner. They have no copy here and are described in the [authentication README](workflows/01-auth-jwt-gateway/README.md). No use was found for them.
 * `hotel-erp`: the owner confirmed that check-out is at 11:00. The code still uses 12:00; the change is pending.
 
 ## [2026-12-29]
