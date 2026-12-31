@@ -41,7 +41,8 @@ defecto de `jsonwebtoken`) y `JWT_SECRET`: quien tenga ese secreto puede emitir 
 |---|---|
 | `JWT_SECRET` | Firma y verificación de los tokens. Se rota junto con n8n y `upload-file` (ver `CLAUDE.md` raíz). |
 | `INTERNAL_SECRET` | Secreto compartido con los workflows que llaman al servicio. |
-| `n8n_host`, `n8n_user`, `n8n_pass`, `n8n_hosting3m_db`, `port_db` | Conexión a PostgreSQL (vienen del `.env` de `infrastructure/`). |
+| `n8n_host`, `n8n_hosting3m_db`, `port_db` | Servidor, base y puerto de PostgreSQL (vienen del `.env` de `infrastructure/`). |
+| `n8n_user`, `n8n_pass` | Usuario de PostgreSQL. El compose les pone `JWT_DB_USER` y `JWT_DB_PASS`: un usuario que solo lee las columnas del inicio de sesión. En el servidor, pendiente de aplicar con su [runbook](../../docs/ops/jwt_readonly_role/README.md). |
 
 Nunca pegues los valores en chats o logs; usa `****`.
 

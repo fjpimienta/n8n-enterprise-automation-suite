@@ -19,6 +19,10 @@ cuando actualizan las reglas compartidas de contribución o despliegue.
 
 ---
 
+## [2026-12-31]
+
+* `jwt-service` gets its own read-only PostgreSQL role (`jwt_service_ro`) instead of the n8n superuser, and only the seven variables it uses instead of the whole `.env`. No data, code or image change. Applied on the server by hand with its [runbook](docs/ops/jwt_readonly_role/README.md); `docker compose` now requires `JWT_DB_USER` and `JWT_DB_PASS` in `.env`.
+
 ## [2026-12-30]
 
 * Documentation check of the whole suite, documents only. New [palm user manual](hosting3m-workspace/projects/agro-erp/docs/MANUAL_USUARIO_PALMA.md); the database schema of `agro-erp`

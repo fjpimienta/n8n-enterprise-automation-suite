@@ -158,12 +158,17 @@ services:
     # ELIMINADO: ports expuestos al mundo.
     expose:
       - "${port_jwt}"
-    env_file:
-      - .env
+    # Explicit list instead of env_file: this service must not receive the n8n superuser password,
+    # N8N_ENCRYPTION_KEY or the OpenAI keys. index.js reads the database user from n8n_user/n8n_pass;
+    # here they carry the read-only role (docs/ops/jwt_readonly_role). No fallback to the superuser.
     environment:
       - JWT_SECRET=${JWT_SECRET}
-      - N8N_CORS_ALLOW_HEADERS=Authorization,Content-Type
-      - N8N_CORS_ORIGINS=https://hosting3m.com,https://cattle.hosting3m.com
+      - INTERNAL_SECRET=${INTERNAL_SECRET}
+      - n8n_host=${n8n_host}
+      - port_db=${port_db}
+      - n8n_hosting3m_db=${n8n_hosting3m_db}
+      - n8n_user=${JWT_DB_USER:?set JWT_DB_USER in .env, see docs/ops/jwt_readonly_role}
+      - n8n_pass=${JWT_DB_PASS:?set JWT_DB_PASS in .env, see docs/ops/jwt_readonly_role}
     # No code bind mounts: the image carries index.js and package.json, so a change ships
     # only with a rebuild (docker compose build jwt-service) and can be rolled back by tag.
     networks:
