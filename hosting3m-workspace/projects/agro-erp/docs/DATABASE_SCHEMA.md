@@ -1338,7 +1338,7 @@ firma), no una sola función con parámetros opcionales agregados con el tiempo.
 
 ### `update_current_weight()`
 * **Purpose:** Ensures `cattle_livestock.current_weight_kg` is an exact reflection of the latest `cattle_weight_logs` entry without client-side computation.
-* **Mechanism:** `AFTER INSERT` trigger on `cattle_weight_logs`. Until migration 131 is applied it ignores `log_date`: the last *inserted* weight wins. With 131, a weigh-in of an earlier day (Mexico City) than another one of the same animal does not change the current weight.
+* **Mechanism:** `AFTER INSERT` trigger on `cattle_weight_logs`. Until migration 131 is applied it ignores `log_date`: the last *inserted* weight wins. With 131, a weigh-in of an earlier day (Mexico City) than another one of the same animal does not change the current weight; weigh-ins dated after today are left out of that comparison.
 
 ### `trg_validate_movement_event_tenant()` / `trg_check_movement_event_tenant`
 *Añadido en v1.10.0.*

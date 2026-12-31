@@ -8,8 +8,9 @@
 --      gateway model); a birth goes through sp_register_birth_panel (128). New question: ANIMAL_LEFT (the animal is no longer in the herd).
 --   2. The kind check of offline_capture_ledger accepts the new kinds.
 --   3. update_current_weight(), the trigger of cattle_weight_logs: one condition is added at its start and the rest stays as it is in the database.
---      A weigh-in is recorded always, but it changes current_weight_kg only when the animal has no weigh-in of a later day (Mexico City). It applies to
---      every channel: panel, chat, WhatsApp, births and sales. No stored weight is recalculated.
+--      A weigh-in is recorded always, but it changes current_weight_kg only when the animal has no weigh-in of a later day (Mexico City). A weigh-in dated
+--      after today is a typing error and never blocks the others. It applies to every channel: panel, chat, WhatsApp, births and sales. No stored
+--      weight is recalculated.
 --   4. offline_livestock_backup_131: the code of both functions before this migration, for the rollback.
 -- The code of update_current_weight() is not in the repository: the migration aborts unless it looks like the documented one.
 --
@@ -87,10 +88,11 @@ DECLARE
 BEGIN
     IF v_src LIKE '%131:offline-livestock%' THEN RETURN; END IF;
     v_new := regexp_replace(v_src, '\mbegin\M', $guard$BEGIN
-    -- 131:offline-livestock: a weigh-in of an earlier day is kept in the history and does not replace a newer weight.
+    -- 131:offline-livestock: a weigh-in of an earlier day is kept in the history and does not replace a newer weight. One dated after today does not count.
     IF EXISTS (SELECT 1 FROM public.cattle_weight_logs w
                 WHERE w.livestock_id = NEW.livestock_id AND w.id <> NEW.id
-                  AND public.fn_event_ts_cdmx(w.log_date, w.created_at)::date > public.fn_event_ts_cdmx(NEW.log_date, NEW.created_at)::date) THEN
+                  AND public.fn_event_ts_cdmx(w.log_date, w.created_at)::date > public.fn_event_ts_cdmx(NEW.log_date, NEW.created_at)::date
+                  AND public.fn_event_ts_cdmx(w.log_date, w.created_at)::date <= public.fn_agri_today_cdmx()) THEN
         RETURN NULL;
     END IF;$guard$, 'i');
     EXECUTE replace(pg_get_functiondef(v_oid), v_src, v_new);
@@ -258,11 +260,16 @@ BEGIN
             IF v_res->>'status' = 'possible_duplicate' THEN
                 RETURN jsonb_build_object('status', 'confirm', 'code', 'POSSIBLE_DUPLICATE', 'message',
                     'Esta madre ya tiene otro parto registrado en fechas cercanas. Confirma solo si es otra cría.');
-            ELSIF v_res->>'status' IS DISTINCT FROM 'recorded' AND v_res->>'status' IS DISTINCT FROM 'duplicate_skipped' THEN
+            ELSIF v_res->>'status' = 'duplicate_skipped' THEN
+                -- 087 skips an equal birth of the last 5 minutes. A repeated send never gets here (the ledger answers it): it may be a twin, so nothing is
+                -- taken as saved and the user decides.
+                RETURN jsonb_build_object('status', 'confirm', 'code', 'POSSIBLE_DUPLICATE', 'message',
+                    'Hace unos minutos se registró un parto igual de esta madre (mismo sexo, fecha y peso). Confirma solo si es otra cría, por ejemplo un gemelo.');
+            ELSIF v_res->>'status' IS DISTINCT FROM 'recorded' THEN
                 RETURN jsonb_build_object('status', 'rejected', 'code', coalesce(v_res->>'code', 'INVALID'), 'message',
                     coalesce(v_res->>'message', 'El parto no se registró. Revisa los datos.'));
             END IF;
-            v_res := jsonb_build_object('calf_id', v_res->>'calf_id', 'changed', v_res->>'status' = 'recorded');
+            v_res := jsonb_build_object('calf_id', v_res->>'calf_id');
         ELSIF p_kind = 'PALM_EXPENSE' THEN
             -- Any user and any channel: the same expense may have been recorded from the chat or by somebody else.
             IF NOT 'POSSIBLE_DUPLICATE' = ANY (v_accept) AND EXISTS (

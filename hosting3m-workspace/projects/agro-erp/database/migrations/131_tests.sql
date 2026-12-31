@@ -89,6 +89,12 @@ BEGIN
     PERFORM pg_temp.eq('T2 agent today, panel yesterday', pg_temp.kg('cow2'), 300::numeric);
     INSERT INTO public.cattle_weight_logs (livestock_id, weight_kg, log_date, source_device) VALUES (pg_temp.id('cow2'), 305, today, 'CAPTURA_MANUAL');
     PERFORM pg_temp.eq('T2 agent today, panel later today', pg_temp.kg('cow2'), 305::numeric);
+    -- A weigh-in dated after today (typing error in the online form) does not freeze the current weight.
+    INSERT INTO public.cattle_weight_logs (livestock_id, weight_kg, log_date, source_device) VALUES (pg_temp.id('cow2'), 999, today + 365, 'CAPTURA_MANUAL');
+    PERFORM pg_temp.eq('T2 today after a future one', pg_temp.cap(a, ed, 8, 'LIVESTOCK_WEIGHT', we || jsonb_build_object('livestock_id', pg_temp.id('cow2'), 'weight_kg', '306')), 'recorded');
+    PERFORM pg_temp.eq('T2 a future one does not freeze the weight', pg_temp.kg('cow2'), 306::numeric);
+    INSERT INTO public.cattle_weight_logs (livestock_id, weight_kg, log_date, source_device) VALUES (pg_temp.id('cow2'), 281, today - 1, 'CAPTURA_MANUAL');
+    PERFORM pg_temp.eq('T2 yesterday is still an earlier day', pg_temp.kg('cow2'), 306::numeric);
 
     -- T3 health events
     PERFORM pg_temp.eq('T3 vaccine', pg_temp.cap(a, ed, 10, 'LIVESTOCK_HEALTH', he), 'recorded');
@@ -123,8 +129,15 @@ BEGIN
     PERFORM pg_temp.eq('T5 one calf', (SELECT count(*) FROM public.cattle_livestock WHERE mother_id = pg_temp.id('cow')), 1::bigint);
     PERFORM pg_temp.eq('T5 twin accepted', pg_temp.cap(a, ed, 31, 'LIVESTOCK_BIRTH', bi || '{"calf_sex":"MACHO"}', 'POSSIBLE_DUPLICATE'), 'recorded');
     PERFORM pg_temp.eq('T5 two calves', (SELECT count(*) FROM public.cattle_livestock WHERE mother_id = pg_temp.id('cow')), 2::bigint);
+    -- Equal twin a moment later: 087 skips it, so the server has to ask. Nothing is written until the user confirms.
+    PERFORM pg_temp.eq('T5 equal twin asks', pg_temp.cap(a, ed, 32, 'LIVESTOCK_BIRTH', bi), 'confirm|POSSIBLE_DUPLICATE');
+    PERFORM pg_temp.eq('T5 equal twin, nothing written yet', (SELECT count(*) FROM public.cattle_livestock WHERE mother_id = pg_temp.id('cow'))
+        + (SELECT count(*) FROM public.offline_capture_ledger WHERE user_email = ed AND capture_id::text LIKE '%-000000000032'), 2::bigint);
+    PERFORM pg_temp.eq('T5 equal twin accepted', pg_temp.cap(a, ed, 32, 'LIVESTOCK_BIRTH', bi, 'POSSIBLE_DUPLICATE'), 'recorded');
+    PERFORM pg_temp.eq('T5 equal twin repeated', pg_temp.cap(a, ed, 32, 'LIVESTOCK_BIRTH', bi, 'POSSIBLE_DUPLICATE'), 'recorded|repeated');
+    PERFORM pg_temp.eq('T5 three calves', (SELECT count(*) FROM public.cattle_livestock WHERE mother_id = pg_temp.id('cow')), 3::bigint);
     PERFORM pg_temp.eq('T5 calf and dam', (SELECT concat_ws('|', count(*) FILTER (WHERE c.tenant_id = a::integer), min(c.birth_date), (SELECT current_status FROM public.cattle_livestock WHERE id = pg_temp.id('cow')))
-        FROM public.cattle_livestock c WHERE c.mother_id = pg_temp.id('cow')), concat_ws('|', 2, today - 1, 'VACÍA'));
+        FROM public.cattle_livestock c WHERE c.mother_id = pg_temp.id('cow')), concat_ws('|', 3, today - 1, 'VACÍA'));
     PERFORM pg_temp.eq('T5 other company untouched', (SELECT count(*) FROM public.cattle_weight_logs WHERE livestock_id = pg_temp.id('foreign')), 0::bigint);
 END $$;
 \ir 131_rollback.sql

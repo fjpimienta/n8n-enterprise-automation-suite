@@ -43,7 +43,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 * Weigh-ins, health events, births and livestock expenses can be captured without a connection in company 3. They wait in `/pendientes`, as the palm records do, and the server records each one once.
 * The server asks before recording an old date, an equal record or an animal that already left the herd. Roles are the ones of today.
-* A weigh-in of an earlier day no longer replaces a newer weight. This applies to every company and channel; stored weights are not recalculated.
+* An equal birth of the same dam within five minutes (an identical twin) is asked about instead of being taken as saved.
+* A weigh-in of an earlier day no longer replaces a newer weight, and one dated after today does not block the next ones. This applies to every company and channel; stored weights are not recalculated.
 * Requires database, then frontend; n8n does not change: `database/migrations/131_RUNBOOK.md`.
 
 ### Palm counts and expenses without a connection (migration 130, test companies only)

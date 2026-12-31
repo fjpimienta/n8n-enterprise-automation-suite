@@ -16,7 +16,7 @@ reemplaza hoy al peso más reciente del animal, y sin señal los registros atras
 |---|---|---|
 | 1 | `sp_offline_capture` | Cuatro tipos nuevos: pesaje, sanidad, gasto y parto. Palma sigue igual |
 | 1 | `offline_capture_ledger` | Su `CHECK` de tipo acepta los cuatro |
-| 1 | ⚠️ `update_current_weight()` (disparador de `cattle_weight_logs`) | Un pesaje de un día anterior queda en el historial, pero **ya no cambia el peso actual**. Vale para todas las empresas y canales: pantalla, chat y WhatsApp. Los pesos guardados no se recalculan |
+| 1 | ⚠️ `update_current_weight()` (disparador de `cattle_weight_logs`) | Un pesaje de un día anterior queda en el historial, pero **ya no cambia el peso actual**. Uno con fecha futura (error de captura) no impide que los siguientes lo cambien. Vale para todas las empresas y canales: pantalla, chat y WhatsApp. Los pesos guardados no se recalculan |
 | 1 | `offline_livestock_backup_131` (tabla nueva) | Código anterior de las dos funciones, para el rollback. Cerrada en `crud_models` |
 | 2 | n8n | **Nada.** El gateway ya recibe los tipos nuevos con la entrada de la 130 |
 | 3 | Agro ERP, empresa 3 | Pesar, Sanidad y Registrar gasto se capturan sin señal y quedan en «Pendientes» |
@@ -24,6 +24,8 @@ reemplaza hoy al peso más reciente del animal, y sin señal los registros atras
 - **La empresa y el usuario salen de la sesión**, nunca del registro. El animal y el evento de sanidad ligado al gasto deben ser de esa empresa. Una empresa de palma se rechaza.
 - **Los roles son los de hoy:** se leen de `allowed_roles_insert` de `cattle_weight_logs`, `cattle_health_logs`, `cattle_expenses` y `register_birth_panel`.
 - **El servidor pregunta** si la fecha tiene más de 30 días, si ya hay un registro igual (mismo animal, día y datos) o si el animal ya salió del hato.
+- **Gemelos iguales:** si en los últimos 5 minutos se registró un parto igual (madre, fecha, sexo y peso), pregunta en vez de darlo por guardado. Un reenvío del mismo
+  registro no pregunta ni se duplica.
 - El parto usa el procedimiento de siempre (128). Los montos pendientes quedan sin cifrar en el teléfono hasta enviarse (aceptado por el dueño, 2026-12-29).
 
 ## Parte 1: base de datos
@@ -108,6 +110,7 @@ empresa 3**. Antes, con señal, entra a «Preparar para salir sin señal» y toc
 | Modo avión. En el Censo Biológico: pesa un animal, registra una vacuna y un parto. En el tablero, registra un gasto | Aviso «Tienes 4 registros sin enviar» |
 | En «Pendientes», edita el peso y borra la vacuna | Cambian ahí mismo; nada se ha enviado |
 | Quita el modo avión y toca **Enviar** | Desaparecen de «Pendientes». Cada uno queda una sola vez, con su día. La cría aparece ligada a su madre |
+| Registra dos partos de la misma madre con el mismo sexo, fecha y peso | El segundo pregunta. Al confirmar, quedan dos crías |
 | Repite el mismo gasto (categoría, monto, fecha y animal) | Avisa que ya hay uno igual. **Bórralo sin confirmar** |
 | Captura sin señal, cierra sesión y vuelve a entrar con el mismo usuario | El registro sigue en «Pendientes». Con otro usuario no aparece |
 
@@ -138,7 +141,7 @@ Siempre en este orden: pantalla y base.
 ## Pruebas hechas (nada contra LOCAL ni producción)
 
 - **Base desechable (PostgreSQL 16; producción usa 15) con tablas mínimas, y 067, 080, 081, 082 y 130 del repositorio:** `131_tests.sql` (roles, otra empresa, datos
-  incompletos, repetidos, preguntas, pesaje atrasado y rollback); el ciclo antes, dry run, aplicar, rollback y aplicar otra vez, con huellas iguales; las pruebas de
+  incompletos, repetidos, preguntas, gemelos iguales, pesaje atrasado, pesaje con fecha futura y rollback); el ciclo antes, dry run, aplicar, rollback y aplicar otra vez, con huellas iguales; las pruebas de
   palma de la 130 sobre la 131; seis envíos simultáneos del mismo pesaje: se registró uno; y un disparador distinto del esperado: la migración aborta.
 - **Pantalla:** build, lint y pruebas unitarias de `agro-erp`.
 - **No probado:** el procedimiento real de partos (en la base desechable es un sustituto; el paso 0 lo ejecuta en LOCAL), el disparador real de producción, el
@@ -149,4 +152,5 @@ Siempre en este orden: pantalla y base.
 - Sin señal no se pueden dar de alta animales, vender, dar de baja, editar la ficha ni ligar un gasto a un evento de sanidad. No se ven los gastos del animal.
 - El peso que muestra la lista no cambia hasta enviar el pesaje.
 - Dos pesajes del mismo día: vale el último que se registró, como hoy.
+- Un pesaje con fecha futura, que el formulario en línea de las demás empresas todavía acepta, sí cambia el peso actual al registrarse, como hoy; el siguiente pesaje lo corrige.
 - No vuelvas a aplicar la 130 sola después de la 131: quitaría los tipos de ganado.

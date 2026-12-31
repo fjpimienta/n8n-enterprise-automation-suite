@@ -38,7 +38,7 @@ BEGIN
         IF m.allowed_ops::text <> '{}' OR concat_ws(',', m.allowed_roles_select, m.allowed_roles_insert, m.allowed_roles_update, m.allowed_roles_delete) <> 'NONE,NONE,NONE,NONE' THEN
             RAISE EXCEPTION 'STATE FAIL (%): the saved code is reachable through the gateway', e;
         END IF;
-        IF e = 'applied' AND (md5(v_sp) IS DISTINCT FROM '0512be347d35951fa4e749a560041ce7' OR v_weight NOT LIKE '%131:offline-livestock%') THEN
+        IF e = 'applied' AND (md5(v_sp) IS DISTINCT FROM 'd326b27066334b429f5a2e5cc4e6fd37' OR v_weight NOT LIKE '%131:offline-livestock%fn_agri_today_cdmx()%') THEN
             RAISE EXCEPTION 'STATE FAIL (applied): the functions are not the ones of 131';
         END IF;
     END IF;
