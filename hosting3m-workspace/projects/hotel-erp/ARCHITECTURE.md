@@ -100,7 +100,8 @@ graph LR
     App --> PDF
 ```
 
-- El navegador nunca habla con PostgreSQL; todo pasa por `v5/CRUD`, salvo Personal, que usa `v6/CRUD`.
+- El navegador nunca habla con PostgreSQL; todo pasa por `v5/CRUD`, salvo Personal, que usa `v6/CRUD`. El paso de cada
+  modelo a `v6` se controla en `core/gateway/hotel-gateway.ts` (lista vacía por ahora).
 - `v5` consulta en cada petición si la persona sigue activa y con qué rol. Si no, responde `403 ACCESS_REVOKED` y
   [`access-revoked.interceptor.ts`](src/app/core/auth/access-revoked.interceptor.ts) cierra la sesión.
 - El interceptor de `core-auth` agrega el token solo a orígenes listados en `AUTH_ENV_CONFIG`.

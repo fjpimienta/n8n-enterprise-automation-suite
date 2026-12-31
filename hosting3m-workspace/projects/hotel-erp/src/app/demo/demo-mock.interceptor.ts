@@ -107,6 +107,8 @@ function route(req: HttpRequest<unknown>, scenario: DemoScenario, now: Date): un
     return crudResponse(table, req.body, scenario, now);
   }
   if (v6 && url.startsWith(v6 + '/')) {
+    const table = url.slice(v6.length + 1).split(/[?#]/)[0];
+    if (table.startsWith('hotel_')) return crudResponse(table, req.body, scenario, now); // a model moved to crud/v6
     return url.endsWith('/company_members') && scenario === 'normal'
       ? { error: false, operation: 'getall', data: DEMO_MEMBERS, message: 'ok' }
       : { error: true, data: null, message: DEMO_NOTICE };

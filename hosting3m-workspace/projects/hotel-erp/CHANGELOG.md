@@ -10,6 +10,8 @@ Cambios notables del **Hotel ERP** (`hosting3m-workspace/projects/hotel-erp`). F
 
 ### Agregado
 
+* **Preparación para `crud/v6` (sin publicar, sin cambios visibles):** un solo archivo decide qué modelos del hotel usan el gateway nuevo; hoy, ninguno. La sesión también se cierra
+  si `v6` responde que la persona ya no tiene acceso. Requiere importar `v6/CRUD` antes de mover el primer modelo.
 * **Corregir pago (solo ADMIN):** en Caja y gastos, el administrador dice cuánto se cobró de verdad por una reserva y el motivo. La pantalla muestra antes de
   guardar qué cambia en la caja y en la reserva; queda en la Bitácora con el usuario. Sirve para reservas marcadas como pagadas sin dinero, cobros
   que no se registraron y cobros repetidos. Respeta los meses cerrados. Requiere la propuesta H018 (en producción desde el 2026-12-26); sin ella los botones no aparecen. Sin cambios en n8n.

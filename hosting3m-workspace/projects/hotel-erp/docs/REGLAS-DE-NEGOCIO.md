@@ -145,5 +145,5 @@ el gateway y, en caja y cierres, la base.
 | Tema | Estado |
 |---|---|
 | **IVA e ISH en reservas con factura** | El PDF suma 16 % + 2 % sobre el total guardado y el sistema lleva el saldo sin ese 18 %. El dueño lo pospuso a enero de 2027 y pidió no tocarlo antes. El dueño confirmó el 2026-12-27 que el precio capturado **ya los incluye**, así que el PDF los suma dos veces |
-| **Migrar el resto de las pantallas a `crud/v6`** | Por etapas, después de lo anterior. Etapa 1 lista: `v5` revisa el acceso vigente en cada petición |
+| **Migrar el resto de las pantallas a `crud/v6`** | Etapa 1 lista: `v5` revisa el acceso vigente en cada petición. Etapa 2 preparada, sin importar en n8n: [runbook](../../../../workflows/06-dynamic-crud-engine/v6/HOTEL_MODELS_RUNBOOK.md). Huéspedes va primero; reservas y dinero, después del ajuste de IVA e ISH |
 | **Reseñas del sitio público** | Apagadas; falta decidir si serán públicas |
