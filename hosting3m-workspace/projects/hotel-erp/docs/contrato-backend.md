@@ -15,6 +15,13 @@ importarlo están en el [README de v5](../../../../workflows/06-dynamic-crud-eng
   [`paged-fetch.ts`](../src/app/features/admin/logic/paged-fetch.ts)); el gateway no aplica rangos de fecha a todas
   las tablas.
 
+### Cambio a `crud/v6`
+
+Los servicios siguen armando la URL de `v5`. [`hotel-gateway.interceptor.ts`](../src/app/core/gateway/hotel-gateway.interceptor.ts) envía a `crud/v6`, con la empresa activa en
+`x-tenant-id`, solo los modelos de `V6_HOTEL_MODELS` ([`hotel-gateway.ts`](../src/app/core/gateway/hotel-gateway.ts)). **Hoy la lista está vacía.** Orden y requisitos:
+[`HOTEL_MODELS_RUNBOOK.md`](../../../../workflows/06-dynamic-crud-engine/v6/HOTEL_MODELS_RUNBOOK.md). Códigos propios de `v6`: `TENANT_FORBIDDEN` (HTTP 403, sin acceso activo a la
+empresa; cierra la sesión igual que `ACCESS_REVOKED`), `REQUIRED_FIELD` (falta un dato obligatorio) y `UPSERT_ADMIN_ONLY` (HTTP 403).
+
 ## 2. Modelos
 
 Un modelo solo responde si está en el nodo `Model Allowlist` de `v5`, en `crud_models` (con operaciones y roles

@@ -26,8 +26,8 @@ describe('accessRevokedInterceptor', () => {
   };
   const crud = `${environment.apiUrl_crud}/hotel_rooms`;
 
-  it('closes the session and explains why, and the caller still gets the error', () => {
-    answer(crud, { code: 'ACCESS_REVOKED', message: 'x' }, 403);
+  it.each(['ACCESS_REVOKED', 'TENANT_FORBIDDEN'])('closes the session on %s and explains why, and the caller still gets the error', (code) => {
+    answer(crud, { code, message: 'x' }, 403);
     expect(logouts).toBe(1);
     expect(routes).toEqual([[['/login'], { queryParams: { motivo: 'acceso-retirado' } }]]);
     expect(failed).toBeTruthy();

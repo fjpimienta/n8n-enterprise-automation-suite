@@ -19,6 +19,7 @@ const wf = JSON.parse(fs.readFileSync(exportPath, 'utf8'));
 const code = wf.nodes.find((n) => n.name === 'Build Query').parameters.jsCode;
 const edits = JSON.parse(fs.readFileSync(path.resolve(here, 'parent_scope_edits.json'), 'utf8'));
 // The code before the parent-scope block (used to prove that unmapped models are unchanged).
+// The later hotel block (hotel_models_edits.json) stays in the reference code: this file only compares the parent-scope change.
 const oldCode = edits.reduce((c, e) => c.split(e.after).join(e.before), code);
 
 let pass = 0; let fail = 0;
