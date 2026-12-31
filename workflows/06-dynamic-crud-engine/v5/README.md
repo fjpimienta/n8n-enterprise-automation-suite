@@ -21,6 +21,8 @@ npm install
 npm test
 ```
 
+`test_hotel_v6_parity.mjs` also runs the nodes of `v6-crud.json`: the hotel models must answer the same through both gateways.
+
 ## Workflow overview
 
 `v5/CRUD` ([`v5-crud.json`](./v5-crud.json)) is the Meta-CRUD gateway workflow behind the hotel apps. Its webhook is

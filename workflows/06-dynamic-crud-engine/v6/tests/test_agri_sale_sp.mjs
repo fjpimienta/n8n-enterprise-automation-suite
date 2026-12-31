@@ -169,15 +169,22 @@ console.log('change control: only the two new entries, the parent-scope block an
     for (const node of Object.keys(requiredEdits)) {
       ok(hasRequired(node, wf.nodes.find((n) => n.name === node).parameters.jsCode), `${node}: the change of #1054 is present exactly as pinned in required_field_edits.json`);
     }
+    // The hotel models (Build Query, Security Validation and Normalize Data) are the newest change, so they are removed first.
+    const hotelEdits = JSON.parse(fs.readFileSync(path.join(here, 'hotel_models_edits.json'), 'utf8'));
+    const hasHotel = (node, src) => hotelEdits[node].every((e) => src.split(e.after).length === 2);
+    const undoHotel = (node, src) => (hasHotel(node, src) ? [...hotelEdits[node]].reverse().reduce((c, e) => c.split(e.after).join(e.before), src) : src);
+    for (const node of Object.keys(hotelEdits)) {
+      ok(hasHotel(node, wf.nodes.find((n) => n.name === node).parameters.jsCode), `${node}: the hotel change is present exactly as pinned in hotel_models_edits.json`);
+    }
     const strip = (w) => {
       const copy = JSON.parse(JSON.stringify({ ...w, nodes: w.nodes.filter((n) => n.name !== 'Build Query') }));
       const cond = copy.nodes.find((n) => n.name === 'If').parameters.conditions.conditions.find((c) => c.id === IF_OPERATION_CONDITION_ID);
       if (cond) cond.leftValue = '<IF_OPERATION>';
       const security = copy.nodes.find((n) => n.name === 'Security Validation');
-      security.parameters.jsCode = undoHerd('Security Validation', security.parameters.jsCode);
+      security.parameters.jsCode = undoHerd('Security Validation', undoHotel('Security Validation', security.parameters.jsCode));
       for (const name of Object.keys(requiredEdits)) {
         const node = copy.nodes.find((n) => n.name === name);
-        node.parameters.jsCode = undoRequired(name, node.parameters.jsCode);
+        node.parameters.jsCode = undoRequired(name, hotelEdits[name] ? undoHotel(name, node.parameters.jsCode) : node.parameters.jsCode);
       }
       return copy;
     };
@@ -216,7 +223,7 @@ console.log('change control: only the two new entries, the parent-scope block an
             }`;
     ok(cj.split(CAPTURE_ENTRY).length === 2, 'Build Query: the sp_offline_capture entry is present exactly as pinned');
     const undoBirth = (src) => src.split(CAPTURE_ENTRY).join('').split(BIRTH_ENTRY).join('');
-    const cjBase = undoBirth(undoScope(undoHerd('Build Query', cj))); const bjBase = undoBirth(undoScope(undoHerd('Build Query', bj)));
+    const cjBase = undoBirth(undoScope(undoHerd('Build Query', undoHotel('Build Query', cj)))); const bjBase = undoBirth(undoScope(undoHerd('Build Query', undoHotel('Build Query', bj))));
     const stripped = cjBase.replace(/ {12}\/\/ Palm sales \(migration 107\)[\s\S]*?(?= {12}\/\/ Panel livestock intake)/, '');
     ok(cjBase === bjBase || stripped === bjBase, 'Build Query: removing the accepted entries and the parent-scope block gives back the base code byte for byte');
   }

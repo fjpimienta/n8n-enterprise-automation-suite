@@ -96,6 +96,10 @@ Other rules in the same node:
 * `cattle_livestock`: `Security Validation` refuses an `insert` or `update` whose `current_status` takes the animal out of the
   herd (code `HERD_STATUS_FLOW_ONLY`, HTTP 200 with `error: true`); sales and deaths go through their procedures. When a status
   is sent, `Build Query` also skips animals that already left the herd (0 rows, answered as `error: true`).
+* **Hotel tables** (`HOTEL_TABLES`, the same 17 that v5 scopes; the list is repeated in `Security Validation` and a test keeps both equal to v5):
+  always scoped by `id_company` from `x-tenant-id`, even when `allowed_fields` does not list it; every write calls `hotel_set_actor()` with the
+  person of the token (H013); an `insert` of `hotel_expenses` never changes an existing row for a role without `update` (`403 UPSERT_ADMIN_ONLY`);
+  database errors use the v5 codes and messages. Any other `hotel_*` table is answered `404 MODEL_NOT_ALLOWED`. In the repository, not imported yet.
 * **Documented exception (#1064): public `companys` `getall`.** This is a deliberate decision by the owner, not an
   oversight. `companys` + `getall` skips `Verify Token`, membership (`Get Membresia`) and `X-Tenant-ID`; it is the
   only branch of `If` that does so. The `If` node and `Security Validation` evaluate the same effective operation
@@ -195,9 +199,9 @@ Notes:
 
 | Aspect | v5 (`crud/v5/:model`) | v6 (`crud/v6/:model`) |
 | :--- | :--- | :--- |
-| Models served | `Model Allowlist` node limits it to nine hotel models | any model in `crud_models` |
+| Models served | `Model Allowlist` node limits it to eighteen hotel models | any model in `crud_models` |
 | Tenant source | `id_company` claim of the verified token; `403` `NO_TENANT` without it | `x-tenant-id` header checked against `user_companies` |
-| Role source | role in the token | membership role in the requested company |
+| Role source | current role in `user_companies`, read on every request | membership role in the requested company |
 | Unknown model | `Model Not Registered` answers `404`; the auto-registration chain is left disconnected | `ADMIN` membership can trigger auto-registration; others get `404` |
 | `call_sp` | a single whitelisted function (`sp_procesar_salida_ganado`) | the `spConfigByModel` map above, tenant and actor handling |
 | Security rejections | `Security Validation Gate` and `Respond Security Denial` (clean `{message, code}`) | `If Error` returns the error JSON as is |
@@ -226,11 +230,12 @@ node workflows/06-dynamic-crud-engine/v6/tests/test_v6_required_field.mjs
 | [`test_v6_parent_scope.mjs`](./tests/test_v6_parent_scope.mjs) | The five child models scoped through their parent: one `EXISTS` per parent with a bound tenant, missing or invalid header throws, two-parent model, hostile values stay out of the SQL, unmapped models unchanged, weight insert with role `IOT`, no move to a parent of another tenant on `update` or upsert. When the PGlite of `v5/tests` is installed (`npm ci` there), it also runs the generated SQL on a real Postgres with two synthetic tenants; otherwise that part prints `SKIP`. |
 | [`test_v6_herd_status.mjs`](./tests/test_v6_herd_status.mjs) | A plain `insert`/`update` of `cattle_livestock` cannot set or undo a sold, dead or removed status; other requests are unchanged. Runs the SQL on PGlite when it is installed. |
 
-`test_agri_sale_sp.mjs` reads migrations 104 and 107 and calls `git` for its comparison; its change control accepts the exact blocks pinned in [`parent_scope_edits.json`](./tests/parent_scope_edits.json) and [`herd_status_edits.json`](./tests/herd_status_edits.json) (and nothing else); optional environment
-overrides are `V6_CRUD_JSON`, `SQL_104` and `SQL_107`. The v5 tests are described in [`../v5/README.md`](../v5/README.md).
+`test_agri_sale_sp.mjs` reads migrations 104 and 107 and calls `git` for its comparison; its change control accepts the exact blocks pinned in [`parent_scope_edits.json`](./tests/parent_scope_edits.json) [`herd_status_edits.json`](./tests/herd_status_edits.json) and [`hotel_models_edits.json`](./tests/hotel_models_edits.json) (and nothing else); optional environment
+overrides are `V6_CRUD_JSON`, `SQL_104` and `SQL_107`. The hotel models are tested in `../v5/tests/test_hotel_v6_parity.mjs`, which compares both gateways. The v5 tests are described in [`../v5/README.md`](../v5/README.md).
 
 ## Related runbooks
 
+* [`HOTEL_MODELS_RUNBOOK.md`](./HOTEL_MODELS_RUNBOOK.md): the hotel models with the rules of v5 (prepared, not imported yet).
 * [`REQUIRED_FIELD_RUNBOOK.md`](./REQUIRED_FIELD_RUNBOOK.md): clear message when a required column is missing (#1054).
 * [`HERD_STATUS_RUNBOOK.md`](./HERD_STATUS_RUNBOOK.md): sold, dead and removed statuses are not accepted as an edit.
 * [`107_RUNBOOK.md`](../../../hosting3m-workspace/projects/agro-erp/database/migrations/107_RUNBOOK.md): palm sales

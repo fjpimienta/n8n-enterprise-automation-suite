@@ -363,8 +363,9 @@ canónicos se mantiene en `README.md`; no hay un README propio en la raíz de
   v1.17.1 (2026-10-17) cerró en `v5` la inyección SQL (nombre de modelo en `Get Model Config`,
   `sort_by`, campo de `getone`), el registro automático de tablas en `crud_models` y el acceso a
   modelos ajenos al hotel. El aislamiento llegó después: desde el 2026-11-01 la empresa sale del token verificado y
-  desde el 2026-12-26 `v5` revisa en cada petición la membresía y el rol vigentes (etapa 1 de la migración). Falta mover las
-  pantallas a `v6` por etapas, después del ajuste de IVA/ISH de enero de 2027. Prioridad por datos personales: `hotel_guests` (nombre, teléfono, correo,
+  desde el 2026-12-26 `v5` revisa en cada petición la membresía y el rol vigentes (etapa 1 de la migración). **Etapa 2 preparada (2026-12-31), sin importar en n8n:**
+  `v6` atiende las tablas del hotel con las reglas de `v5` ([runbook](workflows/06-dynamic-crud-engine/v6/HOTEL_MODELS_RUNBOOK.md)). Falta mover las
+  pantallas a `v6` por etapas; huéspedes primero, y reservas y dinero después del ajuste de IVA/ISH de enero de 2027. Prioridad por datos personales: `hotel_guests` (nombre, teléfono, correo,
   **fotos de INE**) → `users` → resto (`hotel_bookings`, `hotel_reviews`, `hotel_expenses`, …).
   - La **pantalla de Personal del `hotel-erp`** usa `v6` desde 2026-12 (`company_members` y `access_*`, migración 073);
     `users` sigue bloqueado en `v5` a propósito.
