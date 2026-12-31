@@ -3,12 +3,16 @@
 
 > **Estado (2026-12-31):** preparado, sin aplicar en ningún ambiente. No depende de la 131.
 
-# Runbook 132: WhatsApp procesa cada mensaje una sola vez y con su fecha
+# Runbook 132: WhatsApp procesa cada mensaje una sola vez
 
 ## Por qué
 
 WhatsApp ya guarda en el teléfono lo que se escribe sin señal y lo manda solo al volver la red. Quedan dos problemas del lado del servidor: Meta puede entregar el mismo
-mensaje más de una vez, y el asistente registra los eventos rutinarios sin preguntar; y un mensaje que llega otro día queda con la fecha en que llegó.
+mensaje más de una vez, y el asistente registra los eventos rutinarios sin preguntar; y un mensaje que Meta entrega al servidor otro día
+queda con la fecha en que llegó.
+
+⚠️ **No promete el día en que se escribió.** La hora que manda Meta parece ser la de cuando recibe el mensaje; [su documentación](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/text)
+no habla de la hora de escritura. Si es así, lo escrito sin señal queda con el día en que salió del teléfono. Se decide con la prueba de la Parte 3.
 
 ## Qué cambia
 
@@ -22,6 +26,7 @@ mensaje más de una vez, y el asistente registra los eventos rutinarios sin preg
 - ⚠️ **Aplica a todas las empresas que usan WhatsApp:** hay un solo número y un solo workflow, sin interruptor por empresa.
 - **Un repetido termina sin contestar:** la primera entrega ya contestó. Vale igual para notas de voz. Si la primera falló a medias, el usuario debe escribirlo otra vez.
 - **Va antes de resolver la empresa**, para que un repetido tampoco cambie la empresa elegida. No lee ni escribe datos de ninguna empresa; después, la empresa se resuelve y se valida como hoy.
+- **El aviso de otro día empieza con `[ESCRITO SIN CONEXIÓN el …`**, igual que en el chat (129): es el texto que nombran `log_cattle_weight` y `log_health_event`.
 - **Prompts:** se revisaron los dos agentes, en WhatsApp y en Chat Web. No cambian: el aviso va en el mensaje, igual que en el chat desde la 129.
 
 ## Parte 1: base de datos
@@ -123,9 +128,8 @@ Con el número de pruebas, empresa 3 y animales de prueba:
 | Nota de voz con un pesaje | Un solo pesaje |
 | Escribe sin señal "Hoy vacuné a la (arete)" (con vacuna y dosis) y conéctate **al día siguiente** | Ver abajo |
 
-**La última decide si la fecha funciona sin señal.** Compara el día guardado con el día en que se escribió. No se sabe si la hora que manda Meta es la de cuando se escribió o
-la de cuando salió del teléfono. Si queda con el día en que se conectó, WhatsApp manda la hora de salida: ese dato no llega al servidor, y el usuario tendrá que **escribir el
-día** en el mensaje ("ayer vacuné…"). Anota aquí el resultado.
+**La última decide si la fecha funciona sin señal.** Compara el día guardado con el día en que se escribió. Lo más probable es que quede con el día en que se conectó:
+el día en que se escribió no llega al servidor, y el usuario tendrá que **decirlo** en el mensaje ("ayer vacuné…"). Anota aquí el resultado.
 
 Repetidos detectados (solo lectura):
 

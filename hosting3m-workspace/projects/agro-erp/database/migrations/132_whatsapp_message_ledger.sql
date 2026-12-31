@@ -1,13 +1,16 @@
 -- 132_whatsapp_message_ledger.sql
--- WhatsApp processes each message once, and knows the day it was written.
+-- WhatsApp processes each message once, and with the day WhatsApp gives it.
 --
 -- Why: Meta may deliver the same message more than once and the assistant records routine events without asking, so a repeated delivery is recorded twice.
--- A message that arrives on a later day was also recorded with the day it arrived.
+-- A message delivered to the workflow on a later day was also recorded with that later day.
+-- sent_at is the `timestamp` of the webhook. It may be when Meta received the message and not when it was written: for a message written without signal the
+-- writing time may never reach the server (phone test in 132_RUNBOOK.md, part 3). Until it is tested, nothing here promises the day of writing.
 --
 -- What it adds (no stored row changes):
 --   1. agro_whatsapp_messages: the md5 of each message id and two times. No phone, text, user or company: the id of WhatsApp contains the phone number, so it is not kept.
 --   2. sp_whatsapp_message_begin(id, sent_at): first step of the workflow. "process" once per message, "repeat" after that.
---   3. fn_whatsapp_date_note(sent_at): text for the assistant when the message was written on an earlier day. Empty for a message of today.
+--   3. fn_whatsapp_date_note(sent_at): text for the assistant when that time is of an earlier day; same opening as the chat note (129), which is the one
+--      the MCP tools name. Empty for a message of today.
 --   4. pending_user_query.sent_at (new column, NULL in old rows): a question that waited for the user to choose a company keeps its own day.
 --   5. crud_models row 'agro_whatsapp_messages', closed.
 -- The step runs before the company is known, on purpose: a repeated message must not switch the selected company either. It reads and writes no company data;
@@ -51,7 +54,7 @@ CREATE TABLE IF NOT EXISTS public.agro_whatsapp_messages (
 COMMENT ON TABLE public.agro_whatsapp_messages IS
   '132: WhatsApp messages already received, by the md5 of their id. No phone, text, user or company. Written only by sp_whatsapp_message_begin. Closed in crud_models.';
 ALTER TABLE public.pending_user_query ADD COLUMN IF NOT EXISTS sent_at timestamptz;
-COMMENT ON COLUMN public.pending_user_query.sent_at IS '132: when the pending question was written. NULL in rows saved before 132.';
+COMMENT ON COLUMN public.pending_user_query.sent_at IS '132: WhatsApp time of the pending question. NULL in rows saved before 132.';
 
 CREATE OR REPLACE FUNCTION public.fn_whatsapp_date_note(p_sent_at timestamptz)
 RETURNS text
@@ -62,14 +65,14 @@ AS $function$
     SELECT CASE
         WHEN p_sent_at IS NULL THEN ''
         WHEN p_sent_at < now() - interval '30 days' THEN
-            '[FECHA DUDOSA: este mensaje se escribió hace más de 30 días. Pregunta al usuario qué día ocurrió y no registres nada hasta que lo diga.]'
+            '[FECHA DUDOSA: este mensaje es de hace más de 30 días. Pregunta al usuario qué día ocurrió y no registres nada hasta que lo diga.]'
         WHEN d.local::date < (now() AT TIME ZONE 'America/Mexico_City')::date THEN
-            format('[ESCRITO el %s a las %s. En este mensaje «hoy» es %s y «ayer» es %s. Envía esa fecha a la herramienta aunque el usuario no la diga.]',
+            format('[ESCRITO SIN CONEXIÓN el %s a las %s. En este mensaje «hoy» es %s y «ayer» es %s. Envía esa fecha a la herramienta aunque el usuario no la diga.]',
                    to_char(d.local, 'YYYY-MM-DD'), to_char(d.local, 'HH24:MI'), to_char(d.local, 'YYYY-MM-DD'), to_char(d.local - interval '1 day', 'YYYY-MM-DD'))
         ELSE '' END
       FROM (SELECT p_sent_at AT TIME ZONE 'America/Mexico_City' AS local) d
 $function$;
-COMMENT ON FUNCTION public.fn_whatsapp_date_note(timestamptz) IS '132: text for the assistant when a message was written on an earlier day (Mexico City).';
+COMMENT ON FUNCTION public.fn_whatsapp_date_note(timestamptz) IS '132: text for the assistant when the WhatsApp time of a message is of an earlier day (Mexico City).';
 
 CREATE OR REPLACE FUNCTION public.sp_whatsapp_message_begin(p_message_id text, p_sent_at text)
 RETURNS jsonb

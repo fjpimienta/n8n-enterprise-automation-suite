@@ -26,7 +26,7 @@ BEGIN
     PERFORM pg_temp.eq('T1 two rows', (SELECT count(*) FROM public.agro_whatsapp_messages WHERE message_md5 IN (md5('t132.A'), md5('t132.a'), md5(''))), 2::bigint);
 
     v_note := public.sp_whatsapp_message_begin('t132.B', floor(extract(epoch FROM v_yday))::bigint::text)->>'note';
-    PERFORM pg_temp.eq('T2 yesterday', v_note LIKE format('[ESCRITO el %s a las 12:00.%%«ayer» es %s.%%', v_local::date - 1, v_local::date - 2), true);
+    PERFORM pg_temp.eq('T2 yesterday', v_note LIKE format('[ESCRITO SIN CONEXIÓN el %s a las 12:00.%%«ayer» es %s.%%', v_local::date - 1, v_local::date - 2), true);
     PERFORM pg_temp.eq('T2 last second of yesterday', public.fn_whatsapp_date_note((date_trunc('day', v_local) - interval '1 second') AT TIME ZONE 'America/Mexico_City') LIKE '%a las 23:59.%', true);
     PERFORM pg_temp.eq('T2 first second of today', public.fn_whatsapp_date_note(date_trunc('day', v_local) AT TIME ZONE 'America/Mexico_City'), '');
     PERFORM pg_temp.eq('T2 over 30 days', public.fn_whatsapp_date_note(now() - interval '31 days') LIKE '[FECHA DUDOSA%', true);
@@ -38,7 +38,7 @@ BEGIN
     INSERT INTO pending_user_query (phone, query_text, created_at, sent_at) VALUES ('0000000132', 'peso', CURRENT_TIMESTAMP, v_yday)
     ON CONFLICT (phone) DO UPDATE SET query_text = EXCLUDED.query_text, created_at = CURRENT_TIMESTAMP, sent_at = EXCLUDED.sent_at;
     DELETE FROM pending_user_query WHERE phone = '0000000132' RETURNING public.fn_whatsapp_date_note(sent_at) INTO v_note;
-    PERFORM pg_temp.eq('T3 pending question', v_note LIKE '[ESCRITO el %', true);
+    PERFORM pg_temp.eq('T3 pending question', v_note LIKE '[ESCRITO SIN CONEXIÓN el %', true);
 END $$;
 \ir 132_rollback.sql
 DO $$

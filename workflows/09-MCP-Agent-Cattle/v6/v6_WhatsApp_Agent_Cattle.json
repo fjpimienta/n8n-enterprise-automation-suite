@@ -1328,7 +1328,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "-- Processes each WhatsApp message once and gives the day it was written (migration 132). Runs before the company is known; it holds no company data.\nSELECT public.sp_whatsapp_message_begin($1::text, $2::text) AS result;",
+        "query": "-- Processes each WhatsApp message once and gives its day when it is an earlier one (migration 132). Runs before the company is known; it holds no company data.\nSELECT public.sp_whatsapp_message_begin($1::text, $2::text) AS result;",
         "options": {
           "queryReplacement": "={{ [ String($json.messages?.[0]?.id ?? ''), String($json.messages?.[0]?.timestamp ?? '') ] }}"
         }

@@ -5,10 +5,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
-### WhatsApp messages: processed once and with their own day (migration 132, prepared, not applied)
+### WhatsApp messages: processed once (migration 132, prepared, not applied)
 
 * A message that Meta delivers twice is processed once, voice notes included. The second delivery ends without an answer.
-* A message written on an earlier day reaches the assistant with that day. A question that waited for the company keeps its own day.
+* When Meta's time for a message is of an earlier day, the assistant receives that day in the same note as the web chat. That time is probably the one of reception, not of writing: a message written without signal may keep the day it was sent (phone test pending).
+* A question that waited for the company keeps its own day.
 * Applies to every company that uses WhatsApp. No prompt changed. Requires database, then n8n: `database/migrations/132_RUNBOOK.md`.
 
 ### Who reports and who authorizes a death (2026-12-30, documentation only)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * v6/WhatsApp Agent Catlte: each message is processed once and keeps the day it was written (migration 132).
+ * v6/WhatsApp Agent Catlte: each message is processed once and keeps the day WhatsApp gives it (migration 132).
  * Runs the real expressions and code of the workflow file with stand-in data. It does not call WhatsApp, n8n or a database.
  */
 import { readFileSync } from 'node:fs';
@@ -51,20 +51,27 @@ const prompt = (value, $json, note) => run(value, $json, {
 check('both agents read the message with its date note, and without a note nothing changes', () => {
   assert.equal(prompt(final, {}, ''), 'arete 1234');
   assert.equal(prompt(raw, {}, ''), 'arete 1 2 3 4');
-  assert.equal(prompt(final, {}, '[ESCRITO el 2026-12-30]'), 'arete 1234\n\n[ESCRITO el 2026-12-30]');
-  assert.equal(prompt(raw, {}, '[ESCRITO el 2026-12-30]'), 'arete 1 2 3 4\n\n[ESCRITO el 2026-12-30]');
+  assert.equal(prompt(final, {}, '[ESCRITO SIN CONEXIÓN el 2026-12-30]'), 'arete 1234\n\n[ESCRITO SIN CONEXIÓN el 2026-12-30]');
+  assert.equal(prompt(raw, {}, '[ESCRITO SIN CONEXIÓN el 2026-12-30]'), 'arete 1 2 3 4\n\n[ESCRITO SIN CONEXIÓN el 2026-12-30]');
   assert.ok(node('AI Agent').parameters.text.includes('prompt_final') && node('AI Agent Palma').parameters.text.includes('prompt_raw'));
 });
 
 check('a question that waited for the company keeps its own date, not the one of the answer', () => {
-  assert.equal(prompt(raw, { query_text: 'pesó 200', note: '[ESCRITO el 2026-12-29]' }, '[ESCRITO el 2026-12-30]'), 'pesó 200\n\n[ESCRITO el 2026-12-29]');
-  assert.equal(prompt(raw, { query_text: 'pesó 200', note: '' }, '[ESCRITO el 2026-12-30]'), 'pesó 200');
+  assert.equal(prompt(raw, { query_text: 'pesó 200', note: '[ESCRITO SIN CONEXIÓN el 2026-12-29]' }, '[ESCRITO SIN CONEXIÓN el 2026-12-30]'), 'pesó 200\n\n[ESCRITO SIN CONEXIÓN el 2026-12-29]');
+  assert.equal(prompt(raw, { query_text: 'pesó 200', note: '' }, '[ESCRITO SIN CONEXIÓN el 2026-12-30]'), 'pesó 200');
   const save = node('Guardar Pregunta Pendiente').parameters;
   const values = run(save.options.queryReplacement, {}, {
     'Set Message': [{ json: { number: '5210000000000', text: 'pesó, 200' } }], 'WhatsApp Trigger': [trigger({ timestamp: '1798700000' })] });
   assert.deepEqual(values, ['0000000000', 'pesó, 200', '1798700000']);
   assert.match(save.query, /sent_at = EXCLUDED\.sent_at/);
   assert.match(node('Recuperar Pregunta Pendiente').parameters.query, /fn_whatsapp_date_note\(sent_at\) AS note/);
+});
+
+check('the note of the database opens with the words the MCP tools look for', () => {
+  const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+  const marker = '[ESCRITO SIN CONEXIÓN';
+  assert.equal(read('../v6_MCP_Server_Cattle.json').split(marker).length - 1, 2);
+  assert.ok(read('../../../../hosting3m-workspace/projects/agro-erp/database/migrations/132_whatsapp_message_ledger.sql').includes(`format('${marker} el %s`));
 });
 
 console.log(`\n${passed} checks passed`);
