@@ -26,7 +26,7 @@ El archivo `.env` vive solo en el servidor y está en `.gitignore`. Aquí van lo
 |---|---|
 | Dominio y puertos | `DOMAIN_NAME`, `SUBDOMAIN`, `GENERIC_TIMEZONE`, `port`, `port_db`, `port_jwt` |
 | Rutas | `PROJECT_ROOT`, `LOGS_PATH` |
-| Base de datos | `n8n_db`, `n8n_user`, `n8n_pass`; `jwt-service` usa además `n8n_host` y `n8n_hosting3m_db` |
+| Base de datos | `n8n_db`, `n8n_user`, `n8n_pass`; `jwt-service` usa además `n8n_host`, `n8n_hosting3m_db`, `JWT_DB_USER` y `JWT_DB_PASS` ([usuario de solo lectura](../docs/ops/jwt_readonly_role/README.md)) |
 | Secretos compartidos | `JWT_SECRET` e `INTERNAL_SECRET`: el mismo valor en `n8n`, `jwt-service` y `upload-file`; se rotan juntos |
 | Otros secretos | `N8N_ENCRYPTION_KEY`, `CFDI_SERVICE_TOKEN`, `OPENAI_API_KEY`, `OPENAI_API_KEY_IMMS`, `FIEL_PASSWORD` (solo con el perfil `fea`) |
 | Alertas | `NTFY_ALERT_URL`, de la versión anterior del [Global Error Handler](../workflows/00-global-error-handler/README.md); la actual avisa por correo |

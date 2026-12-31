@@ -44,6 +44,7 @@ Mapa de los documentos del repositorio. Cada aplicación guarda los suyos en su 
 | [Prueba de recuperación](ops/BACKUP_RESTORE_TEST.md) | Comprobar que un respaldo se puede restaurar; bitácora de pruebas |
 | [Reinicio del servidor](ops/VPS_REBOOT_RUNBOOK.md) | Antes, durante y después de un reinicio planeado |
 | [Endurecimiento de servicios](ops/SERVICE_HARDENING_RUNBOOK.md) y [rollback](ops/SERVICE_HARDENING_ROLLBACK.md) | `jwt-service` y `upload-file` sin privilegios |
+| [Usuario de solo lectura de `jwt-service`](ops/jwt_readonly_role/README.md) | Quitarle el superusuario de la base; revisión, aplicación y rollback |
 | [Límites del compose y pgvector](ops/COMPOSE_LIMITS_PGVECTOR_RUNBOOK.md) | Memoria, CPU, healthchecks e imagen fija de PostgreSQL |
 | [Montajes de n8n](ops/N8N_MOUNTS_HARDENING_RUNBOOK.md) | Por qué n8n no monta el `.env` ni respaldos del panel |
 | [Corrección de RFC en `cfdi-service`](ops/CFDI_RFC_FIX_RUNBOOK.md) | Runbook de un cambio puntual |
