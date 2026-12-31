@@ -13,7 +13,9 @@ This folder holds the n8n workflows that issue and validate the tokens used by t
 | `v3/SW Genera Token` | `v3/v3_SW Genera Token.json` | Sub-workflow (execute-workflow trigger) that gets a token for a caller that passes the user data; used by workflows such as the news and omnichannel ones. | Published. Recorded as used on 2026-12-01; see the note about `FIX` below. **New in the repository** (there was no copy). |
 | `v3/SW ValidaToken` | `v3/v3_SW ValidaToken.json` | Sub-workflow that validates the token of a request against the internal token service and answers the validation result with the user data. Called by the CRUD engines that are still live (`v5/CRUD`, `v6/CRUD`) and by others. | **Live and used**. This is the **live version** (seven nodes, including a review-bypass branch, see below). It is never retired. |
 
-### Published without an export here
+### Unpublished on 2026-12-30, without an export here
+
+The owner unpublished both on 2026-12-30 because no use was found. They were not deleted: if something turns out to need one, publish it again in n8n.
 
 Read by the owner from the published versions in the n8n database on 2026-12-30, with secrets masked. The descriptions below come from that reading; there is no JSON file to compare against.
 
@@ -30,7 +32,6 @@ Read by the owner from the published versions in the n8n database on 2026-12-30,
   [list of published workflows](../README.md).
 * `v3/ValidaToken` allows any origin (`*`), like the `GeneraToken` webhooks.
 * TODO(verify): the value of the `Authorization` header that `v3/ValidaToken` sends (it was masked), and whether either workflow has an error workflow.
-* Keeping or unpublishing them is the owner's decision; nothing was changed.
 
 `v1/` and `v2/` hold older versions kept for history; whether any of them is live is **not verified**.
 
