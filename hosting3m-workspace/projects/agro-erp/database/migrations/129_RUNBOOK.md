@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, "Reintentar" puede registrar dos veces.
 
-> **Estado: en producción desde el 2026-12-29**, solo con la empresa 3 encendida. Falta la prueba de la fecha al día siguiente. Ver "Resultados".
+> **Estado: en producción desde el 2026-12-29**, encendida solo en las empresas de pruebas (3 y 10). Pruebas aprobadas por el dueño, incluida la fecha al día siguiente (2026-12-31). Ver "Resultados".
 
 # Runbook 129: el chat web reconoce mensajes repetidos y respeta el día en que se escribieron
 
@@ -176,7 +176,7 @@ Siempre en este orden: pantalla, n8n y base. Si se regresa n8n con la pantalla n
 - **Navegador (Pixel 7 simulado) contra ese n8n:** el navegador mandó cuatro veces el mismo mensaje; hubo una ejecución y "Reintentar" mostró su respuesta.
 - **No probado:** el modelo de lenguaje, sus herramientas dentro de n8n, el servicio de tokens y teléfonos reales.
 
-## Resultados del 2026-12-29
+## Resultados del 2026-12-29 al 2026-12-31
 
 | Paso | Resultado |
 |---|---|
@@ -186,7 +186,7 @@ Siempre en este orden: pantalla, n8n y base. Si se regresa n8n con la pantalla n
 | `v6/ai/chat cattle` | Solo difería `Venta Palma XML`; `No differences.` después de importar. Los 64 nodos tenían otra `position` |
 | Release #1699 | Publicado; cambió el nombre de `main-*.js` |
 | Pruebas en el chat y en pantalla | Aprobadas por el dueño |
-| Mensajes enviados al día siguiente | **Pendiente** (2026-12-30) |
+| Mensajes escritos sin señal y enviados al volver la red, con su fecha | Aprobada por el dueño (2026-12-31) |
 
 ## Límites
 
