@@ -139,6 +139,7 @@ No existe forma de revertir una venta registrada por error (ver sección 12).
 - Se trabaja 8 horas con la sesión y 16 más con un PIN de 6 dígitos. A los 5 intentos fallidos el PIN se borra.
 - Se capturan mensajes del chat y conteos y gastos de palma. **Nada se envía solo:** el usuario lo revisa en "Pendientes" y lo envía.
 - El servidor registra cada captura una sola vez. Pregunta si tiene más de 30 días, si hay un gasto igual o si la fila cambió.
+- WhatsApp (todas las empresas): cada mensaje se procesa una sola vez y con el día en que se escribió. Preparado, **sin aplicar** ([`132_RUNBOOK.md`](../database/migrations/132_RUNBOOK.md)).
 - Nunca se guardan montos consultados. Los de un gasto propio sin enviar quedan sin cifrar en el teléfono (aceptado por el dueño, 2026-12-29).
 - Encenderlo en otra empresa es decisión del dueño (`OFFLINE_*_ENABLED_COMPANIES`).
 

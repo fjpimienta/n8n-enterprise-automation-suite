@@ -139,6 +139,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
 - **Uso sin señal (migraciones 129 y 130): encendido solo en las empresas de pruebas 3 y 10.** La 129 (chat) está en producción completa. La 130 (conteos y gastos
   de palma) tiene la base y el gateway en producción desde el 2026-12-29; el dueño la probó en un teléfono real ese día, sin fallas
   ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3).
+- **Migración 132 (WhatsApp sin repetidos y con su fecha): preparada, sin aplicar.** Va base y después n8n ([`132_RUNBOOK.md`](../database/migrations/132_RUNBOOK.md)).
 
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
   con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). La consulta no revisa n8n.

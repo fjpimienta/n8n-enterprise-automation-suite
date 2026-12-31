@@ -5,6 +5,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### WhatsApp messages: processed once and with their own day (migration 132, prepared, not applied)
+
+* A message that Meta delivers twice is processed once, voice notes included. The second delivery ends without an answer.
+* A message written on an earlier day reaches the assistant with that day. A question that waited for the company keeps its own day.
+* Applies to every company that uses WhatsApp. No prompt changed. Requires database, then n8n: `database/migrations/132_RUNBOOK.md`.
+
 ### Who reports and who authorizes a death (2026-12-30, documentation only)
 
 * Owner's rule recorded: anyone with access to the company may report a death; only an ADMIN authorizes it. Reporting already works that way in the assistant.

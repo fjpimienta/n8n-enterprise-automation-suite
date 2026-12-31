@@ -940,6 +940,12 @@ Esta sección decía (2026-09-16) que `sp_register_birth_event` existía en **do
 transacción, con `sp_agri_record_expense` o `sp_agri_record_row_census`. Responde `recorded`, `confirm` (`OLD_DATE`, `POSSIBLE_DUPLICATE`, `COUNT_CHANGED`) o `rejected`.
 Modelo del gateway: `offline_capture`. También agrega `agri_row_census_history.census_date` (día del conteo; `NULL` en renglones anteriores).
 
+### `agro_whatsapp_messages` (migración 132, preparada, sin aplicar)
+
+Mensajes de WhatsApp ya recibidos: `message_md5` (PK, huella del id), `sent_at`, `received_at`, `repeats`. Sin teléfono, texto, usuario ni empresa. Solo escribe
+`sp_whatsapp_message_begin(p_message_id text, p_sent_at text)`, que responde `process` una sola vez y después `repeat`. `fn_whatsapp_date_note(timestamptz)` da el aviso de
+la fecha. `pending_user_query.sent_at` guarda el día de la pregunta que esperó la UPP. Cerrada en `crud_models`.
+
 ### `agro_chat_messages` (migración 129, en producción desde el 2026-12-29)
 
 Mensajes del chat web ya recibidos. PK `(id_company, user_email, message_id)`. `text_md5` (nunca el texto), `status` (`IN_PROGRESS`, `DONE`, `FAILED`), `reply`

@@ -770,9 +770,9 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "INSERT INTO pending_user_query (phone, query_text, created_at)\nVALUES ($1, $2, CURRENT_TIMESTAMP)\nON CONFLICT (phone) DO UPDATE SET query_text = EXCLUDED.query_text, created_at = CURRENT_TIMESTAMP;",
+        "query": "INSERT INTO pending_user_query (phone, query_text, created_at, sent_at)\nVALUES ($1, $2, CURRENT_TIMESTAMP, to_timestamp(NULLIF($3::text, '')::bigint))\nON CONFLICT (phone) DO UPDATE SET query_text = EXCLUDED.query_text, created_at = CURRENT_TIMESTAMP, sent_at = EXCLUDED.sent_at;",
         "options": {
-          "queryReplacement": "={{ [ String($('Set Message').item.json.number).slice(-10), String($('Set Message').item.json.text ?? '') ] }}"
+          "queryReplacement": "={{ [ String($('Set Message').item.json.number).slice(-10), String($('Set Message').item.json.text ?? ''), String($('WhatsApp Trigger').first().json.messages?.[0]?.timestamp ?? '') ] }}"
         }
       },
       "type": "n8n-nodes-base.postgres",
@@ -793,7 +793,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "DELETE FROM pending_user_query\nWHERE phone = $1\nRETURNING query_text;",
+        "query": "DELETE FROM pending_user_query\nWHERE phone = $1\nRETURNING query_text, public.fn_whatsapp_date_note(sent_at) AS note;",
         "options": {
           "queryReplacement": "={{ $('Set Message').item.json.number.toString().slice(-10) }}"
         }
@@ -821,13 +821,13 @@
             {
               "id": "934b037d-ecd2-451a-b9c9-e902299c65ed",
               "name": "prompt_final",
-              "value": "={{ ($json.query_text || $('Set Message').item.json.text).replace(/\\d(?:\\s+\\d){2,}/g, (m) => m.replace(/\\s+/g, '')) }}\n",
+              "value": "={{ ($json.query_text || $('Set Message').item.json.text).replace(/\\d(?:\\s+\\d){2,}/g, (m) => m.replace(/\\s+/g, '')) + ((note) => note ? '\\n\\n' + note : '')($json.query_text ? $json.note : $('Registrar Mensaje').first().json.result?.note) }}\n",
               "type": "string"
             },
             {
               "id": "b96ee624-a580-527d-9796-63f8c6d96e13",
               "name": "prompt_raw",
-              "value": "={{ $json.query_text || $('Set Message').item.json.text }}",
+              "value": "={{ ($json.query_text || $('Set Message').item.json.text) + ((note) => note ? '\\n\\n' + note : '')($json.query_text ? $json.note : $('Registrar Mensaje').first().json.result?.note) }}",
               "type": "string"
             }
           ]
@@ -1324,6 +1324,42 @@
       ],
       "id": "7b82ec44-3074-56dd-922a-678a37c6849a",
       "name": "Set - Mensaje Teléfono Compartido"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Processes each WhatsApp message once and gives the day it was written (migration 132). Runs before the company is known; it holds no company data.\nSELECT public.sp_whatsapp_message_begin($1::text, $2::text) AS result;",
+        "options": {
+          "queryReplacement": "={{ [ String($json.messages?.[0]?.id ?? ''), String($json.messages?.[0]?.timestamp ?? '') ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        20,
+        2520
+      ],
+      "id": "63c9aa12-419f-51e5-a0c6-44c42902072c",
+      "name": "Registrar Mensaje",
+      "credentials": {
+        "postgres": {
+          "id": "BQrod4uGVzM1nvLw",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Continues with the original message only when it is new. A repeated delivery ends here: the first one already answered it.\nconst originals = $('WhatsApp Trigger').all();\nreturn $input.all().flatMap((item, i) => item.json.result?.action === 'process' ? [{ json: originals[i].json, pairedItem: { item: i } }] : []);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        210,
+        2520
+      ],
+      "id": "a1c4b18c-8254-56f4-8cc1-109f44ec14b7",
+      "name": "Mensaje Nuevo"
     }
   ],
   "pinData": {},
@@ -1518,7 +1554,7 @@
       "main": [
         [
           {
-            "node": "Switch Type",
+            "node": "Registrar Mensaje",
             "type": "main",
             "index": 0
           }
@@ -1866,6 +1902,28 @@
         [
           {
             "node": "Send Message Tenant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Mensaje": {
+      "main": [
+        [
+          {
+            "node": "Mensaje Nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje Nuevo": {
+      "main": [
+        [
+          {
+            "node": "Switch Type",
             "type": "main",
             "index": 0
           }
