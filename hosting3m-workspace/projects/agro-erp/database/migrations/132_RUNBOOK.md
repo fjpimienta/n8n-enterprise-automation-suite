@@ -143,7 +143,7 @@ SQL
 Al terminar, lleva `develop` a `main` para que la siguiente comparación no marque una diferencia.
 
 **Resultado (dueño, 2027-01-02, empresa 3):** pregunta por texto, pesaje escrito en modo avión y nota de voz: una respuesta cada uno. La base registró 4 mensajes, 0 repetidos y 0 tardíos. Meta no entregó ningún
-repetido durante la prueba, así que descartar uno solo está comprobado en las pruebas de la base y del workflow. En la nota de voz, el número del audio de respuesta no se entendió: es de la generación del audio, que esta migración no cambia.
+repetido durante la prueba, así que descartar uno solo está comprobado en las pruebas de la base y del workflow. En la nota de voz, el número del audio de respuesta no se entendió: era de la generación del audio, que esta migración no cambia, y se corrigió el mismo día (#1760).
 
 ## Rollback
 
