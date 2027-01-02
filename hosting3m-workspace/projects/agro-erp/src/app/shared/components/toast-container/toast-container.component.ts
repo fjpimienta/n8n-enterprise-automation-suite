@@ -23,6 +23,13 @@ const ALERT_CLASS: Record<ToastType, string> = {
       </div>
       }
     </div>
+  `,
+  // Tabler's alert background is transparent: over a page (not inside a card) the text mixed with what is behind it.
+  styles: `
+    .alert {
+      background-color: var(--tblr-bg-surface);
+      color: var(--tblr-body-color);
+    }
   `
 })
 export class ToastContainerComponent {
