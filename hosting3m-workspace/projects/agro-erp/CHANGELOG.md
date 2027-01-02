@@ -5,6 +5,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### "Ready to open without signal" checks the real download (2027-01-02)
+
+* "Preparar para salir sin señal" said that the app could open offline as soon as the service worker was active, before its files finished downloading. Going offline in between left an app that did not open (error 504). It now checks that every file of the published version is saved, and shows the download until then. Screen only.
+
 ### Readable notices (2027-01-02)
 
 * The short notices at the top of the screen have a solid background and the text color of the page. They were transparent and mixed with the content behind them, mostly in dark mode. Screen only.

@@ -46,11 +46,17 @@
 
     <section aria-labelledby="prepare-app">
       <h3 class="h4 mb-1" id="prepare-app">4. App</h3>
-      @if (appReady()) {
-      <p class="mb-0"><i class="ti ti-check text-success me-1" aria-hidden="true"></i>La app ya puede abrir sin señal.</p>
-      } @else {
-      <p class="mb-0">La app todavía no puede abrir sin señal. Cierra y vuelve a abrir la app con conexión, y revisa otra vez.</p>
-      }
+      <div aria-live="polite" data-testid="app-state">
+        @switch (appState()) {
+        @case ('ready') { <p class="mb-0"><i class="ti ti-check text-success me-1" aria-hidden="true"></i>La app ya puede abrir sin señal.</p> }
+        @case ('downloading') {
+        <p class="mb-0"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Descargando la app. No cierres esta pantalla ni
+          quites la señal hasta que termine. Si tarda más de 5 minutos, cierra y vuelve a abrir la app con conexión.</p>
+        }
+        @case ('unknown') { <p class="mb-0">No se pudo comprobar. Entra a esta pantalla con señal antes de salir.</p> }
+        @default { <p class="mb-0">Comprobando…</p> }
+        }
+      </div>
     </section>
   </div>
 </div>
