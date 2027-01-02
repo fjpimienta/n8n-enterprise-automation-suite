@@ -9,6 +9,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 * The short notices at the top of the screen have a solid background and the text color of the page. They were transparent and mixed with the content behind them, mostly in dark mode. Screen only.
 
+### Inventory without a saved copy (2027-01-02)
+
+* Without a connection and without a saved copy, the inventory said that the ranch had no animals. It now says that the device has no saved data and where to download it. Any other load error is shown too. Screen only.
+
 ### Who reports and who authorizes a death (2026-12-30, documentation only)
 
 * Owner's rule recorded: anyone with access to the company may report a death; only an ADMIN authorizes it. Reporting already works that way in the assistant.

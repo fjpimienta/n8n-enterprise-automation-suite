@@ -12,6 +12,8 @@ describe('CattleListComponent — "Nuevo Registro" entry point', () => {
   const role = signal<string>('ADMIN');
   const tenant = signal<string>('3');
   const herd = signal<any[]>([]);
+  const loadError = signal<string | null>(null);
+  const hasLoadedOnce = signal(true);
 
   function create() {
     fixture = TestBed.createComponent(CattleListComponent);
@@ -24,11 +26,13 @@ describe('CattleListComponent — "Nuevo Registro" entry point', () => {
     role.set('ADMIN');
     tenant.set('3');
     herd.set([]);
+    loadError.set(null);
+    hasLoadedOnce.set(true);
     TestBed.configureTestingModule({
       providers: [
         {
           provide: CattleDataService,
-          useValue: { cattleList: herd, servedFromCache: signal(false), cacheSavedAt: signal<string | null>(null), isLoading: signal(false), loadCattleData: () => Promise.resolve() }
+          useValue: { cattleList: herd, servedFromCache: signal(false), cacheSavedAt: signal<string | null>(null), isLoading: signal(false), loadError, hasLoadedOnce, loadCattleData: () => Promise.resolve() }
         },
         { provide: CattleApiService, useValue: { getCattleLotHistory: () => Promise.resolve([]) } },
         { provide: OfflineSessionService, useValue: { state: signal('valid') } },
@@ -88,6 +92,22 @@ describe('CattleListComponent — "Nuevo Registro" entry point', () => {
     create();
     expect(button()?.classList.contains('d-none')).toBe(false);
     expect(fixture.nativeElement.textContent).not.toContain('Descargar Excel');
+  });
+
+  it('says why the herd could not be shown instead of "no animals"', () => {
+    hasLoadedOnce.set(false);
+    loadError.set('Sin conexión y sin datos guardados');
+    create();
+    const text = fixture.nativeElement.textContent;
+    expect(fixture.nativeElement.querySelector('[data-testid="herd-load-error"]')?.textContent).toContain('sin datos guardados');
+    expect(text).not.toContain('No hay cabezas');
+    expect(text).not.toContain('Total de Cabezas: 0');
+  });
+
+  it('an empty ranch that did load still says it has no animals', () => {
+    create();
+    expect(fixture.nativeElement.querySelector('[data-testid="herd-load-error"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No hay cabezas de ganado registradas');
   });
 
   it('follows an active-tenant change in the same session', () => {

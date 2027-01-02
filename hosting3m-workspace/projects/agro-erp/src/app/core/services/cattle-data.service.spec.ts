@@ -179,6 +179,13 @@ describe('CattleDataService offline read-through', () => {
     expect(svc.loadError()).toBeNull();
   });
 
+  it('valid + network failure on the first load without snapshot says there is no saved copy', async () => {
+    api.getAllLivestock.mockRejectedValue(new HttpErrorResponse({ status: 0 }));
+    await load();
+    expect(svc.loadError()).toContain('sin datos guardados');
+    expect(svc.hasLoadedOnce()).toBe(false);
+  });
+
   it('valid + network failure without snapshot keeps today\'s error behavior', async () => {
     await load(); // good data first
     api.getAllLivestock.mockRejectedValue(new HttpErrorResponse({ status: 0 }));

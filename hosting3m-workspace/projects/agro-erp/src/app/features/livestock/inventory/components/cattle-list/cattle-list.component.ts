@@ -37,6 +37,8 @@ export class CattleListComponent implements OnInit {
   public servedFromCache = this.cattleDataService.servedFromCache;
   public cacheSavedAt = this.cattleDataService.cacheSavedAt;
   public isLoading = this.cattleDataService.isLoading;
+  /** Set when the herd never loaded: an empty list would wrongly say that the ranch has no animals. */
+  public herdLoadError = computed(() => this.cattleDataService.hasLoadedOnce() ? null : this.cattleDataService.loadError());
   public tenantService = inject(TenantService);
 
   // 🔒 COSTOS (gastos por animal) es financiero — ADMIN-only, mismo criterio y misma fuente de
