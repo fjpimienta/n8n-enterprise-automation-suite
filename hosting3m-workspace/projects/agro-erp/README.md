@@ -22,7 +22,7 @@ que un archivo exista en el repositorio no significa que se haya aplicado en cad
 
 Lo posterior a esa versión está en la sección `[Unreleased]` del [CHANGELOG.md](./CHANGELOG.md): `[Unreleased]` quiere decir **sin número de
 versión**, no sin publicar. Al 2026-12-29, según el CHANGELOG, los runbooks y la consulta del dueño del 2026-12-19, están aplicadas en producción
-096 a 130 (no hay 113 ni 121 en esta rama); 100 y 101 las comprobó el dueño ese día. La 089, opcional, **no** está aplicada. La pantalla de la 130 está en producción desde el 2026-12-29 (#1710). La base de la 131 está en producción desde el 2027-01-02; su pantalla sale con el release del PR #1750.
+096 a 130 (no hay 113 ni 121 en esta rama); 100 y 101 las comprobó el dueño ese día. La 089, opcional, **no** está aplicada. La pantalla de la 130 está en producción desde el 2026-12-29 (#1710). La base de la 131 está en producción desde el 2027-01-02; su pantalla, también (#1753).
 
 ### 🌴 Palma: estructura y gastos (migraciones 080–083)
 * La migración 080 define la jerarquía por empresa de plantaciones, lotes, filas y conteos con historial append-only. La 081 agrega unidades, categorías por empresa, gastos agrícolas, anulaciones y consultas de balance.

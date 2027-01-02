@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, en la empresa 3 no se podrán registrar pesajes, sanidad, partos ni gastos de ganado desde la pantalla.
 
-> **Estado (2027-01-02):** parte 1 aplicada en producción: `STATE OK: applied`, huellas iguales, respaldo legible (2.1 MB, 138 tablas). Antes, el dueño corrió las 74 pruebas y el ciclo aplicar, rollback y aplicar en una base de pruebas en su equipo. La parte 2 no lleva cambios: solo se comprueba.
+> **Estado (2027-01-02):** parte 1 aplicada en producción: `STATE OK: applied`, huellas iguales, respaldo legible (2.1 MB, 138 tablas). Antes, el dueño corrió las 74 pruebas y el ciclo aplicar, rollback y aplicar en una base de pruebas en su equipo. La parte 2 no lleva cambios: solo se comprueba. Parte 3: pantalla publicada el mismo día (PR #1750, release #1753) y probada por el dueño en un teléfono, empresa 3; ver «Pruebas hechas».
 
 # Runbook 131: ganado sin señal (pesajes, sanidad, gastos y partos)
 
@@ -146,7 +146,10 @@ Siempre en este orden: pantalla y base.
 - **Pantalla:** build, lint y pruebas unitarias de `agro-erp`.
 - **Base de pruebas con PostgreSQL 15 y la estructura real de producción (2027-01-02):** las 74 pruebas, con el procedimiento real de partos. Sin Docker LOCAL: contenedor
   `pgvector/pgvector:0.8.7-pg15-bookworm` sin red, `pg_dump --schema-only` y los datos de `crud_models`, y las empresas 3 y 10 ficticias.
-- **No probado:** el navegador contra la base y un teléfono real.
+- **Teléfono real, empresa 3 (dueño, 2027-01-02):** pesaje, vacuna, parto y gasto capturados en modo avión; pesaje editado y vacuna borrada antes de enviar; los tres restantes quedaron una sola
+  vez en `offline_capture_ledger`. El segundo parto igual preguntó y se confirmó como gemelo; el gasto repetido preguntó y se borró; lo pendiente siguió después de cerrar sesión.
+  Salieron tres correcciones de pantalla (#1754, #1755 y #1756, release #1758), entre ellas un error 504 al abrir la app sin señal poco después de un release.
+- **No probado:** otro usuario en el mismo teléfono.
 
 ## Límites
 
