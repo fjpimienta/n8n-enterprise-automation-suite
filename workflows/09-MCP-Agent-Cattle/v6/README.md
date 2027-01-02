@@ -172,7 +172,7 @@ El panel "Test <tool>" de un nodo `postgresTool` y el panel "Chat" interno del e
 ## 🎙️ Manejo de entrada/salida por canal (WhatsApp)
 
 * **Texto**: procesado directo.
-* **Audio**: transcrito con Whisper (`Transcribe`); si el mensaje entrante fue audio, la respuesta también se genera como nota de voz (TTS), si fue texto, la respuesta es texto — decidido por el nodo `If` según `Transcribe.isExecuted`.
+* **Audio**: transcrito con Whisper (`Transcribe`); si el mensaje entrante fue audio, la respuesta también se genera como nota de voz (TTS), si fue texto, la respuesta es texto — decidido por el nodo `If` según `Transcribe.isExecuted`. `GenerateAudio` quita del texto hablado los asteriscos y los emojis, y escribe con palabras los números sueltos de 0 a 99, salvo los terminados en 1 (`21 vacas` no es «veintiuno vacas»). Fechas, horas, montos, decimales y aretes no cambian. Prueba: `tests/test_voice_reply.mjs`.
 * **Imagen**: no soportada — responde con un mensaje fijo pidiendo comunicación por texto o audio, sin invocar al Agente ni gastar tokens del LLM.
 
 ## 🔌 Mapa de Dependencias
