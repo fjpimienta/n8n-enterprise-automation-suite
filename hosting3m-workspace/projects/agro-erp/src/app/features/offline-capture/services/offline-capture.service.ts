@@ -6,7 +6,7 @@ import { environment } from '@env/environment';
 import { isSameScope } from '@core/services/offline-session.service';
 import { isCompanyInRollout } from '@core/utils/company-rollout.util';
 import { ConnectionProbeService } from '@features/offline-chat/services/connection-probe.service';
-import { OFFLINE_CAPTURE_COMPANIES } from '../offline-capture.config';
+import { OFFLINE_CAPTURE_COMPANIES, OFFLINE_LIVESTOCK_CAPTURE_COMPANIES } from '../offline-capture.config';
 import { CAPTURE_MAX_ITEMS, CaptureDraft, CaptureItem, CaptureOutcome, CaptureQuestion } from '../models/capture.model';
 import { CaptureDelivery, classifyCaptureFailure, classifyCaptureResponse } from '../utils/capture-delivery.util';
 import { CaptureStoreService } from './capture-store.service';
@@ -22,7 +22,7 @@ const UNCONFIRMED_UNSAVED = 'No llegó la respuesta y este dispositivo no pudo g
 const SCOPE_CHANGED = 'Cambió la sesión o la empresa. Vuelve a abrir la pantalla.';
 
 /**
- * Palm counts and expenses captured without a connection. Each record gets an id, and the server records each id once (migration 130), so
+ * Records captured without a connection. Each one gets an id, and the server records each id once (migrations 130 and 131), so
  * sending it again after a lost answer never duplicates it. Nothing is sent by itself: what stays on the device waits for the user, and it is
  * sent only under the user and company that captured it, with a valid session.
  */
@@ -32,6 +32,7 @@ export class OfflineCaptureService {
   private readonly auth = inject(AuthService);
   private readonly tenants = inject(TenantService);
   private readonly companies = inject(OFFLINE_CAPTURE_COMPANIES);
+  private readonly livestockCompanies = inject(OFFLINE_LIVESTOCK_CAPTURE_COMPANIES);
   private readonly store = inject(CaptureStoreService);
   private readonly probe = inject(ConnectionProbeService);
 
@@ -43,6 +44,8 @@ export class OfflineCaptureService {
   readonly items = this._items.asReadonly();
   readonly busy = this._busy.asReadonly();
   readonly enabled = computed(() => isCompanyInRollout(this.companies, this.tenants.activeTenantId()));
+  /** The livestock forms use this service only when both lists include the company. */
+  readonly livestockEnabled = computed(() => this.enabled() && isCompanyInRollout(this.livestockCompanies, this.tenants.activeTenantId()));
 
   constructor() {
     if (typeof window === 'undefined') return;

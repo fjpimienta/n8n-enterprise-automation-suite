@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { friendlyGatewayError } from '@features/agriculture/utils/agri.util';
 import { CaptureQuestion } from '../models/capture.model';
 
-const QUESTIONS: readonly string[] = ['OLD_DATE', 'POSSIBLE_DUPLICATE', 'COUNT_CHANGED'] satisfies CaptureQuestion[];
+const QUESTIONS: readonly string[] = ['OLD_DATE', 'POSSIBLE_DUPLICATE', 'COUNT_CHANGED', 'ANIMAL_LEFT'] satisfies CaptureQuestion[];
 const DENIED = 'El servidor no aceptó tu sesión para esta empresa. Inicia sesión otra vez.';
 
 export type CaptureDelivery =

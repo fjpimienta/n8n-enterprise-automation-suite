@@ -153,7 +153,7 @@
                                 </div>
                                 } @else if (healthLogs().length === 0) {
                                 <div class="form-control-plaintext text-muted small">
-                                    Este animal no tiene eventos sanitarios registrados.
+                                    {{ online() ? 'Este animal no tiene eventos sanitarios registrados.' : 'Sin conexión no se pueden ver los eventos sanitarios de este animal.' }}
                                 </div>
                                 } @else {
                                 <select class="form-select" style="min-height: 44px;"

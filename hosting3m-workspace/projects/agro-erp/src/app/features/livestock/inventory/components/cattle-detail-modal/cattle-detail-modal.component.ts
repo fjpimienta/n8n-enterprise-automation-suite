@@ -12,6 +12,9 @@ import { RfidInputDirective, isValidIso15, rfidIso15Validator } from 'ui-rfid-sc
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
 import { isFlowOnlyStatus } from '@shared/utils/herd-status.util';
 import { ToastService } from '@shared/services/toast.service';
+import { LivestockCaptureInput, LivestockCaptureKind } from '@features/offline-capture/models/capture.model';
+import { OfflineCaptureService } from '@features/offline-capture/services/offline-capture.service';
+import { animalTitle, livestockDraft, livestockInput, validateLivestockCapture } from '@features/offline-capture/utils/livestock-capture.util';
 import { isPanelAltaEnabledForTenant } from '../../../panel-livestock.switch';
 import { canUsePanelAlta, daysSinceInMexicoCity, orderPanelEntries, todayInMexicoCity, validatePanelWeight } from '../../../panel-livestock.util';
 import {
@@ -68,6 +71,7 @@ export class CattleDetailModalComponent implements OnInit {
   private tenantService = inject(TenantService);
   private unitService = inject(ProductionUnitLotService);
   private toast = inject(ToastService);
+  private captures = inject(OfflineCaptureService);
   private destroyRef = inject(DestroyRef);
 
   @Input() actionType: 'ALTA' | 'SALUD' | 'PESO' | 'EDITAR' | 'COSTOS' | 'SALIDA' = 'ALTA';
@@ -560,9 +564,14 @@ export class CattleDetailModalComponent implements OnInit {
       return;
     }
 
+    if (this.isSaving()) return;
     this.isSaving.set(true);
 
     try {
+      if ((this.actionType === 'SALUD' || this.actionType === 'PESO') && this.captures.livestockEnabled()) {
+        await this.saveCapture();
+        return;
+      }
       // 2. Enviar a PostgreSQL vía Meta-CRUD
       if (this.actionType === 'ALTA') {
         const payload = this.sanitizeDates(this.altaForm.value);
@@ -642,6 +651,39 @@ export class CattleDetailModalComponent implements OnInit {
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  /** Weigh-in, health event or birth: recorded now, or kept in «Pendientes» without a connection or when the server asks something. */
+  private async saveCapture(): Promise<void> {
+    const text = (value: unknown) => String(value ?? '');
+    let kind: LivestockCaptureKind = 'LIVESTOCK_WEIGHT';
+    let values: Partial<LivestockCaptureInput>;
+    if (this.actionType === 'PESO') {
+      const form = this.pesoForm.getRawValue();
+      values = { eventDate: text(form.log_date), weightKg: text(form.weight_kg) };
+    } else {
+      const form = this.saludForm.getRawValue();
+      kind = form.event_type === 'PARTO' ? 'LIVESTOCK_BIRTH' : 'LIVESTOCK_HEALTH';
+      values = {
+        eventDate: text(form.event_date), eventType: text(form.event_type), description: text(form.description), result: text(form.dx_resultado),
+        gestationDays: text(form.dx_dias_gestacion), uterus: text(form.dx_condicion), ovary: text(form.dx_ovario), calfSex: text(form.calf_sex),
+        weightKg: text(form.birth_weight_kg),
+      };
+    }
+    const input = livestockInput({ ...values, livestockId: this.livestockId });
+    const invalid = validateLivestockCapture(kind, input, todayInMexicoCity());
+    if (invalid) {
+      this.toast.error(invalid);
+      return;
+    }
+    const outcome = await this.captures.submit(livestockDraft(kind, input, animalTitle(this.selectedRfid, this.selectedAnimal?.numero_fuego)));
+    if (outcome.kind === 'refused') {
+      this.toast.error(outcome.message);
+      return;
+    }
+    if (outcome.kind === 'recorded') this.toast.success(kind === 'LIVESTOCK_BIRTH' ? BIRTH_SAVED_MESSAGE : 'Registro guardado correctamente.');
+    else this.toast.info(outcome.reason === 'question' ? `${outcome.message} Quedó en «Pendientes».` : outcome.message);
+    this.closeModal(outcome.kind === 'recorded');
   }
 
   /** A birth creates the calf through its procedure; it is never saved as a plain health event. */

@@ -169,7 +169,8 @@ Con la empresa 3, y recargando con **Ctrl+Shift+R** (la app instalada puede most
 |---|---|---|
 | Las 16 horas extra con PIN y la copia de palma | `OFFLINE_GRACE_ENABLED_COMPANIES` | `core/config/offline-grace.config.ts` |
 | Mensajes del chat sin señal | `OFFLINE_CHAT_ENABLED_COMPANIES` | `features/offline-chat/offline-chat.config.ts` |
-| Conteos y gastos de palma sin señal | `OFFLINE_CAPTURE_ENABLED_COMPANIES` | `features/offline-capture/offline-capture.config.ts` |
+| Conteos y gastos de palma sin señal (y también los de ganado) | `OFFLINE_CAPTURE_ENABLED_COMPANIES` | `features/offline-capture/offline-capture.config.ts` |
+| Solo los formularios de ganado sin señal (131) | `OFFLINE_LIVESTOCK_CAPTURE_ENABLED_COMPANIES` | `features/offline-capture/offline-capture.config.ts` |
 
 Antes de apagar uno, pide a los usuarios que envíen sus pendientes: se conservan en el teléfono, pero no se pueden enviar hasta volver a encenderlo.
 

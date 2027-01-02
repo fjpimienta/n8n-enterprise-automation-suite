@@ -50,7 +50,7 @@ export const routes: Routes = [
         canActivate: [pinSetupRouteGuard],
         loadComponent: () => import('./features/offline-session/components/prepare/offline-prepare.component').then(m => m.OfflinePrepareComponent)
       },
-      // Counts and expenses still on this device. Reachable in grace: they can be reviewed, edited or deleted without signal.
+      // Records still on this device. Reachable in grace: they can be reviewed, edited or deleted without signal.
       {
         path: 'pendientes',
         loadComponent: () => import('./features/offline-capture/components/capture-pending-page/capture-pending-page.component').then(m => m.CapturePendingPageComponent)

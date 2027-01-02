@@ -57,6 +57,13 @@ describe('OfflineCaptureService', () => {
     return service.items().at(-1)!;
   };
 
+  it('the livestock forms need their own list too', () => {
+    expect(service.enabled()).toBe(true);
+    expect(service.livestockEnabled()).toBe(false);
+    tenantId.set(3);
+    expect(service.livestockEnabled()).toBe(false);
+  });
+
   it('online: records it and leaves nothing on the device', async () => {
     http.post.mockReturnValue(answer({ status: 'recorded', changed: true }));
     expect(await service.submit(count())).toEqual({ kind: 'recorded', changed: true });

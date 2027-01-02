@@ -22,7 +22,7 @@ que un archivo exista en el repositorio no significa que se haya aplicado en cad
 
 Lo posterior a esa versión está en la sección `[Unreleased]` del [CHANGELOG.md](./CHANGELOG.md): `[Unreleased]` quiere decir **sin número de
 versión**, no sin publicar. Al 2026-12-29, según el CHANGELOG, los runbooks y la consulta del dueño del 2026-12-19, están aplicadas en producción
-096 a 130 (no hay 113 ni 121 en esta rama); 100 y 101 las comprobó el dueño ese día. La 089, opcional, **no** está aplicada. La pantalla de la 130 espera su release (#1710).
+096 a 130 (no hay 113 ni 121 en esta rama); 100 y 101 las comprobó el dueño ese día. La 089, opcional, **no** está aplicada. La pantalla de la 130 está en producción desde el 2026-12-29 (#1710). La base de la 131 está en producción desde el 2027-01-02; su pantalla sale con el release del PR #1750.
 
 ### 🌴 Palma: estructura y gastos (migraciones 080–083)
 * La migración 080 define la jerarquía por empresa de plantaciones, lotes, filas y conteos con historial append-only. La 081 agrega unidades, categorías por empresa, gastos agrícolas, anulaciones y consultas de balance.
@@ -222,6 +222,7 @@ adicionales. Los huecos se conservan explícitamente.
 | `128` | "Parto Registrado" en Sanidad da de alta a la cría (`sp_register_birth_panel`). Aplicada en producción el 2026-12-25, junto con el gateway `v6/CRUD`: [`128_RUNBOOK.md`](database/migrations/128_RUNBOOK.md) |
 | `129` | El chat web reconoce mensajes repetidos y respeta el día en que se escribieron (`agro_chat_messages`). Aplicada en producción el 2026-12-29, junto con n8n y la pantalla: [`129_RUNBOOK.md`](database/migrations/129_RUNBOOK.md) |
 | `130` | Conteos y gastos de palma capturados sin señal, registrados una sola vez (`sp_offline_capture`, `offline_capture_ledger`), y día del conteo en el historial. Base aplicada en producción el 2026-12-29: [`130_RUNBOOK.md`](database/migrations/130_RUNBOOK.md) |
+| `131` | Pesajes, sanidad, partos y gastos de ganado capturados sin señal; un pesaje de un día anterior ya no reemplaza al peso más reciente. Aplicada en producción el 2027-01-02: [`131_RUNBOOK.md`](database/migrations/131_RUNBOOK.md) |
 | `132` | WhatsApp procesa cada mensaje una sola vez y avisa al asistente si la hora que manda Meta es de un día anterior (`agro_whatsapp_messages`). **Preparada, sin aplicar**: [`132_RUNBOOK.md`](database/migrations/132_RUNBOOK.md) |
 
 > **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. No existen `113` ni `121` en `develop` (la `121` está en un PR abierto de otro proyecto). Esa consulta no revisa n8n: los workflows se compararon aparte y coinciden con el repositorio (2026-12-25; [`docs/OPERACION.md`](docs/OPERACION.md), sección 4).
@@ -684,6 +685,15 @@ envía solo.
 - **El servidor pregunta** si la fecha tiene más de 30 días, si hay un gasto igual o si la fila cambió desde que se contó. Un rechazo se queda en la lista con su motivo.
 - **Base propia `agroerp-capture-outbox`**, por usuario y empresa. No se borra al cerrar sesión. Sin cifrar: incluye los montos que el usuario aún no envía.
 - ⚠️ **Necesita** la base y el gateway de [`130_RUNBOOK.md`](database/migrations/130_RUNBOOK.md): sin ellos, en esas empresas no se registran conteos ni gastos.
+
+### 🐄 Ganado sin señal (migración 131)
+
+Pesajes, sanidad, partos y gastos de ganado usan la misma cola y la misma pantalla `/pendientes`. Un parto se envía como parto, nunca como evento de sanidad.
+
+- **Interruptor propio:** `OFFLINE_LIVESTOCK_CAPTURE_ENABLED_COMPANIES` (hoy `[3]`). La empresa también debe estar en `OFFLINE_CAPTURE_ENABLED_COMPANIES`.
+- **El servidor pregunta** si la fecha tiene más de 30 días, si hay un registro igual o si el animal ya salió del hato.
+- **Pesaje atrasado:** queda en el historial y no reemplaza un peso más reciente. Vale para todos los canales.
+- ⚠️ **Necesita** la base de [`131_RUNBOOK.md`](database/migrations/131_RUNBOOK.md); n8n no cambia.
 
 ### 💬 Chat sin conexión (solo empresas de pruebas)
 
