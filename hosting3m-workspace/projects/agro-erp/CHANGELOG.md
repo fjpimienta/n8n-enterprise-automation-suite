@@ -5,6 +5,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### "Ready to open without signal" checks the real download (2027-01-02)
+
+* "Preparar para salir sin señal" said that the app could open offline as soon as the service worker was active, before its files finished downloading. Going offline in between left an app that did not open (error 504). It now checks that every file of the published version is saved, and shows the download until then. Screen only.
+
 ### Who reports and who authorizes a death (2026-12-30, documentation only)
 
 * Owner's rule recorded: anyone with access to the company may report a death; only an ADMIN authorizes it. Reporting already works that way in the assistant.
