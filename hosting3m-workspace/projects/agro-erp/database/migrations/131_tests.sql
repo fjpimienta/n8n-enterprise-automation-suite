@@ -31,7 +31,7 @@ DECLARE
     today date := public.fn_agri_today_cdmx();
     we jsonb; he jsonb; ex jsonb; bi jsonb;
 BEGIN
-    UPDATE public.companys SET industry = 'Agricultura', business_type = NULL WHERE id_company = b::integer;
+    UPDATE public.companys SET industry = 'Agricultura' WHERE id_company = b::integer;
     INSERT INTO public.users (email, names, password, role, is_active) VALUES (ed, 'T131', 'x', 'EDITOR', true), (cu, 'T131', 'x', 'CUSTOMER', true), (ad, 'T131', 'x', 'ADMIN', true);
     INSERT INTO public.user_companies (email, id_company, role, is_active) VALUES
         (ed, a::integer, 'EDITOR', true), (ed, b::integer, 'EDITOR', true), (cu, a::integer, 'CUSTOMER', true), (ad, a::integer, 'ADMIN', true);
