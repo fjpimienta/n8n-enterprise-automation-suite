@@ -234,11 +234,11 @@
                             <i class="ti ti-edit"></i>
                         </button>
                         <button class="btn btn-sm btn-ghost-success me-1"
-                            (click)="openModal('PESO', animal.rfid_siniiga, animal.id)">
+                            (click)="openModal('PESO', animal.rfid_siniiga, animal.id, animal)">
                             Pesar
                         </button>
                         <button class="btn btn-sm btn-ghost-warning me-1"
-                            (click)="openModal('SALUD', animal.rfid_siniiga, animal.id)">
+                            (click)="openModal('SALUD', animal.rfid_siniiga, animal.id, animal)">
                             Sanidad
                         </button>
                         @if (isAdminForActiveTenant()) {

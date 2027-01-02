@@ -39,6 +39,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * Corrected against the code: routes and guards, offline sections, the identifier change flow (migrations 114 to 116) and rules or debts of `CLAUDE.md` that were already closed.
 * `docs/DATABASE_SCHEMA.md` now covers migrations 059, 098, 108 to 111, 114 to 116 and 127. `docs/OPERACION.md` covers the offline switches and their common problems.
 
+### Livestock forms without a connection (migration 131, database in production since 2027-01-02)
+
+* Weigh-ins, health events, births and livestock expenses can be captured without a connection in company 3. They wait in `/pendientes`, as the palm records do, and the server records each one once.
+* The server asks before recording an old date, an equal record or an animal that already left the herd. Roles are the ones of today.
+* An equal birth of the same dam within five minutes (an identical twin) is asked about instead of being taken as saved.
+* A weigh-in of an earlier day no longer replaces a newer weight, and one dated after today does not block the next ones. This applies to every company and channel; stored weights are not recalculated.
+* Requires database, then frontend; n8n does not change: `database/migrations/131_RUNBOOK.md`.
+
 ### Palm counts and expenses without a connection (migration 130, test companies only)
 
 * Row counts and palm expenses can be captured without a connection. They stay on the device, in the new screen `/pendientes`, until the user reviews and sends them.

@@ -6,6 +6,7 @@ import { AgriApiService } from '@features/agriculture/services/agri-api.service'
 import { emptyExpenseInput } from '@features/agriculture/utils/expense.util';
 import { CaptureItem } from '../../models/capture.model';
 import { OfflineCaptureService } from '../../services/offline-capture.service';
+import { livestockDraft, livestockInput } from '../../utils/livestock-capture.util';
 import { censusDraft, expenseDraft } from '../../utils/palm-capture.util';
 import { CapturePendingPageComponent } from './capture-pending-page.component';
 
@@ -15,6 +16,9 @@ const count = (over: Partial<CaptureItem> = {}) => ({
   id: '1', ...meta, ...over,
 }) as CaptureItem;
 const expense = () => ({ ...expenseDraft({ ...emptyExpenseInput('', '2026-12-28'), categoryId: 'c', amount: '1500.5' }, 'Fertilizante · Gasto general'), id: '2', ...meta }) as CaptureItem;
+const weight = (over: Partial<CaptureItem> = {}) => ({
+  ...livestockDraft('LIVESTOCK_WEIGHT', livestockInput({ livestockId: 'a', eventDate: '2026-12-28', weightKg: '410' }), 'Arete 123'), id: '3', ...meta, ...over,
+}) as CaptureItem;
 
 describe('CapturePendingPageComponent', () => {
   let fixture: ComponentFixture<CapturePendingPageComponent>;
@@ -86,6 +90,27 @@ describe('CapturePendingPageComponent', () => {
     fixture.componentInstance.setCensus('alive', '17');
     await fixture.componentInstance.saveCensus();
     expect(captures.update).toHaveBeenCalledWith('1', expect.objectContaining({ kind: 'PALM_CENSUS', payload: expect.objectContaining({ alive_plants: 17, base_alive: 20 }) }));
+  });
+
+  it('shows, questions and edits a livestock record', async () => {
+    captures.update.mockResolvedValue(true);
+    items.set([weight({ notice: { message: 'Ya salió', question: 'ANIMAL_LEFT' } })]);
+    expect(el().textContent).toContain('Pesaje del 28/12/2026');
+    expect(el().textContent).toContain('410 kg');
+    expect(button('Fue antes de su salida, enviar')).toBeDefined();
+    items.set([weight({ notice: { message: 'm', question: 'POSSIBLE_DUPLICATE' } })]);
+    expect(button('Es otro registro, enviar')).toBeDefined();
+    button('Editar').click();
+    await settle();
+    const field = el().querySelector<HTMLInputElement>('#lsc-weight')!;
+    const type = (value: string) => { field.value = value; field.dispatchEvent(new Event('input')); };
+    type('0');
+    await fixture.componentInstance.saveLivestock();
+    expect(el().textContent).toContain('1 kg o más');
+    type('405');
+    button('Guardar').click();
+    await settle();
+    expect(captures.update).toHaveBeenCalledWith('3', expect.objectContaining({ kind: 'LIVESTOCK_WEIGHT', payload: { livestock_id: 'a', event_date: '2026-12-28', weight_kg: 405 } }));
   });
 
   it('edits an expense in the capture form, and closes it when the record is gone', async () => {

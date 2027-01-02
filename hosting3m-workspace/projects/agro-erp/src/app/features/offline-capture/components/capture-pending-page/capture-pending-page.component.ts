@@ -9,8 +9,11 @@ import { ExpenseFormModalComponent } from '@features/agriculture/expenses/expens
 import { AgriApiService } from '@features/agriculture/services/agri-api.service';
 import { todayCdmx, validateCensus } from '@features/agriculture/utils/agri.util';
 import { formatMoney, validateExpenseInput } from '@features/agriculture/utils/expense.util';
-import { CaptureItem, CaptureOutcome, CensusCaptureInput } from '../../models/capture.model';
+import { categoryLabel } from '@features/livestock/expenses/livestock-expense.util';
+import { CaptureItem, CaptureOutcome, CaptureQuestion, CensusCaptureInput, LivestockCaptureInput } from '../../models/capture.model';
 import { OfflineCaptureService } from '../../services/offline-capture.service';
+import { livestockDraft, validateLivestockCapture } from '../../utils/livestock-capture.util';
+import { LivestockCaptureFormComponent } from '../livestock-capture-form/livestock-capture-form.component';
 import { censusDraft, expenseDraft, expenseTitle } from '../../utils/palm-capture.util';
 
 type CensusItem = CaptureItem & { kind: 'PALM_CENSUS' };
@@ -19,13 +22,18 @@ interface Feedback { ok: boolean; message: string; }
 
 const ACCEPT_LABELS = {
   OLD_DATE: 'La fecha es correcta, enviar', POSSIBLE_DUPLICATE: 'Es otro gasto, enviar', COUNT_CHANGED: 'Registrar mi conteo',
+  ANIMAL_LEFT: 'Fue antes de su salida, enviar',
 } as const;
+const KIND_LABELS = {
+  PALM_CENSUS: 'Conteo', PALM_EXPENSE: 'Gasto', LIVESTOCK_WEIGHT: 'Pesaje', LIVESTOCK_HEALTH: 'Sanidad', LIVESTOCK_EXPENSE: 'Gasto', LIVESTOCK_BIRTH: 'Parto',
+} as const;
+const EVENT_LABELS: Record<string, string> = { VACUNACION: 'Vacunación / Desparasitación', PALPACION: 'Palpación', MONTA: 'Monta / Celo' };
 
-/** Counts and expenses still on this device: the user reviews, corrects, sends or deletes them. Nothing is sent by itself. */
+/** Records still on this device: the user reviews, corrects, sends or deletes them. Nothing is sent by itself. */
 @Component({
   selector: 'app-capture-pending-page',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ExpenseFormModalComponent],
+  imports: [DatePipe, FormsModule, RouterLink, ExpenseFormModalComponent, LivestockCaptureFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './capture-pending-page.component.html',
 })
@@ -35,18 +43,18 @@ export class CapturePendingPageComponent {
   protected readonly session = inject(OfflineSessionService);
 
   readonly reasonOptions = CENSUS_REASON_OPTIONS;
-  readonly acceptLabels = ACCEPT_LABELS;
   readonly today = signal(todayCdmx());
   readonly feedback = signal<Feedback | null>(null);
   readonly confirmDiscard = signal<string | null>(null);
   readonly canSend = computed(() => this.session.online() && this.session.state() === 'valid' && !this.captures.busy());
   readonly readyCount = computed(() => this.captures.readyItems().length);
 
-  // Edit: a count inline, an expense in the capture form.
+  // Edit: a count or a livestock record inline, a palm expense in the capture form.
   readonly editing = signal<CaptureItem | null>(null);
   readonly editError = signal<string | null>(null);
   readonly census = signal<CensusCaptureInput | null>(null);
   readonly expense = signal<ExpenseInput | null>(null);
+  readonly livestock = signal<LivestockCaptureInput | null>(null);
   readonly categories = signal<ExpenseCategory[]>([]);
   readonly units = signal<ExpenseUnit[]>([]);
   readonly plantations = signal<Plantation[]>([]);
@@ -65,17 +73,43 @@ export class CapturePendingPageComponent {
     });
   }
 
+  kindLabel(item: CaptureItem): string {
+    return KIND_LABELS[item.kind];
+  }
+
+  acceptLabel(item: CaptureItem, question: CaptureQuestion): string {
+    if (question !== 'POSSIBLE_DUPLICATE' || KIND_LABELS[item.kind] === 'Gasto') return ACCEPT_LABELS[question];
+    return item.kind === 'LIVESTOCK_BIRTH' ? 'Es otra cría, enviar' : 'Es otro registro, enviar';
+  }
+
   detail(item: CaptureItem): string {
-    if (item.kind === 'PALM_CENSUS') return `${item.input.alive} plantas vivas · ${HISTORY_REASON_LABELS[item.input.reason]}`;
-    return formatMoney(Number(item.payload['amount']));
+    switch (item.kind) {
+      case 'PALM_CENSUS': return `${item.input.alive} plantas vivas · ${HISTORY_REASON_LABELS[item.input.reason]}`;
+      case 'PALM_EXPENSE': return formatMoney(Number(item.payload['amount']));
+      case 'LIVESTOCK_WEIGHT': return `${item.payload['weight_kg']} kg`;
+      case 'LIVESTOCK_HEALTH': {
+        const { eventType, result } = item.input;
+        return (EVENT_LABELS[eventType] ?? eventType) + (eventType === 'PALPACION' ? (result === 'PREÑADA' ? ` · Preñada, ${item.payload['dias_gestacion']} días` : ' · Vacía') : '');
+      }
+      case 'LIVESTOCK_EXPENSE': return `${formatMoney(Number(item.payload['amount']))} · ${categoryLabel(item.input.category)}`;
+      case 'LIVESTOCK_BIRTH': return `Cría ${item.input.calfSex === 'MACHO' ? 'macho' : 'hembra'}${item.payload['birth_weight_kg'] ? ` · ${item.payload['birth_weight_kg']} kg` : ''}`;
+    }
   }
 
   note(item: CaptureItem): string {
-    return item.kind === 'PALM_CENSUS' ? item.input.notes : [item.input.supplierName, item.input.description].filter(Boolean).join(' · ');
+    switch (item.kind) {
+      case 'PALM_CENSUS': return item.input.notes;
+      case 'PALM_EXPENSE': return [item.input.supplierName, item.input.description].filter(Boolean).join(' · ');
+      default: return item.input.description;
+    }
   }
 
   day(item: CaptureItem): string {
-    return item.kind === 'PALM_CENSUS' ? item.input.censusDate : item.input.expenseDate;
+    switch (item.kind) {
+      case 'PALM_CENSUS': return item.input.censusDate;
+      case 'PALM_EXPENSE': return item.input.expenseDate;
+      default: return item.input.eventDate;
+    }
   }
 
   async send(item: CaptureItem, accept = false): Promise<void> {
@@ -102,6 +136,8 @@ export class CapturePendingPageComponent {
     this.editing.set(item);
     if (item.kind === 'PALM_CENSUS') {
       this.census.set({ ...item.input });
+    } else if (item.kind !== 'PALM_EXPENSE') {
+      this.livestock.set({ ...item.input });
     } else {
       this.expense.set({ ...item.input });
       void this.loadCatalogs();
@@ -113,6 +149,7 @@ export class CapturePendingPageComponent {
     this.editing.set(null);
     this.census.set(null);
     this.expense.set(null);
+    this.livestock.set(null);
     this.editError.set(null);
   }
 
@@ -144,6 +181,15 @@ export class CapturePendingPageComponent {
     // Without the catalogs the names are unknown: the title stays unless the place or category can be read.
     const known = this.categories().length > 0 && this.plantations().length > 0;
     await this.saveDraft(item, expenseDraft(input, known ? expenseTitle(input, this.categories(), this.plantations(), this.lots()) : item.title));
+  }
+
+  async saveLivestock(): Promise<void> {
+    const item = this.editing();
+    const input = this.livestock();
+    if (!item || !input || item.kind === 'PALM_CENSUS' || item.kind === 'PALM_EXPENSE') return;
+    const error = validateLivestockCapture(item.kind, input, todayCdmx());
+    if (error) this.editError.set(error);
+    else await this.saveDraft(item, livestockDraft(item.kind, input, item.title));
   }
 
   async loadLots(plantationId: string): Promise<void> {

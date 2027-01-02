@@ -2,7 +2,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
             <h2 class="page-title mb-0">Pendientes</h2>
-            <div class="text-muted small mt-1">Conteos y gastos guardados solo en este dispositivo. No se envían hasta que tú lo decides.</div>
+            <div class="text-muted small mt-1">Registros guardados solo en este dispositivo. No se envían hasta que tú lo decides.</div>
         </div>
         @if (readyCount() > 1) {
         <button type="button" class="btn btn-primary" [disabled]="!canSend()" (click)="sendAll()">Enviar {{ readyCount() }}</button>
@@ -26,7 +26,7 @@
         <div class="card-body p-3">
             <div class="d-flex align-items-start gap-2">
                 <div class="me-auto">
-                    <div class="text-muted small">{{ item.kind === 'PALM_CENSUS' ? 'Conteo' : 'Gasto' }} del {{ day(item) | date: 'dd/MM/yyyy' }}</div>
+                    <div class="text-muted small">{{ kindLabel(item) }} del {{ day(item) | date: 'dd/MM/yyyy' }}</div>
                     <div class="fw-bold">{{ item.title }}</div>
                     <div>{{ detail(item) }}</div>
                     @if (note(item); as text) { <div class="text-muted small">{{ text }}</div> }
@@ -73,6 +73,9 @@
                     <button type="button" class="btn" (click)="closeEdit()">Cancelar</button>
                 </div>
             </form>
+            } @else if (editing()?.id === item.id && livestock()) {
+            <app-livestock-capture-form [kind]="$any(item.kind)" [value]="livestock()!" (valueChange)="livestock.set($event)" [today]="today()" [error]="editError()"
+                (save)="saveLivestock()" (cancelled)="closeEdit()"></app-livestock-capture-form>
             } @else if (confirmDiscard() === item.id) {
             <p class="fw-bold mt-3 mb-2">{{ item.status === 'unconfirmed' ? 'Pudo haberse registrado. ¿Quitarlo de este dispositivo?' : '¿Borrar este registro sin enviarlo?' }}</p>
             <div class="btn-list">
@@ -82,7 +85,7 @@
             } @else if (item.status !== 'sending') {
             <div class="btn-list mt-3">
                 @if (item.notice?.question; as question) {
-                <button type="button" class="btn btn-warning" [disabled]="!canSend()" (click)="send(item, true)">{{ acceptLabels[question] }}</button>
+                <button type="button" class="btn btn-warning" [disabled]="!canSend()" (click)="send(item, true)">{{ acceptLabel(item, question) }}</button>
                 } @else {
                 <button type="button" class="btn btn-primary" [disabled]="!canSend()" (click)="send(item)">{{ item.status === 'unconfirmed' || item.notice ? 'Reintentar' : 'Enviar' }}</button>
                 }
