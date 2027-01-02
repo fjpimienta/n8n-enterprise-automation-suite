@@ -5,6 +5,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### WhatsApp messages: processed once (migration 132, in production since 2027-01-02)
+
+* A message that Meta delivers twice is processed once, voice notes included. The second delivery ends without an answer.
+* When Meta's time for a message is of an earlier day, the assistant receives that day in the same note as the web chat. That time is probably the one of reception, not of writing: a message written without signal may keep the day it was sent (phone test pending).
+* A question that waited for the company keeps its own day.
+* Applies to every company that uses WhatsApp. No prompt changed. Requires database, then n8n: `database/migrations/132_RUNBOOK.md`.
+
 ### "Ready to open without signal" checks the real download (2027-01-02)
 
 * "Preparar para salir sin señal" said that the app could open offline as soon as the service worker was active, before its files finished downloading. Going offline in between left an app that did not open (error 504). It now checks that every file of the published version is saved, and shows the download until then. Screen only.
@@ -51,7 +58,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 * Corrected against the code: routes and guards, offline sections, the identifier change flow (migrations 114 to 116) and rules or debts of `CLAUDE.md` that were already closed.
 * `docs/DATABASE_SCHEMA.md` now covers migrations 059, 098, 108 to 111, 114 to 116 and 127. `docs/OPERACION.md` covers the offline switches and their common problems.
 
-### Livestock forms without a connection (migration 131, database in production since 2027-01-02)
+### Livestock forms without a connection (migration 131, in production since 2027-01-02)
 
 * Weigh-ins, health events, births and livestock expenses can be captured without a connection in company 3. They wait in `/pendientes`, as the palm records do, and the server records each one once.
 * The server asks before recording an old date, an equal record or an animal that already left the herd. Roles are the ones of today.

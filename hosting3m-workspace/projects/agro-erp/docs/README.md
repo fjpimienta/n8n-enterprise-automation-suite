@@ -62,7 +62,7 @@ Cada runbook es el registro de su cambio y manda sobre la guía general al aplic
 | Identificadores | [114](../database/migrations/114_RUNBOOK.md) · [115](../database/migrations/115_RUNBOOK.md) · [116](../database/migrations/116_RUNBOOK.md) · [116, WhatsApp](../database/migrations/116_whatsapp_RUNBOOK.md) |
 | Seguridad y datos personales | [118](../database/migrations/118_RUNBOOK.md) · [119](../database/migrations/119_RUNBOOK.md) · [122](../database/migrations/122_RUNBOOK.md) |
 | Fechas | [124](../database/migrations/124_RUNBOOK.md) · [125](../database/migrations/125_RUNBOOK.md) · [126](../database/migrations/126_RUNBOOK.md) |
-| Uso sin conexión | [129](../database/migrations/129_RUNBOOK.md) (chat) · [130](../database/migrations/130_RUNBOOK.md) (conteos y gastos) · [131](../database/migrations/131_RUNBOOK.md) (ganado) |
+| Uso sin conexión | [129](../database/migrations/129_RUNBOOK.md) (chat) · [130](../database/migrations/130_RUNBOOK.md) (conteos y gastos) · [131](../database/migrations/131_RUNBOOK.md) (ganado) · [132](../database/migrations/132_RUNBOOK.md) (WhatsApp) |
 | Del hotel, en esta carpeta por numeración | [094 y 095](../database/migrations/094_095_RUNBOOK.md) · [106](../database/migrations/106_RUNBOOK.md) |
 
 **Workflows de n8n:** [conteo del hato](../../../../workflows/09-MCP-Agent-Cattle/v6/HERD_COUNT_RUNBOOK.md) ·

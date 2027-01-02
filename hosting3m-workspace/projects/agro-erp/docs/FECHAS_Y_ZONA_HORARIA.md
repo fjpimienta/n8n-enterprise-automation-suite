@@ -61,6 +61,9 @@ de México. Varias de esas funciones de la base conservan `CURRENT_DATE` como va
 `log_cattle_weight` y `log_health_event` aceptan `event_date` opcional: sin ella, o si es hoy, guardan el instante; con otro día, ese día a las 00:00; una fecha
 futura no guarda nada. Un mensaje de otro día le llega al asistente con la línea `[ESCRITO SIN CONEXIÓN el …]`, que dice qué día es «hoy» en ese mensaje.
 
+WhatsApp usa la misma línea con la hora que manda Meta (migración 132, en producción desde el 2027-01-02). ⚠️ Esa hora parece ser la de cuando Meta recibe el mensaje, no la de cuando se escribió: para
+un mensaje escrito sin señal, **no cuentes con que quede el día en que se escribió** hasta probarlo en un teléfono. Mientras tanto, el usuario debe decir el día ([`132_RUNBOOK.md`](../database/migrations/132_RUNBOOK.md)).
+
 ### Pruebas
 
 `cattle-detail-modal.component.spec.ts`, bloque `default dates`: a las 18:00 en punto propone el mismo día y a la medianoche de
