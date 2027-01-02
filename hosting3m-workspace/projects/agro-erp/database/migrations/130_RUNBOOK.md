@@ -2,7 +2,7 @@
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, en las empresas 3 y 10 no se podrán registrar conteos ni gastos de palma.
 
 > **Estado (2026-12-29):** partes 1 y 2 completas en producción. Base: `STATE OK: applied`, huellas iguales, respaldo legible con 137 tablas. n8n: `v6/CRUD` importado y publicado, `No differences.` contra el archivo construido; pesaje, conteo y Personal del `hotel-erp` comprobados por el dueño.
-> **Parte 3 (2027-01-02):** en un teléfono real, empresa 10: un conteo y un gasto capturados en modo avión y enviados al volver la señal; `offline_capture_ledger` muestra uno de cada uno. Antes de ese día no tenía registros: las pruebas anteriores habían sido del chat. Faltan las demás filas de la tabla de la parte 3 (editar y borrar, gasto repetido, conteo cambiado, otro usuario).
+> **Parte 3 (2027-01-02):** en un teléfono real, empresa 10: un conteo y un gasto capturados en modo avión y enviados al volver la señal; `offline_capture_ledger` muestra uno de cada uno. Antes de ese día no tenía registros: es probable que las pruebas anteriores hayan sido del chat. Faltan las demás filas de la tabla de la parte 3 (editar y borrar, gasto repetido, conteo cambiado, otro usuario).
 
 # Runbook 130: conteos y gastos de palma sin señal
 
