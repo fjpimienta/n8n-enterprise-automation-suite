@@ -4,6 +4,7 @@ import { TenantService } from 'core-auth';
 import { CattleApiService } from '@core/services/cattle-api.service';
 import { ProductionUnitLotService } from '@features/admin/services/production-unit-lot.service';
 import { ToastService } from '@shared/services/toast.service';
+import { OfflineCaptureService } from '@features/offline-capture/services/offline-capture.service';
 import { PanelLivestockResponse } from '../../../models/panel-livestock.model';
 import { todayInMexicoCity } from '../../../panel-livestock.util';
 import {
@@ -39,6 +40,7 @@ describe('CattleDetailModalComponent — ALTA', () => {
   let role: string | undefined;
   let tenantId: string | null;
   let units: any[];
+  const captures = { livestockEnabled: vi.fn(), submit: vi.fn() };
 
   function create() {
     fixture = TestBed.createComponent(CattleDetailModalComponent);
@@ -53,11 +55,14 @@ describe('CattleDetailModalComponent — ALTA', () => {
   beforeEach(() => {
     role = 'EDITOR';
     tenantId = '3';
+    captures.livestockEnabled.mockReset().mockReturnValue(false);
+    captures.submit.mockReset();
     units = [{ isActive: true, uppCode: '99-821-0000-001', ranchName: 'Norte' }, { isActive: false, uppCode: '99-821-0000-009', ranchName: 'Vieja' }];
     api = { registerLivestockPanel: vi.fn(), createLivestock: vi.fn().mockResolvedValue({}) };
     TestBed.configureTestingModule({
       providers: [
         { provide: CattleApiService, useValue: api },
+        { provide: OfflineCaptureService, useValue: captures },
         { provide: TenantService, useValue: { activeTenant: () => ({ role }), activeTenantId: () => tenantId } },
         { provide: ProductionUnitLotService, useValue: { getProductionUnits: () => Promise.resolve(units) } }
       ]
@@ -337,6 +342,45 @@ describe('CattleDetailModalComponent — ALTA', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       await component.submitForm();
       expect(alerted()).toBe('Ocurrió un error al guardar: Error de red');
+    });
+  });
+
+  describe('company with offline capture', () => {
+    const closed = vi.fn();
+    function open(action: 'PESO' | 'SALUD', values: Record<string, unknown>) {
+      captures.livestockEnabled.mockReturnValue(true);
+      closed.mockReset();
+      fixture = TestBed.createComponent(CattleDetailModalComponent);
+      component = fixture.componentInstance;
+      Object.assign(component, { actionType: action, livestockId: 'a1', selectedRfid: '123' });
+      component.close.subscribe(closed);
+      fixture.detectChanges();
+      (action === 'PESO' ? component.pesoForm : component.saludForm).patchValue(values);
+    }
+
+    it('hands over a weigh-in and says it stayed on the device', async () => {
+      captures.submit.mockResolvedValue({ kind: 'saved', reason: 'offline', message: 'Sin conexión: quedó en «Pendientes».' });
+      open('PESO', { weight_kg: 410, log_date: '2026-12-01' });
+      await component.submitForm();
+      expect(captures.submit).toHaveBeenCalledWith(expect.objectContaining({
+        kind: 'LIVESTOCK_WEIGHT', title: 'Arete 123', payload: { livestock_id: 'a1', event_date: '2026-12-01', weight_kg: 410 } }));
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(toast.info).toHaveBeenCalledWith('Sin conexión: quedó en «Pendientes».');
+      expect(closed).toHaveBeenCalledWith(false);
+    });
+
+    it('a birth goes as a birth, needs the sex of the calf, and a refused one keeps the form open', async () => {
+      open('SALUD', { event_type: 'PARTO' });
+      await component.submitForm();
+      expect(toast.error).toHaveBeenCalledWith(CALF_SEX_REQUIRED_MESSAGE);
+      expect(captures.submit).not.toHaveBeenCalled();
+      captures.submit.mockResolvedValue({ kind: 'refused', message: 'no' });
+      component.saludForm.patchValue({ calf_sex: 'MACHO' });
+      await component.submitForm();
+      expect(captures.submit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'LIVESTOCK_BIRTH' }));
+      expect(toast.error).toHaveBeenLastCalledWith('no');
+      expect(closed).not.toHaveBeenCalled();
+      expect(component.isSaving()).toBe(false);
     });
   });
 

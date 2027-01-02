@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subject } from 'rxjs';
 import { CattleApiService, UNCONFIRMED_EXPENSE_MESSAGE } from '@core/services/cattle-api.service';
 import { AuthService } from 'core-auth';
+import { OfflineCaptureService } from '@features/offline-capture/services/offline-capture.service';
 import { ExpenseModalComponent } from './expense-modal.component';
 
 describe('ExpenseModalComponent', () => {
@@ -50,6 +51,39 @@ describe('ExpenseModalComponent', () => {
     fixture.detectChanges();
     const options = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('option')).map(o => o.textContent?.trim());
     expect(options).toEqual(expect.arrayContaining(['VACUNA — 12/11/2026', 'PALPACION — 13/11/2026', 'OTRO — sin fecha']));
+  });
+
+  describe('company with offline capture', () => {
+    const fill = () => {
+      component.selectedAnimal.set({ id: 'a1', rfid_siniiga: '123' });
+      component.pickCategory('MEDICINA');
+      component.expenseForm.controls.amount.setValue(10);
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it('hands the expense over once and closes when it is recorded or kept on the device', async () => {
+      const captures = TestBed.inject(OfflineCaptureService);
+      const create = vi.spyOn(TestBed.inject(CattleApiService), 'createExpense');
+      const submit = vi.spyOn(captures, 'submit').mockResolvedValue({ kind: 'saved', reason: 'offline', message: 'Sin conexión' });
+      vi.spyOn(captures, 'livestockEnabled').mockReturnValue(true);
+      const saved = vi.fn();
+      component.onSaveSuccess.subscribe(saved);
+      fill();
+      await component.submit();
+      expect(submit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'LIVESTOCK_EXPENSE', title: 'Arete 123', payload: expect.objectContaining({ livestock_id: 'a1', amount: 10 }) }));
+      expect(create).not.toHaveBeenCalled();
+      expect(saved).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the form open with the reason when it was refused', async () => {
+      const captures = TestBed.inject(OfflineCaptureService);
+      vi.spyOn(captures, 'submit').mockResolvedValue({ kind: 'refused', message: 'Sin permiso' });
+      vi.spyOn(captures, 'livestockEnabled').mockReturnValue(true);
+      fill();
+      await component.submit();
+      expect(component.saveError()).toBe('Sin permiso');
+      expect(component.expenseForm.value.amount).toBe(10);
+    });
   });
 
   describe('failed save', () => {

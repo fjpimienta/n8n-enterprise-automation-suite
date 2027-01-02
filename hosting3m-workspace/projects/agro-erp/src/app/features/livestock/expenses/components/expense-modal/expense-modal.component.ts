@@ -6,6 +6,10 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CattleApiService, UNCONFIRMED_EXPENSE_MESSAGE } from '@core/services/cattle-api.service';
 import { CattleDataService } from '@core/services/cattle-data.service';
+import { OfflineSessionService } from '@core/services/offline-session.service';
+import { OfflineCaptureService } from '@features/offline-capture/services/offline-capture.service';
+import { animalTitle, livestockDraft, livestockInput, validateLivestockCapture } from '@features/offline-capture/utils/livestock-capture.util';
+import { ToastService } from '@shared/services/toast.service';
 import { CategoryChipsComponent } from '@shared/expenses-ui/category-chips.component';
 import { formatMoney } from '@shared/expenses-ui/expenses-ui.util';
 import { EXPENSE_CATEGORY_LABELS } from '../../livestock-expense.util';
@@ -22,6 +26,9 @@ export class ExpenseModalComponent implements OnChanges {
   private fb = inject(FormBuilder);
   private cattleApi = inject(CattleApiService);
   private cattleData = inject(CattleDataService);
+  private captures = inject(OfflineCaptureService);
+  private toast = inject(ToastService);
+  protected readonly online = inject(OfflineSessionService).online;
 
   /** Animal pre-seleccionado desde contexto externo (ej. modal de COSTOS) */
   @Input() preSelectedAnimal: any = null;
@@ -127,10 +134,15 @@ export class ExpenseModalComponent implements OnChanges {
       this.expenseForm.markAllAsTouched();
       return;
     }
+    if (this.isSubmitting()) return;
 
     this.saveError.set(null);
     this.isSubmitting.set(true);
     try {
+      if (this.captures.livestockEnabled()) {
+        await this.submitCapture();
+        return;
+      }
       const animal = this.selectedAnimal();
       await this.cattleApi.createExpense({
         ...this.expenseForm.value,
@@ -146,6 +158,30 @@ export class ExpenseModalComponent implements OnChanges {
     } finally {
       this.isSubmitting.set(false);
     }
+  }
+
+  /** Recorded now, or kept in «Pendientes» without a connection or when the server asks something. */
+  private async submitCapture(): Promise<void> {
+    const animal = this.selectedAnimal();
+    const form = this.expenseForm.getRawValue();
+    const input = livestockInput({
+      livestockId: animal?.id ?? '', healthEventId: animal ? this.selectedHealthEventId() ?? '' : '', eventDate: form.expense_date ?? '', category: form.category ?? '',
+      amount: String(form.amount ?? ''), quantity: String(form.quantity ?? ''), unitMeasure: form.unit_measure ?? '', description: form.description ?? '',
+    });
+    const invalid = validateLivestockCapture('LIVESTOCK_EXPENSE', input, todayInMexicoCity());
+    if (invalid) {
+      this.saveError.set(invalid);
+      return;
+    }
+    const outcome = await this.captures.submit(
+      livestockDraft('LIVESTOCK_EXPENSE', input, animal ? animalTitle(animal.rfid_siniiga, animal.numero_fuego) : 'Gasto general'));
+    if (outcome.kind === 'refused') {
+      this.saveError.set(outcome.message);
+      return;
+    }
+    if (outcome.kind === 'saved') this.toast.info(outcome.reason === 'question' ? `${outcome.message} Quedó en «Pendientes».` : outcome.message);
+    this.onSaveSuccess.emit();
+    this.resetForm();
   }
 
   private resetForm() {

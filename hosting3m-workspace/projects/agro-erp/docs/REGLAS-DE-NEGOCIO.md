@@ -139,6 +139,8 @@ No existe forma de revertir una venta registrada por error (ver sección 12).
 - Se trabaja 8 horas con la sesión y 16 más con un PIN de 6 dígitos. A los 5 intentos fallidos el PIN se borra.
 - Se capturan mensajes del chat y conteos y gastos de palma. **Nada se envía solo:** el usuario lo revisa en "Pendientes" y lo envía.
 - El servidor registra cada captura una sola vez. Pregunta si tiene más de 30 días, si hay un gasto igual o si la fila cambió.
+- Pesajes, sanidad, partos y gastos de ganado: solo en la empresa 3 ([`131_RUNBOOK.md`](../database/migrations/131_RUNBOOK.md)). Mismos roles de hoy. También pregunta si el animal ya salió del hato, y un
+  pesaje de un día anterior no reemplaza al peso más reciente. Dos partos iguales de la misma madre (gemelos) se registran si el usuario lo confirma.
 - Nunca se guardan montos consultados. Los de un gasto propio sin enviar quedan sin cifrar en el teléfono (aceptado por el dueño, 2026-12-29).
 - Encenderlo en otra empresa es decisión del dueño (`OFFLINE_*_ENABLED_COMPANIES`).
 
@@ -151,7 +153,7 @@ Al resolver una, muévela a su sección con fecha y bórrala de aquí.
 1. **Cambio de identificadores desde el lápiz:** decidido el 2026-12-29 que también debe pedir autorización y que no se bloquea por ahora. Falta decidir
    cuándo se programa que el lápiz genere la solicitud.
 2. **Revertir una venta registrada por error:** no hay pantalla ni procedimiento. Requiere diseño aprobado antes de programar.
-3. **Uso sin conexión en empresas de clientes:** cuándo y en cuáles encenderlo. La prueba en un teléfono real salió bien el 2026-12-29 ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3) y el dueño aprobó las del chat y la jornada sin señal el 2026-12-31 ([`129_RUNBOOK.md`](../database/migrations/129_RUNBOOK.md)).
+3. **Uso sin conexión en empresas de clientes:** cuándo y en cuáles encenderlo. La captura y el envío de un conteo y un gasto en un teléfono real salieron bien el 2027-01-02 ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3) y el dueño aprobó las del chat y la jornada sin señal el 2026-12-31 ([`129_RUNBOOK.md`](../database/migrations/129_RUNBOOK.md)).
 4. **Número de versión:** todo lo posterior a la v1.20.0 sigue en `[Unreleased]`, aunque la base ya está en producción.
 5. **Bitácora:** si las ventas, bajas y reversiones de `historico_movimientos` deben aparecer, o si duplican las solicitudes.
 6. **Anular un evento** no deshace su efecto en el animal; por ejemplo, anular una castración no regresa la categoría.
