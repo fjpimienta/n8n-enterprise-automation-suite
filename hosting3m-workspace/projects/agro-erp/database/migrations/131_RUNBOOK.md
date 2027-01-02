@@ -1,7 +1,7 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación: si el frontend se despliega antes, en la empresa 3 no se podrán registrar pesajes, sanidad, partos ni gastos de ganado desde la pantalla.
 
-> **Estado (2026-12-31):** preparado, sin aplicar en ningún ambiente. La parte 2 no lleva cambios: solo se comprueba.
+> **Estado (2027-01-02):** preparado, sin aplicar en ningún ambiente. Los pasos 1 y 2 ya se corrieron en producción (solo lectura): un solo disparador, con el código esperado, y `STATE OK: before`. Repite el paso 2 el día de aplicar. La parte 2 no lleva cambios: solo se comprueba.
 
 # Runbook 131: ganado sin señal (pesajes, sanidad, gastos y partos)
 
@@ -142,9 +142,9 @@ Siempre en este orden: pantalla y base.
 
 - **Base desechable (PostgreSQL 16; producción usa 15) con tablas mínimas, y 067, 080, 081, 082 y 130 del repositorio:** `131_tests.sql` (roles, otra empresa, datos
   incompletos, repetidos, preguntas, gemelos iguales, pesaje atrasado, pesaje con fecha futura y rollback); el ciclo antes, dry run, aplicar, rollback y aplicar otra vez, con huellas iguales; las pruebas de
-  palma de la 130 sobre la 131; seis envíos simultáneos del mismo pesaje: se registró uno; y un disparador distinto del esperado: la migración aborta.
+  palma de la 130 sobre la 131; seis envíos simultáneos del mismo pesaje: se registró uno; y un disparador distinto del esperado: la migración aborta. El 2027-01-02 se repitió con el código exacto del disparador de producción.
 - **Pantalla:** build, lint y pruebas unitarias de `agro-erp`.
-- **No probado:** el procedimiento real de partos (en la base desechable es un sustituto; el paso 0 lo ejecuta en LOCAL), el disparador real de producción, el
+- **No probado:** el procedimiento real de partos (en la base desechable es un sustituto; el paso 0 lo ejecuta en LOCAL), el
   navegador contra la base y un teléfono real.
 
 ## Límites

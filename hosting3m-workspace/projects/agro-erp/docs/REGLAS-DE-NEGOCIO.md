@@ -153,7 +153,7 @@ Al resolver una, muévela a su sección con fecha y bórrala de aquí.
 1. **Cambio de identificadores desde el lápiz:** decidido el 2026-12-29 que también debe pedir autorización y que no se bloquea por ahora. Falta decidir
    cuándo se programa que el lápiz genere la solicitud.
 2. **Revertir una venta registrada por error:** no hay pantalla ni procedimiento. Requiere diseño aprobado antes de programar.
-3. **Uso sin conexión en empresas de clientes:** cuándo y en cuáles encenderlo. La prueba en un teléfono real salió bien el 2026-12-29 ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3) y el dueño aprobó las del chat y la jornada sin señal el 2026-12-31 ([`129_RUNBOOK.md`](../database/migrations/129_RUNBOOK.md)).
+3. **Uso sin conexión en empresas de clientes:** cuándo y en cuáles encenderlo. La captura y el envío de un conteo y un gasto en un teléfono real salieron bien el 2027-01-02 ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3) y el dueño aprobó las del chat y la jornada sin señal el 2026-12-31 ([`129_RUNBOOK.md`](../database/migrations/129_RUNBOOK.md)).
 4. **Número de versión:** todo lo posterior a la v1.20.0 sigue en `[Unreleased]`, aunque la base ya está en producción.
 5. **Bitácora:** si las ventas, bajas y reversiones de `historico_movimientos` deben aparecer, o si duplican las solicitudes.
 6. **Anular un evento** no deshace su efecto en el animal; por ejemplo, anular una castración no regresa la categoría.
