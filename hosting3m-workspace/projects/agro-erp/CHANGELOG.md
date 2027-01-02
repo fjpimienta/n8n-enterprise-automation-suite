@@ -5,6 +5,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Readable notices (2027-01-02)
+
+* The short notices at the top of the screen have a solid background and the text color of the page. They were transparent and mixed with the content behind them, mostly in dark mode. Screen only.
+
 ### Who reports and who authorizes a death (2026-12-30, documentation only)
 
 * Owner's rule recorded: anyone with access to the company may report a death; only an ADMIN authorizes it. Reporting already works that way in the assistant.
