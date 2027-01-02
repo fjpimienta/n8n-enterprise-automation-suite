@@ -7,7 +7,7 @@ import { OfflineWipeEventsService } from './offline-wipe-events.service';
 import { isNetworkFailure } from '@shared/utils/network-failure.util';
 import { findFinancialLookingColumns, sanitizeLivestockForOffline, snapshotMatchesTenant } from '@shared/utils/offline-livestock.util';
 
-const OFFLINE_NO_SNAPSHOT_MESSAGE = 'Sin conexión y sin datos guardados del inventario en este dispositivo.';
+const OFFLINE_NO_SNAPSHOT_MESSAGE = 'Sin conexión y sin datos guardados del inventario en este dispositivo. Con señal, entra a «Preparar para salir sin señal» y descarga los datos.';
 const NO_SESSION_MESSAGE = 'No hay una sesión válida para cargar el inventario de ganado.';
 
 @Injectable({
@@ -149,6 +149,10 @@ export class CattleDataService {
       if (state === 'valid' && isNetworkFailure(error)) {
         const served = await this.serveFromCache(seq, scope, null, false);
         if (served || seq !== this.requestSeq) return;
+        if (!this.hasLoadedOnce()) {
+          this.loadError.set(OFFLINE_NO_SNAPSHOT_MESSAGE);
+          return;
+        }
       }
 
       console.error('Error crítico en el Data Pipeline de CattleDataService:', error);
