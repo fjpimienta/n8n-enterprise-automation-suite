@@ -5,6 +5,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### WhatsApp voice replies: clearer numbers (in production since 2027-01-02)
+
+* The text sent to the voice generator no longer has asterisks or emojis, and loose numbers from 0 to 99 are written in words, except those ending in 1 other than 11. Dates, times, amounts, decimals and tags stay as they are. Written replies do not change.
+* Only the node `GenerateAudio` of `v6/WhatsApp Agent Catlte` changed. The owner imported it and heard the number clearly in a voice reply.
+
 ### WhatsApp messages: processed once (migration 132, in production since 2027-01-02)
 
 * A message that Meta delivers twice is processed once, voice notes included. The second delivery ends without an answer.

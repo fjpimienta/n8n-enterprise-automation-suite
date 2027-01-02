@@ -177,7 +177,7 @@
     {
       "parameters": {
         "resource": "audio",
-        "input": "={{ $json.output }}",
+        "input": "={{ String($json.output ?? '').replace(/[*_~`#]/g, '').replace(/\\p{Extended_Pictographic}|\\uFE0F|\\u200D/gu, '').replace(/(?<![\\p{L}\\d.,:;/$%+-]|[\\p{L}\\d][-/])\\d{1,2}(?![\\p{L}\\d%\\/-]|[.,:]\\d)/gu, (d) => String(+d) !== d || (+d % 10 === 1 && d !== '11') ? d : +d < 30 ? ['cero','','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'][+d] : ['treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'][Math.floor(+d / 10) - 3] + (+d % 10 ? ' y ' + ['','','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'][+d % 10] : '')).replace(/ {2,}/g, ' ').trim() }}",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.openAi",
