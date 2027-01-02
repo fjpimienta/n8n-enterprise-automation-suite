@@ -5,7 +5,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
-### WhatsApp messages: processed once (migration 132, prepared, not applied)
+### WhatsApp messages: processed once (migration 132, in production since 2027-01-02)
 
 * A message that Meta delivers twice is processed once, voice notes included. The second delivery ends without an answer.
 * When Meta's time for a message is of an earlier day, the assistant receives that day in the same note as the web chat. That time is probably the one of reception, not of writing: a message written without signal may keep the day it was sent (phone test pending).

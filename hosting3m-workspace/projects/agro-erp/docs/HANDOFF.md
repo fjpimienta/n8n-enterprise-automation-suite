@@ -26,7 +26,7 @@ Prompt para empezar con un asistente de IA: [`STARTER_PROMPT.md`](STARTER_PROMPT
   Los errores de la base llegan como HTTP 200 con `error: true`, las listas vacías como `data: [{}]` y los números
   como texto.
 - **La lógica de negocio vive en la base** (procedimientos `sp_*`, vistas `vw_*`, migraciones numeradas en
-  `database/migrations/`, la última es la 132, sin aplicar). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
+  `database/migrations/`, la última es la 132). Cada migración reciente tiene SQL, rollback, `state_check`, pruebas y `NNN_RUNBOOK.md`.
 - **PWA con lectura sin conexión** del inventario y PIN de desbloqueo; sin conexión solo se
   capturan mensajes del chat y, en las empresas de pruebas, conteos y gastos de palma (migración 130). La cola de ganado (131) es solo para la empresa 3.
 
@@ -141,7 +141,7 @@ Si todo pasa, abre un PR pequeño de prueba (por ejemplo, una corrección de tex
   ([`130_RUNBOOK.md`](../database/migrations/130_RUNBOOK.md), parte 3).
 - **Migración 131 (pesajes, sanidad, partos y gastos de ganado sin señal): en producción desde el 2027-01-02, solo en la empresa 3.** El dueño la probó en un teléfono ese día
   ([`131_RUNBOOK.md`](../database/migrations/131_RUNBOOK.md)). También cambia el peso actual: un pesaje de un día anterior ya no reemplaza a uno más reciente.
-- **Migración 132 (WhatsApp sin mensajes repetidos): preparada, sin aplicar.** Falta probar en un teléfono qué hora manda Meta para un mensaje escrito sin señal. Va base y después n8n ([`132_RUNBOOK.md`](../database/migrations/132_RUNBOOK.md)).
+- **Migración 132 (WhatsApp sin mensajes repetidos): en producción desde el 2027-01-02, base y n8n.** Falta probar en un teléfono qué hora manda Meta para un mensaje escrito sin señal un día antes ([`132_RUNBOOK.md`](../database/migrations/132_RUNBOOK.md)).
 
 - **Migraciones 102 a 120 (sin 113): todas aplicadas en la base de producción**, comprobado por el dueño el 2026-12-19
   con [`migration_status_check.sql`](../database/migrations/migration_status_check.sql) (solo lectura; agrégale una fila por cada migración nueva). La consulta no revisa n8n.

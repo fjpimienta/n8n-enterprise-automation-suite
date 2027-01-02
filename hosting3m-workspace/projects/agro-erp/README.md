@@ -223,7 +223,7 @@ adicionales. Los huecos se conservan explícitamente.
 | `129` | El chat web reconoce mensajes repetidos y respeta el día en que se escribieron (`agro_chat_messages`). Aplicada en producción el 2026-12-29, junto con n8n y la pantalla: [`129_RUNBOOK.md`](database/migrations/129_RUNBOOK.md) |
 | `130` | Conteos y gastos de palma capturados sin señal, registrados una sola vez (`sp_offline_capture`, `offline_capture_ledger`), y día del conteo en el historial. Base aplicada en producción el 2026-12-29: [`130_RUNBOOK.md`](database/migrations/130_RUNBOOK.md) |
 | `131` | Pesajes, sanidad, partos y gastos de ganado capturados sin señal; un pesaje de un día anterior ya no reemplaza al peso más reciente. Aplicada en producción el 2027-01-02: [`131_RUNBOOK.md`](database/migrations/131_RUNBOOK.md) |
-| `132` | WhatsApp procesa cada mensaje una sola vez y avisa al asistente si la hora que manda Meta es de un día anterior (`agro_whatsapp_messages`). **Preparada, sin aplicar**: [`132_RUNBOOK.md`](database/migrations/132_RUNBOOK.md) |
+| `132` | WhatsApp procesa cada mensaje una sola vez y avisa al asistente si la hora que manda Meta es de un día anterior (`agro_whatsapp_messages`). Aplicada en producción el 2027-01-02: [`132_RUNBOOK.md`](database/migrations/132_RUNBOOK.md) |
 
 > **Estado en producción (2026-12-19):** las migraciones `102`–`120` (no existe `113`) están aplicadas en la base de producción, según una consulta de solo lectura que corrió el dueño y que busca un objeto de cada una. No existen `113` ni `121` en `develop` (la `121` está en un PR abierto de otro proyecto). Esa consulta no revisa n8n: los workflows se compararon aparte y coinciden con el repositorio (2026-12-25; [`docs/OPERACION.md`](docs/OPERACION.md), sección 4).
 >

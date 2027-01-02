@@ -115,7 +115,7 @@ Ni el `systemMessage` de WhatsApp ni el de `v6_ai_chat_cattle` condicionan ningu
 ### 5. Gatekeeper de Multi-Tenancy (WhatsApp)
 El nodo `Resolver Tenant` (Code) determina `resolved`/`ambiguous`/`none` con prioridad: (a) coincidencia de UPP mencionada en el mensaje actual, (b) selección previa persistida (`user_tenant_selection`), (c) única UPP disponible. `IF - Bloquear Tenant Ambiguo` corta el flujo antes del `AI Agent` si no quedó resuelto. La pregunta original del usuario se guarda en `pending_user_query` y se recupera una vez resuelto el tenant, sin obligar a repetirla.
 
-**Antes de todo eso (migración 132, sin aplicar):** `Registrar Mensaje` y `Mensaje Nuevo` dejan pasar cada mensaje una sola vez, por la huella de su id. Van antes de resolver la empresa para que un mensaje repetido tampoco cambie la empresa elegida; no leen ni escriben datos de ninguna empresa. Prueba: `tests/test_whatsapp_ledger.mjs`.
+**Antes de todo eso (migración 132, en producción desde el 2027-01-02):** `Registrar Mensaje` y `Mensaje Nuevo` dejan pasar cada mensaje una sola vez, por la huella de su id. Van antes de resolver la empresa para que un mensaje repetido tampoco cambie la empresa elegida; no leen ni escriben datos de ninguna empresa. Prueba: `tests/test_whatsapp_ledger.mjs`.
 
 ### 6. Protocolo de Confirmación (Human-in-the-Loop) — ya presente en AMBOS canales
 Las herramientas de los niveles 3 y 3-VP del catálogo de arriba exigen un Sí explícito en el último mensaje del usuario; las del nivel 2 se ejecutan sin preguntar. Hasta septiembre solo lo exigían `log_mortality_event` y `request_livestock_sale`.

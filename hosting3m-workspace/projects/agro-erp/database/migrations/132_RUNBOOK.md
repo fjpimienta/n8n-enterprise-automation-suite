@@ -1,7 +1,8 @@
 > ⛔ **NO MERGEAR A `main` HASTA COMPLETAR LAS PARTES 1 Y 2** (base de datos y n8n, verificadas con sus huellas).
 > Un merge a `main` puede llegar a producción sin más confirmación. Aquí el frontend no cambia, pero si n8n se importa antes que la base, **WhatsApp deja de contestar en todas las empresas**.
 
-> **Estado (2026-12-31):** preparado, sin aplicar en ningún ambiente. No depende de la 131.
+> **Estado (2027-01-02):** partes 1 y 2 aplicadas en producción por el dueño: `STATE OK: applied`, huellas iguales, respaldo legible (2.1 MB, 139 tablas) y el workflow publicado, con `No differences.` antes de publicar.
+> La parte 3 pasó, salvo la prueba de un día para otro, que sigue pendiente. No depende de la 131.
 
 # Runbook 132: WhatsApp procesa cada mensaje una sola vez
 
@@ -124,8 +125,8 @@ Con el número de pruebas, empresa 3 y animales de prueba:
 
 | Prueba | Esperado |
 |---|---|
-| En modo avión, "La (arete) pesa 210 kg". Quita el modo avión | Un solo pesaje, con la fecha de hoy |
-| Nota de voz con un pesaje | Un solo pesaje |
+| En modo avión, "La (arete) pesa 210 kg". Quita el modo avión | Una sola respuesta y un solo pesaje, con la fecha de hoy |
+| Nota de voz (el botón redondo del chat; el micrófono del teclado solo dicta texto) | Una sola respuesta |
 | Escribe sin señal "Hoy vacuné a la (arete)" (con vacuna y dosis) y conéctate **al día siguiente** | Ver abajo |
 
 **La última decide si la fecha funciona sin señal.** Compara el día guardado con el día en que se escribió. Lo más probable es que quede con el día en que se conectó:
@@ -140,6 +141,9 @@ SQL
 ```
 
 Al terminar, lleva `develop` a `main` para que la siguiente comparación no marque una diferencia.
+
+**Resultado (dueño, 2027-01-02, empresa 3):** pregunta por texto, pesaje escrito en modo avión y nota de voz: una respuesta cada uno. La base registró 4 mensajes, 0 repetidos y 0 tardíos. Meta no entregó ningún
+repetido durante la prueba, así que descartar uno solo está comprobado en las pruebas de la base y del workflow. En la nota de voz, el número del audio de respuesta no se entendió: es de la generación del audio, que esta migración no cambia.
 
 ## Rollback
 
@@ -159,7 +163,8 @@ Siempre en este orden: n8n y base.
 - **Base desechable (PostgreSQL 16; producción usa 15) con tablas mínimas:** `132_tests.sql`; el ciclo antes, dry run, aplicar, rollback y aplicar otra vez, con huellas
   iguales; y seis entregas simultáneas del mismo mensaje: una se procesó.
 - **Workflow:** `tests/test_whatsapp_ledger.mjs` ejecuta las expresiones y el código reales de los nodos con datos simulados. También corre en el CI.
-- **No probado:** el workflow dentro de n8n, WhatsApp real, el modelo de lenguaje y la hora que manda Meta para un mensaje escrito sin señal.
+- **Base de pruebas con la estructura de producción (dueño, 2027-01-02):** `132 tests: ALL OK` y el ciclo aplicar, rollback y aplicar.
+- **No probado:** un repetido real de Meta y la hora que manda Meta para un mensaje escrito sin señal un día antes.
 
 ## Límites
 

@@ -943,7 +943,7 @@ Modelo del gateway: `offline_capture`. También agrega `agri_row_census_history.
 **Migración 131 (en producción desde el 2027-01-02):** agrega los tipos `LIVESTOCK_WEIGHT`, `LIVESTOCK_HEALTH`, `LIVESTOCK_EXPENSE` y `LIVESTOCK_BIRTH`, y la pregunta
 `ANIMAL_LEFT` (el animal ya salió del hato). Los roles se leen de `allowed_roles_insert` del modelo de cada formulario. `offline_livestock_backup_131` guarda el código anterior para el rollback.
 
-### `agro_whatsapp_messages` (migración 132, preparada, sin aplicar)
+### `agro_whatsapp_messages` (migración 132, en producción desde el 2027-01-02)
 
 Mensajes de WhatsApp ya recibidos: `message_md5` (PK, huella del id), `sent_at`, `received_at`, `repeats`. Sin teléfono, texto, usuario ni empresa. Solo escribe
 `sp_whatsapp_message_begin(p_message_id text, p_sent_at text)`, que responde `process` una sola vez y después `repeat`. `fn_whatsapp_date_note(timestamptz)` da el aviso de

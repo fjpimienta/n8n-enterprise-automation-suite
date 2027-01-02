@@ -141,7 +141,7 @@ No existe forma de revertir una venta registrada por error (ver sección 12).
 - El servidor registra cada captura una sola vez. Pregunta si tiene más de 30 días, si hay un gasto igual o si la fila cambió.
 - Pesajes, sanidad, partos y gastos de ganado: solo en la empresa 3 ([`131_RUNBOOK.md`](../database/migrations/131_RUNBOOK.md)). Mismos roles de hoy. También pregunta si el animal ya salió del hato, y un
   pesaje de un día anterior no reemplaza al peso más reciente. Dos partos iguales de la misma madre (gemelos) se registran si el usuario lo confirma.
-- WhatsApp (todas las empresas): cada mensaje se procesa una sola vez. Si se escribió sin señal otro día, el usuario debe decir la fecha («ayer pesé…»): puede quedar con el día en que salió del teléfono. Preparado, **sin aplicar** ([`132_RUNBOOK.md`](../database/migrations/132_RUNBOOK.md)).
+- WhatsApp (todas las empresas): cada mensaje se procesa una sola vez. Si se escribió sin señal otro día, el usuario debe decir la fecha («ayer pesé…»): puede quedar con el día en que salió del teléfono. En producción desde el 2027-01-02 ([`132_RUNBOOK.md`](../database/migrations/132_RUNBOOK.md)).
 - Nunca se guardan montos consultados. Los de un gasto propio sin enviar quedan sin cifrar en el teléfono (aceptado por el dueño, 2026-12-29).
 - Encenderlo en otra empresa es decisión del dueño (`OFFLINE_*_ENABLED_COMPANIES`).
 
