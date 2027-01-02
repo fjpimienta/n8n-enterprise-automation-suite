@@ -9,6 +9,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 * "Preparar para salir sin señal" said that the app could open offline as soon as the service worker was active, before its files finished downloading. Going offline in between left an app that did not open (error 504). It now checks that every file of the published version is saved, and shows the download until then. Screen only.
 
+### Readable notices (2027-01-02)
+
+* The short notices at the top of the screen have a solid background and the text color of the page. They were transparent and mixed with the content behind them, mostly in dark mode. Screen only.
+
+### Inventory without a saved copy (2027-01-02)
+
+* Without a connection and without a saved copy, the inventory said that the ranch had no animals. It now says that the device has no saved data and where to download it. Any other load error is shown too. Screen only.
+
 ### Who reports and who authorizes a death (2026-12-30, documentation only)
 
 * Owner's rule recorded: anyone with access to the company may report a death; only an ADMIN authorizes it. Reporting already works that way in the assistant.
